@@ -7,24 +7,24 @@
 import {
   type WellKnownDeclaration,
   wellKnown,
-} from '../../../../foundation/language/well-known/index.ts';
-import type { TypeEntity } from '../../../binder/entities/types.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { GenericDeclaration } from '../../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+} from '../../../../../foundation/language/well-known/index.ts';
+import type { TypeEntity } from '../../../../binder/entities/types.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { GenericDeclaration } from '../../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   ConstantDeclaration,
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-} from '../../../syntax/declarations/index.ts';
-import type { Annotatable, Annotation } from '../../../syntax/items.ts';
-import type { Statement } from '../../../syntax/statements/index.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';
-import type { FieldMember, NominalType } from '../../types/type/index.ts';
-import type { CheckedBody } from '../body/checked-body.ts';
-import type { ConstantForm } from './constant-form.ts';
+} from '../../../../syntax/declarations/index.ts';
+import type { Annotatable, Annotation } from '../../../../syntax/items.ts';
+import type { Statement } from '../../../../syntax/statements/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import { bodyChildrenOf } from '../../../../syntax/tree/traversal.ts';
+import type { FieldMember, NominalType } from '../../../types/type/index.ts';
+import type { CheckedBody } from '../../body/checked-body.ts';
+import type { ConstantForm } from '../constants/constant-form.ts';
 
 /** Where an annotated item stands, which decides which annotations mean anything on it (§5.5). */
 export type AnnotationPlace =
@@ -123,7 +123,7 @@ function waits(node: SyntaxNode): boolean {
   );
 }
 
-/** What later phases ask of annotations: an item's, a field's, and a statement's waypoint. */
+/** What later phases ask of annotations: an item's, a field's, a type's, and a statement's waypoint. */
 export interface AnnotationQueries {
   /** The annotations on `item` of `module`, standing at `place`, checked once. */
   readonly of: (
@@ -133,6 +133,11 @@ export interface AnnotationQueries {
   ) => readonly CheckedAnnotation[];
   /** The annotations on a struct's or variant's field, checked where it is declared. */
   readonly ofField: (field: FieldMember) => readonly CheckedAnnotation[];
+  /**
+   * The annotations on the declaration of `type`, a struct, an enum or an extern type, checked
+   * where it is declared: as written, its type parameters unsubstituted, whatever instance asks.
+   */
+  readonly ofDeclarationOf: (type: NominalType) => readonly CheckedAnnotation[];
   /** The name a statement's `@Waypoint` gives where it waits (§18); undefined without one. */
   readonly waypointOf: (module: ModuleId, statement: Statement) => string | undefined;
   /** The title a function's `@Suite` gives its suite (§18); undefined without one. */
@@ -159,6 +164,7 @@ export const known = {
   unboundedSize: wellKnown.unboundedSize,
   takes: wellKnown.takes,
   sends: wellKnown.sends,
+  typeName: wellKnown.typeName,
 } as const satisfies Record<string, WellKnownDeclaration>;
 
 export type Known = keyof typeof known;

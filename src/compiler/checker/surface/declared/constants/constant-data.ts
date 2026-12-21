@@ -5,9 +5,9 @@
  * holds. Decimals and functions have no plain spelling and read as opaque.
  */
 
-import type { ConstantData } from '../../../../foundation/language/values/constant-data.ts';
-import type { Checker } from '../../check.ts';
-import { namedValues } from '../../types/type/fields/field-order.ts';
+import type { ConstantData } from '../../../../../foundation/language/values/constant-data.ts';
+import type { Checker } from '../../../check.ts';
+import { namedValues } from '../../../types/type/fields/field-order.ts';
 import type { ConstantForm } from './constant-form.ts';
 
 /** What reading a form needs of the checker: the names of a struct's and a variant's fields. */

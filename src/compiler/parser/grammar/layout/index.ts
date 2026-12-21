@@ -24,9 +24,10 @@
  *
  * Annotations are handled here, for every kind of item. One standing alone on its line waits for
  * the next item of the block, or of the list, which reads past the line break to it. One written on
- * an item's line applies to that item, before it or after it; in a list, one starting a line after
- * an item starts the next. Where items can't carry annotations (match and select cases), an
- * annotation is reported and kept as an Invalid node.
+ * an item's line before it applies to that item; one after it on its line is reported and kept as
+ * an Invalid node, so an annotation stands before what it annotates, which the formatter assumes
+ * (§5.5); in a list, one starting a line after an item starts the next. Where items can't carry
+ * annotations (match and select cases), an annotation is reported and kept as an Invalid node.
  *
  * Docstrings are placed here too (§2.3): first in a documented body (bodies.ts) or a module, or on
  * the line right after a declaration without an indented body, deeper than the declaration. A
@@ -233,11 +234,9 @@ function parseLineItem<Item extends SyntaxNode>(
     parser.markItemStart();
   }
   const item = rules.parseItem(parser);
-  const annotations = {
-    leading: [...pending, ...before],
-    trailing: parseTrailingAnnotations(parser),
-  };
-  return { items: annotate(parser, rules, item, annotations), pending: [] };
+  const leading = [...pending, ...before];
+  const trailing = rejectAnnotations(parser, parseTrailingAnnotations(parser), trailingAnnotation);
+  return { items: [...annotate(parser, rules, item, leading), ...trailing], pending: [] };
 }
 
 /** The annotations from here up to the item they precede, on its line or the lines before. */
@@ -245,7 +244,7 @@ function parseLeadingAnnotations(parser: Parser): Annotation[] {
   return parseAnnotationsWhile(parser, () => true);
 }
 
-/** The annotations after an item on its line: in a list, one starting a line is the next item's. */
+/** The annotations after an item on its line, all misplaced: in a list, one starting a line is the next item's. */
 function parseTrailingAnnotations(parser: Parser): Annotation[] {
   return parseAnnotationsWhile(parser, () => !parser.cursor.startsLineInList());
 }
@@ -261,29 +260,23 @@ function parseAnnotationsWhile(parser: Parser, goesOn: () => boolean): Annotatio
   return annotations;
 }
 
+/** `item` with the annotations before it, or those reported where its kind takes none. */
 function annotate<Item extends SyntaxNode>(
   parser: Parser,
   rules: ItemRules<Item>,
   item: Item | Invalid,
-  {
-    leading,
-    trailing,
-  }: { readonly leading: readonly Annotation[]; readonly trailing: readonly Annotation[] },
+  annotations: readonly Annotation[],
 ): Items<Item> {
-  if (leading.length === 0 && trailing.length === 0) {
+  if (annotations.length === 0) {
     return [item];
   }
   if (rules.annotate !== undefined) {
-    return [rules.annotate(parser, item, [...leading, ...trailing])];
+    return [rules.annotate(parser, item, annotations)];
   }
-  return [
-    ...rejectAnnotations(parser, leading, misplacedAnnotation),
-    item,
-    ...rejectAnnotations(parser, trailing, misplacedAnnotation),
-  ];
+  return [...rejectAnnotations(parser, annotations, misplacedAnnotation), item];
 }
 
-const { danglingAnnotation, misplacedAnnotation } = parserDiagnostics;
+const { danglingAnnotation, misplacedAnnotation, trailingAnnotation } = parserDiagnostics;
 
 /**
  * Whether a `;` or a `,` comes next where `separator` separates items on a line: either is read

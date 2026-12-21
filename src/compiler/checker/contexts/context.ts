@@ -48,7 +48,7 @@ import type {
   AnnotationQueries,
   CheckedAnnotation,
   Known,
-} from '../surface/declared/checked-annotation.ts';
+} from '../surface/declared/annotations/checked-annotation.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';

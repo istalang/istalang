@@ -14,7 +14,9 @@ struct Data<T>:
   z: T
   copy: T = z
   tries: Int? = 3
-  memo: NoDefault = NoDefault{7} @JsonSkip
+
+  @JsonSkip
+  memo: NoDefault = NoDefault{7}
 
 enum Choice<T>:
   Pick(z: T, copy: T = z, tries: Int? = 3)

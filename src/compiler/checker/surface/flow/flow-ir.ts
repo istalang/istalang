@@ -44,7 +44,8 @@ import type { Type } from '../../types/type/index.ts';
 import type { WrittenFit } from '../body/checked-fit.ts';
 import type { ImplicitRole } from '../calls/call-sites.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
-import type { ConstantForm } from '../declared/constant-form.ts';
+import type { AnnotationQuery } from '../declared/annotations/annotation-answers.ts';
+import type { ConstantForm } from '../declared/constants/constant-form.ts';
 import type { RequiredField } from '../fields/checked-field.ts';
 import type { PartStep } from '../patterns/checked-steps.ts';
 import type { TypeTest } from '../patterns/checked-tests.ts';
@@ -159,14 +160,18 @@ type Made =
  * checking decided), the built-in `==` of two, `!=` `negated`, `not` of a `Bool`, whether a
  * `op_compare`'s result is in `relation`, or the one value its type holds (`typeValue`): a member
  * parameter over literal types, one literal per instantiation (§8.1), named as a value, or a field
- * loop's key in its pass over the fields not known yet, the name of each field it visits (§11.2).
+ * loop's key in its pass over the fields not known yet, the name of each field it visits (§11.2);
+ * or the prelude's `annotation` called with its type arguments, the annotation `annotation` asked of
+ * the struct `subject`'s field or of its declaration (`AnnotationTarget`), decided per
+ * instantiation (§5.5).
  */
 export type Computation =
   | { readonly kind: 'constant'; readonly form: ConstantForm }
   | { readonly kind: 'equal'; readonly negated: boolean }
   | { readonly kind: 'not' }
   | { readonly kind: 'order'; readonly relation: Relation }
-  | { readonly kind: 'typeValue' };
+  | { readonly kind: 'typeValue' }
+  | AnnotationQuery;
 
 /**
  * An operation, at the node it runs for.

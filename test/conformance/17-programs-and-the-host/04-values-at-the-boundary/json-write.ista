@@ -21,7 +21,8 @@ fn toString(self: Money) -> String:
 fn toJson(self: Money) -> Json: encodeText(self)
 
 struct Order:
-  id: String @JsonName{"order_id"}
+  @JsonName{"order_id"}
+  id: String
   items: Array<Item>
   note: String?
   tags: Map<Int, Int>
@@ -29,11 +30,15 @@ struct Order:
   pair: (Int, Bool)
   due: time.Duration
   at: time.Time
-  big: Int @JsonBigInt
+
+  @JsonBigInt
+  big: Int
   ratio: Float
   price: Money
   raw: Json
-  cache: Map<String, Int> @JsonSkip
+
+  @JsonSkip
+  cache: Map<String, Int>
 
 live async fn main() -> Order:
   await runtime.run(runtime.id()) _main()

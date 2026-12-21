@@ -31,37 +31,33 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
-import { closureTypeOf } from '../../resolution/choosing/function-values.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isSugar } from '../../surface/body/sugars.ts';
-import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import {
   type Closing,
   closedFunctionCall,
-  closedInside,
   closingIn,
-  dispatchedWitnesses,
-  instanceOf,
   substitutionOf,
 } from '../../surface/calls/witness-closing/index.ts';
-import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
-import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
-import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import {
-  computed,
-  convertedFunction,
-  fittedBy,
-  itemsOf,
-  type Outcome,
-  pairOf,
-  refused,
-  unknown,
-} from './forms.ts';
+  type ConstantForm,
+  formSemantics,
+} from '../../surface/declared/constants/constant-form.ts';
+import {
+  literalForm,
+  literalTypeForm,
+  unitForm,
+} from '../../surface/declared/constants/literal-forms.ts';
+import { annotationCall } from './annotation-calls.ts';
+import { fieldlessForm, structForm, variantCall } from './constructors.ts';
+import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
+import { namedFunction } from './named-functions.ts';
 import type { ComputationScope } from './scope.ts';
 
 /** What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes. */
 export const computedValues =
-  'literals, lambdas, named functions, other constants, and tuples, structs, enum variants, arrays and maps built from them';
+  'literals, lambdas, named functions, other constants, `annotation` calls, and tuples, structs, enum variants, arrays and maps built from them';
 
 /** What compile time makes of `initializer`. */
 export function computeConstant(initializer: Expression, scope: ComputationScope): Outcome {
@@ -120,13 +116,11 @@ class Computation {
       }
       case 'Identifier':
       case 'MemberAccess':
-        return fieldlessForm(this.scope, node) ?? this.#namedFunction(node) ?? this.#named(node);
+        return this.#fieldlessOrFunction(node) ?? this.#named(node);
       case 'TypeApplication':
-        return (
-          fieldlessForm(this.scope, node) ?? this.#namedFunction(node) ?? this.#namedTypeValue(node)
-        );
+        return this.#fieldlessOrFunction(node) ?? this.#namedTypeValue(node);
       case 'Call':
-        return variantCall(node, this);
+        return annotationCall(this.scope, node) ?? variantCall(node, this);
       case 'StructLiteral':
         return structForm(node, this);
       case 'Tuple':
@@ -140,6 +134,11 @@ class Computation {
       default:
         return refused(node);
     }
+  }
+
+  /** A name's value as a fieldless constructor or a function (§6.4); undefined for neither. */
+  #fieldlessOrFunction(node: Identifier | MemberAccess | TypeApplication): Outcome | undefined {
+    return fieldlessForm(this.scope, node) ?? namedFunction(this.scope, this.#closing, node);
   }
 
   /**
@@ -178,54 +177,6 @@ class Computation {
           code: { kind: 'lambda', lambda: node, owner: this.scope.owner },
         })
       : refused(node);
-  }
-
-  /**
-   * A function named as a value (§6.4), closed inside the instance computing it; undefined where
-   * the name names no function. A requirement's witness converts to the requirement's type, as a
-   * body's value of it does (lowering/flow/operations.ts); a requirement it doesn't close to one
-   * function is refused.
-   */
-  #namedFunction(node: Identifier | MemberAccess | TypeApplication): Outcome | undefined {
-    const named = this.scope.body.functionValues.get(node);
-    if (named === undefined) {
-      return undefined;
-    }
-    const closed = closedInside(named, this.#closing, this.scope.checker);
-    if (named.kind === 'function' && closed.kind === 'function') {
-      return computed({ kind: 'function', code: { kind: 'named', call: closed } });
-    }
-    const to = this.scope.body.typeOf(node);
-    const witness = closed.kind === 'function' ? closed : this.#soleWitness(closed);
-    const converted =
-      witness === undefined || to?.kind !== 'function'
-        ? undefined
-        : convertedFunction(
-            {
-              form: { kind: 'function', code: { kind: 'named', call: witness } },
-              from: closureTypeOf(this.scope.checker, {
-                instance: instanceOf(witness),
-                binding: witness.binding,
-              }),
-            },
-            to,
-          );
-    return converted === undefined ? refused(node) : computed(converted);
-  }
-
-  /**
-   * The one function a dispatch left by closing runs, where the instance made the type it
-   * dispatches on known, as lowering's dispatch runs it (`dispatchedWitnesses`): a meet meeting
-   * its trait through its variance. Its value converts to the requirement's type, as the dispatch
-   * converts its call; undefined for a dispatch on a value only the runtime has, a union's or an
-   * `any` value's.
-   */
-  #soleWitness(closed: ResolvedCall): FunctionCall | undefined {
-    if (closed.kind !== 'requirement') {
-      return undefined;
-    }
-    const [witness, ...others] = dispatchedWitnesses(closed, this.scope.checker);
-    return witness?.kind === 'function' && others.length === 0 ? witness : undefined;
   }
 
   /** A refused field default is reported at the construction that omitted it. */

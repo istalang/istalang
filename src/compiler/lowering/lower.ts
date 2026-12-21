@@ -45,11 +45,11 @@ import {
 } from './synthesized/boundary/program-interface/constant-leaves.ts';
 import {
   type DescribedInterface,
-  declarationLocation,
   describedInterface,
   exportedConstants,
   exportedJsonsOf,
 } from './synthesized/boundary/program-interface/description.ts';
+import { declarationLocation } from './synthesized/boundary/program-interface/locations.ts';
 import {
   type StartClash,
   type StartNames,

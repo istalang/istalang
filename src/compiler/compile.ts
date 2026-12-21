@@ -26,7 +26,7 @@ import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
-import { dataOf } from './checker/surface/declared/constant-data.ts';
+import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import {

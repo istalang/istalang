@@ -79,7 +79,7 @@ import type { CheckedBody, ContextProvisions } from '../../../surface/body/check
 import type { ValueSite } from '../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../surface/body/chosen-names.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
-import { statementPlace } from '../../../surface/declared/checked-annotation.ts';
+import { statementPlace } from '../../../surface/declared/annotations/checked-annotation.ts';
 import type { FieldRead, FieldReading } from '../../../surface/fields/checked-field.ts';
 import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';

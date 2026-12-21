@@ -59,7 +59,7 @@ import {
   constantPlace,
   declarationPlace,
   functionPlace,
-} from '../../surface/declared/checked-annotation.ts';
+} from '../../surface/declared/annotations/checked-annotation.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';

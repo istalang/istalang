@@ -19,7 +19,7 @@ import {
   holdingPathText,
 } from '../../../foundation/language/values/constant-data.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
-import type { FunctionForm } from '../../checker/surface/declared/constant-form.ts';
+import type { FunctionForm } from '../../checker/surface/declared/constants/constant-form.ts';
 import type { AnyType, FunctionType, Type } from '../../checker/types/type/index.ts';
 import type { GetterRequirement } from '../../checker/types/type/traits/trait-record.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -105,8 +105,11 @@ export type LoweredEntry =
    */
   | {
       readonly kind: 'constantLeaves';
-      /** Where it stands, for its traces: an exported constant, or a host extern annotated. */
-      readonly anchor: ConstantDeclaration | HostExternDeclaration;
+      /**
+       * Where it stands, for its traces: an exported constant, or a start's declaration, one of
+       * which every interface with values has.
+       */
+      readonly anchor: ConstantDeclaration | FunctionDeclaration;
       readonly leaves: readonly ConstantLeaf[];
     }
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }

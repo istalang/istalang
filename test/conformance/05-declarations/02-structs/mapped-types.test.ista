@@ -5,7 +5,8 @@ from '/std/json' import * as json
 from '/std/testing' import assertEq, Suite, Test, test
 
 struct Annotated {
-  id: Int = 10 @json.JsonName{"custom_id"}
+  @json.JsonName{"custom_id"}
+  id: Int = 10
   name: String = "anon"
 }
 struct Plain { id: Int, name: String }

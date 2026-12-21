@@ -287,17 +287,17 @@ describe('lists the rule reaches beyond brackets', () => {
     );
   });
 
-  it("gives an annotation on its own line to the entry below it, and one on an entry's line to that entry", () => {
+  it('gives an annotation on its own line to the entry below it, and one before an entry on its line to that entry', () => {
     const broken = lines(
       'struct R {',
       '  @Json{name: "x"}',
       '  a: Int',
-      '  b: Int @JsonSkip',
+      '  @JsonSkip b: Int',
       '  @JsonSkip',
       '  c: Int',
       '}',
     );
-    const inline = 'struct R { @Json{name: "x"} a: Int, b: Int @JsonSkip, @JsonSkip c: Int }';
+    const inline = 'struct R { @Json{name: "x"} a: Int, @JsonSkip b: Int, @JsonSkip c: Int }';
     expect(dumpClean('module', broken)).toBe(dumpClean('module', inline));
   });
 

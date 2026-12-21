@@ -16,7 +16,7 @@
 import type { HoldingStep } from '../../../../foundation/language/values/constant-data.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { ConstantForm } from '../../../checker/surface/declared/constant-form.ts';
+import type { ConstantForm } from '../../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';

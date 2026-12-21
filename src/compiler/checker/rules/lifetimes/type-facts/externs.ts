@@ -23,7 +23,7 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { Kept } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { CheckedAnnotation } from '../../../surface/declared/checked-annotation.ts';
+import type { CheckedAnnotation } from '../../../surface/declared/annotations/checked-annotation.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { argumentTaking } from '../../../types/type/functions/argument-taking.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';

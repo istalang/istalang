@@ -93,6 +93,11 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     code: 2016,
     message: () => "An annotation can't be applied here.",
   },
+  trailingAnnotation: {
+    code: 2147,
+    message: () =>
+      'An annotation stands before what it annotates: on its line before it, or on a line of its own above it (§5.5).',
+  },
   invalidAnnotation: {
     code: 2017,
     message: () =>

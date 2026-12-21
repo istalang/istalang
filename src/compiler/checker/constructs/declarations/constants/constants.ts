@@ -30,7 +30,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import { formAt, sameForm } from '../../../surface/declared/constant-form.ts';
+import { formAt, sameForm } from '../../../surface/declared/constants/constant-form.ts';
 import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { Type } from '../../../types/type/index.ts';

@@ -1,0 +1,30 @@
+# An annotation stands before what it annotates, on its line or on lines of its own above it; one
+# written after an item on its line is reported once, whatever the item (spec §5.5).
+
+struct Note { text: String }
+
+struct Fields:
+    id: Int @Note{"field"}
+    #~^ 2147 `@Note{"field"}`
+
+struct Inline { a: Int @Note{"inline"}, b: Int }
+#~^ 2147 `@Note{"inline"}`
+
+enum Event { Typed(kind: String @Note{"variant field"}) }
+#~^ 2147 `@Note{"variant field"}`
+
+const limit = 3 @Note{"constant"}
+#~^ 2147 `@Note{"constant"}`
+
+fn statement() -> Int:
+    const x = 1 @Waypoint{"after"}
+    #~^ 2147 `@Waypoint{"after"}`
+    x
+
+struct Leading:
+    @Note{"own line"}
+    a: Int
+
+    @Note{"same line"} b: Int
+
+enum Leads { Typed(@Note{"variant field"} kind: String) }

@@ -33,14 +33,14 @@ import type { Binding } from './surface/calls/call-bindings.ts';
 import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
 import type { FunctionInstance } from './surface/calls/witness-closing/index.ts';
-import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
+import type { AnnotationQueries } from './surface/declared/annotations/checked-annotation.ts';
 import type {
   LaidOutField,
   MetField,
   OpenSpread,
   VariantMember,
 } from './surface/declared/checked-layout.ts';
-import type { ConstantForm } from './surface/declared/constant-form.ts';
+import type { ConstantForm } from './surface/declared/constants/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { ContextParameter, DeclaredContext } from './surface/declared/parameters.ts';
 import type { LookupQueries } from './surface/denotation.ts';

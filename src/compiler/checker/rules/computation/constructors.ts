@@ -17,7 +17,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { FieldSource } from '../../surface/body/checked-body.ts';
 import { passedOf } from '../../surface/calls/call-bindings.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { type ConstantForm, formAt } from '../../surface/declared/constant-form.ts';
+import { type ConstantForm, formAt } from '../../surface/declared/constants/constant-form.ts';
 import { variantOfName } from '../../surface/fields/named-variants.ts';
 import { laidOut } from '../../types/type/fields/field-order.ts';
 import { computed, itemsOf, type Outcome, refused, unknown } from './forms.ts';

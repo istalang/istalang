@@ -1234,6 +1234,19 @@ struct AliasFor { name: String }
 # Names the suspension point of the statement it annotates, for tests and operators (§18).
 struct Waypoint { label: String }
 
+# The annotation of type `A` on the field `K` of the struct type `S`, or on the declaration of `S`,
+# a struct or an enum, or `none` (§5.5): the compiler decides a call's value from its type
+# arguments, per field loop pass and instantiation, so each body's call of itself is that value,
+# read where it is named as a value. A type no declaration makes has none. A `TypeName` asked of a
+# declared struct or enum is its name.
+fn annotation<A: { [_]: _ }, S: { [_]: _ }, K in keyof(S)>() -> A?: annotation<A, S, K>()
+
+fn annotation<A: { [_]: _ }, S>() -> A?: annotation<A, S>()
+
+# The name a struct or an enum is declared with, no module and no type arguments, which
+# `annotation` answers for every declared struct and enum and no declaration writes (§5.5).
+struct TypeName { name: String }
+
 # A second holder of `value`, sharing it in O(1): the cause of the copy the first write through
 # either holder pays (proposal 25B). The checker reads this body; the compiler writes its own, one
 # share a test build records as `clone`'s (lowering's own entries).

@@ -8,6 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { withReferencedConstants } from '../../definition/referenced-constants.ts';
 import { type Renumbering, renumbered } from '../../definition/references.ts';
 import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
@@ -155,7 +156,9 @@ describe('optimized entries shared across programs', () => {
       const alone = definition.functions.map((entry) =>
         entry.kind === 'code' ? optimizedEntry(entry, types) : entry,
       );
-      expect(optimize(definition).functions).toEqual(alone);
+      // `optimize` also lets go of the constants no optimized entry reads any more.
+      const pruned = withReferencedConstants({ ...definition, functions: alone });
+      expect(optimize(definition).functions).toEqual(pruned.functions);
     }
   });
 });

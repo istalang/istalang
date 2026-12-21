@@ -41,7 +41,7 @@ import type { NamedType } from '../../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { comparisonOf } from '../../../../surface/body/equality-fit.ts';
-import { numericType } from '../../../../surface/declared/literal-forms.ts';
+import { numericType } from '../../../../surface/declared/constants/literal-forms.ts';
 import { type CoverJudged, coverJudged } from '../../../../types/algebra/patterns/coverage.ts';
 import { numericDiagnostic } from '../../../../types/fitting/fit/numeric/diagnostics.ts';
 import type { NominalType, Type } from '../../../../types/type/index.ts';

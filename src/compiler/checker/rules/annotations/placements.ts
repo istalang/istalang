@@ -14,8 +14,8 @@ import type {
   AnnotationPlace,
   CheckedAnnotation,
   Known,
-} from '../../surface/declared/checked-annotation.ts';
-import { typesIn } from '../../surface/declared/constant-form.ts';
+} from '../../surface/declared/annotations/checked-annotation.ts';
+import { typesIn } from '../../surface/declared/constants/form-types.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
@@ -41,7 +41,8 @@ export interface PlaceFacts {
  * Where each annotation means something: `'elsewhere'` when `place` is no place for it, a
  * diagnostic at its span when the place is right but the item can't take it, else nothing.
  * Annotations the toolchain doesn't read (`any`) mean something to tools on fields, functions,
- * struct declarations and constants, extern ones included (a host reads a role's title there).
+ * struct and enum declarations and constants, extern ones included (a host reads a role's title
+ * there).
  */
 export const placements: Record<
   Known | 'any',
@@ -106,10 +107,13 @@ export const placements: Record<
   },
   takes: (place, context) => stdFunctionOnly(place, context, 'Takes'),
   sends: (place, context) => stdFunctionOnly(place, context, 'Sends'),
+  // The compiler answers it for every declared struct and enum, so no declaration writes its own.
+  typeName: () => 'elsewhere',
   any: (place) =>
     place.kind === 'field' ||
     place.kind === 'function' ||
     place.kind === 'struct' ||
+    place.kind === 'enum' ||
     place.kind === 'constant'
       ? undefined
       : 'elsewhere',

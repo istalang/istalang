@@ -11,7 +11,9 @@ enum Shape { Circle(radius: Float), Dot }
 struct Page<T>:
   items: Array<T>
   cursor: String? = none
-  cache: Int = 7 @JsonSkip
+
+  @JsonSkip
+  cache: Int = 7
 
 fn pages():
   const page = Page<Shape>{items: [Shape.Circle(1.5), Shape.Dot], cursor: "c1", cache: 99}

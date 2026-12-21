@@ -128,6 +128,11 @@ export const boundaryTemplates = {
     message: (type: string) =>
       `testing.handle makes a value of a host type, and ${type} isn't one.`,
   },
+  annotationCycle: {
+    code: 5961,
+    message: () =>
+      "This annotation reads, through 'annotation', the annotations it stands among, so computing it needs its own value first (§5.1, §5.5).",
+  },
   mockLeavesDefaults: {
     code: 5954,
     message: (name: string) =>

@@ -14,18 +14,17 @@
  * them and its items become the body. A comment or annotation before its `{` ends its own line, and
  * one after its `}` the brace's, so either keeps the braces as written.
  *
- * Annotations written before an item stand on lines of their own above it; those written after it
- * stay on its line (§5.5).
+ * An item's annotations stand on lines of their own above it, wherever its line wrote them (§5.5):
+ * the parser takes none after an item.
  */
 
 import { builders } from 'prettier/doc';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
 import type { BlockExpression } from '../../compiler/syntax/expressions/index.ts';
-import type { Annotatable, Annotation } from '../../compiler/syntax/items.ts';
+import type { Annotatable } from '../../compiler/syntax/items.ts';
 import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { rawStringDelimiter } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
-import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { extentIn, fieldChildrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { lineEndAt } from '../../foundation/text/line-map.ts';
 import { huggedValue } from '../expressions/collections.ts';
@@ -207,37 +206,14 @@ export function docBelow(printer: Printer, doc: Docstring | undefined): builders
   return doc === undefined ? '' : [printer.dangling(doc), indent([hardline, printer.print(doc)])];
 }
 
-/** Whitespace and comments: what may stand between an item's annotations and the item. */
-const trivia = /(?:\s|#[^\r\n]*)*/uy;
-
-/** The offset of the first token at or after `offset`. */
-function tokenAfter(text: string, offset: number): number {
-  trivia.lastIndex = offset;
-  trivia.exec(text);
-  return trivia.lastIndex;
-}
-
-/** `core`, the item without its annotations, with those of `node` around it. */
+/** `core`, the item without its annotations, below those of `node`, each on a line of its own. */
 export function annotated(
   printer: Printer,
   node: SyntaxNode & Annotatable,
   core: builders.Doc,
 ): builders.Doc {
-  const { tree } = printer;
-  const before: Annotation[] = [];
-  let offset = spanIn(tree, node.span).start;
-  for (const annotation of node.annotations ?? []) {
-    const written = spanIn(tree, annotation.span);
-    if (tokenAfter(tree.source.text, offset) !== written.start) {
-      break;
-    }
-    before.push(annotation);
-    offset = written.end;
-  }
-  const after = (node.annotations ?? []).slice(before.length);
   return [
-    before.map((annotation) => [printer.print(annotation), hardline]),
+    (node.annotations ?? []).map((annotation) => [printer.print(annotation), hardline]),
     core,
-    after.map((annotation) => [' ', printer.print(annotation)]),
   ];
 }

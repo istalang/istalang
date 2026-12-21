@@ -22,8 +22,8 @@ import type { HandlersBy } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
-import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
-import { literalTypeForm } from '../../checker/surface/declared/literal-forms.ts';
+import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
+import { literalTypeForm } from '../../checker/surface/declared/constants/literal-forms.ts';
 import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import { mayHold } from '../../checker/types/type/answers.ts';
@@ -38,6 +38,7 @@ import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
 import { fieldsRead, structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
+import { annotationValue } from './annotation-values.ts';
 import { called, calledValue } from './call-operations.ts';
 import { storeFields } from './field-loops/comprehensions.ts';
 import { rootKindOf, writePlace } from './places/index.ts';
@@ -100,6 +101,8 @@ function computed(
         ? unreachable(`An instantiation makes ${type.kind} a literal type.`)
         : constantOf(writer, form, type, span);
     }
+    case 'annotation':
+      return annotationValue(context, computation, writer.typeOf(into), span);
     default: {
       const unhandled: never = computation;
       return unhandled;

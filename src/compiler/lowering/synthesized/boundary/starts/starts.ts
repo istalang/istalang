@@ -38,7 +38,7 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { Persistence } from '../../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
-import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
+import { lambdaRunBy } from '../../../../checker/surface/declared/constants/constant-form.ts';
 import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-marks.ts';
 import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';

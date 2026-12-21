@@ -94,14 +94,18 @@
       "src/compiler/checker/surface/flow/uses.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",
       "src/compiler/checker/surface/calls/resolved-call.ts",
-      "src/compiler/checker/surface/declared/constant-form.ts",
+      "src/compiler/checker/surface/declared/constants/constant-form.ts",
       "src/compiler/checker/surface/denotation.ts",
       "src/compiler/checker/surface/declared/host-externs.ts",
       // The calls a wait is written through at its case's types, which lowering makes and reach counts.
       "src/compiler/checker/surface/calls/wait-calls.ts",
       // Models later phases read, split from the surface files above by subject.
       "src/compiler/checker/surface/patterns/checked-tests.ts",
-      "src/compiler/checker/surface/declared/literal-forms.ts",
+      "src/compiler/checker/surface/declared/constants/literal-forms.ts",
+      // What types a constant form names, and the form with them made concrete, read by lowering and
+      // the checker's rules alike; which annotation answers an `annotation` call, likewise.
+      "src/compiler/checker/surface/declared/constants/form-types.ts",
+      "src/compiler/checker/surface/declared/annotations/annotation-answers.ts",
       // A declared function's parameters as later phases read them, beside its hidden context's
       // type, which declarations and nested functions alike derive (§6.1).
       "src/compiler/checker/surface/declared/parameters.ts",
@@ -585,9 +589,10 @@
       "src/compiler/checker/types/written=13",
       // A flow written as instructions: its writer and layout, one module per kind of what it writes
       // (operations, calls, exits, variables, life ends, its end), and the starts a call's writing
-      // lists (key-of-starts.ts, whose one caller is call-operations.ts), beside a folder per family
-      // of places, waits and field loops.
-      "src/compiler/lowering/flow=12"
+      // lists (key-of-starts.ts, whose one caller is call-operations.ts), the annotation a call of
+      // `annotation` reads (annotation-values.ts, whose one caller is operations.ts), beside a
+      // folder per family of places, waits and field loops.
+      "src/compiler/lowering/flow=13"
     ],
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.

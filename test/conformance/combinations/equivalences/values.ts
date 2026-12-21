@@ -148,8 +148,8 @@ export const runSets: readonly RunEquivalence[] = [
     outcome: '"{\\"user_id\\":1}"',
     declarations: [
       "from '/std/json' import * as json",
-      'struct ShortNamed { userId: Int @json.JsonName{"user_id"} }',
-      'struct LongNamed { userId: Int @json.JsonName{name: "user_id"} }',
+      'struct ShortNamed { @json.JsonName{"user_id"} userId: Int }',
+      'struct LongNamed { @json.JsonName{name: "user_id"} userId: Int }',
     ],
     members: {
       short: 'json.stringify(ShortNamed{userId: 1})',

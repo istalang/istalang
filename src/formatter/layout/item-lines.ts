@@ -1,6 +1,10 @@
 /**
  * Items of a block, one per line, keeping one blank line where the source had any (formatter.md,
  * Style): the one place the formatter breaks a line between a block's items.
+ *
+ * A field with annotations is set apart by a blank line from the field before it, in a block or a
+ * list, its annotations standing above it (§5.5), so a field's annotations read as its own and
+ * never as the end of the field above.
  */
 
 import { builders } from 'prettier/doc';
@@ -35,7 +39,10 @@ export function itemLines(
     if (previous === undefined) {
       return first ?? printer.print(item);
     }
-    const blank = blankBetween(printer, previous, item) ? newline : blankAfter(previous);
+    const blank =
+      blankBetween(printer, previous, item) || setsApartAnnotatedField(previous, item)
+        ? newline
+        : blankAfter(previous);
     return [newline, blank, printer.print(item)];
   });
 }
@@ -73,6 +80,19 @@ function blankAfter(node: SyntaxNode): builders.Doc {
     : '';
 }
 
+/** Whether `item` is a field with annotations, which a list never holds on one line. */
+function isAnnotatedField(item: SyntaxNode): boolean {
+  return item.kind === 'DeclaredField' && (item.annotations?.length ?? 0) > 0;
+}
+
+/**
+ * Whether a blank line stands between `previous` and `item` as an annotated field and the field
+ * before it: never after a docstring or another kind of member, which no field precedes.
+ */
+export function setsApartAnnotatedField(previous: SyntaxNode, item: SyntaxNode): boolean {
+  return previous.kind === 'DeclaredField' && isAnnotatedField(item);
+}
+
 /** Whether the source has a blank line between two items, their comments included. */
 export function blankBetween(printer: Printer, first: SyntaxNode, second: SyntaxNode): boolean {
   const { text } = printer.tree.source;
@@ -107,7 +127,7 @@ export function holdsComments(printer: Printer, node: SyntaxNode): boolean {
 
 /**
  * Whether `items` of `node` keep the lines they stand on whatever their width: a comment in their
- * lines, on one of them, or a blank line between two has no place on one line.
+ * lines, on one of them, a blank line between two, or an annotated field has no place on one line.
  */
 export function keepsItsLines(
   printer: Printer,
@@ -116,7 +136,7 @@ export function keepsItsLines(
 ): boolean {
   return (
     holdsComments(printer, node) ||
-    items.some((item) => hasComments(printer, item)) ||
+    items.some((item) => hasComments(printer, item) || isAnnotatedField(item)) ||
     items.some((item, index) => index > 0 && blankBetween(printer, items[index - 1] ?? item, item))
   );
 }
