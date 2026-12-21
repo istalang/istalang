@@ -45,12 +45,7 @@ import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts
 import type { Annotation } from '../../../syntax/items.ts';
 import { isNode, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import {
-  childrenOf,
-  fieldChildrenOf,
-  nestsFunction,
-  nodesUnder,
-} from '../../../syntax/tree/traversal.ts';
+import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { originOf } from '../../contexts/synthesized.ts';
 import type { DurableKeyQueries, KeyedDeclaration } from '../../surface/durable-keys.ts';
@@ -352,15 +347,5 @@ function writtenFor(node: NodeOf<string>): ReturnType<DurableKeyQueries['written
   if (origin === undefined) {
     return { at: node, part: undefined };
   }
-  const { sugar } = origin;
-  const same = (each: SyntaxNode) =>
-    each.span.segment === node.span.segment &&
-    each.span.from === node.span.from &&
-    each.span.to === node.span.to;
-  const under = (each: SyntaxNode): readonly SyntaxNode[] => [
-    each,
-    ...fieldChildrenOf(each).flatMap(under),
-  ];
-  const at = under(sugar).find((each) => originOf(each) === undefined && same(each)) ?? sugar;
-  return { at, part: `${origin.role}.${node.kind}` };
+  return { at: origin.standsFor ?? origin.sugar, part: `${origin.role}.${node.kind}` };
 }

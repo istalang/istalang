@@ -14,8 +14,8 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { keepsAt } from '../../../../definition/analysis/kept.ts';
 import type { Register } from '../../../../definition/operands.ts';
-import { parkAt } from '../../../../definition/tables/functions.ts';
 import { frameOf } from '../../../../definition/tables/run-tables.ts';
 import { handleTo } from '../../../../definition/values/builders.ts';
 import { tooDeepToPersist } from '../../../../definition/values/depth.ts';
@@ -213,8 +213,9 @@ function writtenWith(
       bound: persisted(bound),
     })),
   };
+  const naming = { named, persisted, kept: keptIn(run) };
   for (let object = pending.pop(); object !== undefined; object = pending.pop()) {
-    objects.set(object.object, objectOf(object, { named, persisted, kept: keptIn(run) }));
+    objects.set(object.object, objectOf(object, naming));
   }
   return {
     snapshot: {
@@ -227,14 +228,12 @@ function writtenWith(
   };
 }
 
-/** The registers a frame of `run` parked keeps: its `park`'s `keeps`, in their order. */
+/** The registers a frame of `run` parked keeps (definition/analysis/kept.ts `keepsAt`). */
 function keptIn(run: Run): (frame: Frame) => readonly Register[] {
   return (frame) => {
     const entry = frameOf(run.tables, frame.function);
-    const park = entry && frame.parkedAt !== undefined ? parkAt(entry, frame.parkedAt) : undefined;
-    return (park ?? unreachable('A frame a snapshot keeps stands at a park.')).keeps.map(
-      ({ register }) => register,
-    );
+    const kept = entry && frame.parkedAt !== undefined ? keepsAt(entry, frame.parkedAt) : undefined;
+    return kept ?? unreachable('A frame a snapshot keeps stands at a park.');
   };
 }
 

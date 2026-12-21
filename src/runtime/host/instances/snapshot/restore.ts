@@ -14,7 +14,8 @@
  *   holds, which the snapshot wrote once for both (write.ts).
  */
 
-import { parkAt, transientKeysOf } from '../../../../definition/tables/functions.ts';
+import { keepsAt } from '../../../../definition/analysis/kept.ts';
+import { transientKeysOf } from '../../../../definition/tables/functions.ts';
 import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
@@ -289,12 +290,12 @@ function fittingFrame(
   if (frame === undefined) {
     throw refused(`runs ${persisted.function}, no async code entry`);
   }
-  if (parkAt(frame, parkedAt) === undefined) {
+  const keeps = keepsAt(frame, parkedAt);
+  if (keeps === undefined) {
     throw refused(`stands at ${parkedAt}, where no call of ${named} waits`);
   }
-  const keeps = parkAt(frame, parkedAt)?.keeps.length;
-  if (registers.length !== keeps) {
-    throw refused(`keeps ${registers.length} registers, where ${named} keeps ${String(keeps)}`);
+  if (registers.length !== keeps.length) {
+    throw refused(`keeps ${registers.length} registers, where ${named} keeps ${keeps.length}`);
   }
   return frame;
 }
@@ -306,7 +307,7 @@ function registersOf(
   reading: Reading,
 ): (Value | undefined)[] {
   const frame: (Value | undefined)[] = entry.registers.map(() => undefined);
-  for (const [at, { register }] of (parkAt(entry, parkedAt)?.keeps ?? []).entries()) {
+  for (const [at, register] of (keepsAt(entry, parkedAt) ?? []).entries()) {
     const kept = registers[at];
     frame[register] = kept === undefined ? undefined : registerOf(kept, reading);
   }

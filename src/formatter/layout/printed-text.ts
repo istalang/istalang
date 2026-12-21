@@ -4,9 +4,7 @@
  * prints between nodes (../normalized-code.ts), private-use characters the source doesn't hold.
  */
 import { type builders, utils } from 'prettier/doc';
-
-/** The characters the formatter marks its output with, never code (compact.ts `placeholdersFor`). */
-const privateUse = /[\uE000-\uF8FF]/gu;
+import { privateUse } from './compact.ts';
 
 function codeText(doc: builders.Doc): string | undefined {
   if (typeof doc !== 'string') {

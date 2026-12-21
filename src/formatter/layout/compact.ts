@@ -80,6 +80,12 @@ export function bracedOrIndented({ before, braced, header, rows }: BracedOrInden
 const firstPrivateUse = 0xe0_00;
 const lastPrivateUse = 0xf8_ff;
 
+/** Any of the private-use characters placeholders and marks are taken from: never code. */
+export const privateUse = new RegExp(
+  `[${String.fromCodePoint(firstPrivateUse)}-${String.fromCodePoint(lastPrivateUse)}]`,
+  'gu',
+);
+
 /** A character `text` doesn't hold, to reserve width with. */
 export function placeholderFor(text: string): string {
   const [placeholder = ''] = placeholdersFor(text, 1);

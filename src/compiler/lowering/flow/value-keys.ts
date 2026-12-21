@@ -1,11 +1,14 @@
 /**
  * What the registers of a flow's values are named by for a `park` keeping them
- * (../functions/code/keep-keys.ts): a temporary by its site, a global by its name, and what an
+ * (../functions/code/keep-keys.ts): a temporary by its site, a global by its declaration's durable
+ * key, and what an
  * operation allocated beside its value by the operation's site and their order there, and a
  * variable's register as it is declared (`declareRegister`).
  */
 
 import type { Register } from '../../../definition/operands.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { KeyedDeclaration } from '../../checker/surface/durable-keys.ts';
 import type { FlowValue } from '../../checker/surface/flow/flow-ir.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { CodeContext, FunctionContext } from '../context.ts';
@@ -20,8 +23,20 @@ export function nameValue(context: CodeContext, value: FlowValue, register: Regi
       context.keyOf({ at: site, ...(role === undefined ? {} : { role }) }),
     );
   } else if (value.kind === 'global') {
-    code.keys.name(register, () => context.keyOf({ role: `global.${value.entity.name.text}` }));
+    code.keys.name(register, () =>
+      context.keyOf({ role: `global.${context.checker.keys.declaration(globalOf(value))}` }),
+    );
   }
+}
+
+/** The declaration a global value reads: a top-level, extern or context constant. */
+function globalOf(value: Extract<FlowValue, { readonly kind: 'global' }>): KeyedDeclaration {
+  const { owner } = value.entity;
+  return owner.kind === 'VariableDeclaration' ||
+    owner.kind === 'ExternConstantDeclaration' ||
+    owner.kind === 'ContextConstantDeclaration'
+    ? owner
+    : unreachable(`A global is declared by a ${owner.kind}.`);
 }
 
 /** Names `extras`, what the operation at `site` allocated beside its value, by their order. */

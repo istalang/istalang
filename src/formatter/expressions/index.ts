@@ -115,8 +115,12 @@ function memberLink(target: Expression, isOptional: boolean): string {
 /** What an optional call or index writes before the bracket its printer writes: `?.(`, `?.[`. */
 const optionalPrefix = optionalOperatorOf('.');
 
-/** An operator and the operand after it, and the operation joined into a run ending there. */
-type Operation = readonly [string, Expression, Binary | undefined];
+/** An operator and the operand after it, and the operation joined into a run it ends, if any. */
+interface Operation {
+  readonly operator: string;
+  readonly operand: Expression;
+  readonly ends?: Binary;
+}
 
 /**
  * `a + b - c` as its first operand and the operations after it, so the whole run breaks as one: a
@@ -130,7 +134,10 @@ function operationChain(printer: Printer, node: Binary): readonly [Expression, .
   const joins = (operand: Binary) =>
     !(hasComments(printer, operand) || isClarified(printer.tree, operand));
   while (current.kind === 'Binary' && (current === node || joins(current))) {
-    operations.unshift([current.operator, current.right, current === node ? undefined : current]);
+    const { operator, right: operand } = current;
+    operations.unshift(
+      current === node ? { operator, operand } : { operator, operand, ends: current },
+    );
     current = current.left;
   }
   return [current, ...operations];
@@ -181,16 +188,16 @@ function operatorRun(
   first: Expression,
   operations: readonly Operation[],
 ): builders.Doc {
-  const operands = [first, ...operations.map(([, operand]) => operand)];
-  const joined = operations.flatMap(([, , operation]) =>
-    operation === undefined ? [] : [operation],
-  );
+  const operands = [first, ...operations.map(({ operand }) => operand)];
+  const joined = operations.flatMap(({ ends }) => (ends === undefined ? [] : [ends]));
   const [firstDoc, ...rest] = operands.map((operand, index) => {
     const doc = printer.print(operand);
     // Joining lines can otherwise turn two divisions after a type application into one regex (§8.1).
     const printed =
-      operations[index]?.[0] === '/' && lastCodeText(doc)?.endsWith('>') ? parenthesized(doc) : doc;
-    const ending = operations[index - 1]?.[2];
+      operations[index]?.operator === '/' && lastCodeText(doc)?.endsWith('>')
+        ? parenthesized(doc)
+        : doc;
+    const ending = operations[index - 1]?.ends;
     return [
       index === 0 ? joined.toReversed().map((operation) => printer.opening(operation)) : '',
       printed,
@@ -200,12 +207,12 @@ function operatorRun(
   if (printer.inBrackets(node)) {
     return group([
       firstDoc ?? '',
-      indent(operations.map(([operator], index) => [' ', operator, line, rest[index] ?? ''])),
+      indent(operations.map(({ operator }, index) => [' ', operator, line, rest[index] ?? ''])),
     ]);
   }
   const run = [
     firstDoc ?? '',
-    operations.map(([operator], index) => [' ', operator, ' ', rest[index] ?? '']),
+    operations.map(({ operator }, index) => [' ', operator, ' ', rest[index] ?? '']),
   ];
   const laysOut = operands.some((operand) => laysOutLines(printer.tree, operand));
   return laysOut || utils.willBreak(run) ? run : oneLine(run);
@@ -340,7 +347,7 @@ export const expressionPrinters: Printers<ExpressionKind> = {
   ChainedComparison: (printer, node) => {
     const [first, ...rest] = node.operands;
     const operations = rest.map(
-      (operand, index): Operation => [node.operators[index] ?? '', operand, undefined],
+      (operand, index): Operation => ({ operator: node.operators[index] ?? '', operand }),
     );
     return clarified(printer, node, operatorRun(printer, node, first ?? node, operations));
   },
