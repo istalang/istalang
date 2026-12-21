@@ -17,8 +17,8 @@ checker already computes for each declaration; neither adds a second copy of ann
 ## 1. Annotations stand before what they annotate
 
 An annotation stands on the line of its declaration **before** it, or on its own line above it. The
-trailing form (`userId: Int @JsonName{"user_id"}`) is a compile error naming the declaration it
-would annotate and suggesting the leading form. No other placement rule changes. The rule has one
+trailing form (`userId: Int @JsonName{"user_id"}`) is a compile error (2147) at the annotation,
+suggesting the leading form. No other placement rule changes. The rule has one
 home: the parser reports a trailing annotation and keeps no trailing form in the tree; the
 formatter's trailing branch is deleted.
 
