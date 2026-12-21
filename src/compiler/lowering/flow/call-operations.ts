@@ -55,7 +55,7 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
     span,
     call: closed,
     arguments: arguments_,
-    caller: () => context.checker.callers.keyAt(context.module, site),
+    caller: () => context.checker.keys.callerAt(context.module, site),
     context: contextGiven(writer, operation.context, span),
   };
   const result = writer.typeOf(into);

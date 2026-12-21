@@ -36,7 +36,10 @@ import type {
 import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
 import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
 import { substitutionOf } from '../checker/surface/calls/witness-closing/index.ts';
-import type { VariantMember } from '../checker/surface/declared/checked-layout.ts';
+import {
+  mapVariantFields,
+  type VariantMember,
+} from '../checker/surface/declared/checked-layout.ts';
 import type { ContextParameter } from '../checker/surface/declared/parameters.ts';
 import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
@@ -45,7 +48,7 @@ import {
   type Substitution,
   substitute,
 } from '../checker/types/parts/substitution.ts';
-import { mapRowFields, withFieldType } from '../checker/types/type/fields/field-projections.ts';
+import { withFieldType } from '../checker/types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -171,7 +174,9 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     },
     variantsOf: (type) => {
       const variants = checker.variantsOf(type);
-      return variants && mappedItems(variants, (variant) => mapRowFields(variant, concreteFields));
+      return (
+        variants && mappedItems(variants, (variant) => mapVariantFields(variant, concreteFields))
+      );
     },
     sharedValueOf: (type) => {
       const value = checker.sharedValueOf(type);
@@ -229,4 +234,13 @@ function substitutionOfOwner(owner: BodyOwner): Substitution {
   return owner.kind === 'function' || owner.kind === 'defaults'
     ? substitutionOf(owner.instance)
     : noSubstitution;
+}
+
+/** The same variant or shared anonymous struct, with all of its fields projected together. */
+function mapRowFields<Row extends { readonly fields: readonly FieldMember[] }>(
+  row: Row,
+  map: (fields: readonly FieldMember[]) => readonly FieldMember[],
+): Row {
+  const fields = map(row.fields);
+  return fields === row.fields ? row : { ...row, fields };
 }

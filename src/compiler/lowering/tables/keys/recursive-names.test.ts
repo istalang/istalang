@@ -12,7 +12,6 @@ import { definitionOf, mainGives, programRunning } from '../../../../../test/mai
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { tableKey } from './names.ts';
 
 const modules = {
   'a.ista': 'type FormTree<T> = T | Array<FormTree<T>>',
@@ -36,7 +35,7 @@ describe("a generic recursive alias's instantiation in a compiled program", () =
   it('is one entry, named by its structure whichever alias lowering meets first', () => {
     const declarations = ['type Tree<T> = T | Array<Tree<T>>'];
     const { checker, types } = resolveWrittenTypes(['Tree<Int>'], declarations);
-    const tree = tableKey(checker, types[0] ?? unreachable('A type was written.'));
+    const tree = checker.keys.type(types[0] ?? unreachable('A type was written.'));
     const names = entryNames('fromForm', 'fromCrm');
     expect(names.filter((name) => name === tree)).toHaveLength(1);
     expect(entryNames('fromCrm', 'fromForm')).toEqual(names);
@@ -125,7 +124,7 @@ describe('a union holding a recursive type no alias names', () => {
         ];
         const { checker, types } = resolveWrittenTypes(written, [declarations]);
         const [viaAlias, viaGroup, viaMatch, optAlias, optGroup, optMatch] = types.map((type) =>
-          tableKey(checker, type),
+          checker.keys.type(type),
         );
         expect(viaAlias).toBe(viaGroup);
         expect(viaMatch).toBe(viaGroup);
@@ -224,7 +223,7 @@ describe('one union holding recursion, written two ways', () => {
       [realiased, ['Json', 'MyJson?']],
     ] as const) {
       const { checker, types } = resolveWrittenTypes(written, [declarations]);
-      const [first, second] = types.map((type) => tableKey(checker, type));
+      const [first, second] = types.map((type) => checker.keys.type(type));
       expect(first).toBe(second);
     }
   });

@@ -210,7 +210,7 @@ export const checkerSurface = [
   'surface/declared/json-formless.ts',
   'surface/declared/constants/literal-forms.ts',
   'surface/declared/parameters.ts',
-  'surface/caller-keys.ts',
+  'surface/durable-keys.ts',
   'surface/denotation.ts',
   'surface/parameter-reads.ts',
   'surface/qualified-names.ts',

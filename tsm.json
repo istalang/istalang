@@ -191,8 +191,13 @@
       "src/definition/tables/run-tables.ts",
       // Primitive operations.
       "src/definition/instructions/primitive-ops.ts",
-      // The persisted key number (docs/arch/definition.md, Names).
-      "src/definition/keys/function-keys.ts",
+      // The persisted key number of every keyed table (docs/arch/definition.md, Names).
+      "src/definition/keys/key-numbers.ts",
+      // The Definition's tables, their keys among them, which lowering numbers and every phase reads.
+      "src/definition/tables/index.ts",
+      // Source identity across builds: durable keys now, a function's fingerprint and the positions
+      // in it next (docs/work/stable-persistence/design.md §2).
+      "src/compiler/syntax/tree/normalized-code.ts",
       // The parser's entry; the formatter's lists follow its leading-comma rule.
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.

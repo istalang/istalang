@@ -1,7 +1,9 @@
 /**
  * The tables a run reads of a program (docs/arch/definition.md, "Run tables"): the Definition
  * without what its compiled code holds already, constants, dictionaries, extern signatures and
- * plain entries' code, or what only lowering, validation and traces read, keys, names and sources.
+ * plain entries' code, or what only lowering, validation and traces read, names and sources.
+ * Its tables' keys stay (`functionKeys`, `typeKeys`, `dictionaryKeys`): what a snapshot persists
+ * by number means what they key, in a program run built as from its Definition.
  * A built module embeds them, so a browser receives only what its run reads; a host in process
  * runs its Definition's.
  *
@@ -75,6 +77,9 @@ const runTables = z.strictObject({
   functions: z.array(runFunction),
   starts: z.array(start.extend({ arity: z.int().nonnegative() })),
   purpose: tables.shape.purpose,
+  functionKeys: tables.shape.functionKeys,
+  typeKeys: tables.shape.typeKeys,
+  dictionaryKeys: tables.shape.dictionaryKeys,
 });
 
 /** What a run reads of a program. */
@@ -116,6 +121,9 @@ export function runTablesOf(definition: Definition): RunTables {
       arity: arityOf(definition.functions[each.function]),
     })),
     purpose: definition.purpose,
+    functionKeys: definition.functionKeys,
+    typeKeys: definition.typeKeys,
+    dictionaryKeys: definition.dictionaryKeys,
   }));
 }
 
@@ -186,7 +194,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 }
 
 /** The run tables' format version, bumped with every change to their shape. */
-const runTablesVersion = 6;
+const runTablesVersion = 7;
 
 const runTablesFormat = defineFormat('istalang-run-tables', runTablesVersion, runTables);
 

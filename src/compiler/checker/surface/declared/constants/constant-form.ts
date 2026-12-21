@@ -54,7 +54,7 @@ export type ConstantCode =
     };
 
 /**
- * Struct fields follow layout order and variant fields follow declaration order. A union records
+ * Struct and variant fields follow layout order, name order (§5.2). A union records
  * the selected member, and an `any` type the type of the value it holds (§8.3): never an `any`
  * type or a union, a literal's base (rules/computation/forms.ts builds it), so whatever reads it
  * adds no rule of its own. Both name their type `holder`, so what treats them alike reads one
