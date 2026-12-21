@@ -6,7 +6,8 @@
 #   declared with its own scope by generated code, never moved into by a view of its own.
 
 from '/std/json' import * as json, Decodable, Encodable
-from '../computed/computed' import Source, Thunk
+from '/std/reactives' import ReactiveRunner, Source
+from './thunk' import eval, Thunk
 from './checks' import Check
 from './model' import Dynamic, Field, FormSnapshot, Shown
 from './place' import Drawn, Expr, Place, toValue, View, ViewNode
@@ -27,7 +28,8 @@ struct Choice<T>:
 enum Options<T>:
   Items(items: Array<Item<T>>)
   Rows(from: Thunk<Array<Choice<T>>>, resolve: Thunk<Bool>)
-  Search(from: inert fn(String) -> Array<Choice<T>>, resolve: Thunk<Bool>) # `from` takes the typed text, ctx.search
+  # `from` takes the typed text, ctx.search.
+  Search(from: inert fn(String) using ReactiveRunner -> Array<Choice<T>>, resolve: Thunk<Bool>)
 
 # A field, as shown. One FieldView per writer: two views may hold one Field.
 struct FieldView<T: Inert & Encodable>:
@@ -72,7 +74,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
       }
       case Options.Rows(from, resolve): {
         options = [
-          for ch in from(): Option{
+          for ch in from.eval(): Option{
             value: json.stringify(ch.value)
             label: ch.label
           }
@@ -81,7 +83,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
       }
       case Search(from, resolve): {
         options = [
-          for ch in from(typed?.read() ?? ""): Option{
+          for ch in from.eval(typed?.read() ?? ""): Option{
             value: json.stringify(ch.value)
             label: ch.label
           }
@@ -165,7 +167,7 @@ fn build(self: LayoutView, at: Place) -> View:
 
   View{
     drawn: here.graph.computed(draw)
-    route: fn event: children.some(fn child: child.route(event))
+    route: fn event: children.some(fn child: child.route.eval(event))
   }
 
 # A mounted form the form names: its own view, shown where `when` holds, writing `hide`.
@@ -193,7 +195,7 @@ fn build(self: DynamicView, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   fn draw() -> Drawn:
     if not here.visible.read(): return hidden
-    match self.schema():
+    match self.schema.eval():
       case None: hidden
       case form: {
         const errors = unansweredErrors(self.value.read())

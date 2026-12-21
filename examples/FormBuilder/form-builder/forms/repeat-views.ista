@@ -5,7 +5,7 @@
 #   repeat's evaluation prunes to the rows it shows.
 
 from './_drawing' import failing, hidden, shownErrors
-from '../computed/computed' import Thunk
+from './thunk' import eval, Thunk
 from './checks' import Check
 from './list' import List, ListRow, RowsFrom
 from './model' import FormNode, Shown
@@ -105,6 +105,6 @@ fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
         true
       }
       case _:
-        here.visible.read() and rowViews().some(fn each: each.view.route(event))
+        here.visible.read() and rowViews().some(fn each: each.view.route.eval(event))
 
   View{drawn: here.graph.computed(draw), route}

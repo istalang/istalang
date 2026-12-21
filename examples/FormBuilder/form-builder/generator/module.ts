@@ -7,7 +7,7 @@ import { camel, declType, indent, istaString, pascal } from './istalang-text.ts'
 import { catalogAlias, catalogPath, collect, Unit } from './model.ts';
 import { ModelTypes } from './model-types.ts';
 import { ViewGen } from './view-gen.ts';
-import { RUNTIME } from './widgets.ts';
+import { GRAPH, RUNTIME } from './widgets.ts';
 
 /**
  * The module generated from `doc`, read from the file `sourceName`. `library` is this library's
@@ -26,15 +26,14 @@ export function generate(doc: ValidatedForm, sourceName: string, library: string
   const sections = units.map((u) => unitSection(u, doc, uses));
   sections.push(entries(main));
 
-  const runtime = ({ path, names }: { path: string; names: string[] }) => {
+  const imported = (module: string, names: string[]) => {
     const used = names.filter((n) => uses.names.has(n));
-    return used.length ? [`from '${library}/${path}' import ${used.join(', ')}`] : [];
+    return used.length ? [`from '${module}' import ${used.join(', ')}`] : [];
   };
-  const [computed, ...forms] = RUNTIME;
   const imports = [
-    ...runtime(computed!),
+    ...imported(GRAPH.module, GRAPH.names),
     ...(uses.checks ? [`from '${library}/forms/checks' import * as checks`] : []),
-    ...forms.flatMap(runtime),
+    ...RUNTIME.flatMap(({ path, names }) => imported(`${library}/${path}`, names)),
     ...Object.entries(doc.imports ?? {}).map(
       ([alias, path]) => `from '${path}' import * as ${alias}`,
     ),

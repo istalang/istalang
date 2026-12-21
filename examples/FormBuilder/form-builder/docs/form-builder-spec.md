@@ -12,7 +12,7 @@ tags: [form-builder, specification, istalang]
 
 This document specifies a form builder whose forms are data, edited by people in a drag-and-drop editor and by agents, and run as Istalang code. It covers the problem, the form schema, how a form becomes Istalang, the runtime that runs every form, and the language features the design relies on. It is written for the agent implementing Istalang, and doubles as an end-to-end test of the language's expressiveness: the two example forms exercise every part of the design, and §9 gives acceptance scenarios.
 
-**Status of the companion code.** The TypeScript files (`form-spec.ts`, `form-spec.test.ts`, `generate.ts`) compile under `tsc --strict`, the spec tests pass, and the generator produces the two `.gen.ista` files from the two `.form.json` files. The Istalang files (`computed.ista`, `forms/`, `*.gen.ista`, `order.ista`, `supplier.ista`) are checked against the Istalang compiler; see `ista-alignment.md` for the alignment report.
+**Status of the companion code.** The TypeScript files (`form-spec.ts`, `form-spec.test.ts`, `generate.ts`) compile under `tsc --strict`, the spec tests pass, and the generator produces the two `.gen.ista` files from the two `.form.json` files. The Istalang files (`forms/`, `*.gen.ista`, `order.ista`, `supplier.ista`) are checked against the Istalang compiler; see `ista-alignment.md` for the alignment report.
 
 | File | What it is |
 | --- | --- |
@@ -21,7 +21,6 @@ This document specifies a form builder whose forms are data, edited by people in
 | `form-spec.ts` | The form schema as TypeScript types (also in §4.8) |
 | `form-spec.test.ts` | Type tests: both example forms, and 14 forms that must be rejected |
 | `generate.ts` | The generator: form JSON → Istalang module |
-| `computed.ista` | Derived values with dynamic dependencies, which the runtime is built on |
 | `forms/` | The runtime every form uses: its model, checks, views, tree, and the form with its two live functions |
 | `order.test.ista`, `supplier.test.ista`, `forms/form.test.ista` | The runtime's scenarios, on both example forms and on small forms of their own |
 | `order-demo.ista`, `supplier-demo.ista` and their `.host.mjs` | Both example forms run through their live functions, with scripted hosts |
@@ -77,7 +76,7 @@ And they must be dependable:
 
 There is no generated control flow: no rendering, validation or event code.
 
-**The runtime (`forms/`) is generic.** It holds the model, the view as computeds over it (`computed.ista`), validation, event routing, reading the result, and the two live functions that drive a form.
+**The runtime (`forms/`) is generic.** It holds the model, the view as computeds over it (the std's `/std/reactives` graph), validation, event routing, reading the result, and the two live functions that drive a form.
 
 **Types are computed, not generated.** Every model node declares three associated types:
 
@@ -342,7 +341,7 @@ Its rules:
 
 ## 6. The runtime
 
-`forms/` is the runtime, on `computed.ista`; `docs/work/done/computed/design.md` gives its design. This section summarizes it.
+`forms/` is the runtime, on `/std/reactives`; `docs/work/done/computed/design.md` gives its design. This section summarizes it.
 
 ### 6.1 The model
 
@@ -704,7 +703,7 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
 # Expressions are pasted from the schema verbatim.
 
 from '/pkg/form-builder/forms/checks' import * as checks
-from '/pkg/form-builder/computed/computed' import Graph
+from '/std/reactives' import Graph
 from '/pkg/form-builder/forms/form' import Form, Problems, User
 from '/pkg/form-builder/forms/list' import List
 from '/pkg/form-builder/forms/model' import Field, Group, Hidden, Variant

@@ -9,10 +9,11 @@
 from '/std/regex' import * as regex
 from '/std/strings' import replaceAll
 from '/std/json' import Encodable
-from '../computed/computed' import Thunk
+from '/std/reactives' import ReactiveRunner
+from './thunk' import eval, Thunk
 from './place' import Expr, toValue
 
-type Check<T> = inert fn(T?) -> String?
+type Check<T> = inert fn(T?) using ReactiveRunner -> String?
 
 enum Format { Email, Uri, Uuid }
 

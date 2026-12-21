@@ -1,0 +1,19 @@
+# What a view computes from what it reads: a closure read where reads are recorded (/std/reactives'
+# `ReactiveRunner`): a default, a computed value, a `when`, a rule.
+#
+# A stored thunk, or a closure of one argument that reads, is read through `eval()`, whose clause is
+# written, so a function reading one takes
+# its context from that call (§6.1) and writes none of its own; a call through the value itself
+# brings nothing in.
+
+from '/std/reactives' import ReactiveRunner
+
+type Thunk<T> = inert fn() using ReactiveRunner -> T
+
+# Its value now, the reads it makes recorded in the reader's view.
+fn eval<T>(self: Thunk<T>) using ReactiveRunner -> T: self()
+
+# Its value at `at`, as `eval()` gives a thunk's: a check's on a value, a search's on the typed
+# text, a route's on an event.
+fn eval<A, T>(self: inert fn(A) using ReactiveRunner -> T, at: A) using ReactiveRunner -> T:
+  self(at)

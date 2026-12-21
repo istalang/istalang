@@ -14,7 +14,8 @@
 #   makes its fields by their types (proposal 17), so no form declares how its model is made.
 
 from '/std/json' import * as json, Decodable, Encodable
-from '../computed/computed' import Computed, Graph, Source, Thunk
+from '/std/reactives' import Computed, Graph, ReactiveRunner, Source
+from './thunk' import Thunk
 
 type Date = String # ISO date
 type DateTime = String # RFC 3339
@@ -25,9 +26,11 @@ trait FormNode:
   type Seen: Inert & Encodable & Decodable # crosses to the host: each show carries it, a submit gives it
   type Scope
   fn Self.make(graph: Graph, data: Self.Seen?) -> Self
-  fn seen(self: Self) -> Self.Seen
-  fn scope(self: Self) -> Self.Scope
-  fn read(self: Self) -> Result<Self.Data> # Err when something is unanswered
+  # What reads a node reads where reads are recorded, so a computed reading it evaluates again when
+  # it changes.
+  fn seen(self: Self) using ReactiveRunner -> Self.Seen
+  fn scope(self: Self) using ReactiveRunner -> Self.Scope
+  fn read(self: Self) using ReactiveRunner -> Result<Self.Data> # Err when something is unanswered
   fn load(self: Self, esc v: Self.Seen) -> Unit # fills it from a whole value, between views
 
 # What the user did to a field.
@@ -106,7 +109,7 @@ fn derive<T: Inert>(self: Field<T>, derivation: Derivation<T>):
 
 # What an event to a field writes, JSON-encoded; `null` leaves it unanswered, whatever T is.
 fn setJson<T: Inert & Decodable>(self: Field<T>, value: String):
-  const before = self.entry.read()
+  const before = self.entry.current()
   match json.parse<T?>(value):
     case Ok(v):
       self.entry.set(Entry{value: v, edited: true, touched: true})

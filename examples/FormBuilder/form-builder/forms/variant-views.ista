@@ -2,7 +2,7 @@
 # its own scope.
 
 from './_drawing' import bindDerivation, derivation, fieldErrors, hidden, shownErrors
-from '../computed/computed' import Thunk
+from './thunk' import eval, Thunk
 from './checks' import Check
 from './model' import Entry, Field, FormNode, Shown, Variant
 from './place' import Drawn, Expr, Place, toValue, View, ViewNode
@@ -93,7 +93,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
         true
       }
       case _:
-        cases.some(fn c: c.id == active() and c.view.route(event))
+        cases.some(fn c: c.id == active() and c.view.route.eval(event))
 
   View{drawn: here.graph.computed(draw), route}
 

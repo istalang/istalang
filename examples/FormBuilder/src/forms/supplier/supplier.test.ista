@@ -4,7 +4,7 @@
 
 from '/std/json' import * as json
 from '/std/testing' import assertEq, Mock, mock, Suite, Test, test
-from '../../../form-builder/computed/computed' import Graph
+from '/std/reactives' import Graph, untracked
 from '../../../form-builder/forms/form' import Form, User, validate
 from '../../../form-builder/forms/model' import FormSnapshot, Group
 from '../../../form-builder/forms/tree' import FormEvent, LabelStyle, LayoutWidget, Node
@@ -174,310 +174,332 @@ fn add(self: Form<SupplierModel>, key: String):
 
 # ── the features ──
 
-ista async fn firstView():
-  const mocks = mocked()
-  const form = open()
-  const shown = keys(form)
-  for key in ["n1", "n2", "n13", "n22", "n23", "n42", "n57"]:
-    assertEq((key, shown.includes(key)), (key, true))
-  for key in ["n18/n1", "n19", "n56"]:
-    assertEq((key, shown.includes(key)), (key, false))
-  assertEq(rowKeys(form, "n23"), ["p1", "p2"])
-  match at(form, "n3"):
-    case Layout(widget: widget, ...):
-      assertEq(widget, LayoutWidget.Markdown("Welcome, **Ann**. Tier: gold."))
-    case _: assertEq("markdown", "missing")
-  match at(form, "n2"):
-    case Layout(widget: widget, ...):
-      assertEq(widget, LayoutWidget.Step(title: "Unternehmen", labels: LabelStyle.Start))
-    case _: assertEq("step", "missing")
+ista async fn firstView(): untracked {
+    const mocks = mocked()
+    const form = open()
+    const shown = keys(form)
+    for key in ["n1", "n2", "n13", "n22", "n23", "n42", "n57"]:
+      assertEq((key, shown.includes(key)), (key, true))
+    for key in ["n18/n1", "n19", "n56"]:
+      assertEq((key, shown.includes(key)), (key, false))
+    assertEq(rowKeys(form, "n23"), ["p1", "p2"])
+    match at(form, "n3"):
+      case Layout(widget: widget, ...):
+        assertEq(widget, LayoutWidget.Markdown("Welcome, **Ann**. Tier: gold."))
+      case _: assertEq("markdown", "missing")
+    match at(form, "n2"):
+      case Layout(widget: widget, ...):
+        assertEq(widget, LayoutWidget.Step(title: "Unternehmen", labels: LabelStyle.Start))
+      case _: assertEq("step", "missing")
+}
 
-ista async fn hiddenField():
-  const mocks = mocked()
-  const form = open()
-  form.enter("n13", "1000")
-  assertEq(form.model.fields.company.seen().capital, 1000.0)
-  form.enter("n12", "\"sole\"")
-  assertEq(shows(form, "n13"), false)
-  assertEq(form.model.fields.company.seen().capital, none)
+ista async fn hiddenField(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.enter("n13", "1000")
+    assertEq(form.model.fields.company.seen().capital, 1000.0)
+    form.enter("n12", "\"sole\"")
+    assertEq(shows(form, "n13"), false)
+    assertEq(form.model.fields.company.seen().capital, none)
+}
 
-ista async fn mountParams():
-  const mocks = mocked()
-  const form = open()
-  form.enter("n17", "\"de\"")
-  assertEq(shows(form, "n18/n1"), true)
-  form.enter("n18/n4", "\"12345\"")
-  assertEq(errors(form, "n18/n4"), [])
-  form.enter("n17", "\"nl\"")
-  assertEq(errors(form, "n18/n4"), ["Invalid format"])
+ista async fn mountParams(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.enter("n17", "\"de\"")
+    assertEq(shows(form, "n18/n1"), true)
+    form.enter("n18/n4", "\"12345\"")
+    assertEq(errors(form, "n18/n4"), [])
+    form.enter("n17", "\"nl\"")
+    assertEq(errors(form, "n18/n4"), ["Invalid format"])
+}
 
-ista async fn sourceDefault():
-  const mocks = mocked()
-  const form = open()
-  assertEq(value(form, "n21"), "0")
-  form.enter("n7", "\"bad\"")
-  assertEq(errors(form, "n7"), ["Invalid format"])
-  form.enter("n7", "\"DE123456\"")
-  assertEq(errors(form, "n7"), [])
-  assertEq(value(form, "n21"), "5000")
-  form.enter("n21", "7000")
-  form.enter("n7", "\"DE999999\"")
-  assertEq(value(form, "n21"), "7000")
+ista async fn sourceDefault(): untracked {
+    const mocks = mocked()
+    const form = open()
+    assertEq(value(form, "n21"), "0")
+    form.enter("n7", "\"bad\"")
+    assertEq(errors(form, "n7"), ["Invalid format"])
+    form.enter("n7", "\"DE123456\"")
+    assertEq(errors(form, "n7"), [])
+    assertEq(value(form, "n21"), "5000")
+    form.enter("n21", "7000")
+    form.enter("n7", "\"DE999999\"")
+    assertEq(value(form, "n21"), "7000")
+}
 
-ista async fn computedBound():
-  const mocks = mocked()
-  const form = open()
-  form.enter("n14", "60")
-  assertEq(value(form, "n60"), "40")
-  assertEq(form.model.fields.score.seen(), 40)
-  assertEq(errors(form, "n14"), [
-    "Too large"
-    "Nur 60 Mitarbeitende für ein Unternehmen der Größe small erlaubt"
-  ])
-  form.enter("n11", "\"medium\"")
-  assertEq(errors(form, "n14"), [])
+ista async fn computedBound(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.enter("n14", "60")
+    assertEq(value(form, "n60"), "40")
+    assertEq(form.model.fields.score.seen(), 40)
+    assertEq(errors(form, "n14"), [
+      "Too large"
+      "Nur 60 Mitarbeitende für ein Unternehmen der Größe small erlaubt"
+    ])
+    form.enter("n11", "\"medium\"")
+    assertEq(errors(form, "n14"), [])
+}
 
-ista async fn localValue():
-  const mocks = mocked()
-  const form = open()
-  form.enter("n8", "\"a@b.de\"")
-  form.enter("n9", "\"a@b.com\"")
-  assertEq(errors(form, "n9"), ["The emails differ"])
-  form.enter("n9", "\"a@b.de\"")
-  assertEq(errors(form, "n9"), [])
+ista async fn localValue(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.enter("n8", "\"a@b.de\"")
+    form.enter("n9", "\"a@b.com\"")
+    assertEq(errors(form, "n9"), ["The emails differ"])
+    form.enter("n9", "\"a@b.de\"")
+    assertEq(errors(form, "n9"), [])
+}
 
-ista async fn search():
-  const sources = mocked()
-  const form = open()
-  _ = tree(form)
-  form.apply(FormEvent.Search(key: "n20", text: "Be"))
-  match at(form, "n20"):
-    case Field(options: options, ...):
-      assertEq([for o in options: o.label], ["Ben"])
-    case _: assertEq("manager", "missing")
-  form.enter("n20", `{"id":"u8","name":"Ben"}`)
-  assertEq(
-    form.model.fields.manager.seen()
-    crm.User{id: "u8", name: "Ben"}
-  )
-  assertEq(errors(form, "n20"), [])
-  assertEq(sources.users.calls().includes(("Be",)), true)
+ista async fn search(): untracked {
+    const sources = mocked()
+    const form = open()
+    _ = tree(form)
+    form.apply(FormEvent.Search(key: "n20", text: "Be"))
+    match at(form, "n20"):
+      case Field(options: options, ...):
+        assertEq([for o in options: o.label], ["Ben"])
+      case _: assertEq("manager", "missing")
+    form.enter("n20", `{"id":"u8","name":"Ben"}`)
+    assertEq(
+      form.model.fields.manager.seen()
+      crm.User{id: "u8", name: "Ben"}
+    )
+    assertEq(errors(form, "n20"), [])
+    assertEq(sources.users.calls().includes(("Be",)), true)
+}
 
-ista async fn defaultRows():
-  const mocks = mocked()
-  const form = open()
-  assertEq(value(form, "n25@p1"), "\"p1\"")
-  assertEq(value(form, "n26@p2"), "\"Gadget\"")
-  form.enter("n27@p1", "9.5")
-  form.add("n28@p1")
-  form.enter("n29@p1@r1", "\"eu\"")
-  const prices = form.model.fields.prices.seen()
-  assertEq(prices[0].amount, 9.5)
-  assertEq(prices[0].regions, ["eu"])
-  assertEq(value(form, "n59"), "9.5")
-  match at(form, "n23"):
-    case Repeat(canAdd: canAdd, ...): assertEq(canAdd, false)
-    case _: assertEq("prices", "missing")
+ista async fn defaultRows(): untracked {
+    const mocks = mocked()
+    const form = open()
+    assertEq(value(form, "n25@p1"), "\"p1\"")
+    assertEq(value(form, "n26@p2"), "\"Gadget\"")
+    form.enter("n27@p1", "9.5")
+    form.add("n28@p1")
+    form.enter("n29@p1@r1", "\"eu\"")
+    const prices = form.model.fields.prices.seen()
+    assertEq(prices[0].amount, 9.5)
+    assertEq(prices[0].regions, ["eu"])
+    assertEq(value(form, "n59"), "9.5")
+    match at(form, "n23"):
+      case Repeat(canAdd: canAdd, ...): assertEq(canAdd, false)
+      case _: assertEq("prices", "missing")
+}
 
-ista async fn catalogRows():
-  const mocks = mocked()
-  const form = open()
-  form.add("n30")
-  assertEq(rowKeys(form, "n30"), ["r1"])
-  form.enter("n35@r1/n2", "\"+49 30 1234\"")
-  form.enter("n32@r1", "\"Ada\"")
-  assertEq(form.model.fields.contacts.seen()[0].card.phone, "+49 30 1234")
-  assertEq(form.model.fields.contacts.seen()[0].name, "Ada")
+ista async fn catalogRows(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.add("n30")
+    assertEq(rowKeys(form, "n30"), ["r1"])
+    form.enter("n35@r1/n2", "\"+49 30 1234\"")
+    form.enter("n32@r1", "\"Ada\"")
+    assertEq(form.model.fields.contacts.seen()[0].card.phone, "+49 30 1234")
+    assertEq(form.model.fields.contacts.seen()[0].name, "Ada")
+}
 
-fn scopedReads():
-  const graph = new Graph{}
-  const model = Group.make<SupplierModel>(graph, none)
-  model.fields.contacts.load([
-    struct{
-      name: "Ada"
-      email: none
-      primary: none
-      card: struct{phone: "+49 30 1234"}
-    }
-  ])
-  const row = model.fields.contacts.rows.read()[0].node
-  const contact = row.scope()
-  const runs = new Shared<Int>{value: 0}
-  const phone = graph.computed(fn(): {
-    runs->value += 1
-    contact.card.phone
-  })
-  assertEq(phone.read(), "+49 30 1234")
-  row.fields.name.load("Eve")
-  assertEq(phone.read(), "+49 30 1234")
-  assertEq(runs->value, 1)
-  row.fields.card.fields.phone.load("+49 30 9")
-  assertEq(phone.read(), "+49 30 9")
-  assertEq(runs->value, 2)
-  const data = model.scope()
-  const address = model.fields.company.fields.address
-  const visible = graph.source(false)
-  address.shown.add(graph.computed(fn(): visible.read()))
-  address.node.load(
-    struct{street: none, zip: none, city: "Berlin"}
-  )
-  assertEq(data.company.address?.city, none) # hidden while no view shows it
-  visible.set(true)
-  const cityRuns = new Shared<Int>{value: 0}
-  const city = graph.computed(fn(): {
-    cityRuns->value += 1
-    data.company.address?.city
-  })
-  assertEq(city.read(), "Berlin")
-  address.node.fields.street.load("Main 1")
-  assertEq(city.read(), "Berlin")
-  assertEq(cityRuns->value, 1)
-  address.node.fields.city.load("Munich")
-  assertEq(city.read(), "Munich")
-  assertEq(cityRuns->value, 2)
-  assertEq(data.company.name, none)
-
-ista async fn recursiveDef():
-  const mocks = mocked()
-  const form = open()
-  form.add("n38")
-  form.add("n39@r1/n3")
-  form.enter("n39@r1/n4@r1/n2", "\"Bolts\"")
-  assertEq(form.model.fields.categories.seen()[0].children[0].name, "Bolts")
-
-ista async fn computedRows():
-  const mocks = mocked()
-  const form = open()
-  assertEq(rowKeys(form, "n40"), [])
-  form.enter("n7", "\"DE123456\"")
-  assertEq(rowKeys(form, "n40"), ["c1", "c2"])
-  assertEq(value(form, "n41@c1"), "\"first\"")
-  assertEq(value(form, "n41@c2"), none) # an empty text is no answer
-
-ista async fn outsideTag():
-  const mocks = mocked()
-  const form = open()
-  assertEq(shows(form, "n48"), false)
-  form.enter("n43", "\"wire\"")
-  assertEq(shows(form, "n48"), true)
-  form.enter("n49", "100")
-  assertEq(form.model.fields.payment.seen().value.wire?.deposit.amount, 100.0)
-
-ista async fn defaultCase():
-  const mocks = mocked()
-  const form = open()
-  match at(form, "n52"):
-    case Variant(active: active, ...):
-      assertEq(active, "standard")
-    case _: assertEq("delivery", "missing")
-  assertEq(shows(form, "n53"), true)
-
-ista async fn dynamicRef():
-  const mocks = mocked()
-  const form = open()
-  assertEq(shows(form, "n56"), false)
-  form.enter(
-    "n55"
-    `{"id":"q1","title":"Questionnaire","schema":{"id":"q1","version":"1.0.0","module":"q1.gen"}}`
-  )
-  match at(form, "n56"):
-    case Mount(form: snapshot, ...):
-      assertEq(snapshot, questionnaire.schema)
-    case _: assertEq("questionnaire", "missing")
-  form.apply(FormEvent.Submit)
-  assertEq(errors(form, "n56"), ["Required"])
-  form.enter("n56", `{"answer":"yes"}`)
-  assertEq(errors(form, "n56"), [])
-  assertEq(form.model.fields.extra.seen(), `{"answer":"yes"}`)
-
-ista async fn errorsLayout():
-  const mocks = mocked()
-  const form = open()
-  assertEq(errors(form, "n64"), [])
-  form.apply(FormEvent.Submit)
-  assertEq(errors(form, "n64"), ["Mark one contact as primary"])
-
-ista async fn validValue():
-  const mocks = mocked()
-  match clone(open().validate(complete())):
-    case Ok(data): {
-      assertEq(data.company.capital, none) # sole trader: hidden
-      assertEq(data.company.address?.zip, "10115")
-      assertEq([for p in data.prices: p.sku], ["p1", "p2"])
-      assertEq(data.prices[1].amount, 2.0)
-      assertEq(data.contacts[0].card.phone, "+49 30 1234")
-    }
-    case Err(problems): assertEq(problems, [:])
-
-ista async fn loadedRows():
-  const mocks = mocked()
-  const value = complete()
-  const unpriced =
-    ...value
-    prices: [
+fn scopedReads(): untracked {
+    const graph = new Graph{}
+    const model = Group.make<SupplierModel>(graph, none)
+    model.fields.contacts.load([
       struct{
-        sku: "p1"
-        name: "Widget"
-        amount: none
-        regions: ["eu"]
+        name: "Ada"
+        email: none
+        primary: none
+        card: struct{phone: "+49 30 1234"}
       }
-      value.prices[1]
-    ]
-  match open().validate(unpriced):
-    case Ok(...): assertEq("valid", "invalid")
-    case Err(problems):
-      assertEq(problems, ["n27@p1": ["Required"]])
+    ])
+    const row = model.fields.contacts.rows.read()[0].node
+    const contact = row.scope()
+    const runs = new Shared<Int>{value: 0}
+    const phone = graph.computed(fn(): {
+      runs->value += 1
+      contact.card.phone
+    })
+    assertEq(phone.read(), "+49 30 1234")
+    row.fields.name.load("Eve")
+    assertEq(phone.read(), "+49 30 1234")
+    assertEq(runs->value, 1)
+    row.fields.card.fields.phone.load("+49 30 9")
+    assertEq(phone.read(), "+49 30 9")
+    assertEq(runs->value, 2)
+    const data = model.scope()
+    const address = model.fields.company.fields.address
+    const visible = graph.source(false)
+    address.shown.add(graph.computed(fn(): visible.read()))
+    address.node.load(
+      struct{street: none, zip: none, city: "Berlin"}
+    )
+    assertEq(data.company.address?.city, none) # hidden while no view shows it
+    visible.set(true)
+    const cityRuns = new Shared<Int>{value: 0}
+    const city = graph.computed(fn(): {
+      cityRuns->value += 1
+      data.company.address?.city
+    })
+    assertEq(city.read(), "Berlin")
+    address.node.fields.street.load("Main 1")
+    assertEq(city.read(), "Berlin")
+    assertEq(cityRuns->value, 1)
+    address.node.fields.city.load("Munich")
+    assertEq(city.read(), "Munich")
+    assertEq(cityRuns->value, 2)
+    assertEq(data.company.name, none)
+}
+
+ista async fn recursiveDef(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.add("n38")
+    form.add("n39@r1/n3")
+    form.enter("n39@r1/n4@r1/n2", "\"Bolts\"")
+    assertEq(form.model.fields.categories.seen()[0].children[0].name, "Bolts")
+}
+
+ista async fn computedRows(): untracked {
+    const mocks = mocked()
+    const form = open()
+    assertEq(rowKeys(form, "n40"), [])
+    form.enter("n7", "\"DE123456\"")
+    assertEq(rowKeys(form, "n40"), ["c1", "c2"])
+    assertEq(value(form, "n41@c1"), "\"first\"")
+    assertEq(value(form, "n41@c2"), none) # an empty text is no answer
+}
+
+ista async fn outsideTag(): untracked {
+    const mocks = mocked()
+    const form = open()
+    assertEq(shows(form, "n48"), false)
+    form.enter("n43", "\"wire\"")
+    assertEq(shows(form, "n48"), true)
+    form.enter("n49", "100")
+    assertEq(form.model.fields.payment.seen().value.wire?.deposit.amount, 100.0)
+}
+
+ista async fn defaultCase(): untracked {
+    const mocks = mocked()
+    const form = open()
+    match at(form, "n52"):
+      case Variant(active: active, ...):
+        assertEq(active, "standard")
+      case _: assertEq("delivery", "missing")
+    assertEq(shows(form, "n53"), true)
+}
+
+ista async fn dynamicRef(): untracked {
+    const mocks = mocked()
+    const form = open()
+    assertEq(shows(form, "n56"), false)
+    form.enter(
+      "n55"
+      `{"id":"q1","title":"Questionnaire","schema":{"id":"q1","version":"1.0.0","module":"q1.gen"}}`
+    )
+    match at(form, "n56"):
+      case Mount(form: snapshot, ...):
+        assertEq(snapshot, questionnaire.schema)
+      case _: assertEq("questionnaire", "missing")
+    form.apply(FormEvent.Submit)
+    assertEq(errors(form, "n56"), ["Required"])
+    form.enter("n56", `{"answer":"yes"}`)
+    assertEq(errors(form, "n56"), [])
+    assertEq(form.model.fields.extra.seen(), `{"answer":"yes"}`)
+}
+
+ista async fn errorsLayout(): untracked {
+    const mocks = mocked()
+    const form = open()
+    assertEq(errors(form, "n64"), [])
+    form.apply(FormEvent.Submit)
+    assertEq(errors(form, "n64"), ["Mark one contact as primary"])
+}
+
+ista async fn validValue(): untracked {
+    const mocks = mocked()
+    match clone(open().validate(complete())):
+      case Ok(data): {
+        assertEq(data.company.capital, none) # sole trader: hidden
+        assertEq(data.company.address?.zip, "10115")
+        assertEq([for p in data.prices: p.sku], ["p1", "p2"])
+        assertEq(data.prices[1].amount, 2.0)
+        assertEq(data.contacts[0].card.phone, "+49 30 1234")
+      }
+      case Err(problems): assertEq(problems, [:])
+}
+
+ista async fn loadedRows(): untracked {
+    const mocks = mocked()
+    const value = complete()
+    const unpriced =
+      ...value
+      prices: [
+        struct{
+          sku: "p1"
+          name: "Widget"
+          amount: none
+          regions: ["eu"]
+        }
+        value.prices[1]
+      ]
+    match open().validate(unpriced):
+      case Ok(...): assertEq("valid", "invalid")
+      case Err(problems):
+        assertEq(problems, ["n27@p1": ["Required"]])
+}
 
 # What `show` hands the host is `json.encode(model.seen())`: decoded and made into a form again, it
 # is the same value, so a host keeping drafts loses nothing of a variant, a hidden field or a repeat.
-ista async fn draftRoundTrip():
-  const mocks = mocked()
-  const whole = complete()
-  const wholeBack = json.decode<Group<SupplierModel>.Seen>(json.encode(whole))
-  assertEq(wholeBack, Ok(whole))
-  match wholeBack:
-    case Ok(back):
-      assertEq(clone(open().validate(back)), clone(open().validate(whole)))
-    case Err(error): assertEq(error.message, "")
-  const half = Group.make<SupplierModel>(new Graph{}, none).seen()
-  const halfBack = json.decode<Group<SupplierModel>.Seen>(json.encode(half))
-  assertEq(halfBack, Ok(half))
+ista async fn draftRoundTrip(): untracked {
+    const mocks = mocked()
+    const whole = complete()
+    const wholeBack = json.decode<Group<SupplierModel>.Seen>(json.encode(whole))
+    assertEq(wholeBack, Ok(whole))
+    match wholeBack:
+      case Ok(back):
+        assertEq(clone(open().validate(back)), clone(open().validate(whole)))
+      case Err(error): assertEq(error.message, "")
+    const half = Group.make<SupplierModel>(new Graph{}, none).seen()
+    const halfBack = json.decode<Group<SupplierModel>.Seen>(json.encode(half))
+    assertEq(halfBack, Ok(half))
+}
 
-ista async fn recursiveValue():
-  const mocks = mocked()
-  const categories: Array<SupplierCategoriesRow.Seen> = [
-    struct{
-      name: "Bolts"
-      children: [struct{name: "M3", children: []}]
-    }
-  ]
-  match open().validate(struct{...complete(), categories}):
-    case Ok(data):
-      assertEq([for c in data.categories: (c.name, [for child in c.children: child.name])], [
-        ("Bolts", ["M3"])
-      ])
-    case Err(problems): assertEq(problems, [:])
+ista async fn recursiveValue(): untracked {
+    const mocks = mocked()
+    const categories: Array<SupplierCategoriesRow.Seen> = [
+      struct{
+        name: "Bolts"
+        children: [struct{name: "M3", children: []}]
+      }
+    ]
+    match open().validate(struct{...complete(), categories}):
+      case Ok(data):
+        assertEq([for c in data.categories: (c.name, [for child in c.children: child.name])], [
+          ("Bolts", ["M3"])
+        ])
+      case Err(problems): assertEq(problems, [:])
+}
 
-ista async fn repeatCounts():
-  const mocks = mocked()
-  const form = open()
-  form.add("n28@p1")
-  form.add("n30")
-  form.apply(FormEvent.Submit)
-  assertEq(errors(form, "n28@p1"), []) # one region, not yet chosen
-  assertEq(errors(form, "n29@p1@r1"), ["Required"])
-  assertEq(errors(form, "n30"), []) # one contact, not yet filled in
-  assertEq(errors(form, "n32@r1"), ["Required"])
+ista async fn repeatCounts(): untracked {
+    const mocks = mocked()
+    const form = open()
+    form.add("n28@p1")
+    form.add("n30")
+    form.apply(FormEvent.Submit)
+    assertEq(errors(form, "n28@p1"), []) # one region, not yet chosen
+    assertEq(errors(form, "n29@p1@r1"), ["Required"])
+    assertEq(errors(form, "n30"), []) # one contact, not yet filled in
+    assertEq(errors(form, "n32@r1"), ["Required"])
+}
 
-ista async fn emptyValue():
-  const mocks = mocked()
-  match open().validate(Group.make<SupplierModel>(new Graph{}, none).seen()):
-    case Ok(...): assertEq("valid", "invalid")
-    case Err(problems): {
-      assertEq(problems["n6"], ["Required"])
-      assertEq(problems["n30"], ["Minimum items is 1"])
-      assertEq(problems["n64"], ["Mark one contact as primary"])
-    }
+ista async fn emptyValue(): untracked {
+    const mocks = mocked()
+    match open().validate(Group.make<SupplierModel>(new Graph{}, none).seen()):
+      case Ok(...): assertEq("valid", "invalid")
+      case Err(problems): {
+        assertEq(problems["n6"], ["Required"])
+        assertEq(problems["n30"], ["Minimum items is 1"])
+        assertEq(problems["n64"], ["Mark one contact as primary"])
+      }
+}
 
 # A whole valid value: a sole trader, so the capital it holds is dropped.
 fn complete() -> Group<SupplierModel>.Seen:
