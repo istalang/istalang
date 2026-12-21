@@ -1,14 +1,15 @@
 /**
  * What the registers of a flow's values are named by for a `park` keeping them
  * (../functions/code/keep-keys.ts): a temporary by its site, a global by its name, and what an
- * operation allocated beside its value by the operation's site and their order there. A variable's
- * register is named where it is declared (variables.ts `declareRegister`).
+ * operation allocated beside its value by the operation's site and their order there, and a
+ * variable's register as it is declared (`declareRegister`).
  */
 
 import type { Register } from '../../../definition/operands.ts';
 import type { FlowValue } from '../../checker/surface/flow/flow-ir.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { CodeContext } from '../context.ts';
+import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
+import type { CodeContext, FunctionContext } from '../context.ts';
+import type { VariableAt } from './variables.ts';
 
 /** Names `register`, `value`'s (the banner). */
 export function nameValue(context: CodeContext, value: FlowValue, register: Register): void {
@@ -34,4 +35,26 @@ export function nameExtras(
       context.keyOf({ at: site, role: `extra${String(position)}` }),
     );
   });
+}
+
+/**
+ * Makes `register` the variable `name` declares, at `at`, named for a frame keeping it
+ * (functions/code/keep-keys.ts): by its declaration, or a capture, declared outside the entry, by
+ * its name; one declaration's further registers, at other types or passes, by their order too.
+ */
+export function declareRegister(
+  context: Pick<FunctionContext, 'code' | 'variables' | 'keyOf'>,
+  {
+    name,
+    at,
+    captured = false,
+  }: { readonly name: Identifier; readonly at: VariableAt; readonly captured?: boolean },
+  register: Register,
+): void {
+  const before = context.variables.declare(name, at, register);
+  const further = before === 0 ? undefined : String(before);
+  const meaning = captured
+    ? { role: [`capture.${name.text}`, ...(further === undefined ? [] : [further])].join('.') }
+    : { at: name, ...(further === undefined ? {} : { role: further }) };
+  context.code.keys.name(register, () => context.keyOf(meaning));
 }

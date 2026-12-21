@@ -30,6 +30,7 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
 import type { CodeWriter } from '../functions/code/code-writer.ts';
+import { declareRegister } from './value-keys.ts';
 
 /**
  * The passes a variable is made anew in, of the field loops declaring it, spelled as a key: none
@@ -113,28 +114,6 @@ export function variableRegister(context: FunctionContext, variable: ScopedVaria
   const register = code.allocate(tables.types.reference(stored));
   declareRegister(context, { name: value.entity.name, at: variable }, register);
   return register;
-}
-
-/**
- * Makes `register` the variable `name` declares, at `at`, named for a frame keeping it
- * (functions/code/keep-keys.ts): by its declaration, or a capture, declared outside the entry, by
- * its name; one declaration's further registers, at other types or passes, by their order too.
- */
-export function declareRegister(
-  context: Pick<FunctionContext, 'code' | 'variables' | 'keyOf'>,
-  {
-    name,
-    at,
-    captured = false,
-  }: { readonly name: Identifier; readonly at: VariableAt; readonly captured?: boolean },
-  register: Register,
-): void {
-  const before = context.variables.declare(name, at, register);
-  const further = before === 0 ? undefined : String(before);
-  const meaning = captured
-    ? { role: [`capture.${name.text}`, ...(further === undefined ? [] : [further])].join('.') }
-    : { at: name, ...(further === undefined ? {} : { role: further }) };
-  context.code.keys.name(register, () => context.keyOf(meaning));
 }
 
 /** The register the variable `value` of `type` lives in, in `scope`, if it was used already. */

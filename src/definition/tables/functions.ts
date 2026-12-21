@@ -157,19 +157,12 @@ export function ownsParameters(entry: FunctionDefinition): readonly boolean[] {
   );
 }
 
-const transientRegisters = new WeakMap<FrameCode, readonly Register[]>();
-
-/**
- * The registers of `entry`'s transients (spec §7.1), the cells its `transient` instructions share.
- * Memoized, the entry being immutable.
- */
-export function transientRegistersOf(entry: FrameCode): readonly Register[] {
-  return memo(transientRegisters, entry, () => [...transientKeysOf(entry).keys()]);
-}
-
 const transientKeys = new WeakMap<FrameCode, ReadonlyMap<Register, string>>();
 
-/** The key each of `entry`'s transients is shared by, by its register. Memoized. */
+/**
+ * `entry`'s transients (spec §7.1): the registers of the cells its `transient` instructions share,
+ * each with the key it is shared by. Memoized, the entry being immutable.
+ */
 export function transientKeysOf(entry: FrameCode): ReadonlyMap<Register, string> {
   return memo(
     transientKeys,

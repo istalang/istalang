@@ -38,7 +38,7 @@ import {
   type ExternFunction,
   type FunctionDefinition,
   type SignatureType,
-  transientRegistersOf,
+  transientKeysOf,
 } from '../../../../definition/tables/functions.ts';
 import {
   keyTables,
@@ -104,7 +104,7 @@ export function folded(
 /** Whether the members of a class, sharing `entry` with `items`, read a dictionary of their own. */
 function readsItsDictionary(shared: ClassEntry | undefined): boolean {
   const { entry, items } = shared ?? unreachable('An entry per class.');
-  return items.length > 0 || (entry.kind === 'code' && transientRegistersOf(entry).length > 0);
+  return items.length > 0 || (entry.kind === 'code' && transientKeysOf(entry).size > 0);
 }
 
 /** A folding of `classes`, those `carrying` a dictionary per member. */
