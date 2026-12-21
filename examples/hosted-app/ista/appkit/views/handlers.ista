@@ -14,7 +14,7 @@ from '/std/inbox' import Inbox
 from '/std/reactives' import ReactiveRunner
 from '/lib/uikit/uikit' import (
   Action, actions, button, ButtonVariant, Node, responds, runs
-  Size, ViewSetup, wireKey
+  Size, View, ViewWithoutProps, wireKey
 )
 from './instance' import * as here, Placement
 from './parent' import Opening, Outcome
@@ -44,7 +44,7 @@ ista async fn perform<E: Inert & Encodable>(action: Action<E>) using ReactiveRun
 # Shows `view` with `props` in a dialog over this view: what it responds, or none if the person
 # closed it, or another modal shows over this view already (one at a time).
 ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & Decodable>(
-  view: sendable fn(P) using ViewSetup -> Node<R>
+  view: View<P, R>
   props: P
   title: String
   description: String? = none
@@ -76,7 +76,7 @@ ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & 
 # Shows `view`, which takes nothing, in a dialog over this view: as `modal` with props, for a view
 # whose dialog shows only its own.
 ista async fn modal<R: Inert & Encodable & Decodable>(
-  view: sendable fn() using ViewSetup -> Node<R>
+  view: ViewWithoutProps<R>
   title: String
   description: String? = none
   size: Size = Size.Md

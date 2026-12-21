@@ -19,7 +19,7 @@ from '/std/json' import * as json, Decodable, Encodable
 from '/std/runtime' import * as runtime
 from '/lib/contract/mailbox' import receive, runAt, send
 from '/lib/contract/people' import PersonId
-from '/lib/uikit/uikit' import Act, Input, mount, Mounted, Node, Output, ViewSetup
+from '/lib/uikit/uikit' import Act, Input, mount, Mounted, Output, View
 from './instance' import * as here, Drawn, Placement
 from './parent' import Child, Children, Opening
 from './wire' import Down, Up
@@ -29,7 +29,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   view: Int
   person: PersonId
   placement: Placement
-  esc draws: sendable fn(P) using ViewSetup -> Node<E>
+  esc draws: View<P, E>
   esc props: P
 ):
   here.begin(parent, person, placement)
@@ -96,7 +96,7 @@ ista fn openChild<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
   children: Children
   opening: Opening
   placement: Placement
-  view: sendable fn(P) using ViewSetup -> Node<E>
+  view: View<P, E>
   props: P
 ) -> Int:
   const person = clone(opening.person)
