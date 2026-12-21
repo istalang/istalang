@@ -9,7 +9,7 @@
  * - The projection is lossy on purpose, and its own walk: it leaves out a function type's `&`
  *   parameters, sendability and pack and spells `T | None` as `/std/prelude.Optional<T>`, as keys
  *   did before those were types, so no key changes. A Definition identifies types by table keys
- *   (names.ts), never by these.
+ *   (checker/rules/durable-keys/), never by these.
  * - A type holding recursion is spelled as its signature writes it, which no alias written
  *   elsewhere changes: the alias written, else the alias its graph labels it with, else, a cycle no
  *   alias names, its table key.

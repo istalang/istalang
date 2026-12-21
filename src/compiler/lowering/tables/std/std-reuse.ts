@@ -23,8 +23,8 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from '../entries.ts';
 import type { FunctionTable, LoweredHere } from '../function-table.ts';
-import { spellsOnlyStd } from '../instances/entry-keys.ts';
-import { namesOnlyStd } from '../keys/names.ts';
+import { type EntryKeys, entryKeysOf } from '../instances/entry-keys.ts';
+import { type BodyOwner, ownerModule } from '../instances/index.ts';
 import type { TableRequests } from '../requests.ts';
 import type { TypeTable } from '../type-table/index.ts';
 import type {
@@ -34,6 +34,7 @@ import type {
   LoweredFunction,
   StdEntries,
 } from './kept-entries.ts';
+import { namesOnlyStd } from './std-types.ts';
 
 /** What a program's tables give the std lowering to read and write through. */
 interface StdReuseSeams {
@@ -144,4 +145,39 @@ function entryAt<T>(entries: readonly T[], index: number): T {
   return index < entries.length
     ? (entries[index] as T)
     : unreachable(`Nothing is numbered ${String(index)}.`);
+}
+
+/**
+ * Whether the key `spell` spells with an entry's keys names only the std's declarations and types
+ * (`namesOnlyStd`), and nodes only in its modules.
+ */
+function spellsOnlyStd(checker: LoweringChecker, spell: (keys: EntryKeys) => string): boolean {
+  const keys = entryKeysOf(checker);
+  let onlyStd = true;
+  const inStd = (within: BodyOwner) => {
+    onlyStd &&= checker.isStd(ownerModule(checker, within));
+  };
+  spell({
+    declaration: (declaration) => {
+      onlyStd &&= checker.isStd(checker.moduleOf(declaration));
+      return keys.declaration(declaration);
+    },
+    type: (type) => {
+      onlyStd &&= namesOnlyStd(checker, type);
+      return keys.type(type);
+    },
+    nested: (nested, within) => {
+      inStd(within);
+      return keys.nested(nested, within);
+    },
+    annotation: (annotation, within) => {
+      inStd(within);
+      return keys.annotation(annotation, within);
+    },
+    fieldLoop: (header, within) => {
+      inStd(within);
+      return keys.fieldLoop(header, within);
+    },
+  });
+  return onlyStd;
 }

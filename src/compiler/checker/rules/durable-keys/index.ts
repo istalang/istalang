@@ -39,7 +39,6 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import { fieldsFunctionOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Variant } from '../../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Annotation } from '../../../syntax/items.ts';
@@ -50,22 +49,23 @@ import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/trav
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { DurableKeyQueries, KeyedDeclaration } from '../../surface/durable-keys.ts';
-import { declaredNameOf, qualifiedIdentities } from '../../surface/qualified-names.ts';
+import {
+  declaredNameOf,
+  type NamedDeclaration,
+  qualifiedIdentities,
+} from '../../surface/qualified-names.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import type { IdentitySpelling } from '../../types/identity/type-keys/structure.ts';
 import type { Type } from '../../types/type/index.ts';
 import {
   type AnnotationHolder,
-  type FieldsOwner,
+  fieldPlaceAmong,
   inSourceOrder,
   isAnnotationHolder,
   isFieldLoop,
-  isFieldsOwner,
   isKeyed,
   type Keyed,
-  type NamedType,
   type Nested,
-  type Parent,
   type Ties,
   tiedKey,
 } from './keyed-nodes.ts';
@@ -83,6 +83,9 @@ export type KeyingChecker = Pick<
   | 'annotations'
   | 'contextConstants'
 >;
+
+/** What a nested function is keyed from: a caller, or the annotation holding it. */
+type Parent = Keyed | Annotation;
 
 /** Each program's durable keys, memoized on their nodes. */
 export class DurableKeys implements DurableKeyQueries {
@@ -187,7 +190,7 @@ export class DurableKeys implements DurableKeyQueries {
     return `${this.#nameKey(declaration)}(${taken.join(',')})`;
   }
 
-  #nameKey(declaration: KeyedDeclaration | NamedType): string {
+  #nameKey(declaration: NamedDeclaration): string {
     const { module, name } = declaredNameOf(this.#checker, declaration);
     return JSON.stringify([module, name]);
   }
@@ -206,14 +209,8 @@ export class DurableKeys implements DurableKeyQueries {
   }
 
   /** The struct or enum declaring `field`, and the variant it is among, for an enum's. */
-  #fieldPlace(
-    module: ModuleId,
-    field: DeclaredField,
-  ): { readonly owner: FieldsOwner; readonly variant: Variant | undefined } | undefined {
-    const holders = this.#checker.inputs.holdersOf(module, field);
-    const owner = holders.find((holder): holder is FieldsOwner => isFieldsOwner(holder));
-    const variant = holders.find((holder): holder is Variant => holder.kind === 'Variant');
-    return owner === undefined ? undefined : { owner, variant };
+  #fieldPlace(module: ModuleId, field: DeclaredField): ReturnType<typeof fieldPlaceAmong> {
+    return fieldPlaceAmong(this.#checker.inputs.holdersOf(module, field));
   }
 
   /** A lambda or a local function, keyed from its parent among its siblings (the banner). */

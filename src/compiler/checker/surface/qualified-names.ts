@@ -2,7 +2,7 @@
  * The names a compiled program gives declarations: each qualified by its declaring module's
  * canonical name (its `ModuleId`), so they depend neither on where a module's file lives nor on
  * where the toolchain runs (docs/arch/definition.md, "Types and locations"). Lowering's names and
- * table keys spell declarations by them (lowering/tables/keys/names.ts), and so do callers' keys
+ * table keys spell declarations by them (checker/rules/durable-keys/), and so do callers' keys
  * (§6.1, ../rules/durable-keys/), which the checker owns: one spelling of a declaration.
  */
 
@@ -30,7 +30,7 @@ import { isTrait, type Trait, traitNameOf } from '../types/type/traits/trait.ts'
  * A declaration a compiled program names: a function, a type, a top-level constant, an extern one
  * or a context one.
  */
-type NamedDeclaration =
+export type NamedDeclaration =
   | FunctionDeclaration
   | NominalDeclaration
   | TraitDeclaration

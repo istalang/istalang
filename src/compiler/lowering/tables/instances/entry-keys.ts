@@ -25,7 +25,6 @@ import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Annotation } from '../../../syntax/items.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import { namesOnlyStd } from '../keys/names.ts';
 import { type BodyOwner, ownerModule } from './index.ts';
 
 /** How an entry's key spells what it names (the banner). */
@@ -63,41 +62,3 @@ export function entryKeysOf(checker: LoweringChecker): EntryKeys {
 }
 
 const keysByProgram = new WeakMap<LoweringChecker, EntryKeys>();
-
-/**
- * Whether the key `spell` spells with an entry's keys names only the std's declarations and types
- * (`namesOnlyStd`), and nodes only in its modules.
- */
-export function spellsOnlyStd(
-  checker: LoweringChecker,
-  spell: (keys: EntryKeys) => string,
-): boolean {
-  const keys = entryKeysOf(checker);
-  let onlyStd = true;
-  const inStd = (within: BodyOwner) => {
-    onlyStd &&= checker.isStd(ownerModule(checker, within));
-  };
-  spell({
-    declaration: (declaration) => {
-      onlyStd &&= checker.isStd(checker.moduleOf(declaration));
-      return keys.declaration(declaration);
-    },
-    type: (type) => {
-      onlyStd &&= namesOnlyStd(checker, type);
-      return keys.type(type);
-    },
-    nested: (nested, within) => {
-      inStd(within);
-      return keys.nested(nested, within);
-    },
-    annotation: (annotation, within) => {
-      inStd(within);
-      return keys.annotation(annotation, within);
-    },
-    fieldLoop: (header, within) => {
-      inStd(within);
-      return keys.fieldLoop(header, within);
-    },
-  });
-  return onlyStd;
-}

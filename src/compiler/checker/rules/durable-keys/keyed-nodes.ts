@@ -13,10 +13,10 @@ import type {
   EnumDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
+  Variant,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
-import type { Annotation } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
 import { extentIn } from '../../../syntax/tree/traversal.ts';
@@ -34,9 +34,6 @@ export type Keyed =
 
 /** A lambda or a local function, which its parent keys (the banner). */
 export type Nested = FunctionDeclaration | Lambda;
-
-/** What a nested function is keyed from: a caller, or the annotation holding it. */
-export type Parent = Keyed | Annotation;
 
 /** How siblings still tied are keyed: a caller not at all, an entry by its ordinal (the banner). */
 export type Ties = 'unkeyed' | 'ordinal';
@@ -82,7 +79,7 @@ export function isKeyed(tree: SyntaxTree, node: SyntaxNode): node is Keyed {
 /** What an annotation is keyed from: a caller, a named type, or its module (the banner). */
 export type AnnotationHolder = Keyed | NamedType | SyntaxTree['root'];
 
-export type NamedType = NominalDeclaration | TraitDeclaration | TypeAliasDeclaration;
+type NamedType = NominalDeclaration | TraitDeclaration | TypeAliasDeclaration;
 
 export function isAnnotationHolder(tree: SyntaxTree, node: SyntaxNode): node is AnnotationHolder {
   return (
@@ -105,9 +102,22 @@ export function isFieldLoop(
 }
 
 /** A declaration whose fields may have defaults, a field's default called as its declaration. */
-export type FieldsOwner = DeclaredStruct | EnumDeclaration;
+type FieldsOwner = DeclaredStruct | EnumDeclaration;
 
-export function isFieldsOwner(node: SyntaxNode): node is FieldsOwner {
+/** The struct or enum declaring a field, and the variant it is among, for an enum's. */
+interface FieldPlace {
+  readonly owner: FieldsOwner;
+  readonly variant: Variant | undefined;
+}
+
+/** The place of the field `holders` hold, innermost first. */
+export function fieldPlaceAmong(holders: readonly SyntaxNode[]): FieldPlace | undefined {
+  const owner = holders.find(isFieldsOwner);
+  const variant = holders.find((holder): holder is Variant => holder.kind === 'Variant');
+  return owner === undefined ? undefined : { owner, variant };
+}
+
+function isFieldsOwner(node: SyntaxNode): node is FieldsOwner {
   return (
     node.kind === 'StructDeclaration' ||
     node.kind === 'SharedStructDeclaration' ||

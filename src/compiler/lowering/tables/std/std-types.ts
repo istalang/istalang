@@ -1,21 +1,9 @@
 /**
- * The names a Definition gives what it lowers: qualified by the declaring module's canonical name
- * (its `ModuleId`), so traces and messages depend neither on where a module's file lives nor
- * on where the toolchain runs (docs/arch/definition.md, "Types and locations").
- *
- * - Names are labels for traces, identifying nothing: a declared type's entry is named by its
- *   declaration, with its type arguments beside it, and a function instance's name spells its type
- *   arguments by their table keys (instances/index.ts); definition.md, "Names", has the rule.
- * - A type's table key is the checker's durable key of it (checker/rules/durable-keys/): its key
- *   (types/identity/type-keys/index.ts) with each identity spelled by its qualified name in place of
- *   a number, from the same structural walk: canonical, injective
- *   over keys, and a function of the type alone, never of an alias it was written through or of
- *   what else the program declares (§4.6), so it is persisted. A union orders its variants by their
- *   members' table keys and names each by one, and an entry a declaration doesn't name is named by
- *   its own (type-table/index.ts).
- * - Extern keys spell types their own way, stored (extern-keys.ts).
- * - Whether a type names only the std's declarations is read off the same walk, so a type spelled
- *   alike in two programs over one std is one type in both (std/std-lowering.ts).
+ * Whether a type names only the std's declarations (`namesOnlyStd`): then its table key, the
+ * checker's durable key of it (checker/rules/durable-keys/), means one type in every program over
+ * the same std, so an entry the std lowers once serves each (std-lowering.ts). Read off the walk
+ * table keys are spelled by, each identity checked as it is spelled; an `any` type's variants and
+ * a trait object are a program's own.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';

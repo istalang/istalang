@@ -48,7 +48,7 @@ import {
   type Substitution,
   substitute,
 } from '../checker/types/parts/substitution.ts';
-import { mapRowFields, withFieldType } from '../checker/types/type/fields/field-projections.ts';
+import { withFieldType } from '../checker/types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -234,4 +234,13 @@ function substitutionOfOwner(owner: BodyOwner): Substitution {
   return owner.kind === 'function' || owner.kind === 'defaults'
     ? substitutionOf(owner.instance)
     : noSubstitution;
+}
+
+/** The same variant or shared anonymous struct, with all of its fields projected together. */
+function mapRowFields<Row extends { readonly fields: readonly FieldMember[] }>(
+  row: Row,
+  map: (fields: readonly FieldMember[]) => readonly FieldMember[],
+): Row {
+  const fields = map(row.fields);
+  return fields === row.fields ? row : { ...row, fields };
 }

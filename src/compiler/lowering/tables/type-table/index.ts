@@ -1,6 +1,6 @@
 /**
  * The type table of a Definition (docs/arch/definition.md): one entry per distinct type, keyed by
- * its table key (keys/names.ts), which is the same in every program, so an entry made for one
+ * its table key (checker/rules/durable-keys/), which is the same in every program, so an entry made for one
  * program is found by it in another. A declared type's entry is named by its declaration, any other
  * by its table key, which names nothing by an alias.
  *
@@ -97,8 +97,8 @@ export class TypeTable {
   /** Each entry, an `any` type's as the members its enum is built from. */
   readonly #entries: (TypeDefinition | AnyEntry)[] = [];
   /**
-   * Each entry's table key (keys/names.ts), which finds it and which the Definition is numbered by
-   * (keys/key-order.ts).
+   * Each entry's table key (checker/rules/durable-keys/), which finds it and which the Definition is numbered
+   * by (keys/key-order.ts).
    */
   readonly #keys: string[] = [];
   readonly #indexes = new Map<string, TypeId>();
