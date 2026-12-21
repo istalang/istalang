@@ -57,7 +57,7 @@ import {
 import { type ConstantForm, sameForm } from '../../surface/declared/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
-import type { FieldMember } from '../../types/type/index.ts';
+import type { FieldMember, NominalType } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
@@ -150,6 +150,11 @@ export class Annotations implements AnnotationChecks {
       (declared.kind === 'structural' && declared.node.kind === 'DeclaredField')
       ? []
       : this.of(declared.module, declared.node, { kind: 'field' });
+  }
+
+  ofDeclarationOf({ entity }: NominalType): readonly CheckedAnnotation[] {
+    const { module, declaration } = entity;
+    return this.of(module, declaration, declarationPlace(declaration));
   }
 
   /** The name a field has in JSON (§17.4): its `@JsonName`, or its own. */

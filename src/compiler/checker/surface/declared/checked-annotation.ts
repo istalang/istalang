@@ -123,7 +123,7 @@ function waits(node: SyntaxNode): boolean {
   );
 }
 
-/** What later phases ask of annotations: an item's, a field's, and a statement's waypoint. */
+/** What later phases ask of annotations: an item's, a field's, a type's, and a statement's waypoint. */
 export interface AnnotationQueries {
   /** The annotations on `item` of `module`, standing at `place`, checked once. */
   readonly of: (
@@ -133,6 +133,11 @@ export interface AnnotationQueries {
   ) => readonly CheckedAnnotation[];
   /** The annotations on a struct's or variant's field, checked where it is declared. */
   readonly ofField: (field: FieldMember) => readonly CheckedAnnotation[];
+  /**
+   * The annotations on the declaration of `type`, a struct, an enum or an extern type, checked
+   * where it is declared: as written, its type parameters unsubstituted, whatever instance asks.
+   */
+  readonly ofDeclarationOf: (type: NominalType) => readonly CheckedAnnotation[];
   /** The name a statement's `@Waypoint` gives where it waits (§18); undefined without one. */
   readonly waypointOf: (module: ModuleId, statement: Statement) => string | undefined;
   /** The title a function's `@Suite` gives its suite (§18); undefined without one. */
