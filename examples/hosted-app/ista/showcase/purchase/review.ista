@@ -45,7 +45,7 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
   const notify = state<Array<String>>([])
   const comment = state("")
   const refused = state<Array<String>>([])
-  ista async fn submit() using ReactiveRunner:
+  ista async fn submit():
     const chosen = outcome()
     if chosen is None:
       refused.set(["Choose a decision."])

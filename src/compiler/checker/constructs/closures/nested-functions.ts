@@ -32,7 +32,8 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { BlockFrame } from '../../contexts/body/function-frames.ts';
+import { readingOf } from '../../contexts/body/context-records.ts';
+import type { BlockFrame, ProvidedContext } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
@@ -57,12 +58,18 @@ import {
 import { declareParameter } from '../patterns/targets.ts';
 import { FunctionScope } from './function-scope.ts';
 import { nestedTypeOf, recordedNested } from './nested-types.ts';
-import { clauseParameterOf, providedBy } from './provided-contexts.ts';
+import {
+  clauseParameterOf,
+  ownContextParameter,
+  ownProvided,
+  providedBy,
+} from './provided-contexts.ts';
 import { ReturnScope } from './returns.ts';
 
 /** A local `fn`: its name, a `const` holding the function, from here on (§6.4). */
 export function checkLocalFunction(context: BodyContext, node: FunctionDeclaration): Type {
-  const body = context.checker.inputs.bodyOf(context.module, node);
+  const { checker, module } = context;
+  const body = checker.inputs.bodyOf(module, node);
   if (node.typeParameters.length > 0) {
     context.report(checkerDiagnostics.nestedFunctionForm(node.name.span, 'type parameters'));
   }
@@ -71,7 +78,9 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
     checkNested(context, node, {
       name: node.name,
       parameters: nestedParameters(context, node.parameters, undefined),
-      context: clauseParameterOf(context.checker, context.module, node),
+      // Its own, as a declared function's (value-only-functions.ts), else its clause's, if any.
+      context: ownContextParameter(checker, module, node, readingOf(context.provisional)),
+      provides: ownProvided(checker, module, node, context.provisional?.local(node)),
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),
@@ -117,7 +126,7 @@ export function checkNested(
     ),
     reach: header.reach,
     block: header.block,
-    provides: providedBy(context.module, header.context),
+    provides: header.provides ?? providedBy(context.module, header.context),
   });
   // Its body reads what holds where it is written, of what nothing changes before it runs.
   const { narrowing } = context;
@@ -194,6 +203,8 @@ interface NestedHeader {
   readonly parameters: readonly NestedParameter[];
   /** Its `__context`, where its clause or its position gives it one (§6.1). */
   readonly context: ContextParameter | undefined;
+  /** What its context provides the calls in it, where not `context` as known (§6.1). */
+  readonly provides?: ProvidedContext | undefined;
   /** What its body is declared to give, its call giving a future of it where it is async. */
   readonly declaredResult: Type | undefined;
   /** A future of `declaredResult`, which a plain lambda's body may give instead (§6.4). */

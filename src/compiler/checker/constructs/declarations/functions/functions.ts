@@ -16,7 +16,7 @@
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { ContextReading, ContextRecords } from '../../../contexts/body/context-records.ts';
+import type { ContextReading, FrameRecords } from '../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
@@ -25,6 +25,7 @@ import { sameNormalFormSpelled, sameOptionalType } from '../../../types/parts/sp
 import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
+import { enclosingFunctionOf } from '../../closures/value-only-functions.ts';
 import { BodyPasses, type Provisional, type ReadBody } from '../body-passes.ts';
 import { functionAliases } from './function-aliases.ts';
 import { declaredResultOf } from './signatures.ts';
@@ -115,9 +116,21 @@ export class FunctionChecks {
     return this.#hasBody(declaration) ? this.#bodies.final(declaration) : undefined;
   }
 
-  /** What `declaration`'s provisional pass recorded (the banner); none for one without a body. */
-  contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
-    return this.#provisionalOf(declaration)?.records;
+  /**
+   * What `declaration`'s frame recorded in the provisional pass checking it (the banner): its own
+   * pass's, or for a local function inferring its own context, the pass of the function it is
+   * written in; none for one without a body.
+   */
+  contextRecordsOf(declaration: FunctionDeclaration): FrameRecords | undefined {
+    if (!declaration.isLocal) {
+      return this.#provisionalOf(declaration)?.records;
+    }
+    const around = enclosingFunctionOf(
+      this.#checker,
+      this.#checker.moduleOf(declaration),
+      declaration,
+    );
+    return around && this.#provisionalOf(around)?.records.locals.get(declaration);
   }
 
   /** The provisional pass of a function with one; a function without, such as an extern, has none. */

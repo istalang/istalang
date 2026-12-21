@@ -128,8 +128,18 @@ function's, a constant's initializer, a context constant's, a function's default
 
 ### Edge cases
 - **Lambdas and local functions** with no clause and no expected context take no context of their
-  own; a local function's declared context is its clause or none, never `inferred`. They read their enclosing function's frames lexically, so their needs flow up to the named
+  own: they read their enclosing function's frames lexically, so their needs flow up to the named
   function. A lambda stored and called later still needs the enclosing provider.
+- **A local function named only as a value** (no call names it outside its own body; P5,
+  `constructs/closures/value-only-functions.ts`) is its own inference root instead, its declared
+  context `inferred`, as a module function's. Its provisional frame is open with records of its own
+  (`ContextRecords.locals`, kept by the enclosing function's pass), which solving reads as any
+  function's; its final pass reads its solved context, which its value's type carries. Where it is
+  passed, the Fitting rule judges it: a field the expected type doesn't give is 5560 at the value,
+  naming it and the field. Its direct needs never reach the encloser, so a provider around its
+  declaration is not its; a call through a value inside it reads outer frames as a lambda's does.
+  Chosen over taking the expected type's clause as a lambda does: a local function is checked at
+  its declaration, before any use, and may be passed to several types or stored untyped.
 - **A callee with an open clause** (`using C`, a type parameter) is read at its instantiation. A
   call naming `C` a struct needs its fields as any other call does, so the caller's open frame
   infers them (`openedNamed` in inferred-contexts.test.ista). A call leaving `C` a type parameter
