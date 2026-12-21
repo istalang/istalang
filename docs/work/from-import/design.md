@@ -12,7 +12,7 @@ tags: [syntax, imports, completion]
 - Import: `from 'path' import a, b as c, * as m`; parenthesized list `from 'path' import ( … )` as a §2.1 list, multiline allowed. Item forms and binding rules unchanged.
 - Re-export: `from 'path' export a, b as c, *`; parenthesized list likewise. Semantics unchanged.
 - `from` is a keyword only at the head of a top-level statement, followed by a path; elsewhere an ordinary name (`T.from`, a field `from`).
-- The old order `import … from 'p'` / `export … from 'p'` is no longer grammar; the parser recognizes it only to report one diagnostic: write it as `from 'p' import …` (resp. `export`).
+- The old order `import … from 'p'` / `export … from 'p'` is no longer grammar: an ordinary syntax error, with no special recognition or diagnostic.
 
 ## Everything that writes or reads imports
 One shape across: spec (`docs/spec/`, cheat sheet, §2.2's list of where `from` is a keyword), parser, formatter, every `.ista` file, every `.ista` text embedded in TS tests, quick fixes that insert imports, VS Code grammar, docs/reuse and examples.
