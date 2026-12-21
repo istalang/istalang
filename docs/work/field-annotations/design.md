@@ -76,7 +76,7 @@ struct TypeName { name: String }
   declaration's own type arguments are substituted: `@Tag<T>` on `Box<T>` answers
   `annotation<Tag<Int>, Box<Int>>()`. Anonymous and mapped struct types carry no annotations:
   every query on one is `none`.
-- **Decided in one place,** `annotationAnswer` (`checker/surface/declared/annotation-answers.ts`),
+- **Decided in one place,** `annotationForm` (`checker/surface/declared/annotations/annotation-answers.ts`),
   once the types are concrete: by lowering for code, and by the constant walk for a `const`.
 - **Checked, then decided once, in lowering.** The checker validates `A`, `S`, `K` and types the
   call `A?` in every pass, deciding nothing about the value. It emits one `compute` with a new
