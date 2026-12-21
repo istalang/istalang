@@ -32,10 +32,9 @@ import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
-import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import { isKey, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
-import { isKey } from '../../traits/fields/struct-keys.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { keySourcesOf } from '../../type/computed/computed-types.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
