@@ -51,17 +51,14 @@ A function's context has two readings, and every consumer is assigned to one of 
   it gives the "write a clause" error, never a broken invariant.
 
 Consumers:
-- **Declared:**
-  - binding, `applicability.ts` (`takesContext`, the `'@'` key): `inferred` binds as taking a
-    context;
-  - candidate noting, `resolve/index.ts` `declaredContextOf` → `captureProviders`: `inferred`
-    captures every provider, as an open lambda context does;
-  - provisioning, `context-provisions.ts` `calleeContextOf`: `inferred` records the call's
-    providers and an edge, and its 5554 check is deferred.
+- **Declared:** in the provisional pass (Two passes over a body), a callee's context as binding
+  (`applicability.ts` `takesContext`, the `'@'` key), candidate noting (`captureProviders`) and
+  provisioning (`context-provisions.ts` `calleeContextOf`) read it; and conformance, where an
+  inferred witness counts as fitting.
 - **Solved:**
+  - the same three in the final pass;
   - function values, `function-values.ts:40`, and the fit, `contextFitOf`;
-  - witnesses, `declared-witness.ts` `unprovidedContextOf`, so an impl method's inferred context
-    is checked against its requirement;
+  - the final pass's judgement of the inferred witnesses its calls choose;
   - lowering: `declared-types.ts`, `closed-calls.ts`, `frames.ts`, `starts.ts`,
     `trait-objects.ts`;
   - the editor and type text.
@@ -74,28 +71,42 @@ Consumers:
   `frames.ts`' `SignatureParameter.node` special case. Frames and provisions see one shape.
 - Lowering passes nothing for an empty context.
 
-### Body checking never waits on an inferred context
-- A function writing no clause has an open frame. It records what each call needs from it (name,
-  type, call) and reports nothing.
-- A call to a callee whose declared context is `inferred` records the call's providers (each
-  nearer frame's names and types), the call's substitution, and an edge to the callee.
-- A struct spread `f(...s)` into an `inferred` callee binds as filling a context. Once solved:
-  - a spread into a solved empty context behaves as one does today into a function that takes
-    none;
-  - otherwise the fit is checked then.
+### Two passes over a body
+A function's body is checked in two passes, both in `FunctionChecks`:
+- **Provisional:** today's check on declared readings.
+  - A function writing no clause has an open frame: a field a call needs that no nearer frame
+    provides is recorded as a need (name, type, call), and nothing is reported for it. A read of
+    `__caller` is a need too.
+  - A call to a callee whose declared context is `inferred` records an edge: the callee, the
+    call's substitution, and the names and types its nearer frames provide. It binds as taking a
+    context, captures nothing and records no provisions for it.
+  - An inferred witness counts as fitting its requirement: conformance never reads a solved
+    context, so a recursive impl never reaches its own body.
+  - Its reports are set aside (`entries.tentatively`), and an inferred result is read from it.
+  - Nothing it decides lands in a memo entry the final pass reads: whatever a provisional reading
+    changes is keyed by the pass, or not cached.
+- **Final:** today's check with every context solved, read as if written. 5553, 5554, provisions,
+  captures, the flow and lowering work as for written clauses. It judges each inferred witness its
+  calls choose against the requirement (5101 at the call).
+- **Reuse:** the final pass is the provisional body, its reports re-emitted, when no inferred
+  context mattered to it. That holds when it recorded no need, every edge's callee solved to
+  nothing but `__caller`, and no edge spread a struct into its callee. This is a check on recorded
+  facts. Bodies outside context-using code are checked once.
 
 ### Solving
-- `closedSets` runs over the recorded edges, and one entry closes one strongly connected
+- `closedSets` runs over the provisional records, and one entry closes one strongly connected
   component.
 - An edge inside its own component reads the member's items that `closedSets` passes in, never
   the solved table, so plain mutual recursion never reaches the cyclic stand-in.
-- A function's items are its own open-frame needs. An edge carries the callee's solved needs,
-  substituted by the call's type arguments, minus what that call's nearer frames provide.
-- Then:
-  - the conflict check (same name, two types), at the function, naming both calls;
-  - the deferred 5554 checks, which record provisions for lowering;
-  - 5552 for `main`, a start or an extern with a non-empty solution, at the first call bringing
-    in the field.
+- A function's items are its own needs. An edge carries the callee's solved needs, substituted by
+  the call's type arguments, minus what that call's nearer frames provide and minus `__caller`.
+- The solved table then reports:
+  - the conflict (same name, two types), at the function, naming both calls;
+  - 5552 for `main` or a start with a non-empty solution, at the first call bringing in the field,
+    its context then the error type.
+- A cycle of reads through a provisional body, such as a function value inside its own cycle,
+  reaches the solved table's stand-in and reports "write a clause". `closedSets` takes a generic
+  cyclic option for its edges table, so such a cycle never re-enters an entry without a stand-in.
 
 ### Edge cases
 - **Lambdas and local functions** with no clause and no expected context take no context of their
@@ -105,9 +116,9 @@ Consumers:
   call's providers at check time, as today. Where a field would have to come from the caller's own
   open frame, the call is an error asking the caller to write a clause: an open need can't be
   inferred.
-- **`__caller`** is one inferred field. Until P2, P1 keeps the parser's "reads `__caller`" flag
-  as a bounded interim, a flag and not a new checker-side scan. P2 deletes it. Every call provides it itself, so it never propagates. The
-  checker reads it off the solved context. `readsCaller`, the syntactic `bindsCaller` uses and the
+- **`__caller`** is one inferred field: a read is a need. Every call provides it itself, so it
+  never propagates. The binder binds it in every named function's context pattern; the context
+  parameter declares only the targets its type holds. `readsCaller`, `holdsCaller` and the
   parser's text scan are deleted.
 - **Incremental:** the header is a function's identity, and its context is a checked fact, not a
   syntax one. `reuse.ts`' context-presence rule goes away with the synthetic Parameter. An edit
