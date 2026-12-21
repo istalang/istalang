@@ -16,3 +16,10 @@
 
 ## Task debts paid in the task
 - The `Handled.Edit` empty-path pun and the provisions-vs-fit split (`isBelow` vs `fitOf`) were made or touched by this task, so an expert (gonazo) pays both before the merge review.
+
+## Merge review: context errors name the shape
+- Question: 5553/5554 for a misplaced make/read named the kit's private `_Tracking`/`Scope`. Fix in the kit or the compiler?
+- Decided: compiler, generically: a clause written as a shape is named by the shape in both errors; a phases.test.ts assertion on the message.
+- Why: every library phasing its API by a context hits the same wording; the kit can't hide types the checker prints.
+- Alternatives: public `Tracking`/`Scope` names in the kit (leaks internals into user vocabulary).
+- Also: `Field` reads through the state's handle as `s()` does, so a handler across a remount reads one mount. Steps' doubled `stage` (review's question 2) stays, per the decision above.
