@@ -14,18 +14,7 @@ const scenarios: readonly Scenario[] = [
     src: ['‸'],
     where: 'top',
     expect: {
-      has: [
-        'fn',
-        'async',
-        'struct',
-        'enum',
-        'trait',
-        'from',
-        'extern',
-        'type',
-        'shared',
-        'const',
-      ],
+      has: ['fn', 'async', 'struct', 'enum', 'trait', 'from', 'extern', 'type', 'shared', 'const'],
       lacks: [
         'let',
         'if',
