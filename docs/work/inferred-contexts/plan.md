@@ -97,6 +97,8 @@ Three phases in sequence, with a reviewer and qa on each:
   module function does, instead of passing its needs up to its encloser. Where it is passed, the
   Fitting rule applies (the expected clause gives every field it needs). It captures no encloser
   provider. One also called directly keeps P2's inference. Spec §6.1 states the rule.
+- A lambda checked against a union with a function member (`T | fn() using C -> T`) in a generic
+  call takes the member's clause, as it takes its inertness.
 - Showcase's `submit` (and any other local handler) drops its `using`.
 - **Acceptance:**
   - conformance cases: a value-only local function infers its own clause and fits where passed;
