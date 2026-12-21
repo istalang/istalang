@@ -4,8 +4,8 @@
 # they were sent, each to its one receiver, so the primes come out in order, and every stage ends
 # once the end marker passes through it.
 
-import Inbox from '/std/inbox'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, Suite, Test, test
 
 const end = -1
 

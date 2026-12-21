@@ -1,6 +1,6 @@
 # An `any` type is sendable only when its traits make it so, and has no JSON form (§8.3, §17.4).
-import * as json from '/std/json'
-import * as runtime from '/std/runtime'
+from '/std/json' import * as json
+from '/std/runtime' import * as runtime
 
 trait Named { fn name(self: Self) -> String }
 

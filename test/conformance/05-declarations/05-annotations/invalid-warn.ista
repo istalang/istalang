@@ -3,8 +3,8 @@
 # directly or read as a value; at an implicit operator's use; once at a use a field loop specializes.
 # It is a function's annotation only (5903).
 
-import legacy as old from './warn-api'
-import Amount from './warn-lib'
+from './warn-api' import legacy as old
+from './warn-lib' import Amount
 
 fn callsTheWarned() -> Int: old(1)
 #~^ 5915 `old(1)`

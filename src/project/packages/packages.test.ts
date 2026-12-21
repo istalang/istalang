@@ -35,7 +35,7 @@ import {
 describe('a dependency', () => {
   it('is named by the copy the root sees it at, and resolves its own imports through its manifest', () => {
     const root = project(
-      app("import both from '/lib/d/api'\nfn f() -> Int: both()\n"),
+      app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"),
       dependencies,
     );
     const { program } = loadProject(root, [join(root, 'main.ista')]);
@@ -51,16 +51,16 @@ describe('a dependency', () => {
   });
 
   it("can't be reached through another package's mounts: only the root's own are importable", () => {
-    const root = project(app("import deep from '/lib/d:/lib/e/deep'\n"), dependencies);
+    const root = project(app("from '/lib/d:/lib/e/deep' import deep\n"), dependencies);
     expect(projectCodesOf(root).length).toBeGreaterThan(0);
-    const reached = project(app("import deep from '/lib/e/deep'\n"), dependencies);
+    const reached = project(app("from '/lib/e/deep' import deep\n"), dependencies);
     expect(projectCodesOf(reached).length).toBeGreaterThan(0);
   });
 });
 
 describe('two copies of one package', () => {
   const takes =
-    "import made from '/lib/d/api'\nimport Form from '/lib/forms/form'\nfn submit(f: Form) -> String: f.title\nfn g() -> String: submit(made())\n";
+    "from '/lib/d/api' import made\nfrom '/lib/forms/form' import Form\nfn submit(f: Form) -> String: f.title\nfn g() -> String: submit(made())\n";
 
   it('are two packages, and a mismatch names both paths with name and version', () => {
     const root = project(app(takes), dependencies);
@@ -101,11 +101,11 @@ describe('an internal module', () => {
   it("is its package's: refused to the root and the root's tests, while a re-export publishes", () => {
     const root = project(
       {
-        ...app("import inner from '/lib/d/api'\nfn f() -> Int: inner()\n"),
+        ...app("from '/lib/d/api' import inner\nfn f() -> Int: inner()\n"),
         files: {
-          'main.ista': "import inner from '/lib/d/api'\nfn f() -> Int: inner()\n",
-          'direct.ista': "import inner from '/lib/d/_impl'\n",
-          'direct.test.ista': "import inner from '/lib/d/_impl'\n",
+          'main.ista': "from '/lib/d/api' import inner\nfn f() -> Int: inner()\n",
+          'direct.ista': "from '/lib/d/_impl' import inner\n",
+          'direct.test.ista': "from '/lib/d/_impl' import inner\n",
         },
       },
       dependencies,
@@ -129,7 +129,7 @@ describe('an internal module', () => {
         ...app(''),
         files: {
           'main.ista': '',
-          'api.test.ista': "import * as api from '/lib/d/api'\nfn f() -> Int: api._secret()\n",
+          'api.test.ista': "from '/lib/d/api' import * as api\nfn f() -> Int: api._secret()\n",
         },
       },
       dependencies,
@@ -141,7 +141,7 @@ describe('an internal module', () => {
   });
 
   it("of the std is refused to a user's import, and the std's own accepted", () => {
-    const root = tempProject({ 'main.ista': "import resultOfEnding from '/std/_endings'\n" });
+    const root = tempProject({ 'main.ista': "from '/std/_endings' import resultOfEnding\n" });
     const { program } = loadProject(root, [join(root, 'main.ista')]);
     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
       diagnostics.map(({ code }) => [id, code]),

@@ -1,15 +1,15 @@
 # Leave: requests, the approver's decision, and days left. The app's process: what it registers with
 # the platform, and what it runs (appkit's `run`).
 
-import App, Page, run, Service from '/lib/appkit/app/app'
-import Schedule from '/lib/appkit/schedules/schedules'
-import yearlyReset, yearlyResetWhen from './balances/balances'
-import daysLeft from './balances/days-left'
-import setLeft from './balances/set-left'
-import team from './balances/team'
-import home from './request/home'
-import requestLeave from './request/request-card'
-import Role from './roles'
+from '/lib/appkit/app/app' import App, Page, run, Service
+from '/lib/appkit/schedules/schedules' import Schedule
+from './balances/balances' import yearlyReset, yearlyResetWhen
+from './balances/days-left' import daysLeft
+from './balances/set-left' import setLeft
+from './balances/team' import team
+from './request/home' import home
+from './request/request-card' import requestLeave
+from './roles' import Role
 
 ista async fn init():
   const app = App:

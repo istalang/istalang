@@ -6,8 +6,8 @@
 # `Shared` holding the only handle to `none` releases it, as §16 stops a subscription. A function-local
 # holder lasts until its function returns, across its awaits, and is disposed newest first then.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
   const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))

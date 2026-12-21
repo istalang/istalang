@@ -4,13 +4,13 @@
 #   nothing reads a row before its view binds it. The views are kept by row, in a memo the
 #   repeat's evaluation prunes to the rows it shows.
 
-import failing, hidden, shownErrors from './_drawing'
-import Thunk from '../computed/computed'
-import Check from './checks'
-import List, ListRow, RowsFrom from './list'
-import FormNode, Shown from './model'
-import Drawn, Expr, Place, toFn, toValue, View, ViewNode from './place'
-import FormEvent, Node, ParentUi, RepeatWidget, Row from './tree'
+from './_drawing' import failing, hidden, shownErrors
+from '../computed/computed' import Thunk
+from './checks' import Check
+from './list' import List, ListRow, RowsFrom
+from './model' import FormNode, Shown
+from './place' import Drawn, Expr, Place, toFn, toValue, View, ViewNode
+from './tree' import FormEvent, Node, ParentUi, RepeatWidget, Row
 
 # When a repeat's computed default stops re-running: once a row is added or removed, or at any edit inside.
 enum Recompute { RowsEdited, AnyEdit }

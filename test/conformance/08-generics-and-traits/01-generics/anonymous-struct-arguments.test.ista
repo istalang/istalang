@@ -1,7 +1,7 @@
 # A `struct{…}` given for a type parameter gives no type of its own (§5.2, §8.1 rule 3): beside a
 # typed argument it is built as the type that argument gives; alone, it settles the parameter.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Params { name: String }
 fn same<T>(a: T, b: T) -> T: b

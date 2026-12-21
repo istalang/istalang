@@ -5,7 +5,7 @@
 # `return` gives the indented value below it, built as the function's return type; and a dangling
 # `else` belongs to the nearest `if` whose line it lines up with.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn price(qty: Int) -> Int:
   const total = { const base = 3 * qty; base + div(base, 3) }

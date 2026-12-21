@@ -10,9 +10,9 @@
 # name is no member of the receiver's type beside its field or method of the name. An ista getter
 # reads in ista code (§9.1). Other types' members of a getter's name: getters-other-members.test.ista.
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import Person, full from './getters-lib'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
+from './getters-lib' import Person, full
 
 const ada = Person{first: "Ada", last: "Lovelace"}
 

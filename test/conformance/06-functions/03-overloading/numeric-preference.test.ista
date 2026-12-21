@@ -2,7 +2,7 @@
 # representation wins: an integer prefers `Int`, a fractional constant `Float`, items inside a fresh
 # aggregate argument too.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn f(x: Int) -> String: "Int"
 fn f(x: Float) -> String: "Float"

@@ -45,7 +45,7 @@ it('carries a constant annotation on the entries an extern and a context constan
 });
 
 it('keeps an annotation the toolchain reads off a constant', () => {
-  expect(reported('import JsonName from "/std/json"\n@JsonName{"n"}\nconst n = 1')).toEqual(
+  expect(reported('from "/std/json" import JsonName\n@JsonName{"n"}\nconst n = 1')).toEqual(
     reportedOnce(checkerDiagnostics.misplacedAnnotation.code, '@JsonName{"n"}'),
   );
 });

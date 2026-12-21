@@ -5,8 +5,8 @@
 # function's context (proposal 24), which a function type carries, so each case here is a place
 # a value of one context meets a type of another.
 
-import * as runtime from '/std/runtime'
-import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test
 
 fn who() -> Caller?: __caller
 fn other() -> Caller?: none

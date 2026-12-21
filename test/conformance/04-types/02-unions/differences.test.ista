@@ -6,7 +6,7 @@
 # function on it as on its left side and takes a literal into it; and a recursive alias holding one
 # reduces once its parameter is known (spec §4.2, §4.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn retryable(code: Int - 0) -> Bool: code >= 500
 

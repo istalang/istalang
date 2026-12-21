@@ -3,7 +3,7 @@
 # a type matched whole meeting what it refines (Rule 9); a type parameter heading a case; what a
 # case leaves of its subject is the difference (Rule 14.4).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Shows:
   fn show(self: Self) -> String

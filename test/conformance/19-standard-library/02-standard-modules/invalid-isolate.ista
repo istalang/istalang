@@ -1,6 +1,6 @@
 # isolate runs f, a sendable function taking nothing, as an instance of its own (§19.2 `runtime`):
 # not one capturing what isn't sendable, and not one taking parameters.
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 ista async fn capturing() -> Result<Int>:
   const box = new Shared<Int>{value: 1}

@@ -1,6 +1,6 @@
 # an endless search carried up
 
-import Encodable, Json from '/std/json'
+from '/std/json' import Encodable, Json
 
 # is reported once through a derived codec's part
 trait Bad { fn act(self: Self) -> Int }

@@ -2,7 +2,7 @@
 # anywhere it is kept a call's future still holds it: a field, a captured variable, a local
 # crossing an `await` and a collection.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Keeper:
   running: Future<Unit, Ista>? = none

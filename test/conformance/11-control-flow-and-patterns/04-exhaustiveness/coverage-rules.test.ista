@@ -3,7 +3,7 @@
 # holds no value; a range covers the literal members of a union it selects; `==` against a literal
 # counts as that pattern.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn neverFails(r: Result<Int, Never>) -> Int:
   match r:

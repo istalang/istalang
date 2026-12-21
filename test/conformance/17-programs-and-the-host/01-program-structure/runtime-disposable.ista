@@ -2,7 +2,7 @@
 # A `Runtime` is disposable (§17.1), so a weak reference can watch it: one the live run holds derefs to
 # itself.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 live fn watch(rt: runtime.Runtime) -> WeakRef<runtime.Runtime>:
   WeakRef(rt)

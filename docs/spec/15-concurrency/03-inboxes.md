@@ -33,7 +33,7 @@ const next: Verdict = await box.receive()
 **Death signal.** Any code holding an inbox may send to it and receive from it, and every such handle keeps the inbox alive (§16). To notice that the other side of a conversation is gone *without* keeping it alive, hold a `WeakRef` to its inbox and watch `disposed()`:
 
 ```ista
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 struct Status { text: String }
 struct Command { name: String }

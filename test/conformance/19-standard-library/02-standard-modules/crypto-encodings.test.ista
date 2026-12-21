@@ -1,8 +1,8 @@
 # `encode` writes lowercase hex, pads Base64 and leaves Base64Url unpadded; `decode` reads hex in
 # either case (§19.2 `crypto`).
 
-import * as crypto, Encoding from '/std/crypto'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/crypto' import * as crypto, Encoding
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"crypto's encodings"}
 fn suite() -> Array<Test>: [

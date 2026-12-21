@@ -4,7 +4,7 @@
 # `put(bag(), [])` does, and a chain of calls is one inference. Where an open type can't answer
 # what is read of it, it is settled first, as a choice made now (§7.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Bag<T> { label: String, items: Array<T> }
 fn bag<T>() -> Bag<T>: Bag{label: "b", items: []}

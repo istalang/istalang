@@ -4,14 +4,14 @@
 # filter, the sort by amount, a page of `pageSize`, the total of every match). The table itself is
 # the platform's, driven through the host by showcase.pages.slow.test.ts.
 
-import Person, Viewer from '/lib/contract/people'
-import TableSort from '/lib/uikit/uikit'
-import assertEq, Suite, Test, test from '/std/testing'
-import samples from './samples'
-import (
+from '/lib/contract/people' import Person, Viewer
+from '/lib/uikit/uikit' import TableSort
+from '/std/testing' import assertEq, Suite, Test, test
+from './samples' import samples
+from './request' import (
   _decideOn, _found, ApprovalStage, Decision, Outcome, pageSize
   RequestOrder, Shown, Status
-) from './request'
+)
 
 const _ali = Viewer:
   person: Person{id: "ali", name: "Ali"}

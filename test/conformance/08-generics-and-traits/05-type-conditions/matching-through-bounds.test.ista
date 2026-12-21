@@ -1,6 +1,6 @@
 # an exhaustive `match` through a bound (B245)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # runs a match through a bound
 fn d<S: Int | String>(s: S) -> String:

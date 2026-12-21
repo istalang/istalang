@@ -14,7 +14,7 @@ export const runSets: readonly RunEquivalence[] = [
     type: 'String',
     outcome: '"s:a,none"',
     declarations: [
-      "import * as json from '/std/json'",
+      "from '/std/json' import * as json",
       'fn decodedOptional<T: json.Decodable & Stringable>(text: String) -> String:',
       '  match json.parse<T?>(text):',
       '    case Ok(v): if v is None: "none" else: `s:${v}`',

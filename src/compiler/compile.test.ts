@@ -31,7 +31,7 @@ import { scannerDiagnostics } from './scanner/diagnostics.ts';
 
 describe('diagnose', () => {
   it('reports every module by id, clean ones included, in load order', () => {
-    const results = diagnose(programOf({ main: "import a from '/pkg/a'", a: 'fn a(): 1' }));
+    const results = diagnose(programOf({ main: "from '/pkg/a' import a", a: 'fn a(): 1' }));
     expect(
       [...results].map(([id, result]) => [id, result.source.path, result.diagnostics]),
     ).toEqual([
@@ -42,12 +42,12 @@ describe('diagnose', () => {
 
   it('merges the diagnostics of every phase, by position', () => {
     const text = [
-      "import a from './gone'",
+      "from './gone' import a",
       'fn f():',
       '  const n = 1__0',
       '  const m = nope',
       '  n + true',
-      "import b from '/pkg/gone/too'",
+      "from '/pkg/gone/too' import b",
     ].join('\n');
     const { source, diagnostics } = diagnosedAt(programOf({ 'main.ista': text }), 'main.ista');
     const { unresolvedImport } = programDiagnostics;
@@ -75,7 +75,7 @@ describe('a mistake in a std body', () => {
     const sources = { ...stdModuleSources, strings: `${stdModuleSources.strings}\n${declared}\n` };
     return programOf(
       {
-        'main.ista': `import badLen from '/std/strings'\nlive async fn main() -> Int: "ab".badLen()`,
+        'main.ista': `from '/std/strings' import badLen\nlive async fn main() -> Int: "ab".badLen()`,
       },
       stdEnvironment([], sources),
     );
@@ -107,7 +107,7 @@ describe('a mistake in a std body', () => {
     const sources = {
       ...stdModuleSources,
       strings: `${stdModuleSources.strings}\nfn badLen(self: String) -> Int: nope(self)\n`,
-      math: `${stdModuleSources.math}\nimport badLen from '/std/strings'\nfn usesBadLen() -> Int: "ab".badLen()\n`,
+      math: `${stdModuleSources.math}\nfrom '/std/strings' import badLen\nfn usesBadLen() -> Int: "ab".badLen()\n`,
     };
     const program = buildProgram({
       ...stdEnvironment([], sources),
@@ -124,7 +124,7 @@ describe('a mistake in a std body', () => {
       strings: `${stdModuleSources.strings}\nfn unused() -> Int: nope()\n`,
     };
     const program = programOf(
-      { 'main.ista': "import * as strings from '/std/strings'" },
+      { 'main.ista': "from '/std/strings' import * as strings" },
       stdEnvironment([], sources),
     );
     expect(diagnose(program).get(stdModuleId('strings'))?.diagnostics).toEqual([]);
@@ -136,7 +136,7 @@ describe('diagnostics, whatever order modules are asked in', () => {
     'struct Sealed<X: Sendable> { value: X }',
     'struct Box<T, U = Sealed<Slot<Int>>> { first: T }',
   ].join('\n');
-  const main = "import Box from '/pkg/lib'\nfn first(box: Box<Int>) -> Int: box.first";
+  const main = "from '/pkg/lib' import Box\nfn first(box: Box<Int>) -> Int: box.first";
 
   /** The codes each module reports, by module key. */
   function reportedByModule(
@@ -165,13 +165,13 @@ describe('diagnostics, whatever order modules are asked in', () => {
 describe('a cycle growing through defaults of two modules', () => {
   const files = {
     built: [
-      "import Building from '/pkg/building'",
+      "from '/pkg/building' import Building",
       'struct Built<T>:',
       '  f = build<T>()',
       'fn build<T>() -> Building<(T,)>?: none',
     ].join('\n'),
     building: [
-      "import Built from '/pkg/built'",
+      "from '/pkg/built' import Built",
       'struct Building<U>:',
       '  g = making<U>()',
       'fn making<U>() -> Built<U>?: none',
@@ -242,7 +242,7 @@ describe('compileProgram', () => {
   it('starts ista code as calls into a context, anything else as runs of their own (§17.3)', () => {
     const marks = stdProgramOf({
       main: [
-        "import Inbox from '/std/inbox'",
+        "from '/std/inbox' import Inbox",
         'ista const box = Inbox.create<Int>()',
         'ista fn deliver(n: Int): box.send(n)',
         'ista async fn next() -> Int: await box.receive()',

@@ -7,12 +7,12 @@
 # `Check(value)` on the server before a start or a resume (`Valid(data)` or `Invalid(problems)`).
 # `run` does both over the forms runtime; a form adds its server-only checks as `check`.
 
-import Form as Built, Problems from '/lib/forms/form-builder/forms/form'
-import FormNode, Group from '/lib/forms/form-builder/forms/model'
-import Time from '/std/time'
-import Person from './people'
+from '/lib/forms/form-builder/forms/form' import Form as Built, Problems
+from '/lib/forms/form-builder/forms/model' import FormNode, Group
+from '/std/time' import Time
+from './people' import Person
 
-export Problems from '/lib/forms/form-builder/forms/form'
+from '/lib/forms/form-builder/forms/form' export Problems
 
 enum Input<S> { Serve(draft: S?), Check(value: S) }
 

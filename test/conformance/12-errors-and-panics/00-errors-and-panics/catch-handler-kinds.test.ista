@@ -2,7 +2,7 @@
 # A `try`/`catch` over a simple work runs a handler of the code's kind (§12, §9.1), here an ista
 # one in ista code (B241).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn parsed(text: String) -> Result<Int, String>: Err(text)
 ista fn fallback(error: String) -> Int: error.length()

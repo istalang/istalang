@@ -9,7 +9,7 @@ import { codesOf } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 describe('select', () => {
-  const inbox = "import Inbox from '/std/inbox'";
+  const inbox = "from '/std/inbox' import Inbox";
 
   it('lets a loop leave through one case while another assigns what the loop tests', () => {
     const source = [

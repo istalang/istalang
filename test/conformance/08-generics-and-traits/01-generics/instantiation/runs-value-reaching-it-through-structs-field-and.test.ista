@@ -1,6 +1,6 @@
 # a generic body's fit at an instance that reshapes its types (plan phase 8)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # runs a value reaching it through a struct's field and an enum's
 struct S<T> { v: (T,) | (Int?,) }

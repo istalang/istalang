@@ -3,8 +3,8 @@
 # attempts, reading a `let` at each. A whole program, as its backoff waits seconds a test's real
 # time would run out on.
 
-import * as futures from '/std/futures'
-import * as runtime from '/std/runtime'
+from '/std/futures' import * as futures
+from '/std/runtime' import * as runtime
 
 fn failTwice(tries: Shared<Int>) -> Result<Int, String>:
   tries->value += 1

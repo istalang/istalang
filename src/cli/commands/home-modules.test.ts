@@ -16,10 +16,10 @@ const entry = (body: string) => `${programRunning('Array<Int>', body)}\n`;
 describe('home modules through the CLI', () => {
   it('runs one declaration reached by import, re-export, namespace and call, through a project math', async () => {
     const root = project({
-      'main.ista': `import * as strings from '/std/strings'
-import Text from '/pkg/facade'
-import length from '/pkg/facade'
-import trim from '/std/strings'
+      'main.ista': `from '/std/strings' import * as strings
+from '/pkg/facade' import Text
+from '/pkg/facade' import length
+from '/std/strings' import trim
 ${entry(`const t: Text = "  hi "
 let sized = ["a", "bb"].map(length)
 sized.push(t.trim().length())
@@ -29,7 +29,7 @@ sized.push(sqrt(16).toString().length() + (7).abs())
 sized.push("a{}b{1}".format("x", "y").length())
 sized`)}`,
       'facade.ista':
-        "export String as Text from '/std/strings'\nexport length from '/std/strings'\n",
+        "from '/std/strings' export String as Text\nfrom '/std/strings' export length\n",
       'math.ista': 'fn sqrt(x: Float) -> Float: 0.0\nfn projectOnly() -> Int: 1\n',
     });
     expect(await ista(root, 'run', 'main.ista')).toEqual({
@@ -42,7 +42,7 @@ sized`)}`,
   it('calls std math from a project that also declares math, reaching its own only by its path', async () => {
     const files = { 'math.ista': 'fn projectOnly() -> Int: 1\n' };
     const std = await ista(
-      project({ ...files, 'main.ista': "import projectOnly from '/std/math'\n" }),
+      project({ ...files, 'main.ista': "from '/std/math' import projectOnly\n" }),
       'check',
       'main.ista',
     );
@@ -50,7 +50,7 @@ sized`)}`,
     expect(std.out).toContain('projectOnly');
     const calls = '\nfn f() -> Int: projectOnly() + (3).abs()\n';
     const checked = await Promise.all(
-      ["import projectOnly from './math'", "import projectOnly from '/pkg/math'"].map((line) =>
+      ["from './math' import projectOnly", "from '/pkg/math' import projectOnly"].map((line) =>
         ista(project({ ...files, 'main.ista': `${line}${calls}` }), 'check', 'main.ista'),
       ),
     );

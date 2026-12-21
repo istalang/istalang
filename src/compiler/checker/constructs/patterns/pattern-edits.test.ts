@@ -11,7 +11,7 @@ import { ownModules } from '../../../program/program.test-kit.ts';
 import { checkedApart } from '../../check.test-kit.ts';
 import { answered, checkedRevision } from '../../revisions.test-kit.ts';
 
-const header = "import E, L, Box, Pt, Num from '/pkg/lib'\n";
+const header = "from '/pkg/lib' import E, L, Box, Pt, Num\n";
 
 const library = [
   'enum E { A, B(n: Int), C(s: String, ok: Bool) }',

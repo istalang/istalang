@@ -14,13 +14,13 @@ import { overlaidFiles } from '../../../../src/project/project-files.ts';
 
 const uikit = join(import.meta.dirname, '..');
 
-const header = `import computed, query, Setup, state from './state'
-import Viewer from '/lib/contract/people'
-import Node from './component'
-import text from '../content/text/text'
-import button from '../actions/button/button'
-import card from '../layout/card/card'
-import runs from './action'
+const header = `from './state' import computed, query, Setup, state
+from '/lib/contract/people' import Viewer
+from './component' import Node
+from '../content/text/text' import text
+from '../actions/button/button' import button
+from '../layout/card/card' import card
+from './action' import runs
 `;
 
 /**

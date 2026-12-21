@@ -2,9 +2,9 @@
 # outcome: a segment that would commit a deeper one panics instead, its instance ending with that
 # panic for whoever waits on it.
 
-import * as runtime from '/std/runtime'
-import assert, assertEq, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from '/std/time' import * as time
 
 struct Tree { children: Array<Tree> }
 

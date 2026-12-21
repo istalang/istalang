@@ -1,18 +1,18 @@
 # The feedback components as a view uses them, through a mounted tree: an Alert's `dismiss` is an
 # action found at its path, one without it takes no press, and Progress and Spinner take nothing.
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import button from '../actions/button/button'
-import text from '../content/text/text'
-import responds from '../kit/action'
-import Node from '../kit/component'
-import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
-import mount from '../kit/mount'
-import stack from '../layout/stack/stack'
-import alert from './alert/alert'
-import progress from './progress/progress'
-import spinner from './spinner/spinner'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../actions/button/button' import button
+from '../content/text/text' import text
+from '../kit/action' import responds
+from '../kit/component' import Node
+from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
+from '../kit/mount' import mount
+from '../layout/stack/stack' import stack
+from './alert/alert' import alert
+from './progress/progress' import progress
+from './spinner/spinner' import spinner
 
 enum Picked { Dismissed, Home }
 

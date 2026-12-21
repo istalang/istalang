@@ -17,7 +17,7 @@ function waitingWith(held: string) {
     programRunning(
       'Int',
       ['_ = spawn child()', '0'].join('\n'),
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'ista async fn child() -> Array<Int>:',
       '  const xs = [1, 2, 3]',
       `  let ys = ${held}`,

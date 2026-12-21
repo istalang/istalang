@@ -5,8 +5,8 @@
 # type; and the `Entry` / `AnyEntry` example applies a union of entries through the trait its members
 # meet.
 
-import * as runtime from '/std/runtime'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Settings { retries: Int, region: String }
 fn id<T>(x: T) -> T: x

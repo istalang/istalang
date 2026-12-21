@@ -10,10 +10,10 @@ import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 
 const source = lines(
-  "import * as random from '/std/random'",
+  "from '/std/random' import * as random",
   runtimeImport,
-  "import * as time from '/std/time'",
-  "import Inbox from '/std/inbox'",
+  "from '/std/time' import * as time",
+  "from '/std/inbox' import Inbox",
   'extern fn note(text: String) -> Int',
   'extern live async fn charge(id: String) -> String',
   'ista const answers = Inbox.create<String>()',

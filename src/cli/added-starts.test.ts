@@ -80,9 +80,9 @@ live async fn main() -> String?:
 
   it("refuses a build where a start keyOf adds shares another's key", async () => {
     const files = {
-      'main.ista': `import * as other from '/pkg/main.Approval'\n${keyed}\nfn otherKey() -> String?: runtime.keyOf(other.render)`,
+      'main.ista': `from '/pkg/main.Approval' import * as other\n${keyed}\nfn otherKey() -> String?: runtime.keyOf(other.render)`,
       'main.Approval.ista':
-        "import Approval from '/pkg/main'\nfn render(props: Approval) -> String: props.requester",
+        "from '/pkg/main' import Approval\nfn render(props: Approval) -> String: props.requester",
     };
     expect(await startKeys(files, '--start', 'Approval.render', '--start', 'otherKey')).toContain(
       "both keyed '/pkg/main.Approval.render(/pkg/main.Approval)'",
@@ -111,21 +111,21 @@ describe("a whole build's constants", () => {
 
 /** Two instances of one generic function as starts, each a program's `page<A>` and `page<B>`. */
 const twoInstances = {
-  encoded: `import * as json, Encodable from '/std/json'
+  encoded: `from '/std/json' import * as json, Encodable
 struct A { a: Int }
 struct B { b: Int }
 fn page<V: Encodable>(v: V) -> json.Json: json.encode(v)
 const a = page<A>
 const b = page<B>
 `,
-  liveEncoded: `import * as json, Encodable from '/std/json'
+  liveEncoded: `from '/std/json' import * as json, Encodable
 struct A { a: Int }
 struct B { b: Int }
 live async fn page<V: Encodable>(v: V) -> json.Json: json.encode(v)
 const a = page<A>
 const b = page<B>
 `,
-  loaded: `import * as json, Encodable from '/std/json'
+  loaded: `from '/std/json' import * as json, Encodable
 struct A { a: Int }
 struct B { b: Int }
 trait Loads:
@@ -211,7 +211,7 @@ live async fn main() -> Array<String?>: [mk<Int>()(), byDefault<Bool>()]
   ])(
     'runs each instance of a live async function over a trait, held by one constant, %s',
     async (_, build) => {
-      const source = `import * as json, Encodable from '/std/json'
+      const source = `from '/std/json' import * as json, Encodable
 struct A { a: Int }
 struct B { b: Int }
 trait Loads:

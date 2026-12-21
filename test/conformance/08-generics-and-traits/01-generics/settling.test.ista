@@ -1,8 +1,8 @@
 # the expected type, inside the result
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
-import Json from '/std/json'
+from '/std/json' import Json
 
 # compiles and runs settled calls end to end
 type Status = "draft" | "sent" | "failed"

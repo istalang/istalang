@@ -1,6 +1,6 @@
 # A test module other modules import (§13.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn x(): 1
 

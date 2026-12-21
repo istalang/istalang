@@ -7,10 +7,10 @@ import { bindProgram } from './bind.ts';
 
 it('links a cycle and a renamed diamond to the original declaration without introducing a local', () => {
   const files = {
-    main: "import Token from '/pkg/api'",
-    api: "export * from '/pkg/left'\nexport Renamed as Token from '/pkg/right'",
-    left: "export * from '/pkg/api'\nexport * from '/pkg/source'",
-    right: "export Token as Renamed from '/pkg/source'",
+    main: "from '/pkg/api' import Token",
+    api: "from '/pkg/left' export *\nfrom '/pkg/right' export Renamed as Token",
+    left: "from '/pkg/api' export *\nfrom '/pkg/source' export *",
+    right: "from '/pkg/source' export Token as Renamed",
     source: 'struct Token',
   };
   for (const roots of [['main'], ['right', 'left', 'main']]) {
@@ -29,8 +29,8 @@ it('links a cycle and a renamed diamond to the original declaration without intr
 
 it('reports a named cycle with no declaration and a private re-export even from a test module', () => {
   const program = programOf({
-    'main.test.ista': "export Lost from '/pkg/cycle'\nexport _secret as Secret from '/pkg/source'",
-    cycle: "export Lost from '/pkg/main.test.ista'",
+    'main.test.ista': "from '/pkg/cycle' export Lost\nfrom '/pkg/source' export _secret as Secret",
+    cycle: "from '/pkg/main.test.ista' export Lost",
     source: 'struct _secret',
   });
   const bindings = bindProgram(program);
@@ -46,9 +46,9 @@ it('reports a named cycle with no declaration and a private re-export even from 
 
 it('merges overloads by declaration identity and distinguishes conflicting constants', () => {
   const common = {
-    main: "export * from '/pkg/left'\nexport * from '/pkg/right'\nfn label(x: Bool): x",
-    left: "export * from '/pkg/origin'\nfn label(x: String): x\nconst value = 1",
-    right: "export * from '/pkg/origin'\nconst value = 2",
+    main: "from '/pkg/left' export *\nfrom '/pkg/right' export *\nfn label(x: Bool): x",
+    left: "from '/pkg/origin' export *\nfn label(x: String): x\nconst value = 1",
+    right: "from '/pkg/origin' export *\nconst value = 2",
     origin: 'fn label(x: Int): x',
   };
   const program = programOf(common);
@@ -66,8 +66,8 @@ it('merges overloads by declaration identity and distinguishes conflicting const
 it('diagnoses conflicting non-functions on a cyclic export graph', () => {
   const bindings = bindProgram(
     programOf({
-      a: "export * from '/pkg/b'\nconst key = 1",
-      b: "export * from '/pkg/a'\nconst key = 2",
+      a: "from '/pkg/b' export *\nconst key = 1",
+      b: "from '/pkg/a' export *\nconst key = 2",
     }),
   );
   for (const id of ['a', 'b'].map(idOf)) {
@@ -84,7 +84,7 @@ it('keeps the primitive home of a prelude export when the project also defines m
 
 it('exposes no spelling for a named import refused as ambiguous with a star import', () => {
   const program = programOf({
-    main: "import f as value from '/pkg/a'\nimport * from '/pkg/b'\nfn check(): value()",
+    main: "from '/pkg/a' import f as value\nfrom '/pkg/b' import *\nfn check(): value()",
     a: 'fn f(): 1',
     b: 'fn value(): 2',
   });

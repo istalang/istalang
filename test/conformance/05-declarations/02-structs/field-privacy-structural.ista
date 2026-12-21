@@ -3,7 +3,7 @@
 # through `keyof`, a mapped shape and a spread are no use of the name; a key type also taking text
 # or a structural key takes `"_n"`, and so does a member bound of a written type argument naming it.
 
-import Box, Choice from './field-privacy-lib'
+from './field-privacy-lib' import Box, Choice
 
 fn shape(b: Box) -> Int: { const s: { _n: Int } = b; s._n }
 fn made() -> Box: Box{}

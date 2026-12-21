@@ -6,16 +6,16 @@
 # program's revertible sends, each kept with the message it stands for, so the program's disposing
 # of a receipt retracts that message (§17.2).
 
-import (
+from '/std/testing' import (
   * as testing
   assertEq, calls, FakeClock, FakeQueue, FakeReceipts, group
   handle, idle, Mock, mock, Suite, Test, test, withClock
-) from '/std/testing'
-import (
+)
+from './purchase' import (
   * as app
   Cancel, ChargeResult, Notice, PurchaseRequest, Queue
   ReviewRequest, Sent, Verdict
-) from './purchase'
+)
 
 struct PurchaseEnv:
   clock: FakeClock

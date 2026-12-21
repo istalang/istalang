@@ -43,9 +43,9 @@ function rootedCodesOf(root: string, files: readonly string[], module: string): 
 
 describe('an import of a nested identity', () => {
   it('names no module, whether written with the colon or through the root’s own mount', () => {
-    const root = project(app("import deep from '/lib/d:/lib/e/deep'\n"), dependencies);
+    const root = project(app("from '/lib/d:/lib/e/deep' import deep\n"), dependencies);
     expect(messagesOf(root)).toEqual([expect.stringMatching(nestedIdentity)]);
-    const through = project(app("import deep from '/lib/e/deep'\n"), dependencies);
+    const through = project(app("from '/lib/e/deep' import deep\n"), dependencies);
     expect(messagesOf(through)).toEqual([expect.stringMatching(throughOwnMount)]);
   });
 });
@@ -53,10 +53,10 @@ describe('an import of a nested identity', () => {
 describe('an internal module', () => {
   const files = {
     'main.ista': '',
-    'again.ista': "export inner from '/lib/d/_impl'\n",
+    'again.ista': "from '/lib/d/_impl' export inner\n",
     'own/_hidden.ista': 'fn hidden() -> Int: 1\n',
-    'own/use.ista': "import hidden from './_hidden'\nfn f() -> Int: hidden()\n",
-    'own/use.test.ista': "import hidden from '/pkg/own/_hidden'\nfn f() -> Int: hidden()\n",
+    'own/use.ista': "from './_hidden' import hidden\nfn f() -> Int: hidden()\n",
+    'own/use.test.ista': "from '/pkg/own/_hidden' import hidden\nfn f() -> Int: hidden()\n",
   };
 
   it("is refused to the root's re-export of its path too", () => {
@@ -80,7 +80,7 @@ describe('an internal module', () => {
     const root = project(
       {
         ...app(''),
-        files: { 'main.ista': '', 'a.ista': "import x from '/lib/d/_private/x'\n" },
+        files: { 'main.ista': '', 'a.ista': "from '/lib/d/_private/x' import x\n" },
       },
       [deep, ...dependencies.slice(1)],
     );
@@ -91,9 +91,9 @@ describe('an internal module', () => {
     const inner = { ...e, files: { ...e.files, '_core.ista': 'fn core() -> Int: 1\n' } };
     const above = {
       ...d,
-      files: { ...d.files, 'peek.ista': "import core from '/lib/e/_core'\n" },
+      files: { ...d.files, 'peek.ista': "from '/lib/e/_core' import core\n" },
     };
-    const root = project(app("import both from '/lib/d/peek'\n"), [
+    const root = project(app("from '/lib/d/peek' import both\n"), [
       above,
       inner,
       ...dependencies.slice(2),
@@ -140,7 +140,7 @@ describe('the lock', () => {
 
   it('is reported once per stale link, where the project is checked from any module it names', () => {
     const root = project(
-      app("import both from '/lib/d/api'\nfn f() -> Int: both()\n"),
+      app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"),
       dependencies,
       dependencies.slice(0, 2),
     );
@@ -154,8 +154,8 @@ describe('copies meeting in a generic type', () => {
     const root = project(
       app(
         [
-          "import made from '/lib/d/api'",
-          "import Form from '/lib/forms/form'",
+          "from '/lib/d/api' import made",
+          "from '/lib/forms/form' import Form",
           'fn submit(f: Array<Form>) -> Int: 1',
           'fn g() -> Int: submit([made()])',
           '',
@@ -186,8 +186,8 @@ describe('copies meeting in a generic type', () => {
         ),
         files: {
           'main.ista': [
-            "import blank from '/lib/e/form'",
-            "import Form from '/lib/forms/form'",
+            "from '/lib/e/form' import blank",
+            "from '/lib/forms/form' import Form",
             'fn submit(f: Form) -> String: f.title',
             'fn g() -> String: submit(blank())',
             '',
@@ -207,15 +207,15 @@ describe('the std is a package of its own', () => {
   it("refuses a user's re-export or test of `/std/_endings`, and a dependency's import of it", () => {
     const needsEndings = {
       ...d,
-      files: { ...d.files, 'endings.ista': "import x from '/std/_endings'\n" },
+      files: { ...d.files, 'endings.ista': "from '/std/_endings' import x\n" },
     };
     const root = project(
       {
         ...app(''),
         files: {
-          'main.ista': "import e from '/lib/d/endings'\n",
-          'again.ista': "export * from '/std/_endings'\n",
-          'a.test.ista': "import x from '/std/_endings'\n",
+          'main.ista': "from '/lib/d/endings' import e\n",
+          'again.ista': "from '/std/_endings' export *\n",
+          'a.test.ista': "from '/std/_endings' import x\n",
         },
       },
       [needsEndings, ...dependencies.slice(1)],
@@ -233,9 +233,9 @@ describe('the std is a package of its own', () => {
         files: {
           'main.ista': '',
           'own.ista': 'fn _secret() -> Int: 1\n',
-          'own.test.ista': "import * as own from '/pkg/own'\nfn f() -> Int: own._secret()\n",
+          'own.test.ista': "from '/pkg/own' import * as own\nfn f() -> Int: own._secret()\n",
           'std.test.ista':
-            "import * as decimal from '/std/decimal'\nfn f() -> Int: decimal._significantDigits\n",
+            "from '/std/decimal' import * as decimal\nfn f() -> Int: decimal._significantDigits\n",
         },
       },
       dependencies,
@@ -251,9 +251,9 @@ describe('a dependency’s own paths', () => {
     ...d,
     files: {
       ...d.files,
-      'version.ista': "import package from '/pkg/package'\nfn v() -> String: package.version\n",
-      'upward.ista': "import deep from '/pkg/../lib/e/deep'\nfn u() -> Int: deep()\n",
-      'climb.ista': "import x from '../x'\n",
+      'version.ista': "from '/pkg/package' import package\nfn v() -> String: package.version\n",
+      'upward.ista': "from '/pkg/../lib/e/deep' import deep\nfn u() -> Int: deep()\n",
+      'climb.ista': "from '../x' import x\n",
       'sub/package.ista': 'not a manifest',
       'sub/n.ista': 'fn n() -> Int: 1\n',
       'package-lock.ista': 'fn n() -> Int: 1\n',
@@ -261,11 +261,11 @@ describe('a dependency’s own paths', () => {
   };
   const files = {
     'main.ista': [
-      "import v from '/lib/d/version'",
-      "import u from '/lib/d/upward'",
-      "import x from '/lib/d/climb'",
-      "import n from '/lib/d/sub/n'",
-      "import l from '/lib/d/package-lock'",
+      "from '/lib/d/version' import v",
+      "from '/lib/d/upward' import u",
+      "from '/lib/d/climb' import x",
+      "from '/lib/d/sub/n' import n",
+      "from '/lib/d/package-lock' import l",
       '',
     ].join('\n'),
   };
@@ -292,7 +292,7 @@ describe('a root package of the project’s own repository', () => {
     'shared/package.ista': manifest('github.com/acme/shared', '0.1.0'),
     'shared/util.ista': 'fn u() -> Int: 1\n',
   };
-  const main = "import u from '/mono/shared/util'\nfn f() -> Int: u()\n";
+  const main = "from '/mono/shared/util' import u\nfn f() -> Int: u()\n";
 
   it('is a module of the mount its link names, in the root or beside it', () => {
     const inRepository = tempProject({
@@ -345,15 +345,15 @@ describe('a dependency’s symlink', () => {
       links: [...(d.links ?? []), '"/lib/alias": Source.Symlink(path: "/lib/forms")'],
       files: {
         'api.ista': [
-          "import blank from '/lib/forms/form'",
-          "import Form from '/lib/alias/form'",
+          "from '/lib/forms/form' import blank",
+          "from '/lib/alias/form' import Form",
           'fn g() -> String: take(blank())',
           'fn take(f: Form) -> String: f.title',
           '',
         ].join('\n'),
       },
     };
-    const root = project(app("import g from '/lib/d/api'\nfn f() -> String: g()\n"), [
+    const root = project(app("from '/lib/d/api' import g\nfn f() -> String: g()\n"), [
       sharing,
       ...dependencies.slice(1),
     ]);

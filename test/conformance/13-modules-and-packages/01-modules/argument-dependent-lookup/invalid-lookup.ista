@@ -3,7 +3,7 @@
 # resolves to its own overloads in both call forms; an expected function type chooses only among
 # visible declarations; an extern struct is nominal, a built-in alias its primitive.
 
-import * as strings, length as measure, String as Text from '/std/strings'
+from '/std/strings' import * as strings, length as measure, String as Text
 
 extern struct Other
 

@@ -4,7 +4,7 @@
 # infer their types from each other are a cycle at each; and an initializer is in no function, so a
 # label may take the constant's name.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Count { value: Int }
 

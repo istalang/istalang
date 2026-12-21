@@ -1,6 +1,6 @@
 # A generic value its bound proves a struct is callable (§6.2), its rest too.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Counted { n: Int }
 fn op_call<T: { n: Int }>(value: T) -> Int: value.n

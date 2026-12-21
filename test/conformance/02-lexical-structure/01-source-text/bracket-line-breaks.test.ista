@@ -2,7 +2,7 @@
 # array and a call's arguments; a line starting with a glued `-` starts an item, and one starting
 # with a spaced `-` continues the one above (spec §2.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct P { id: String, qty: Int }
 

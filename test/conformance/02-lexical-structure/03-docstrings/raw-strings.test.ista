@@ -2,7 +2,7 @@
 # position they are a raw String: a later statement, a branch's body, a constant, a receiver on the
 # first line, a type `match` arm and an indented map's quoted key (spec §2.3, §3.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 const constant = """Raw."""
 

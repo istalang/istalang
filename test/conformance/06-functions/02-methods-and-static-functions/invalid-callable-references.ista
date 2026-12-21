@@ -3,7 +3,7 @@
 # and named with a value where the place goes, it is refused (5215). An open receiver is matched once
 # (5310).
 
-import Box, op_call from './callable-reference-lib'
+from './callable-reference-lib' import Box, op_call
 
 fn called(box: &Box<Int>): box(2)
 fn named(box: &Box<Int>): op_call(&box, 2)

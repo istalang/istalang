@@ -32,8 +32,8 @@ describe('checking accepts', () => {
 
 describe('recursion without declared results', () => {
   const files = {
-    'a.ista': "import g from '/pkg/b'\nfn f(n: Int): g(n)\n",
-    'b.ista': "import f from '/pkg/a'\nfn g(n: Int): f(n)\n",
+    'a.ista': "from '/pkg/b' import g\nfn f(n: Int): g(n)\n",
+    'b.ista': "from '/pkg/a' import f\nfn g(n: Int): f(n)\n",
   };
 
   it('is reported at every function of the cycle, whichever module is checked first', () => {

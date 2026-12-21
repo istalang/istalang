@@ -4,7 +4,7 @@
 # `toString`. A `Result` takes its own overload, never the optional's. A test module takes values
 # with `!` unwarned.
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 enum Code { Missing, Gone }
 

@@ -29,6 +29,7 @@ import type { SyntaxTree } from '../../../src/compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../src/compiler/syntax/tree/traversal.ts';
 import { withoutPlaces } from '../../../src/definition/definition.test-kit.ts';
 import { formatTree } from '../../../src/formatter/format.ts';
+import { spelledDirective } from '../../../src/formatter/imports.ts';
 import { lineMapOf, lineStartAt } from '../../../src/foundation/text/line-map.ts';
 import { encloses, textOf } from '../../../src/foundation/text/span.ts';
 import { sampleOf } from '../../conformance/harness/sample.ts';
@@ -143,8 +144,8 @@ function splitImport(tree: SyntaxTree, declaration: ImportDeclaration): readonly
     return [whole];
   }
   const path = textOf(tree.source, extentIn(tree, declaration.path));
-  return declaration.items.map(
-    (item) => `import ${textOf(tree.source, extentIn(tree, item))} from ${path}`,
+  return declaration.items.map((item) =>
+    spelledDirective(declaration.kind, path, textOf(tree.source, extentIn(tree, item))).join(''),
   );
 }
 

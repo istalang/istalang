@@ -2,7 +2,7 @@
 # closures created in different iterations never share them, while one declared outside the loop is
 # one cell every closure shares (§6.4).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn closuresOverLoopVariables() -> Array<Int>:
   let reads: Array<fn() -> Int> = []

@@ -6,7 +6,7 @@
 # takes what the uses so far settle them to, judged as if that type were written, and asks for the
 # type where nothing has yet. `push(&xs, 1)` and `xs.push(1)` are one call (§6.2) and bound alike.
 
-import abs from '/std/math'
+from '/std/math' import abs
 
 struct Box<T> { v: T }
 

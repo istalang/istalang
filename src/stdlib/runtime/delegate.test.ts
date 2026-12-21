@@ -231,7 +231,7 @@ describe('delegate', () => {
     const raced = compiledEncoded(
       lines(
         ...header,
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'extern live async fn waitCancel(id: String) -> String',
         'ista async fn purchase(id: String) -> String:',
         '  const first = await select:',
@@ -266,7 +266,7 @@ describe('delegate', () => {
     const disposedMidJob = encodedDespiteCycles(
       lines(
         runtimeImport,
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'extern live async fn waitCancel(id: String) -> String',
         'ista const kept = new Shared<Future<String, Ista>?>{value: none}',
         'ista async fn startJob() -> String:',
@@ -302,7 +302,7 @@ describe('delegate', () => {
     const program = encodedDespiteCycles(
       lines(
         ...header,
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'extern fn phase() -> Int',
         'ista const kept = new Shared<Future<String, Ista>?>{value: none}',
         'ista async fn waitBeforeRestart() -> String:',

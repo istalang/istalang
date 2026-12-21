@@ -29,24 +29,24 @@ const string = named('String');
 describe('imports', () => {
   it.each([
     [
-      "import approve, Verdict from '/pkg/purchase/approve'",
+      "from '/pkg/purchase/approve' import approve, Verdict",
       '(ImportDeclaration [(ImportedName approve _) (ImportedName Verdict _)] "/pkg/purchase/approve")',
     ],
     [
-      "import (approve, decide as decidePurchase) from '/pkg/purchase/approve'",
+      "from '/pkg/purchase/approve' import (approve, decide as decidePurchase)",
       '(ImportDeclaration [(ImportedName approve _) (ImportedName decide decidePurchase)] isParenthesized "/pkg/purchase/approve")',
     ],
     [
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       '(ImportDeclaration [(ImportedNamespace time)] "/std/time")',
     ],
-    ["import * from '/std/time'", '(ImportDeclaration [(ImportedAll)] "/std/time")'],
+    ["from '/std/time' import *", '(ImportDeclaration [(ImportedAll)] "/std/time")'],
     [
-      "import (*, * as t, Duration as D) from '/std/time'",
+      "from '/std/time' import (*, * as t, Duration as D)",
       '(ImportDeclaration [(ImportedAll) (ImportedNamespace t) (ImportedName Duration D)] isParenthesized "/std/time")',
     ],
     [
-      "import (\n  *\n  * as t\n  * as u\n  a, b\n) from '/std/time'",
+      "from '/std/time' import (\n  *\n  * as t\n  * as u\n  a, b\n)",
       '(ImportDeclaration [(ImportedAll) (ImportedNamespace t) (ImportedNamespace u) (ImportedName a _) (ImportedName b _)] isParenthesized "/std/time")',
     ],
   ])('parses %s', (text, tree) => {
@@ -55,16 +55,12 @@ describe('imports', () => {
 
   it.each([
     [
-      "import from '/std/time'",
+      "from '/std/time' import",
       '(ImportDeclaration [(ImportedName <missing name> _)] "/std/time")',
     ],
     [
-      "import a, from '/std/time'",
+      "from '/std/time' import a,",
       '(ImportDeclaration [(ImportedName a _) (ImportedName <missing name> _)] "/std/time")',
-    ],
-    [
-      "import in from '/std/time'",
-      '(ImportDeclaration [(ImportedName <missing name> _)] "/std/time")',
     ],
   ])('reads the path of %s, whose name is still being written', (text, tree) => {
     expect(dumpOf(parseAs('module', text))).toBe(moduleOf(tree));

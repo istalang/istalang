@@ -1,10 +1,10 @@
 # The Days left service: the person's days of leave left, as a card in the chat; and the meter of
 # them the Leave page shows too.
 
-import keep, show from '/lib/appkit/views/show'
-import Viewer from '/lib/contract/people'
-import card, Node, progress, stack, stat from '/lib/uikit/uikit'
-import DaysLeft, daysLeftOf, resetsOn from './balances'
+from '/lib/appkit/views/show' import keep, show
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import card, Node, progress, stack, stat
+from './balances' import DaysLeft, daysLeftOf, resetsOn
 
 ista async fn daysLeft(viewer: Viewer):
   const shown = show("Days left", _daysLeft, await daysLeftOf(viewer.person.id), viewer)

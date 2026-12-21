@@ -1,7 +1,7 @@
 # A derived codec holding a field the expansion rule cuts (§17.4, §8.1) reports only the cut, its
 # field reading as the error type.
 
-import * as json from '/std/json'
+from '/std/json' import * as json
 
 struct B<T> { a: A<(T,)>? }
 #~^ 5125 `a`

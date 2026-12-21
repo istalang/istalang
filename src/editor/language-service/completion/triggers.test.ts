@@ -39,7 +39,7 @@ function opensIn(trigger: string, line: string): boolean {
 describe('a typed trigger character', () => {
   it.each([
     ['.', '  s.‸'],
-    ['.', "import x from '.‸'"],
+    ['.', "from '.‸' import x"],
     ['>', '  s->‸'],
     ['>', '  s?->‸'],
     ['>', 'fn g() ->‸'],
@@ -54,10 +54,10 @@ describe('a typed trigger character', () => {
     [' ', '  plus(1, ‸'],
     [' ', '  plus(b: ‸'],
     ['@', '@‸'],
-    ["'", "import x from '/pkg/‸'"],
-    ['"', 'import x from "/pkg/‸"'],
+    ["'", "from '/pkg/‸' import x"],
+    ['"', 'from "/pkg/‸" import x'],
     ['"', '  const k: "a" | "b" = "‸"'],
-    ['/', "import x from './‸'"],
+    ['/', "from './‸' import x"],
   ])('%j opens a list at %j', (trigger, line) => {
     expect(opensIn(trigger, line)).toBe(true);
   });

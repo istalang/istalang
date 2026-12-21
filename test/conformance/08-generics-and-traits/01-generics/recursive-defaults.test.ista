@@ -1,6 +1,6 @@
 # a default naming its own declaration
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # closes to the recursive type a use leaving it out stands for
 struct Tag<T = Array<Tag>> { t: T }

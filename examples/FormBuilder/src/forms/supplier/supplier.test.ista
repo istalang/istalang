@@ -2,17 +2,17 @@
 # spec's §17.3 lists, each through what a view shows, what an event changes, and what validating a
 # whole value gives. supplier-demo.ista runs it through the two live functions.
 
-import * as json from '/std/json'
-import assertEq, Mock, mock, Suite, Test, test from '/std/testing'
-import Graph from '../../../form-builder/computed/computed'
-import Form, User, validate from '../../../form-builder/forms/form'
-import FormSnapshot, Group from '../../../form-builder/forms/model'
-import FormEvent, LabelStyle, LayoutWidget, Node from '../../../form-builder/forms/tree'
-import * as approvals from '../../sources/approvals'
-import * as geo from '../../sources/geo'
-import * as crm from './crm'
-import * as formsCatalog from './forms-catalog'
-import openSupplier, SupplierCategoriesRow, SupplierModel, SupplierParams from './supplier.gen'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Mock, mock, Suite, Test, test
+from '../../../form-builder/computed/computed' import Graph
+from '../../../form-builder/forms/form' import Form, User, validate
+from '../../../form-builder/forms/model' import FormSnapshot, Group
+from '../../../form-builder/forms/tree' import FormEvent, LabelStyle, LayoutWidget, Node
+from '../../sources/approvals' import * as approvals
+from '../../sources/geo' import * as geo
+from './crm' import * as crm
+from './forms-catalog' import * as formsCatalog
+from './supplier.gen' import openSupplier, SupplierCategoriesRow, SupplierModel, SupplierParams
 
 @Suite{"supplier"}
 fn supplierSuite() -> Array<Test>: [

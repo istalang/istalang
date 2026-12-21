@@ -25,7 +25,7 @@ describe('the call rule over the purpose', () => {
   it("refuses a test's suite that ista code may not call", () => {
     const definition = testDefinitionOf(
       [
-        "import Suite, Test, test from '/std/testing'",
+        "from '/std/testing' import Suite, Test, test",
         'fn passes() -> Unit: ()',
         '@Suite{"s"}',
         'fn suite() -> Array<Test>: [test("t", passes)]',

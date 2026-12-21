@@ -2,7 +2,7 @@
 # operations run through it: an array's push, index and write, a map's write and size, a future's
 # await and a result's `?` (spec §4.6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type A = Array<A | Int>
 

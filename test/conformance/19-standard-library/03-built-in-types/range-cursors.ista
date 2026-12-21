@@ -3,8 +3,8 @@
 # (§14) goes on from the next step: over an inclusive range stepping down, and over an open end
 # counting down until the loop breaks (§19.3). A range kept across the waits keeps its written
 # bounds. The crash-every-await mode resumes each wait from a snapshot.
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 const throughLast = 0..=-1
 

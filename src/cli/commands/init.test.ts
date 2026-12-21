@@ -38,7 +38,7 @@ describe('ista init', () => {
 
   it('warns, writing it all the same, that a folder inside a package leaves that package', async () => {
     const root = project({
-      'package.ista': "import Package from '/std/package'\n",
+      'package.ista': "from '/std/package' import Package\n",
       'tools/a.ista': '',
     });
     const run = await ista(join(root, 'tools'), 'init');

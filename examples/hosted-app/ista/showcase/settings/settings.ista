@@ -6,8 +6,8 @@
 # - The API key is shown, never typed: regenerating it is the process's, so a new one shows in the
 #   next answer.
 
-import * as random from '/std/random'
-import PersonId, Viewer from '/lib/contract/people'
+from '/std/random' import * as random
+from '/lib/contract/people' import PersonId, Viewer
 
 # What a person may hear about by email.
 enum Topic { Decisions, Mentions, Budget }

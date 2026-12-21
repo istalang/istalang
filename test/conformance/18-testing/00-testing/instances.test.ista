@@ -5,11 +5,11 @@
 # whose job loses a select, withdrawn before any runtime serves it, passes. What an instance does
 # through the test's mocks is mocks-across-instances.test.ista's.
 
-import * as testing, assert, assertEq, FakeClock, idle, mock, reaches, state, Suite, Test, test, waitingAt from '/std/testing'
-import * as time from '/std/time'
-import Duration, Time from '/std/time'
-import * as runtime from '/std/runtime'
-import waitsUnnamed from './program-under-test'
+from '/std/testing' import * as testing, assert, assertEq, FakeClock, idle, mock, reaches, state, Suite, Test, test, waitingAt
+from '/std/time' import * as time
+from '/std/time' import Duration, Time
+from '/std/runtime' import * as runtime
+from './program-under-test' import waitsUnnamed
 
 ista async fn sleeper(days: Int) -> String:
   @Waypoint{"sleeping"}

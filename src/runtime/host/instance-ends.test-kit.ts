@@ -28,7 +28,7 @@ export function heard() {
 }
 
 export const leases = [
-  "import * as log from '/std/log'",
+  "from '/std/log' import * as log",
   runtimeImport,
   'shared struct Lease { name: String }',
   'fn dispose(self: Lease): log.info("disposed " + self->name)',

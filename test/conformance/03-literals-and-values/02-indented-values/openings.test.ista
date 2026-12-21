@@ -1,7 +1,7 @@
 # An indented value opens after a typed `const`'s `=`, after `T:`, after `return`, under an array's
 # items and under a map field's quoted keys (spec §3.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Config { retries: Int, region: String = "eu" }
 

@@ -2,7 +2,7 @@
 # `b` reaches it again through B, so both fail whichever is asked first, and what holds it fails
 # after a silent probe of it. Each order is asked of types of its own.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 fn writes<T: Encodable>(of: T? = none) -> Int: 1
 

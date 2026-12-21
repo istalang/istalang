@@ -1,6 +1,6 @@
 # forms-catalog.ista — external form catalog source for dynamic form refs.
 
-import FormSnapshot from '../../../form-builder/forms/model'
+from '../../../form-builder/forms/model' import FormSnapshot
 
 struct Entry { id: String, title: String, schema: FormSnapshot }
 

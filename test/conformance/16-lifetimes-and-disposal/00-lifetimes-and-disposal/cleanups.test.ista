@@ -6,7 +6,7 @@
 # `const` declared before it keeps a value as it is then; one registered with a holder runs when the
 # holder is released.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn lastMadeFirst(log: Shared<Array<String>>):
   const first = onExit log->value.push("first")

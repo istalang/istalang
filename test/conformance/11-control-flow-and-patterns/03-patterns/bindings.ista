@@ -4,8 +4,8 @@
 # temporaries, such as the subject a call made, end before the body, so once a binding ends,
 # nothing holds what it held, and it is disposed there.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
   const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))

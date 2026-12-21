@@ -6,11 +6,11 @@
 # and its view shows "Required" (_drawing.ista). required() is a conditional `required` over an
 # optional field, holding while `on` does; someItems() is a repeat's `required`: a row at least.
 
-import * as regex from '/std/regex'
-import replaceAll from '/std/strings'
-import Encodable from '/std/json'
-import Thunk from '../computed/computed'
-import Expr, toValue from './place'
+from '/std/regex' import * as regex
+from '/std/strings' import replaceAll
+from '/std/json' import Encodable
+from '../computed/computed' import Thunk
+from './place' import Expr, toValue
 
 type Check<T> = inert fn(T?) -> String?
 

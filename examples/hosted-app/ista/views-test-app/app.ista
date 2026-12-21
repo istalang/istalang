@@ -11,14 +11,14 @@
 #   between two writes; "Ask" opens `askView` as a modal, which queries and calls through the view,
 #   and writes what it responded; "Sure" writes only once the person confirmed.
 
-import App, Page, run, Service from '/lib/appkit/app/app'
-import call, confirmed, modal, respond from '/lib/appkit/views/handlers'
-import keep, next, serve, show, update from '/lib/appkit/views/show'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/app/app' import App, Page, run, Service
+from '/lib/appkit/views/handlers' import call, confirmed, modal, respond
+from '/lib/appkit/views/show' import keep, next, serve, show, update
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   button, calls, card, computed, Node, numberInput, query
   responds, runs, Setup, state, text
-) from '/lib/uikit/uikit'
+)
 
 enum Role { Everyone }
 

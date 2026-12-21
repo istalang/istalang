@@ -22,7 +22,7 @@ import { lines } from '../../../parser/parse.test-kit.ts';
 
 /** Structs held alike and unlike, to push, pop and encode through one generic extern. */
 const declarations = lines(
-  "import * as json from '/std/json'",
+  "from '/std/json' import * as json",
   'struct Foo { a: Int }',
   'struct Bar { b: Int }',
 );

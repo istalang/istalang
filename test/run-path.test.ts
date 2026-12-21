@@ -91,12 +91,12 @@ const rules: Readonly<Record<string, Rule>> = {
   'spells the live main running ista code in the main-runs kit alone': {
     allowed: ['test/main-runs.test-kit.ts'],
     found: firstOf(
-      /import\s*\*\s*as\s+\w+\s+from\s*\\?['"]\/std\/runtime\\?['"]/u,
+      /from\s*\\?['"]\/std\/runtime\\?['"]\s*import\s*\*\s*as\s+\w+/u,
       /\w+\.run\(\s*\w+\.id\(\s*\)\s*\)/u,
     ),
     banned: [
-      "import * as runtime from '/std/runtime'",
-      'import * as rt from \\"/std/runtime\\"',
+      "from '/std/runtime' import * as runtime",
+      'from \\"/std/runtime\\" import * as rt',
       'await rt.run( rt.id() ) _main()',
     ],
   },

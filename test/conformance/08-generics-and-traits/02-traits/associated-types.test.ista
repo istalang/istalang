@@ -1,8 +1,8 @@
 # associated types on structs, enums, and traits (§1)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 trait FormNode:
   type Data

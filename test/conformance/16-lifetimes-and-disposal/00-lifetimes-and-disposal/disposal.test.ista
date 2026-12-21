@@ -2,9 +2,9 @@
 # each holder before what it holds. Each rule is its own function, and its test asserts what the old
 # runtime's unit test did.
 
-import * as runtime from '/std/runtime'
-import Inbox from '/std/inbox'
-import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, spawnCrashingEveryAwait, Suite, Test, test
 
 shared struct Lease:
   name: String

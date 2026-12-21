@@ -6,8 +6,8 @@
 # releases its old value; and a variable dropped in a loop's pass, awaited across and assigned again
 # is released once per value.
 
-import * as runtime from '/std/runtime'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, Suite, Test, test
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

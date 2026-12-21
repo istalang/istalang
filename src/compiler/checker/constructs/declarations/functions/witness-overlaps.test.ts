@@ -15,7 +15,7 @@ import type { ProgramChecker } from '../../../wiring/program/program-checker.ts'
 const main = idOf('main.ista');
 
 const mainText = [
-  "import helper from './other'",
+  "from './other' import helper",
   'trait Describe { fn describe(self: Self) -> String }',
   'struct Red { n: Int }',
   'struct Green { n: Int }',

@@ -6,7 +6,7 @@
 # all it calls through its own conditions: `Phantom<T>`'s unmarked `default` calling `T.default()`
 # doesn't meet `Default` for `Phantom<LiveResource>`.
 
-import Inbox, Revertible from '/std/inbox'
+from '/std/inbox' import Inbox, Revertible
 
 extern live struct Socket
 extern live fn dispose(self: Socket)

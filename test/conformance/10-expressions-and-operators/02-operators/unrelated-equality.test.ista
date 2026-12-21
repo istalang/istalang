@@ -3,7 +3,7 @@
 # union, an `any`, a literal type and nesting, and a chain runs each link as written alone. A
 # comparison its types decide runs as decided.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Doc { n: Int }
 

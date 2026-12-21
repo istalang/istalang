@@ -1,8 +1,8 @@
 # An anonymous struct is callable through a visible `op_call` overload (§6.2), and a value refined to
 # a struct calls with the struct's guarantee.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Box, op_call from './callable-anonymous-lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './callable-anonymous-lib' import Box, op_call
 
 fn copied(b: Box) -> {value: Int}: b
 fn refined<T>(x: T & Box) -> Int: x()

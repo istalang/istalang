@@ -1,6 +1,6 @@
 # Match and filters; what follows an exit reads what the exit ruled out.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn fInReturn(x: Int?) -> Int:
   if x is None: return 0

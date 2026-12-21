@@ -1,7 +1,7 @@
 # The futures combinators are written once over the kind, `K in Persistence` (§19.2 `futures`,
 # §9.2), so one call taking a live future and an ista one infers no K: an inference error.
-import * as futures from '/std/futures'
-import * as time from '/std/time'
+from '/std/futures' import * as futures
+from '/std/time' import * as time
 
 # A live call can't make an ista timer either (§9.1), so the ista one is refused where it is made.
 live async fn mixed() -> (Int, Unit):

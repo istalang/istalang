@@ -24,8 +24,8 @@ function entryNames(first: string, second: string): readonly string[] {
   const main = programRunning(
     'Int',
     `return ${first}([1, [2]]) + ${second}([3])`,
-    "import FormTree from '/pkg/a'",
-    "import CrmTree from '/pkg/b'",
+    "from '/pkg/a' import FormTree",
+    "from '/pkg/b' import CrmTree",
     'fn fromForm(t: FormTree<Int>) -> Int: 1',
     'fn fromCrm(t: CrmTree<Int>) -> Int: 2',
   );
@@ -182,7 +182,7 @@ fn viaGroup(x: Group<Sub>.Seen | true) -> String:
     case _: "seen"`;
 
 /** `json.Json`, and the same union through an alias of its own made optional. */
-const realiased = `import Json from "/std/json"
+const realiased = `from "/std/json" import Json
 type MyJson = Bool | Int | Float | String | Array<MyJson?> | Map<String, MyJson?>
 fn viaJson(j: Json) -> String:
   match j:

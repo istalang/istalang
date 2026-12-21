@@ -1,6 +1,6 @@
 # Mixed errors from three slices in one module: a `match` missing a variant, a comprehension body
 # capturing a `&`, and an unused Result.
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 enum Shape { Circle(r: Int), Rect(w: Int, h: Int) }
 

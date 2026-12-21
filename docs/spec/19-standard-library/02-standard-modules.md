@@ -4,13 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-17
+last_updated: 2026-12-21
 tags: [language, spec]
 ---
 
 # 19.2 Standard modules
 
-The **standard library** is a set of modules. An explicit import can bind a module as a namespace, for example `import * as time from '/std/time'`. A std module's path is `/std/<name>`, its name as the table gives it. Pure modules are plain code in the language; runtime-backed ones declare externs the runtime implements. Nothing in it reaches a file system, shell, environment, network or reflection: a workflow affects the outside world only through externs its operator provides.
+The **standard library** is a set of modules. An explicit import can bind a module as a namespace, for example `from '/std/time' import * as time`. A std module's path is `/std/<name>`, its name as the table gives it. Pure modules are plain code in the language; runtime-backed ones declare externs the runtime implements. Nothing in it reaches a file system, shell, environment, network or reflection: a workflow affects the outside world only through externs its operator provides.
 
 | Module | Contents |
 | --- | --- |

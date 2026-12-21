@@ -4,8 +4,8 @@
 # written back, so nothing is taken by '&'. A host handle crosses only when it is 'sendable' or a
 # 'dispose' makes it a resource (invalid-resources.ista).
 
-import * as runtime from '/std/runtime'
-import Decodable, Encodable from '/std/json'
+from '/std/runtime' import * as runtime
+from '/std/json' import Decodable, Encodable
 
 extern shared struct Connection
 

@@ -3,8 +3,8 @@
 # of its (§6.1) calls it first: the start is the first call of it to enter. Each segment of an
 # instance crashing at every await calls the mock again (§14), its start still unreplaced.
 
-import * as runtime from '/std/runtime'
-import assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test
 
 ista fn greetingDefault() -> Int:
   const call = greeting(2)

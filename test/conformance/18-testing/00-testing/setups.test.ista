@@ -2,8 +2,8 @@
 # last, its test given both environments as a tuple; and what a setup holds, such as a mock, is
 # released when it ends.
 
-import assertEq, calls, mock, setups, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/testing' import assertEq, calls, mock, setups, Suite, Test, test
+from '/std/time' import * as time
 
 extern fn seen(text: String)
 

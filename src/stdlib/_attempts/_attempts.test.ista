@@ -2,7 +2,7 @@
 # result when it fails, and the future rows' cancellation, which reaches the handler as `Cancelled`
 # once the work's own cleanups ran, only when the try call is disposed before the work finished.
 
-import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, spawnCrashingEveryAwait, Suite, Test, test
 
 type Events = Shared<Array<String>>
 

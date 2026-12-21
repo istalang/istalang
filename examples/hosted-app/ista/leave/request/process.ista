@@ -1,14 +1,14 @@
 # A leave request's process: the requester follows it while the approvers are asked, and it ends once
 # the requester dismisses the outcome, so its views live exactly as long as it does.
 
-import ask, Audience, follow, Remind from '/lib/appkit/inbox/inbox'
-import next, update from '/lib/appkit/views/show'
-import PersonId, Viewer from '/lib/contract/people'
-import changeLeft from '../balances/balances'
-import Role from '../roles'
-import settings from '../settings'
-import Did, LeaveStatus, Request from './request'
-import approval, ApprovalProps, tracking, TrackingProps from './views'
+from '/lib/appkit/inbox/inbox' import ask, Audience, follow, Remind
+from '/lib/appkit/views/show' import next, update
+from '/lib/contract/people' import PersonId, Viewer
+from '../balances/balances' import changeLeft
+from '../roles' import Role
+from '../settings' import settings
+from './request' import Did, LeaveStatus, Request
+from './views' import approval, ApprovalProps, tracking, TrackingProps
 
 # Sends `request` to the approvers: what the Leave page's Send calls. The process runs on its own.
 ista async fn sendRequest(viewer: Viewer, request: Request):

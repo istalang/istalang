@@ -16,7 +16,7 @@ import { programGives, programRunning } from './main-runs.test-kit.ts';
 import { longTestTimeout } from './timeouts.ts';
 
 const declarations = [
-  "import Inbox from '/std/inbox'",
+  "from '/std/inbox' import Inbox",
   'shared struct Lease:',
   '  n: Int',
   'fn dispose(self: Lease): ()',

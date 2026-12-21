@@ -1,9 +1,9 @@
 # Re-exported names are public names of the forwarding module (§13.1): a star's, named and renamed
 # items alike, through a list in parentheses too; multiple paths to one declaration expose it once.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import a as viaLib from '../imports/lib'
-import * as forwarding, a, alpha, beta, Point from './forwarding'
+from '/std/testing' import assertEq, Suite, Test, test
+from '../imports/lib' import a as viaLib
+from './forwarding' import * as forwarding, a, alpha, beta, Point
 
 fn listed() -> Int:
   a() + alpha() + beta() + forwarding.c() + forwarding.gamma() + Point{x: 10}.x

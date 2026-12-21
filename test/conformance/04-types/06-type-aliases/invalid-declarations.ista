@@ -2,7 +2,7 @@
 # instantiation must end (§8.1), a called name must name a function, and only the runtime calls
 # `dispose` (§16).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 type First = Second
 #~^ 5106 `First`

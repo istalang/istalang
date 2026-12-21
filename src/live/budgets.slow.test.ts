@@ -15,7 +15,7 @@ import type { LiveStart } from './program.ts';
 
 const { definition } = compiledEncoded(
   [
-    "import * as strings from '/std/strings'",
+    "from '/std/strings' import * as strings",
     'extern live async fn pause(n: Int) -> Int',
     'live async fn waiting(rounds: Int, loops: Int) -> Int:',
     '  let total = 0',

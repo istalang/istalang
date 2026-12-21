@@ -16,7 +16,7 @@ fn reasonOf(h: Held) -> String:
   if h is Has(Rejected(...)): h.d.reason
   else: "-"
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:
   `${reasonOf(Has(Rejected(by: "a", reason: "why")))} ${reasonOf(Empty)}`

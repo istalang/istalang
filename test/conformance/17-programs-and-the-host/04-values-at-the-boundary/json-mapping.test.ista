@@ -4,8 +4,8 @@
 # pair before a code unit above it; and a variant's rest field is written as an array under its
 # name. What a read fills or refuses is json-read.ista's and json-read-defaults.ista's.
 
-import * as json, JsonName from '/std/json'
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json, JsonName
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 struct Nothing { unit: Unit }
 

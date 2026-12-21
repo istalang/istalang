@@ -3,8 +3,8 @@
 # runs with it too, so each of its segments runs twice before it commits (§18); and an instance's
 # handle may be held and let go of unused, which leaves the instance to run to its end, independent.
 
-import * as testing, assertEq, calls, mock, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/testing' import * as testing, assertEq, calls, mock, Suite, Test, test
+from '/std/time' import * as time
 
 extern fn seen(text: String)
 

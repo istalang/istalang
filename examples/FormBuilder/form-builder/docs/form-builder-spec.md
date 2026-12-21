@@ -288,7 +288,7 @@ For the form and for each local def `d`, the generator emits:
 | The view, as its root node | `fn orderView(m: OrderModel, ctx: OrderCtx) -> ViewNode`; for a def, `fn addressView(m, ctx, k: String)`, with `k` prefixing its keys |
 | For the form only, its opening and entry points | `fn openOrder(params, user) -> Form<OrderModel>`, making its model from its type; `live async fn orderForm(params, user)`, giving the value to submit, and `live fn validateOrder(params, user, value)` |
 
-It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by module path: `/pkg/form-builder/…` when the form lies in the library's package, else under the mount its caller gives (`--library /lib/forms/form-builder` where a package mounts FormBuilder at `/lib/forms`), as a package importing the library sees it. The JSON is first type-checked against `schema/form-spec.ts` (`generator/validate.ts`), so a mistake is reported at its line and column in the JSON, never as an error in the generated module. The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
+It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`from './catalog/contact-card-v1' import * as contactCard`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by module path: `/pkg/form-builder/…` when the form lies in the library's package, else under the mount its caller gives (`--library /lib/forms/form-builder` where a package mounts FormBuilder at `/lib/forms`), as a package importing the library sees it. The JSON is first type-checked against `schema/form-spec.ts` (`generator/validate.ts`), so a mistake is reported at its line and column in the JSON, never as an error in the generated module. The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
 
 ### 5.2 Deriving the model
 
@@ -703,22 +703,22 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import * as checks from '/pkg/form-builder/forms/checks'
-import Graph from '/pkg/form-builder/computed/computed'
-import Form, Problems, User from '/pkg/form-builder/forms/form'
-import List from '/pkg/form-builder/forms/list'
-import Field, Group, Hidden, Variant from '/pkg/form-builder/forms/model'
-import ViewNode from '/pkg/form-builder/forms/place'
-import RepeatView from '/pkg/form-builder/forms/repeat-views'
-import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
-import Choice, FieldView, LayoutView, Options from '/pkg/form-builder/forms/views'
-import (
+from '/pkg/form-builder/forms/checks' import * as checks
+from '/pkg/form-builder/computed/computed' import Graph
+from '/pkg/form-builder/forms/form' import Form, Problems, User
+from '/pkg/form-builder/forms/list' import List
+from '/pkg/form-builder/forms/model' import Field, Group, Hidden, Variant
+from '/pkg/form-builder/forms/place' import ViewNode
+from '/pkg/form-builder/forms/repeat-views' import RepeatView
+from '/pkg/form-builder/forms/variant-views' import CaseView, VariantView
+from '/pkg/form-builder/forms/views' import Choice, FieldView, LayoutView, Options
+from '/pkg/form-builder/forms/tree' import (
   FieldWidget, LayoutWidget, ParentUi, RepeatWidget, ValueKind
   VariantWidget
-) from '/pkg/form-builder/forms/tree'
-import * as approvals from '../../sources/approvals'
-import * as geo from '../../sources/geo'
-import * as logic from './order'
+)
+from '../../sources/approvals' import * as approvals
+from '../../sources/geo' import * as geo
+from './order' import * as logic
 
 const translations: Map<String, Map<String, String>> = [
   "We don't ship to ${data.country}": ["de": "Wir liefern nicht nach $0"]
@@ -1422,7 +1422,7 @@ interface FormDocument extends FormDef {
   id: string;
   version: SemVer;
   /** Modules the expressions use, by alias: hand-written logic and sources.
-   *  { "geo": "geo", "logic": "./order" } → import * as geo from 'geo', … */
+   *  { "geo": "geo", "logic": "./order" } → from 'geo' import * as geo, … */
   imports?: { readonly [alias: string]: string };
   defs?: { readonly [name: string]: FormDef };
   /** Translations, by original Template, then language: $0…$n are its ${…} in order. */

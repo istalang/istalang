@@ -4,7 +4,7 @@
 # preferences are ambiguous; and an optional's default is built as its payload's array, not
 # converted (spec §3.4, §4.2, §6.3).
 
-import Decimal from '/std/decimal'
+from '/std/decimal' import Decimal
 
 fn decimals(x: Array<Decimal>): ()
 

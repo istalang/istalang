@@ -2,8 +2,8 @@
 # meet over a difference is the difference its instance is, refusing what it takes out
 # (spec §4.2, §8.1).
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn set<S: { a: exactly Int }>(s: S) -> S:
   let y = s

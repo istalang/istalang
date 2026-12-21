@@ -8,20 +8,20 @@
 # (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
 # they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
 
-import resultOfEnding from '/std/_endings'
-import Holds, Keeps, Sends, Takes, UnboundedSize from '/std/lifetimes'
-import Float, Int from '/std/math'
-import String from '/std/strings'
+from '/std/_endings' import resultOfEnding
+from '/std/lifetimes' import Holds, Keeps, Sends, Takes, UnboundedSize
+from '/std/math' import Float, Int
+from '/std/strings' import String
 
-export Cancelled, catch, try from '/std/_attempts'
-export Using from '/std/_contexts'
-export Deferred, Holder, holder, onExit, start from '/std/lifetimes'
-export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from '/std/strings'
-export (
+from '/std/_attempts' export Cancelled, catch, try
+from '/std/_contexts' export Using
+from '/std/lifetimes' export Deferred, Holder, holder, onExit, start
+from '/std/strings' export at, includes, iterate, length, op_add, op_compare, op_index, String, toString
+from '/std/math' export (
   Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
   op_compare, op_divide, op_multiply, op_negate, op_power
   op_remainder, op_shiftLeft, op_shiftRight, op_subtract, toString
-) from '/std/math'
+)
 
 extern struct Bool
 extern struct None

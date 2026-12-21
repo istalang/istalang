@@ -2,7 +2,7 @@
 # A context's key holds no '/', which only a spawned instance's name does (`<parent>/<n>`), so no
 # key names one: a call with one panics (§17.1).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 ista async fn answer() -> Int: 1
 

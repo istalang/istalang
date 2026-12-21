@@ -2,7 +2,7 @@
 # braced body, and between top-level declarations; a `,` still separates the targets of a tuple
 # assignment and a multi-target `let` (spec §2.1, §4.5).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 const one = 1; const two = 2
 

@@ -25,7 +25,7 @@ import { servedProjects } from './served-projects.ts';
 
 const manifest = (name: string) =>
   [
-    "import Package from '/std/package'",
+    "from '/std/package' import Package",
     'const package = Package:',
     `  name: "github.com/acme/${name}"`,
     '  version: "1.0.0"',

@@ -3,7 +3,7 @@
 # work; `try` and `catch` are ordinary functions, not keywords, so a field may take their names.
 # `?` in a function returning an optional of a Result passes on both an Err and a none.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn parsed(text: String) -> Result<Int, String>:
   if text == "": Err("empty") else: Ok(text.length())

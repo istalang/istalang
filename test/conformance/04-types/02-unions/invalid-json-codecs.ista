@@ -1,6 +1,6 @@
 # A union neither optional nor of literals is neither Encodable nor Decodable (spec §4.2, §19).
 
-import * as json from '/std/json'
+from '/std/json' import * as json
 
 struct Email { to: String }
 

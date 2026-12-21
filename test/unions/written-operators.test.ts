@@ -11,7 +11,7 @@ describe('an extern taking a difference', () => {
   /** The keys of `main`'s externs, `declaration` called by `call` from a live `main`. */
   function keysOf(declaration: string, call: string): readonly string[] {
     const definition = definitionOf(
-      programRunning('Int', call, declaration, "import * as json from '/std/json'"),
+      programRunning('Int', call, declaration, "from '/std/json' import * as json"),
     );
     return definition.functions.flatMap((each) =>
       each.kind === 'extern' && each.key.startsWith('/pkg/main.') ? [each.key] : [],

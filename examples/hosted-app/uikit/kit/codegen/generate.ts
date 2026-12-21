@@ -154,7 +154,7 @@ const importLines = (imports: Imports) =>
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(
       ([module, names]) =>
-        `import ${[...names].toSorted((a, b) => a.localeCompare(b)).join(', ')} from '${module}'`,
+        `from '${module}' import ${[...names].toSorted((a, b) => a.localeCompare(b)).join(', ')}`,
     )
     .join('\n');
 
@@ -324,7 +324,7 @@ const kitModules = () =>
 /** The index: every kit module forwarded, so an app imports any component, value or kit unit from
  * one place. Listed from disk rather than the catalog, which holds no hand-written kit module. */
 export function indexModule(): Generated {
-  const exports = kitModules().map((module) => `export * from '/pkg/${module}'`);
+  const exports = kitModules().map((module) => `from '/pkg/${module}' export *`);
   return formatted([HEADER, '', ...exports].join('\n'), INDEX);
 }
 

@@ -3,8 +3,8 @@
 # receive, but the worker's last holder lets go of it before it runs, so it is stopped where it
 # waits and its `try`'s handler sees `Cancelled`.
 
-import * as runtime from '/std/runtime'
-import Inbox from '/std/inbox'
+from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 
 ista async fn worker(jobs: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   await try {

@@ -66,14 +66,14 @@ it('explains a competing overload in the requested quick fix and returns zero ed
   const root = tempProject({
     'main.ista': '',
     'types.ista': 'struct X\nfn real(self: X, key: 1) -> Int: 2',
-    'lib.ista': `import X from './types'\nfn real(self: X, key: Int) -> Int: key\n@AliasFor{"real"} fn old(self: X, needle: Int) -> Int`,
+    'lib.ista': `from './types' import X\nfn real(self: X, key: Int) -> Int: key\n@AliasFor{"real"} fn old(self: X, needle: Int) -> Int`,
   });
   const uri = pathToFileURL(join(root, 'main.ista')).href;
   const client = await connectedClient(root);
   const response = client.nextDiagnostics(uri);
   await client.open(
     uri,
-    "import X from './types'\nimport old, real from './lib'\nfn f(x:X) -> Int: x.old(needle: 1)",
+    "from './types' import X\nfrom './lib' import old, real\nfn f(x:X) -> Int: x.old(needle: 1)",
   );
   const [hint] = await response;
   expect(hint?.message).toBe("'old' is an alias for 'real'.");
@@ -102,7 +102,7 @@ it('renames an ordinary declaration, import and call through textDocument/rename
   const receive = client.nextDiagnostics(uri);
   await client.open(
     uri,
-    'import plain from \'./lib\'\nfn target(n: Int) -> Int: n\n@AliasFor{"target"} fn old(n: Int) -> Int\nfn f() -> Int: old(plain())',
+    'from \'./lib\' import plain\nfn target(n: Int) -> Int: n\n@AliasFor{"target"} fn old(n: Int) -> Int\nfn f() -> Int: old(plain())',
   );
   await receive;
   const rename = (line: number, character: number, newName: string) =>

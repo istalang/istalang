@@ -1,8 +1,8 @@
 #@ outcome: "3|true|{\"children\":[{\"children\":[],\"value\":1}],\"value\":1}"
 # A type match whose reduction reaches itself is one recursive type (§4.6): its values are built,
 # read, compared and encoded as the struct type it stands for.
-import * as json from '/std/json'
-import * as runtime from '/std/runtime'
+from '/std/json' import * as json
+from '/std/runtime' import * as runtime
 
 struct Box<T> { value: T }
 

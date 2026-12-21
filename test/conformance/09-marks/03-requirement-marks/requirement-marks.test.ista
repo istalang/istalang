@@ -4,8 +4,8 @@
 # generic over its mark meets a requirement as its instantiation does, running in the caller's kind;
 # and a requirement generic over its mark, called by generic code of a mark, runs in that code's.
 
-import * as runtime from '/std/runtime'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Producer<K in Persistence> { K fn produce(self: Self) -> Future<Int, K> }
 

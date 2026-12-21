@@ -1,7 +1,7 @@
 # A part narrows nothing where it may change between the test and the use; a part narrows where a
 # test on it holds; what a pattern’s parts teach.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Box:
   v: Int?

@@ -1,6 +1,6 @@
 # A loop over the keys of a meet of open records.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Wide { z: Bool, y: String, x: Int }
 

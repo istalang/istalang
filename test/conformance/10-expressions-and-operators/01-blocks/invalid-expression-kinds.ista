@@ -2,7 +2,7 @@
 # variable, a field, an item or an element is assigned, never a function; and `await` waits on an
 # awaitable (spec §10.1, §10.2, §11.1, §15.2).
 
-import * as lib from './expression-kinds-lib'
+from './expression-kinds-lib' import * as lib
 
 fn noElse(c: Bool) -> Int:
   const x = if c: 1

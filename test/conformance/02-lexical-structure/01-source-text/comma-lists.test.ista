@@ -2,7 +2,7 @@
 # type among them, an enum's variants, a variant's fields, a trait's members, a shape's entries and
 # a mapped struct type's; each checks and runs (spec §2.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Item = { sku: String, qty: Int }
 

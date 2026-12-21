@@ -3,9 +3,9 @@
 # the view's output, so a reconnect shows no note again. A view's instance calls it, which runs
 # only there. The extern is declared once, in toast.schema.ts (generated as show-toast.ista).
 
-import Tone from '/pkg/values/tone/tone'
-import showToast from './show-toast'
-import ToastDuration from './toast-duration'
+from '/pkg/values/tone/tone' import Tone
+from './show-toast' import showToast
+from './toast-duration' import ToastDuration
 
 fn toast(message: String, tone: Tone = Tone.Neutral, duration: ToastDuration = ToastDuration.Short):
   showToast(message, tone, duration)

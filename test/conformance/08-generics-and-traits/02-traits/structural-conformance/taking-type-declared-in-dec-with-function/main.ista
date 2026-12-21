@@ -1,6 +1,6 @@
 # taking a type declared in dec, with the function declared in dec, is unmet: false
-import Money from './money'
-import Dec from './dec'
+from './money' import Money
+from './dec' import Dec
 
 fn convert<T: Convertible<Dec>>(value: Dec) -> T: T(value)
 fn main() -> Int: { const money: Money = convert(Dec{units: 2}); money.cents }

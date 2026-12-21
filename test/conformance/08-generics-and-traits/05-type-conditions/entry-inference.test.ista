@@ -1,7 +1,7 @@
 # An entry of a parameter's condition below its top infers a type parameter from the field it
 # meets, so a body reading through it runs (spec §8.5).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Wrap { value: Array<Int> }
 

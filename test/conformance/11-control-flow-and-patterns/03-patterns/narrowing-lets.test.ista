@@ -1,6 +1,6 @@
 # A let narrows; writing through a narrowed let acts on its value.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Count { n: Int }
 

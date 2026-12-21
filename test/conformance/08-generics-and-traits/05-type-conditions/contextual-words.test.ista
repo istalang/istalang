@@ -1,7 +1,7 @@
 # `extends`, `within`, `exactly` and `shape` are contextual words (§8.5, §2.2): keywords only where
 # a condition or a shape declaration starts, names everywhere else.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Figure { exactly: Int, extends: Int }
 

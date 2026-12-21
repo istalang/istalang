@@ -12,7 +12,7 @@ import { bindProgram } from './bind.ts';
 
 it('keeps a constant pattern an error when a star import gains and loses a competing export', () => {
   const files = {
-    main: "import * from '/pkg/lib'\nconst limit = 9\nfn f(n: Int) -> Bool: n is limit",
+    main: "from '/pkg/lib' import *\nconst limit = 9\nfn f(n: Int) -> Bool: n is limit",
     lib: 'fn other() -> Int: 2',
   };
   let previous = programOf(files);

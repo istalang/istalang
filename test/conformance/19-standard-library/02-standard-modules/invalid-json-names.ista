@@ -1,6 +1,6 @@
 # Json is a union of the plain types (§19.2 `json`), so the variant names an older design gave it
 # name nothing: not as a type, nor qualified by json (importing them: invalid-json-imports.ista).
-import * as json, Json from '/std/json'
+from '/std/json' import * as json, Json
 
 fn isNull(j: Json) -> Bool: j is Null
 #~^ 4000 `Null`

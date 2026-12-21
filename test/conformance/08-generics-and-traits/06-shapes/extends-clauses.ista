@@ -2,7 +2,7 @@
 # a struct meets it where it stores every field each asks, and an extended shape's `[_]` asks every
 # field none of the entries names, the extending shape's own included.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 shape Priced { price: Float, [_]: Encodable }
 shape Named { name: String }

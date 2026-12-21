@@ -1,6 +1,6 @@
 # struct constraints
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 trait Named { fn name(self: Self) -> String }
 struct Point { x: Int, y: Int }

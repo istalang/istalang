@@ -1,7 +1,7 @@
 # A generic reads a narrowed name as each of its instantiations; a lambda sees what holds where it
 # is written; a module constant read in a lambda or a local fn.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn g<T>(x: T, d: T) -> T:
   if x is Int: x else: d

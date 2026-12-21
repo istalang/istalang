@@ -1,15 +1,15 @@
 # The request as its card: the Request leave service shows it alone in the chat, the Leave page beside
 # the rules; and the process both run, an employee's.
 
-import * as pages from '/lib/appkit/pages/page'
-import serve from '/lib/appkit/views/show'
-import holds, Viewer from '/lib/contract/people'
-import card, Node, Setup, state from '/lib/uikit/uikit'
-import DaysLeft, daysLeftOf from '../balances/balances'
-import Role from '../roles'
-import requestFields, sendButton from './fields'
-import sendRequest from './process'
-import Request from './request'
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import holds, Viewer
+from '/lib/uikit/uikit' import card, Node, Setup, state
+from '../balances/balances' import DaysLeft, daysLeftOf
+from '../roles' import Role
+from './fields' import requestFields, sendButton
+from './process' import sendRequest
+from './request' import Request
 
 # A request's process: `view` shown to an employee, over their days left, sending what they ask for.
 ista async fn requestPage(viewer: Viewer, view: sendable fn(DaysLeft) using Setup -> Node<Never>):

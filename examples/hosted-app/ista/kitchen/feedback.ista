@@ -2,16 +2,16 @@
 # spinners, toasts in each tone and duration, a tooltip, a dialog bound to a state, and the modal
 # and confirm a handler awaits.
 
-import * as pages from '/lib/appkit/pages/page'
-import confirm, modal, respond from '/lib/appkit/views/handlers'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/handlers' import confirm, modal, respond
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   alert, badge, button, ButtonVariant, computed, dialog, Icon
   iconButton, Node, page, progress, row, runs, Setup, Size, spinner
   stack, state, text, textInput, toast, ToastDuration, Tone
   tooltip
-) from '/lib/uikit/uikit'
-import echo, shelf, told from './shelf'
+)
+from './shelf' import echo, shelf, told
 
 ista async fn feedbackPage(viewer: Viewer):
   await pages.page(viewer, feedbackView)

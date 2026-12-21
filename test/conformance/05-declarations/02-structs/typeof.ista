@@ -2,7 +2,7 @@
 # namespace, then the fields read on it: `keyof` takes its keys, and it is never a narrowed type.
 # Everywhere but before `(` in a type, `typeof` is a name.
 
-import * as other from './typeof-lib'
+from './typeof-lib' import * as other
 
 struct Forms { approve: Int, reject: String }
 struct App { forms: Forms, title: String }

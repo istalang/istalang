@@ -1,8 +1,8 @@
 # JSON encodes and decodes `T | None`, a collapsed `T??` and literal unions, refusing a literal
 # outside the union, a struct of such fields too; and `None` itself is `null` (spec §4.2, §19).
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Status = "draft" | "sent" | "failed"
 

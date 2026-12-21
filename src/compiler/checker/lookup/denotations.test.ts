@@ -186,7 +186,7 @@ describe('what a function imported or named through a module denotes', () => {
   it("is the module's own function, not a prelude function of that name", () => {
     const lib = 'struct Note { text: String }\nfn read(self: Note) -> String: self.text\n';
     const imported = checkedMain(
-      `import Note, read from '/pkg/lib'\nfn main() -> String: Note{text: "a"}.read()\n`,
+      `from '/pkg/lib' import Note, read\nfn main() -> String: Note{text: "a"}.read()\n`,
       { lib },
     );
     expect(

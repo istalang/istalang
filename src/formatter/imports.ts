@@ -7,7 +7,7 @@
  *   last, so every comment stays beside the items it was written by. An annotated import, which
  *   only an erroneous program holds (§5.5), stands alone.
  * - A statement holding a bare `*` drops the names the `*` binds too (`isBoundByAll`): `a` of
- *   `import (*, a) from 'lib'` adds nothing. A renamed or private name stays, and so does one a
+ *   `from 'lib' import (*, a)` adds nothing. A renamed or private name stays, and so does one a
  *   comment stands by, which may be about it. A statement's own comments, which stand by its
  *   first and last items once merged, keep its first item when the `*` binds all the others: what
  *   they stand by, printed, is the item's own, so formatting again keeps it.
@@ -138,12 +138,7 @@ function mergedStatement(printer: Printer, merged: Merged): builders.Doc {
     return { item, doc: [before, doc, after] };
   });
   const commenting = { commented: true, inside: '' };
-  return [
-    first.kind === 'ImportDeclaration' ? 'import ' : 'export ',
-    listed(placed, commenting),
-    ' from ',
-    printedPath(printer, first),
-  ];
+  return spelled(printer, first, listed(placed, commenting));
 }
 
 /** Whether comments stand around `declaration`, after its `(` or around its path. */
@@ -155,7 +150,7 @@ function hasOwnComments(printer: Printer, declaration: ModuleDirective): boolean
   );
 }
 
-/** `import items from 'path'`: the items of every statement in `merged`, which share the path. */
+/** `from 'path' import items`: the items of every statement in `merged`, which share the path. */
 function statement(printer: Printer, merged: Merged): builders.Doc {
   const [first] = merged;
   const items = printedItems(printer, merged)
@@ -166,12 +161,24 @@ function statement(printer: Printer, merged: Merged): builders.Doc {
     merged.some((each) => printer.hasDangling(each)) ||
     items.some((item) => hasComments(printer, item));
   const inside = merged.map((declaration) => printer.dangling(declaration));
-  return annotated(printer, first, [
-    first.kind === 'ImportDeclaration' ? 'import ' : 'export ',
-    listed(placed, { commented, inside }),
-    ' from ',
-    printedPath(printer, first),
-  ]);
+  return annotated(printer, first, spelled(printer, first, listed(placed, { commented, inside })));
+}
+
+/** `first`'s directive spelled with `items`, printed. */
+function spelled(printer: Printer, first: ModuleDirective, items: builders.Doc): builders.Doc {
+  return spelledDirective(first.kind, printedPath(printer, first), items);
+}
+
+/**
+ * How every import and re-export is spelled, its path and items given as printed: the path first,
+ * so an editor knows the module before the names are written.
+ */
+export function spelledDirective<Part>(
+  kind: ModuleDirective['kind'],
+  path: Part,
+  items: Part,
+): (Part | string)[] {
+  return ['from ', path, kind === 'ImportDeclaration' ? ' import ' : ' export ', items];
 }
 
 /** `declaration`'s items: the formatter refuses trees with syntax diagnostics, so none is Invalid. */
@@ -260,15 +267,14 @@ function filledNames(names: readonly Placed[]): builders.Doc {
 
 /** `declaration`'s path as it prints, simplified. */
 function pathOf(printer: Printer, declaration: ModuleDirective): string {
-  const { path } = declaration;
-  return path.kind === 'StringLiteral' ? simplifiedImportOf(printer.facts.module, path.value) : '';
+  return simplifiedImportOf(printer.facts.module, declaration.path.value);
 }
 
 /** `declaration`'s path, simplified, in the quotes it was written in, with its comments. */
 function printedPath(printer: Printer, declaration: ModuleDirective): builders.Doc {
   const { path } = declaration;
   const simplified = pathOf(printer, declaration);
-  if (path.kind !== 'StringLiteral' || simplified === path.value) {
+  if (simplified === path.value) {
     return printer.print(path);
   }
   const quote = printer.tree.source.text.charAt(spanIn(printer.tree, path.span).start);

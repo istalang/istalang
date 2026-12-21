@@ -2,7 +2,7 @@
 # none of its own fields give `S`, the struct of their names typed by their values, and its value
 # has them as fields it reads, takes apart and copies as its own.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Spread<S: {}> { ...S }
 struct Tagged<S: {}> { tag: String, ...S }

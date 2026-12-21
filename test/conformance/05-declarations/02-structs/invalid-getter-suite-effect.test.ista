@@ -1,7 +1,7 @@
 #@ spec: §18
 # A getter is a call to every rule of calls (§5.2): one giving a handle is a suite's effect (§18).
 
-import Suite, Test, test from '/std/testing'
+from '/std/testing' import Suite, Test, test
 
 shared struct Lease:
   n: Int

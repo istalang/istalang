@@ -2,7 +2,7 @@
 # extending traits and a diamond of them, each requirement met once however often it is reached, an
 # associated type of one name one type for every bound, and a part's own `@OnUnmet` wording kept.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 @OnUnmet{message: "{Self} has no rating"}
 trait Rated:

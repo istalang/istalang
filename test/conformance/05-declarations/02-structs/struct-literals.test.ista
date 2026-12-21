@@ -1,7 +1,7 @@
 # A `struct{…}` naming no type (§5.2) is built once what is expected of it is known: of an expected
 # union, the one member its fields give, defaults filling the rest.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct S { a: Int, b: Int = 2 }
 

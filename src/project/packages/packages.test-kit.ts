@@ -23,7 +23,7 @@ import { loadProject } from '../project.ts';
 /** A package's manifest: its `name` and `version`, and its links as written lines. */
 export function manifest(name: string, version: string, ...links: string[]): string {
   return [
-    "import Package, Source from '/std/package'",
+    "from '/std/package' import Package, Source",
     'const package = Package:',
     `  name: "${name}"`,
     `  version: "${version}"`,
@@ -146,10 +146,10 @@ export const d: Vendored = {
   ],
   files: {
     'api.ista': [
-      "import blank, Form from '/lib/forms/form'",
-      "import helper from '/pkg/util'",
-      "import deep from '/lib/e/deep'",
-      "export inner from './_impl'",
+      "from '/lib/forms/form' import blank, Form",
+      "from '/pkg/util' import helper",
+      "from '/lib/e/deep' import deep",
+      "from './_impl' export inner",
       'fn made() -> Form: blank()',
       'fn both() -> Int: helper() + deep()',
       'fn _secret() -> Int: 1',

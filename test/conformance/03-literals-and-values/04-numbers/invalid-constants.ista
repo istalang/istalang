@@ -3,8 +3,8 @@
 # Float or Decimal can't hold exactly is refused where it is built; and a value with a type, a
 # mutable binding, a call or a stored array has no source digits left (spec §3.4).
 
-import Decimal from '/std/decimal'
-import * as lib from './constants-lib'
+from '/std/decimal' import Decimal
+from './constants-lib' import * as lib
 
 fn intAsFloat(n: Int) -> Float: n
 #~^ 5001 `n`

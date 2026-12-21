@@ -1,10 +1,10 @@
 # lowering trait objects
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as json from '/std/json'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/json' import * as json
 
-import * as time from '/std/time'
-import * as runtime from '/std/runtime'
+from '/std/time' import * as time
+from '/std/runtime' import * as runtime
 
 trait Base:
   fn base(self: Self) -> String

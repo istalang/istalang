@@ -1,7 +1,7 @@
 # Panics never reach a `try` handler (§12): the instance stops with the work's panic. A `Result` of
 # sendable types is sendable data, so an instance may end with one.
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 fn failing() -> Result<Int, String>: panic("in the work")
 

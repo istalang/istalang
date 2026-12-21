@@ -1,8 +1,8 @@
 # A proven variant's field read from another module runs as the module declaring the enum built it
 # (§11.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Decision from './imported-variant-facts-lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './imported-variant-facts-lib' import Decision
 
 fn rejectedBy() -> String:
   const d: Decision = Decision.Rejected(by: "ann")

@@ -2,8 +2,8 @@
 # Disposing a call stops it only at an await, so what it does before its first await is done, seen
 # through the calls a mock records.
 
-import assertEq, calls, mock, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/testing' import assertEq, calls, mock, Suite, Test, test
+from '/std/time' import * as time
 
 extern fn seen(text: String)
 

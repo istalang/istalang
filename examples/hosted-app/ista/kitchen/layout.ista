@@ -2,14 +2,14 @@
 # collapsible), cards (muted, clickable, with actions and footer), grid, row, stack, separators, and
 # `when`, which shows its children only while its condition holds.
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   actions, badge, button, ButtonVariant, card, CardVariant, grid
   Icon, iconButton, Justify, link, Orientation, page, row, section
   separator, Setup, Size, stack, state, switch, text, Tone, when
-) from '/lib/uikit/uikit'
-import shelf, told from './shelf'
+)
+from './shelf' import shelf, told
 
 ista async fn layoutPage(viewer: Viewer):
   await pages.page(viewer, layoutView)

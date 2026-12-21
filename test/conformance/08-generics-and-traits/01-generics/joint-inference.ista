@@ -1,6 +1,6 @@
 # joint inference
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Item<T> { value: T }
 enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }

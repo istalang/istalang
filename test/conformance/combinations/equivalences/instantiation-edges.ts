@@ -120,7 +120,7 @@ export const runSets: readonly RunEquivalence[] = [
     name: 'edgeCodec',
     type: 'String',
     outcome: '"[{\\"x\\":1,\\"y\\":null}]"',
-    declarations: ["import * as json from '/std/json'", 'struct Mark { x: Int, y: Int? }'],
+    declarations: ["from '/std/json' import * as json", 'struct Mark { x: Int, y: Int? }'],
     binders: '<T: json.Encodable>',
     typeArguments: [['T', 'Mark']],
     head: ({ T }) => `(xs: Array<${T}>) -> String`,

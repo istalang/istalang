@@ -2,8 +2,8 @@
 # `Err([])` to `all`, `allSettled` and `any`; `quorum`'s errors are those seen, in position order;
 # `timeout` gives a value that resolved before its timer fired, even with a limit of 0s.
 
-import * as futures from '/std/futures'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/futures' import * as futures
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Outcome = Result<Int, String>
 

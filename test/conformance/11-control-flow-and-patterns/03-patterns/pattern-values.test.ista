@@ -5,9 +5,9 @@
 # fractional one on a Decimal comparing exact decimals and an integer one on a Float comparing as
 # `==` does.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Decimal from '/std/decimal'
-import * as limits from './pattern-values-limits'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/decimal' import Decimal
+from './pattern-values-limits' import * as limits
 
 type Status = "draft" | "sent"
 

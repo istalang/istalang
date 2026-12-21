@@ -1,7 +1,7 @@
 # Arrays (§19.3): the methods with JavaScript's names, those taking a function, and their order,
 # boundaries and panics.
 
-import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, assertEq, expectPanic, group, Suite, Test, test
 
 struct Item { name: String, rank: Int }
 

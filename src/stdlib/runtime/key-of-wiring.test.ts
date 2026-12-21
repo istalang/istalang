@@ -18,7 +18,7 @@ it('keys a function named from another module, and one held in a constant of a w
     ),
   };
   const main = lines(
-    "import * as forms from '/pkg/forms'",
+    "from '/pkg/forms' import * as forms",
     runtimeImport,
     'struct Wiring { approve: fn(Int) -> Int?, later: live async fn(Int) -> Int, top: fn(Int) -> Int }',
     'const wired = Wiring{approve: forms.approve, later: forms.later, top: forms.top}',

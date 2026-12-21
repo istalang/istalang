@@ -2,7 +2,7 @@
 # match always does, and stays opaque otherwise; a finite recursive one maps a tree of fields, built
 # and walked (spec §4.6, §8.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait FormNode:
   type Data

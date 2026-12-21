@@ -4,7 +4,7 @@
 # the defaults of a struct field and a variant field, and a held type spelled with a difference
 # (§4.3), laid out as run time lays it out.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Component<E> { fn render(self: Self) -> String }
 enum Did { Done }

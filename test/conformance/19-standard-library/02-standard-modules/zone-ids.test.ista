@@ -1,8 +1,8 @@
 # A zone holds its IANA id in IANA's case: `Zone.parse` reads an id in any case, and a link stays a
 # zone of its own, never the zone it names (§19.2 `time`).
 
-import * as time, Zone from '/std/time'
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/time' import * as time, Zone
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 fn zone(id: String) -> Zone: Zone.parse(id)!
 

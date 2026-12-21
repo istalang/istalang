@@ -2,8 +2,8 @@
 # even when its block ends first (§7.3): an async call given a `let` by `&` writes it after the
 # block that declared it is gone, and a call given the same variable again sees those writes.
 
-import * as runtime from '/std/runtime'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn appendLater(log: &Array<String>, text: String):
   await runtime.commit()

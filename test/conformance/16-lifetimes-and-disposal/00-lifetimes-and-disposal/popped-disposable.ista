@@ -3,7 +3,7 @@
 # array's holder moves to the result rather than being kept beside it, so a popped disposable is
 # disposed once, as its last holder lets go, and no later.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Lease:
   name: String

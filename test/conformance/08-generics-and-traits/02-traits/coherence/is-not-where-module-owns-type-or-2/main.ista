@@ -1,5 +1,5 @@
 # is not where its module owns the type or the trait
-import Point from './point'
+from './point' import Point
 trait Shown { fn shown(self: Self) -> String }
 fn shown(self: Point) -> String: ""
 fn show<T: Shown>(x: T) -> String: x.shown()

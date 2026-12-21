@@ -4,7 +4,7 @@
 # so an alias reaching itself through one is reported as one reaching itself directly is
 # (spec §4.6).
 
-import * as lib from './aliases-lib'
+from './aliases-lib' import * as lib
 
 type Direct = Direct | Int
 #~^ 5106 `Direct`

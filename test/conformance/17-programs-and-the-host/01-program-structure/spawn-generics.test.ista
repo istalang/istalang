@@ -2,7 +2,7 @@
 # function value, and a generic function's instantiation as a value of a sendable function type,
 # each copied with what it captures into the new instance.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn listed<T: Sendable>(value: T, times: Int) -> Array<T>: [for _ in 0..times: clone(value)]
 

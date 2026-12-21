@@ -1,6 +1,6 @@
 # A call written as another construct; a field loop's passes.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct S { a: Int, b: String }
 

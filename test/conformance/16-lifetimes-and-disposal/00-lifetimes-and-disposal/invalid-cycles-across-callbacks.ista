@@ -6,7 +6,7 @@
 # callee writes it into, callbacks sending on one log, and `try`'s rows writing one counter close
 # nothing.
 
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 shared struct Lease { n: Int }
 

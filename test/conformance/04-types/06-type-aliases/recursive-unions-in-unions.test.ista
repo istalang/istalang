@@ -2,7 +2,7 @@
 # the outer union in a constant, a return, an argument and a literal's item, and merges into the
 # union it joins, written or made by an instantiation (spec §4.2, §4.6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Tree = Int | Array<Tree>
 

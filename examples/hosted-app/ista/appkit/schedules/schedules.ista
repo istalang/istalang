@@ -1,8 +1,8 @@
 # An app's schedules (app/app.ista `App.schedules`): each a `When` on the installation's wall clock,
 # in its zone, and the code it runs then, which the app's process spawns when it falls due.
 
-import zone from '/lib/contract/app'
-import DateTime, Time, Zone from '/std/time'
+from '/lib/contract/app' import zone
+from '/std/time' import DateTime, Time, Zone
 
 enum Month:
   Jan

@@ -16,8 +16,8 @@ const otherPeoplesCode = /node_modules|vendor|hidden/u;
 const versionNumber = /^\d+\.\d+\.\d+/u;
 
 const valid = {
-  'main.ista': programRunning(undefined, 'helper()', "import helper from '/pkg/lib/helper'"),
-  'lib/helper.ista': "import main from '../main'\n\nfn helper() -> Int: 1\n",
+  'main.ista': programRunning(undefined, 'helper()', "from '/pkg/lib/helper' import helper"),
+  'lib/helper.ista': "from '../main' import main\n\nfn helper() -> Int: 1\n",
 };
 
 describe('ista check', () => {
@@ -55,20 +55,20 @@ describe('ista check', () => {
     const main = programRunning(
       undefined,
       'helper()',
-      "import helper, missing from '/pkg/lib/helper'",
+      "from '/pkg/lib/helper' import helper, missing",
     );
     const run = await ista(project({ ...valid, 'main.ista': main }), 'check');
     expect(run.code).toBe(1);
     expect(run.out).toContain(
-      "main.ista:1:16: error 4009: Module 'lib/helper.ista' exports no 'missing'.",
+      "main.ista:1:39: error 4009: Module 'lib/helper.ista' exports no 'missing'.",
     );
     expect(run.out).toMatch(summaryOfOneError);
   });
 
   it('fails on an import that names no module', async () => {
-    const run = await ista(project({ 'main.ista': "import x from './gone'\n" }), 'check');
+    const run = await ista(project({ 'main.ista': "from './gone' import x\n" }), 'check');
     expect(run.code).toBe(1);
-    expect(run.out).toContain("main.ista:1:15: error 3000: No module is named './gone'.");
+    expect(run.out).toContain("main.ista:1:6: error 3000: No module is named './gone'.");
   });
 
   it('checks every module of the project when given no files, skipping other code', async () => {
@@ -97,7 +97,7 @@ describe('ista check', () => {
 
   it('cannot run when the system refuses to read an imported module', async ({ skip }) => {
     skip(process.getuid?.() === 0, 'root reads files regardless of their permissions');
-    const root = project({ 'main.ista': "import a from './a'\n", 'a.ista': '' });
+    const root = project({ 'main.ista': "from './a' import a\n", 'a.ista': '' });
     chmodSync(join(root, 'a.ista'), 0o000);
     const run = await ista(root, 'check', 'main.ista');
     expect(run.code).toBe(2);

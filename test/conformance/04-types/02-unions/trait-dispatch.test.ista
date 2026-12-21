@@ -3,7 +3,7 @@
 # specific; and union values compare by member type, then value, and serve as map keys
 # (spec §4.2, §6.3, §8.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Email { to: String }
 

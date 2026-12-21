@@ -2,7 +2,7 @@
 # beside any it is written with; standing at a member parameter it is one member of its union, as
 # a written one is (spec §4.6, §8.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Shown:
   fn show(self: Self) -> String

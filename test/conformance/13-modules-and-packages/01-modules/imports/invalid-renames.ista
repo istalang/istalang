@@ -3,7 +3,7 @@
 # names bound: a name bound twice, an alias clashing with a declaration or a prelude name, and a
 # missing or private export renamed are errors at the name.
 
-import (
+from './lib' import (
   _hidden as h
   #~^ 4010 `_hidden`
   a as f
@@ -20,7 +20,7 @@ import (
   Point as Error
   #~^ 4008 `Error`
   Point as P
-) from './lib'
+)
 
 fn f() -> Int: 2
 #~^ 4007 `f`

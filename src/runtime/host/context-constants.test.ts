@@ -102,7 +102,7 @@ describe("an instance's context constants", () => {
       programRunning(
         'Int',
         ['_ = spawn _reads()', '0'].join('\n'),
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         ...leases,
         'ista async fn worker() -> Int:',
         '  const cleanup = onExit(fn(): log.info("worker exit"))',
@@ -133,7 +133,7 @@ describe("an instance's context constants", () => {
           'await time.delay(1s)',
           'panic("boom")',
         ].join('\n'),
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         ...leases,
         'ista const later = new Lease{name: "later"}',
         'ista fn _touch():',
@@ -182,7 +182,7 @@ async function finishedHoldingEachOther(bCleanup: string, ...declarations: reado
     programRunning(
       'Int',
       ['_ = spawn _reads()', '0'].join('\n'),
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       ...leases,
       ...declarations,
       'ista async fn fa() -> Int:',

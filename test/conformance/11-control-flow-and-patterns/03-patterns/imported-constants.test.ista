@@ -2,10 +2,10 @@
 # namespace, imported by name in either order of narrowed and declared reads, and under another name
 #.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as lib from './imported-constants-lib'
-import (limit, k, peek) from './imported-constants-lib'
-import (limit as lim, k as kk) from './imported-constants-lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './imported-constants-lib' import * as lib
+from './imported-constants-lib' import (limit, k, peek)
+from './imported-constants-lib' import (limit as lim, k as kk)
 
 fn throughNamespace() -> String:
   const a = if lib.limit != none: `${lib.limit + 1}` else: "n"

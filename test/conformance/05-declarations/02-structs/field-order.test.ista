@@ -4,8 +4,8 @@
 # read into a struct field by field in name order, reporting the first mismatch (§17.4), and a range
 # is built by its fields, whatever order they are laid out in (§19.3).
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Late { b: Int, a: Int }
 

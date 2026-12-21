@@ -1,6 +1,6 @@
 # derived traits
 
-import * as json from "/std/json"
+from "/std/json" import * as json
 
 struct Envelope<T: Sendable> { value: T }
 struct Money { cents: Int }

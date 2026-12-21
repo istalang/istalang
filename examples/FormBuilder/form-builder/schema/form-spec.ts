@@ -495,7 +495,7 @@ interface FormDocument extends FormDef {
   id: string;
   version: SemVer;
   /** Modules the expressions use, by alias: hand-written logic and sources.
-   *  { "geo": "geo", "logic": "./order" } → import * as geo from 'geo', … */
+   *  { "geo": "geo", "logic": "./order" } → from 'geo' import * as geo, … */
   imports?: { readonly [alias: string]: string };
   defs?: { readonly [name: string]: FormDef };
   /** Translations, by original Template, then language: $0…$n are its ${…} in order. */

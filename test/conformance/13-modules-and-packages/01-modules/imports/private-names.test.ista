@@ -1,8 +1,8 @@
 # A test module of the same package may name a `_` declaration of a module it imports (§13.1,
 # §18): by a named import, or through a namespace as `m._helper`.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as lib, _hidden from './lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './lib' import * as lib, _hidden
 
 @Suite{"private names in a test module"}
 fn suite() -> Array<Test>: [

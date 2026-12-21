@@ -1,7 +1,7 @@
 # The `lifetimes` module's `Holds`, `Keeps`, `UnboundedSize`, `Takes` and `Sends` annotate the std's
 # declarations only (§5.5): none annotates a program's, even an extern's.
 
-import Holds, Keeps, Sends, Takes, UnboundedSize from '/std/lifetimes'
+from '/std/lifetimes' import Holds, Keeps, Sends, Takes, UnboundedSize
 
 @Holds<()>
 #~^ 5750 `@Holds<()>`

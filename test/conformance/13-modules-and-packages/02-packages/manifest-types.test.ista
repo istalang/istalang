@@ -3,8 +3,8 @@
 # constant is an ordinary compile-time value (§5.1). The checks the toolchain runs on a package's
 # own `/pkg/package` are tooling's, tested over projects on disk (src/packages/).
 
-import Lock, Locked, Package, Pinned, Source from '/std/package'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/package' import Lock, Locked, Package, Pinned, Source
+from '/std/testing' import assertEq, Suite, Test, test
 
 const package = Package:
   name: "github.com/acme/billing"

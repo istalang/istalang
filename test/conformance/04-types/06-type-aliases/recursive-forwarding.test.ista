@@ -1,7 +1,7 @@
 # A recursive alias whose body is another alias of its group, written as one or reached through a
 # type `match`, is that alias: it checks and runs as that type (spec §4.6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type A = B
 

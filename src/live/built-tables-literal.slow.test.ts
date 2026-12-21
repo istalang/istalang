@@ -12,7 +12,7 @@ import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { endedAs } from './built-program.test-kit.ts';
 
 const source = [
-  "import * as json from '/std/json'",
+  "from '/std/json' import * as json",
   'type Awkward = "q\\"uote" | "back\\\\slash" | "sep\\u{2028}\\u{2029}x" | "</script><!--" | "\u{1F600}" | "nl\\nx\'y"',
   'live async fn main() -> String:',
   '  const all: Array<Awkward> = ["q\\"uote", "back\\\\slash", "sep\\u{2028}\\u{2029}x", "</script><!--", "\u{1F600}", "nl\\nx\'y"]',

@@ -76,7 +76,7 @@ describe('checking is total', () => {
 
   const named = 'trait Named:\n  fn name(self: Self) -> String\n';
   const fanout = [
-    "import * as futures from '/std/futures'",
+    "from '/std/futures' import * as futures",
     '',
     'ista async fn later(slot: Slot<Int>, value: Int):',
     '  const first = await firstOfTwo()',
@@ -91,9 +91,9 @@ describe('checking is total', () => {
   it.each([
     [`${named}fn f(e: any(Named)) -> any(Named): (1, e)`, [5101]],
     [`${named}fn f(e: any(Named.Tagged)) -> Int: 1`, [5019]],
-    ["import * as json from '/std/json'\nfn f(e: any(json.Nope)) -> Int: 1", [4009]],
-    ["import * as json from '/std/json'\nfn f(e: any(json.Nope.Deeper)) -> Int: 1", [4009]],
-    ["import * as json from '/std/json'\nfn f(e: json.Nope) -> Int: 1", [4009]],
+    ["from '/std/json' import * as json\nfn f(e: any(json.Nope)) -> Int: 1", [4009]],
+    ["from '/std/json' import * as json\nfn f(e: any(json.Nope.Deeper)) -> Int: 1", [4009]],
+    ["from '/std/json' import * as json\nfn f(e: json.Nope) -> Int: 1", [4009]],
     [`${named}fn f(e: any(Named)) -> any(Named): ([], e)`, [5101, 5300]],
     [`${named}fn f(e: any(Named)) -> Array<any(Named)>: [({number: "1"}, e)]`, [5101, 2012, 2130]],
     ['const one: (Int,) = "s"\nconst back: Int = one', [5001]],

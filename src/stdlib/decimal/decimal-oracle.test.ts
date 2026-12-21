@@ -116,9 +116,9 @@ function expressions({ left, right, places, mode, exponent }: Case): [string, st
 
 /** What the program giving the array of `lines`, each an expression giving a String, gives. */
 async function istalang(lines: readonly string[]): Promise<unknown> {
-  const declarations = `import Decimal from '/std/decimal'
-import * as decimal from '/std/decimal'
-import Rounding from '/std/math'
+  const declarations = `from '/std/decimal' import Decimal
+from '/std/decimal' import * as decimal
+from '/std/math' import Rounding
 fn d(text: String) -> Decimal:
   match Decimal.parse(text):
     case Ok(value): value

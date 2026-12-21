@@ -4,8 +4,8 @@
 # program's own too; `?` in its body returns from the enclosing function, mid-build; and its body
 # and condition may `await` in an async function, building the array across the waits.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import * as time
 
 fn values(results: Array<Result<Int>>) -> Array<Int>: [for r in results if r is Ok(value): value * 10]
 

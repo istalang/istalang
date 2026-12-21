@@ -2,7 +2,7 @@
 # its name is refused (5031), whether it reads, writes, builds, binds, matches, types a key with it
 # or passes it as a type argument, through any spelling of `keyof` its domain keeps.
 
-import Box, Ref, Choice from './field-privacy-lib'
+from './field-privacy-lib' import Box, Ref, Choice
 
 fn f1(b: Box) -> Int: b._n
 #~^ 5031 `_n`

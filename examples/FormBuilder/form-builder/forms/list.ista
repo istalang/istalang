@@ -1,7 +1,7 @@
 # A repeat's data: its rows, each a node made from the row's type.
 
-import Computed, Graph, Source, Thunk from '../computed/computed'
-import FormNode from './model'
+from '../computed/computed' import Computed, Graph, Source, Thunk
+from './model' import FormNode
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.
 #

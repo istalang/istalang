@@ -4,12 +4,12 @@
 # generic function suspended at an await resumes with its instantiation, and a closure resumes
 # with what it captured, a cell it writes included.
 
-import * as json, Json from '/std/json'
-import * as runtime from '/std/runtime'
-import * as testing, assertEq, Suite, Test, test from '/std/testing'
-import * as time, DateTime, Duration, Time, Zone from '/std/time'
-import Decimal from '/std/decimal'
-import Regex from '/std/regex'
+from '/std/json' import * as json, Json
+from '/std/runtime' import * as runtime
+from '/std/testing' import * as testing, assertEq, Suite, Test, test
+from '/std/time' import * as time, DateTime, Duration, Time, Zone
+from '/std/decimal' import Decimal
+from '/std/regex' import Regex
 
 struct Pair<A, B> { a: A, b: B }
 

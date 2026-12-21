@@ -2,7 +2,7 @@
 # ints it covers, a map gives its entries in its order, and the cursor runs over a copy of what it
 # was given, so changing the original inside the loop changes nothing.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"iterating"}
 fn suite() -> Array<Test>: [

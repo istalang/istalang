@@ -15,11 +15,11 @@
 # - Each tree the browser's driver shows carries the whole value as JSON, so a host keeping drafts
 #   has the current value with every draw (drafts load through `Group.make(graph, draft)`).
 
-import * as json from '/std/json'
-import Graph, Source from '../computed/computed'
-import FormNode, Group from './model'
-import Place, View, ViewNode from './place'
-import FormEvent, Node from './tree'
+from '/std/json' import * as json
+from '../computed/computed' import Graph, Source
+from './model' import FormNode, Group
+from './place' import Place, View, ViewNode
+from './tree' import FormEvent, Node
 
 # A form, built: its model, its view, and whether it was submitted.
 struct Form<M: { [_]: FormNode }>:

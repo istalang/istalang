@@ -2,7 +2,7 @@
 # An instance's outcome is the value its root returned (§17.1): the disposal of a context constant
 # changing that value as the instance exits changes nothing of it.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Hook { onExit: Shared<ista fn() -> Unit> }
 

@@ -3,7 +3,7 @@
 # runs, its key and value of type Never, whose operations report nothing; and a label on an outer
 # loop is reached from inside a pass, `continue outer` and `break outer` leaving every pass left.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Row { a: Int, b: Int, c: Int }
 

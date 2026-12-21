@@ -3,7 +3,7 @@
 # is refused before its value is checked, which may build the very struct its anonymous struct
 # belongs to.
 
-import JsonName from '/std/json'
+from '/std/json' import JsonName
 
 struct Note { reason: String }
 

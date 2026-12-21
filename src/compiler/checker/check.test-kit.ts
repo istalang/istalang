@@ -163,8 +163,8 @@ function explainedItems(
 
 /**
  * The item `span`'s mistake belongs to: the one holding it, or for an item the parser couldn't
- * read, the one before it, whose unread rest it is (`import Duration '/std/time'` reads as an
- * import and an unread `'/std/time'`); undefined outside every item.
+ * read, the one before it, whose unread rest it is (`from '/std/time' import Duration Time`
+ * reads as an import and an unread `Time`); undefined outside every item.
  */
 function ownerOf(tree: SyntaxTree, span: Span): Declaration | undefined {
   const { items } = tree.root;

@@ -15,11 +15,11 @@
 #   or then panics), `delayed` (spawn a view that moves to Sara, then awaits a second).
 # - The view reads `limit` itself on `limit`, which a browser doesn't bind.
 
-import * as mailbox, Listing, Message, Place from '/lib/contract/mailbox'
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
-import Viewer from '/lib/contract/people'
-import Json from '/std/json'
+from '/lib/contract/mailbox' import * as mailbox, Listing, Message, Place
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/lib/contract/people' import Viewer
+from '/std/json' import Json
 
 extern limit: Int
 extern live async fn slowJob() -> Int

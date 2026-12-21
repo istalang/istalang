@@ -12,13 +12,13 @@
 #   good, still at that stage), sent back to the first, rejected ends it. The history is oldest
 #   first, as the Timeline takes it.
 
-import * as tables, eq, patch, query, replace, set from '/lib/appkit/tables/tables'
-import * as time, Time from '/std/time'
-import notify, PersonId, Viewer from '/lib/contract/people'
-import Query, RowId, Table from '/lib/contract/tables'
-import TableSort, Tone from '/lib/uikit/uikit'
-import after from '../ordered'
-import pageOf from '../paging'
+from '/lib/appkit/tables/tables' import * as tables, eq, patch, query, replace, set
+from '/std/time' import * as time, Time
+from '/lib/contract/people' import notify, PersonId, Viewer
+from '/lib/contract/tables' import Query, RowId, Table
+from '/lib/uikit/uikit' import TableSort, Tone
+from '../ordered' import after
+from '../paging' import pageOf
 
 struct Item:
   name: String

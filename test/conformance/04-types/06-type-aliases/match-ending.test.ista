@@ -1,7 +1,7 @@
 # A type `match` use whose cases end is a type, beside a use of the same alias that doesn't; and a
 # recursive one ending in an optional or a collection checks and runs (spec §4.6, §5.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type L<T> = match T:
   case Int: L<T>

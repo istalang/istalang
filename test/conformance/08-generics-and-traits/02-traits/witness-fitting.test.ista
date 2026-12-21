@@ -1,6 +1,6 @@
 # a requirement an operator or a loop reads, met by a witness giving less
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct P:
   n: Int

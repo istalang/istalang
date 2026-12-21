@@ -1,6 +1,6 @@
 # A struct comprehension; an array comprehension over fields; elements holding keys.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct P { b: Int, a: Int }
 

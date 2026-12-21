@@ -1,6 +1,6 @@
 # A tested operand runs once; not, and and or compose what their parts teach.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn chainedComparison() -> String:
   let count = 0

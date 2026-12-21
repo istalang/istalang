@@ -5,11 +5,11 @@
 # - A view binds what it says of its nodes (`derive`, `bind`, `Shown.add`) only where it says
 #   something, so a second writer leaves the first's binding alone.
 
-import Thunk from '../computed/computed'
-import Check from './checks'
-import Derivation, Field, unanswered from './model'
-import Encodable from '/std/json'
-import Drawn, Expr, Place, toFn from './place'
+from '../computed/computed' import Thunk
+from './checks' import Check
+from './model' import Derivation, Field, unanswered
+from '/std/json' import Encodable
+from './place' import Drawn, Expr, Place, toFn
 
 const hidden = Drawn{nodes: [], valid: true}
 

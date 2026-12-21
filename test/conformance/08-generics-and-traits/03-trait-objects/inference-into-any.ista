@@ -1,6 +1,6 @@
 # inference into any
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 trait View<S>:
   fn draw(self: Self, s: S) -> Int

@@ -1,8 +1,8 @@
 # Moving along an order (ordered.ista): on and back within it, none past either end or for an item
 # not in it.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import after, before from './ordered'
+from '/std/testing' import assertEq, Suite, Test, test
+from './ordered' import after, before
 
 @Suite{"moving along an order"}
 fn orderedSuite() -> Array<Test>: [test("on and back, none past either end", moves)]

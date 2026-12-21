@@ -3,7 +3,7 @@
 # copy caused by `clone` as §7.2 asks (invalid-iteration-copies.ista), and a user type's own
 # `iterate` reading `self`.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Countdown { from: Int }
 

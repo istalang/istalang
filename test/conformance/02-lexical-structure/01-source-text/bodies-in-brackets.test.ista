@@ -4,7 +4,7 @@
 # the first line no deeper than its own, or at the closer, ending its item: the next item, a `,`
 # or an `else` may follow; a body whose next line is no deeper reads as one line (spec §2.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 enum Status { Waiting, Done }
 

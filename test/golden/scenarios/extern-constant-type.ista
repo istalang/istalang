@@ -1,6 +1,6 @@
 # An extern constant is read as its declared type (§17.2): a host giving a value of another type
 # panics the instance reading it.
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 extern limit: Int
 

@@ -2,7 +2,7 @@
 # A constant is pinned (proposal 25B, rule 3; stress line 21): held for good, so a variable taking
 # it and changing it copies, and the constant stays as declared, however often it is read.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Point:
   x: Int

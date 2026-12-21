@@ -6,8 +6,8 @@
 # holding the others is kept as written, and a `none` alone takes its type from where it goes; a
 # map spread's pairs widen through the literal (spec §4.2, §10.1, §10.4).
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn branching() -> String:
   const s1 = Slot.create<Int>()

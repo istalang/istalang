@@ -6,7 +6,7 @@
 # so the forms on a slot of each state choose alike in plain and async code, and the one taken changes
 # the slot as awaiting it would.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista fn emptySlot() -> Slot<Int>: Slot.create<Int>()
 

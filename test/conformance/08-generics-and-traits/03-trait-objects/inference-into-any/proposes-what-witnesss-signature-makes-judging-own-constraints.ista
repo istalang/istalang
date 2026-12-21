@@ -1,6 +1,6 @@
 # a conversion into an `any` type while inferring
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 # proposes what a witness's signature makes, judging its own constraints once settled
 trait View<S>:

@@ -263,7 +263,7 @@ fn count(t: Tree<Int>) -> Int:
 live async fn main() -> Int: count([1, [2]])`;
 
 /** A module importing that program, declaring its recursive union through an alias spelled before it. */
-const another = `import count from '/pkg/main'
+const another = `from '/pkg/main' import count
 type Arbor<T> = T | Array<Arbor<T>>
 fn grow(t: Arbor<Int>) -> Int: count(t)`;
 

@@ -1,7 +1,7 @@
 # A part is forgotten after a change that may reach it; a write through a narrowed part reaches
 # the stored value; an assignment teaches what it assigns.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Box:
   v: Int?

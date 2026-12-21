@@ -3,8 +3,8 @@
 # `!=` take either operand fitting the other's type; and `a < 1 > (b)` with a literal or union type
 # argument is a generic call (spec §4.3).
 
-import toUpperCase from '/std/strings'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/strings' import toUpperCase
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Status = "draft" | "sent" | "failed"
 

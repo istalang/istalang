@@ -2,8 +2,8 @@
 # concrete struct type or an anonymous one, a rest pattern, a write, a conversion to an anonymous
 # struct, the encoding and a spread among the struct's own fields.
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Point { x: Int, y: Int }
 struct OfPoint { ...Point, label: String }

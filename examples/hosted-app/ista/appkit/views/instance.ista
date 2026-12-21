@@ -13,13 +13,13 @@
 #   nothing, until its opener retires it (`close`).
 # - **One modal at a time** over a view: a second, opened while one shows, is refused.
 
-import * as mailbox, Listing, Message from '/lib/contract/mailbox'
-import * as json, Encodable, Json from '/std/json'
-import PersonId from '/lib/contract/people'
-import Act, Covering, Size, toast, Tone from '/lib/uikit/uikit'
-import Inbox from '/std/inbox'
-import Children from './parent'
-import Up from './wire'
+from '/lib/contract/mailbox' import * as mailbox, Listing, Message
+from '/std/json' import * as json, Encodable, Json
+from '/lib/contract/people' import PersonId
+from '/lib/uikit/uikit' import Act, Covering, Size, toast, Tone
+from '/std/inbox' import Inbox
+from './parent' import Children
+from './wire' import Up
 
 # Where a view instance runs: at its person's, listed (its process moves it there), or as a modal,
 # beside the view that opened it.

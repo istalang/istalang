@@ -4,7 +4,7 @@
 # into `((Int,), Int) - ((0,), 0)`, as a receiver too; and a one-element tuple's element untupled
 # into a union whole, its branches each taking their member.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn only<T>(x: T - 0, y: T) -> T: x
 

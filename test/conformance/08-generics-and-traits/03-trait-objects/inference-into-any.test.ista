@@ -1,6 +1,6 @@
 # a conversion into an `any` type while inferring
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait View<S>:
   fn draw(self: Self, s: S) -> Int

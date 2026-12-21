@@ -2,7 +2,7 @@
 # A call into a context answers Err once the context panics, and when it had panicked already, so
 # the context's panic is every later call's answer (§17.1); a context of another key answers on.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 ista async fn refund() -> Int:
   panic("no refunds")

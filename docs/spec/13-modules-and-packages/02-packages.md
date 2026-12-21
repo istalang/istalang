@@ -17,7 +17,7 @@ A package is a folder holding a manifest, `package.ista`, and usually a Git repo
 `package.ista` is an ordinary module of its package, `/pkg/package`, that exports `const package` and imports only from `/std`. The toolchain reads it by compiling it and taking the constant's compile-time value (§5.1).
 
 ```ista
-import Package, Source from '/std/package'
+from '/std/package' import Package, Source
 
 const package = Package:
     name: "github.com/acme/billing"

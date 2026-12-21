@@ -3,9 +3,9 @@
 # anywhere in a constant's value, keyed by its place there, and of a function keyOf names through a
 # type parameter; none for a function value only a run knows.
 
-import * as runtime from '/std/runtime'
-import endsWith from '/std/strings'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/strings' import endsWith
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn same<T>(t: T) -> T: t
 fn sameKey<T>() -> String?: runtime.keyOf(same<T>)

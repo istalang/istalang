@@ -1,8 +1,8 @@
 # A loop over a type; a loop over a type is a field loop; a loop over a type, nested and
 # degenerate; a member parameter over literal types; a struct comprehension over a type.
 
-import * as runtime from '/std/runtime'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct OrderLike { country: String, qty: Int, city: String }
 

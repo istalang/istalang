@@ -18,7 +18,7 @@ describe('a start', () => {
   it('has its live run and each context it calls draw randoms of their own, from one seed', async () => {
     const program = compiledEncoded(
       lines(
-        "import * as random from '/std/random'",
+        "from '/std/random' import * as random",
         runtimeImport,
         'ista fn drawn() -> String: random.uuid()',
         'live async fn main() -> Array<String>:',
@@ -43,7 +43,7 @@ describe('a start', () => {
   it('has its live run and the context named after it, as the usual `main` runs, draw apart (§17.1)', async () => {
     const program = compiledEncoded(
       lines(
-        "import * as random from '/std/random'",
+        "from '/std/random' import * as random",
         runtimeImport,
         'ista fn drawn() -> String: random.uuid()',
         'live async fn main() -> Array<String>:',
@@ -64,7 +64,7 @@ describe('a start', () => {
   it('draws apart from an earlier start under the same name, on one host', async () => {
     const program = compiledEncoded(
       lines(
-        "import * as random from '/std/random'",
+        "from '/std/random' import * as random",
         'live async fn main() -> String: random.uuid()',
       ),
     );

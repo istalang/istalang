@@ -2,7 +2,7 @@
 # so two sharing a member never overlap, unlike imported-trait-overlap.ista's over this module's
 # own types.
 
-import helper, Describe from './imported-trait-lib'
+from './imported-trait-lib' import helper, Describe
 
 fn describe(self: Int | String) -> String: "a"
 fn describe(self: Int | Bool) -> String: "b"

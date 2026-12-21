@@ -4,7 +4,7 @@
 # parameter types the call gives; and a function with a default named where a pack is expected fills
 # the pack with every parameter, its defaults left out only where other arguments settle the pack.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn pairWith<A, B>(a: A, f: fn(A) -> B, g: fn(B) -> Int) -> Int: g(f(a))
 fn unwrapped(r: Result<Int, String>) -> Int:

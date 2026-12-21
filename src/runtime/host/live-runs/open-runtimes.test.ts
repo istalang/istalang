@@ -17,7 +17,7 @@ import type { HostExterns } from '../boundary/host-natives.ts';
  */
 const resuming = compiledEncoded(
   lines(
-    "import * as time from '/std/time'",
+    "from '/std/time' import * as time",
     runtimeImport,
     'extern fn phase() -> Int',
     'extern fn note(text: String)',

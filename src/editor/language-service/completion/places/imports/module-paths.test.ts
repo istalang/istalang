@@ -71,7 +71,7 @@ function offeredAt(
 ): readonly { readonly name: string; readonly kind: string }[] {
   // Quoted apart from the import's words, so the path written is the test's input, which no
   // rewrite of the repository's import paths takes for one of its own.
-  const text = `import a from ${quoted(written)}\n`;
+  const text = `from ${quoted(written)} import a\n`;
   const files = filesWith(importer, text);
   previous = buildProgram(
     {

@@ -88,11 +88,11 @@ describe('the place a cursor is in', () => {
 
   it('reads a line by its first token, not by how a name there is spelled', () => {
     expect(placeIn('fn f(imports: Int) -> Int:', '  imports + ‸', '  0')).toBe('grammar');
-    expect(placeIn("import ‸ from '/std/time'")).toBe('import');
+    expect(placeIn("from '/std/time' import ‸")).toBe('import');
   });
 
   it("reads the cursor's own line, not the line before a blank one", () => {
-    expect(placeIn("import * as time from '/std/time'", '‸', 'fn f() -> Int: 1')).toBe('grammar');
+    expect(placeIn("from '/std/time' import * as time", '‸', 'fn f() -> Int: 1')).toBe('grammar');
     expect(placeIn('ista async fn f():', '  @Waypoint{"step"}', '  ‸', '  1')).toBe('grammar');
   });
 });

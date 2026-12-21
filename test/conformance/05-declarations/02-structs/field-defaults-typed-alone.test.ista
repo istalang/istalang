@@ -2,7 +2,7 @@
 # that it names, so a default reading one field of its own struct, through `.` or `->`, needs no
 # other field typed, its own among them, and a later default naming no earlier field types none.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Read:
   x = 1

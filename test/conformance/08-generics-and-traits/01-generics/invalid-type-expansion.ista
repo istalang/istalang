@@ -3,7 +3,7 @@
 # reported at the field that grows the argument. A field that passes its parameter on whole, or
 # reaches the type again only through other parameters, ends.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Wrapped<T>:
   value: T

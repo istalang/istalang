@@ -14,7 +14,7 @@ const lib = 'fn a(): 1\nfn b(): 2\nstruct Point { x: Int }\nfn _hidden(): 4\n';
 
 it('binds every export under its own name, which a body and the top-level names find', () => {
   const program = preludeProgramOf({
-    main: "import * from '/pkg/lib'\nfn f(p: Point) -> Int: a() + b() + p.x",
+    main: "from '/pkg/lib' import *\nfn f(p: Point) -> Int: a() + b() + p.x",
     lib,
   });
   expect(declaringName(entityOfName(program, 'main', 'a', 0))?.text).toBe('a');

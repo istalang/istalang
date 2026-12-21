@@ -5,7 +5,7 @@
 # done, never kept to the end of the block holding it, so every pass of a loop lets its own go. Where
 # the winner's falls relative to the winning body is not pinned here.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

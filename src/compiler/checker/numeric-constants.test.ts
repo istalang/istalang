@@ -11,7 +11,7 @@ import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { idOf, programOf } from '../program/program.test-kit.ts';
 import { checkProgram } from './check.ts';
 
-const decimal = "import Decimal from '/std/decimal'\n";
+const decimal = "from '/std/decimal' import Decimal\n";
 
 it('reads the destination program’s service on a reused numeric constant', () => {
   const files = { main: `${decimal}const price: Decimal = 1.25` };
@@ -33,10 +33,10 @@ it('reads the destination program’s service on a reused numeric constant', () 
 });
 
 it('updates reused indirect Decimal consumers when the Float value stayed equal', () => {
-  const source = `${decimal}import alias from '/pkg/middle'\nconst amount: Decimal = alias`;
+  const source = `${decimal}from '/pkg/middle' import alias\nconst amount: Decimal = alias`;
   const files = {
     main: source,
-    middle: "import n from '/pkg/lib'\nconst alias = n",
+    middle: "from '/pkg/lib' import n\nconst alias = n",
     lib: 'const n = 1.00000000000000001',
   };
   const original = stdProgramOf(files);

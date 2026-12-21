@@ -2,20 +2,20 @@
 # values and rows, a node two views write, variant tags, search) behaves as a pull: derived on
 # read, never written while a view is read (docs/work/done/computed/design.md).
 
-import Encodable from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import Graph from '../computed/computed'
-import Form from './form'
-import List from './list'
-import Dynamic, Field, Group, Hidden, Local, Variant from './model'
-import ViewNode from './place'
-import Recompute, RepeatView from './repeat-views'
-import CaseView, VariantView from './variant-views'
-import Choice, FieldView, LayoutView, Options from './views'
-import (
+from '/std/json' import Encodable
+from '/std/testing' import assertEq, Suite, Test, test
+from '../computed/computed' import Graph
+from './form' import Form
+from './list' import List
+from './model' import Dynamic, Field, Group, Hidden, Local, Variant
+from './place' import ViewNode
+from './repeat-views' import Recompute, RepeatView
+from './variant-views' import CaseView, VariantView
+from './views' import Choice, FieldView, LayoutView, Options
+from './tree' import (
   FieldWidget, FormEvent, LayoutWidget, Node, RepeatWidget
   ValueKind, VariantWidget
-) from './tree'
+)
 
 @Suite{"forms"}
 fn formsSuite() -> Array<Test>: [

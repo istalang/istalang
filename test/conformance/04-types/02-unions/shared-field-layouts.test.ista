@@ -2,7 +2,7 @@
 # is: narrowed by a test, through a bound in either order, by an early return, as a third member's
 # field, as a union of the members' types, in a loop and through a field path (spec §4.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Tagged { tag: Int, v: Int }
 

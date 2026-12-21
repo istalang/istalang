@@ -3,15 +3,15 @@
 # twice: in the test's own instance, and in one that discards and re-runs every segment before
 # committing it (§18).
 
-import * as futures from '/std/futures'
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
-import (
+from '/std/futures' import * as futures
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/std/testing' import (
   * as testing
   assertEq, expectPanic, FakeClock, idle, mock
   spawnCrashingEveryAwait, Suite, Test, test, withClock
-) from '/std/testing'
-import runAndReRun from '../testing/re-runs.test'
+)
+from '../testing/re-runs.test' import runAndReRun
 
 # What the futures under test give: a value, or the name of what failed.
 type Outcome = Result<Int, String>

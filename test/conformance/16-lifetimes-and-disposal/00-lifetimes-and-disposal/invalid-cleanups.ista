@@ -3,7 +3,7 @@
 # work's outer form a type parameter decides fits no row (§12), so generic code cleans up with
 # `onExit` and a flag instead.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn note(text: String): _ = text
 

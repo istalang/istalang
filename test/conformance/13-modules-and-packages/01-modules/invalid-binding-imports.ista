@@ -2,18 +2,18 @@
 # what the module exports, also through a namespace; no type the prelude has; and only a test module
 # imports a test module — each reported once, at the name.
 
-import a from './binding-imports-lib'
-import a from './binding-imports-lib'
+from './binding-imports-lib' import a
+from './binding-imports-lib' import a
 #~^ 4006 `a`
-import b from './binding-imports-lib'
-import _hidden from './binding-imports-lib'
+from './binding-imports-lib' import b
+from './binding-imports-lib' import _hidden
 #~^ 4010 `_hidden`
-import nothing from './binding-imports-lib'
+from './binding-imports-lib' import nothing
 #~^ 4009 `nothing`
-import * as m from './binding-imports-lib'
-import Error from './binding-prelude-lib'
+from './binding-imports-lib' import * as m
+from './binding-prelude-lib' import Error
 #~^ 4008 `Error`
-import x from './binding-helper.test'
+from './binding-helper.test' import x
 #~^ 4015 `'./binding-helper.test'`
 
 fn b(): 2

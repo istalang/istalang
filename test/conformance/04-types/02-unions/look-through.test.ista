@@ -3,7 +3,7 @@
 # goes into the union through that member; and a type whose `any` member took `None` whole holds
 # `none`, so `??`, `!` and `case none` test it, and `!` panics on it (spec §4.2, §11.3).
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 trait Shows:
   fn show(self: Self) -> String

@@ -2,22 +2,22 @@
 # DescriptionList, an AvatarGroup and a Timeline encode (the shape their React views read), and the
 # events their items take, by the paths those views send (`/items/0/press`, `/items/0/trailing/0/press`).
 
-import * as json, Json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import button from '../actions/button/button'
-import avatarGroup from '../content/avatar-group/avatar-group'
-import avatar from '../content/avatar/avatar'
-import text from '../content/text/text'
-import responds from '../kit/action'
-import Node from '../kit/component'
-import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
-import mount from '../kit/mount'
-import descriptionItem from './description-item/description-item'
-import descriptionList from './description-list/description-list'
-import listItem from './list-item/list-item'
-import list from './list/list'
-import timelineItem from './timeline-item/timeline-item'
-import timeline from './timeline/timeline'
+from '/std/json' import * as json, Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../actions/button/button' import button
+from '../content/avatar-group/avatar-group' import avatarGroup
+from '../content/avatar/avatar' import avatar
+from '../content/text/text' import text
+from '../kit/action' import responds
+from '../kit/component' import Node
+from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
+from '../kit/mount' import mount
+from './description-item/description-item' import descriptionItem
+from './description-list/description-list' import descriptionList
+from './list-item/list-item' import listItem
+from './list/list' import list
+from './timeline-item/timeline-item' import timelineItem
+from './timeline/timeline' import timeline
 
 enum Picked { Open, Approve }
 

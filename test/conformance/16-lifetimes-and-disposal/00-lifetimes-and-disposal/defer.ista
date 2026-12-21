@@ -4,7 +4,7 @@
 # across an inner block.
 # Cleanups run newest first, after computing the return value.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 ista fn blocks(log: Shared<Array<String>>) -> Int:
   const hold = holder()

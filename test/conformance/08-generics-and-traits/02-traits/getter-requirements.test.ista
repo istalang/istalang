@@ -1,6 +1,6 @@
 # a getter meets a field a trait requires (§8.2)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait HasSize:
   size: Int

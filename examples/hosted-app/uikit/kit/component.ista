@@ -9,10 +9,10 @@
 # - Encoding has a trait of its own, generic in nothing, so `encodeComponent` needs no `E`: `Prop<E>`
 #   can't be named by a function that doesn't know it (research/encoder-probe.md, probe 2).
 
-import * as json, Encodable, Json from '/std/json'
-import Act, Action from './action'
-import Computed, Reading from './computed'
-import Editable, EditTarget, Field, Reactive, State, valueOf from './state'
+from '/std/json' import * as json, Encodable, Json
+from './action' import Act, Action
+from './computed' import Computed, Reading
+from './state' import Editable, EditTarget, Field, Reactive, State, valueOf
 
 # Why an event at a path no node takes does nothing.
 const untakenReason = "Nothing there takes it"

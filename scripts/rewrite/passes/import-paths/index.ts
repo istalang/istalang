@@ -40,7 +40,7 @@ function movedPath(bare: string): string {
 
 export const importPaths: Pass = ({ source, tree }) =>
   nodesUnder(tree, tree.root).flatMap((node): readonly Rewrite[] => {
-    if (!isModuleDirective(node) || node.path.kind !== 'StringLiteral') {
+    if (!isModuleDirective(node)) {
       return [];
     }
     const { value } = node.path;

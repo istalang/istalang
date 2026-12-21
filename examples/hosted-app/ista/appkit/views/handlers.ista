@@ -8,16 +8,16 @@
 #   parent, so a modal acts with the view's rights and no others.
 # - A call that is refused gives its reason (`Err`), never panics the view.
 
-import * as json, Decodable, Encodable, Json from '/std/json'
-import Viewer from '/lib/contract/people'
-import Inbox from '/std/inbox'
-import (
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/lib/contract/people' import Viewer
+from '/std/inbox' import Inbox
+from '/lib/uikit/uikit' import (
   Action, actions, button, ButtonVariant, Node, Reading, responds, runs, Setup
   Size, wireKey
-) from '/lib/uikit/uikit'
-import * as here, Placement from './instance'
-import Opening, Outcome from './parent'
-import openChild from './view-instance'
+)
+from './instance' import * as here, Placement
+from './parent' import Opening, Outcome
+from './view-instance' import openChild
 
 # Answers the code awaiting the view with `value`.
 ista fn respond<E: Encodable>(value: E):

@@ -1,6 +1,6 @@
 # A log's fields are of an Encodable type (§19.2 `log`), since a record reaches the host as JSON:
 # no function and no shared struct.
-import * as log from '/std/log'
+from '/std/log' import * as log
 
 ista fn functionFields(): log.info("x", fn(): 1)
 #~^ 5101 `log.info("x", fn(): 1)`
