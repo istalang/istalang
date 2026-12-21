@@ -9,16 +9,22 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { encodeDefinition } from '../../../../definition/definition.ts';
+import { definitionBytes, encodeDefinition } from '../../../../definition/definition.ts';
+import { contentHash } from '../../../../definition/formats/binary-format.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { languageModules } from '../../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { bindProgram } from '../../../binder/bind.ts';
 import type { Checker } from '../../../checker/check.ts';
 import { checkProgram } from '../../../checker/check.ts';
 import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
 import { blockUnder } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { lowerStarts, lowerTests } from '../../lower.ts';
+import { lowerSideProgram } from '../../synthesized/side-programs/side-lowering.ts';
+import { rootInstance } from '../instances/index.ts';
 import { StdLowering } from './std-lowering.ts';
 
 const jsonImport = "from '/std/json' import * as json";
@@ -198,4 +204,37 @@ describe('a program lowered after others over its std', () => {
     loweredHash(unmocked, std);
     expect(loweredHash(mocked, std)).toBe(loweredHash(mocked, new StdLowering()));
   });
+
+  it("lowers a side program's call as with nothing kept, after one of a std function", {
+    timeout: longTestTimeout,
+  }, () => {
+    const checker = checkProgram(stdProgramOf({ main: 'fn answer() -> Int: 42' }));
+    const answer = bindProgram(checker.program).exportsOf(idOf('main')).get('answer');
+    const [ofStd] = checker.languageFunctions(languageModules.prelude, '_trace');
+    const [ofProgram] = answer?.kind === 'functions' ? answer.overloads : [];
+    if (ofStd === undefined || ofProgram === undefined) {
+      throw new Error('A function to call is missing.');
+    }
+    const std = new StdLowering();
+    sideCallHash(checker, ofStd, std);
+    expect(sideCallHash(checker, ofProgram, std)).toBe(
+      sideCallHash(checker, ofProgram, new StdLowering()),
+    );
+  });
 });
+
+/** The side program calling `declaration`, which takes nothing, its Definition's hash. */
+function sideCallHash(
+  checker: Checker,
+  declaration: FunctionDeclaration,
+  std: StdLowering,
+): string {
+  const instance = rootInstance(checker, declaration);
+  const callee = { kind: 'function', instance, binding: [] } as const;
+  const { program } = lowerSideProgram(
+    checker,
+    () => ({ anchor: declaration, calls: [{ callee, arguments: [] }] }),
+    { std },
+  );
+  return contentHash(definitionBytes(program.definition));
+}

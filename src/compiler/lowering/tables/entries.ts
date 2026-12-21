@@ -142,6 +142,12 @@ export interface EntryIdentity<Kind extends EntryKind> {
   };
   /** Whether the entry is closing: written first once the worklist is empty (the banner). */
   readonly closing?: true;
+  /**
+   * Whether the identity tells the entry apart only within its own program, spelling less than what
+   * it runs: another program's entry of one key is another entry, so none is ever taken over
+   * (std/std-reuse.ts).
+   */
+  readonly programLocal?: true;
 }
 
 /** Every kind's identity, as the kind table gives it. */

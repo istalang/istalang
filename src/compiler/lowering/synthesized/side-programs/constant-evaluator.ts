@@ -16,10 +16,10 @@
  *   instances aren't the same objects after an edit, so the hash is the key.
  */
 
-import type { LiveEnd } from '../../../../definition/runs/live-ends.ts';
-import type { SideProgramRunner } from '../../../../definition/runs/side-programs.ts';
 import { definitionBytes } from '../../../../definition/definition.ts';
 import { contentHash } from '../../../../definition/formats/binary-format.ts';
+import type { LiveEnd } from '../../../../definition/runs/live-ends.ts';
+import type { SideProgramRunner } from '../../../../definition/runs/side-programs.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
@@ -28,13 +28,11 @@ import type {
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
 import { resultForm } from './result-forms.ts';
-import { StdLowering } from '../../tables/std/std-lowering.ts';
 import { lowerSideProgram } from './side-lowering.ts';
 
 /** The evaluator of every checker it is made for, running each call on `runner`. */
 export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluatorOf {
   const ends = new Map<string, LiveEnd | undefined>();
-  const std = new StdLowering();
   return (checker) => ({
     evaluate: (instance, args) => {
       const callee: ClosedCall = {
@@ -59,7 +57,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
             ],
           };
         },
-        { fold: false, std },
+        { fold: false },
       );
       const { program, lowering } = side;
       const hash = contentHash(definitionBytes(program.definition));

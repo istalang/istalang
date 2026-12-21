@@ -118,8 +118,9 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
   },
   sideCall: {
-    // Keyed as its start is, unique in its side program.
+    // Keyed as its start is, unique in its side program, whatever it calls.
     identity: (_keys, { key }) => key,
+    programLocal: true,
     entry: sideCallEntry,
   },
   converting: {

@@ -9,7 +9,8 @@
  * - Only the std decides an entry lowered from a std module whose key spells nothing but the
  *   std's, a conversion's included, which stands in the prelude whoever met it. One reading an
  *   `any` type's variants is never kept, as it asks for the `any` type, whose variants its
- *   program's conversions make (`namesOnlyStd`).
+ *   program's conversions make (`namesOnlyStd`), nor is one whose key names it only within its
+ *   program (`EntryIdentity.programLocal`): a side program's call, even of a std function.
  * - A kept entry lists no start: lowering one lists the starts its `runtime.keyOf` calls name
  *   (flow/key-of-starts.ts), which a program numbering it unlowered would miss, so std code takes no
  *   key of a function known at the call, which that module throws on.
@@ -130,6 +131,7 @@ export class StdReuse {
     const { entry, definition } = here;
     const identity = identityOf(this.#seams.identities, entry);
     return (
+      identity.programLocal !== true &&
       isStdModule(definition.module) &&
       spellsOnlyStd(this.#seams.checker, (keys) => identity.identity(keys, entry))
     );
