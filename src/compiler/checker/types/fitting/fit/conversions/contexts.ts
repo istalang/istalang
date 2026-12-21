@@ -40,17 +40,38 @@ export function contextFitOf(
   if (source.kind !== 'function' || target.kind !== 'function') {
     return undefined;
   }
-  const needed = contextFieldsOf(source.context);
-  const given = contextFieldsOf(target.context);
-  if (needed === undefined || given === undefined || (needed.length === 0 && given.length === 0)) {
-    return undefined;
-  }
-  const givenOf = (name: string) => given.find((each) => each.name === name)?.type;
-  if (unfilledFields(needed, givenOf, rules.fits).length > 0) {
+  const unfilled = contextUnfilled(source.context, target.context, rules.fits);
+  if (unfilled === undefined || unfilled.length > 0 || bothEmpty(source, target)) {
     return undefined;
   }
   const made = functionType({ ...source, context: target.context });
   return rules.exact(target, made) ? made : asyncFitOf(made, target, rules);
+}
+
+/** Whether neither function reads or gives a context field, which no wrap is needed for. */
+function bothEmpty(source: FunctionType, target: FunctionType): boolean {
+  return (
+    contextFieldsOf(source.context)?.length === 0 && contextFieldsOf(target.context)?.length === 0
+  );
+}
+
+/**
+ * The fields of the context `needed` that the context `given` doesn't fill, by name, each judged by
+ * `fits` (`unfilledFields`): what a function reading `needed` lacks where a call fills only
+ * `given`. Undefined where an instantiation decides either context's fields.
+ */
+export function contextUnfilled(
+  needed: Type | undefined,
+  given: Type | undefined,
+  fits: (found: Type, wanted: Type) => boolean,
+): readonly FieldMember[] | undefined {
+  const neededFields = contextFieldsOf(needed);
+  const givenFields = contextFieldsOf(given);
+  if (neededFields === undefined || givenFields === undefined) {
+    return undefined;
+  }
+  const givenOf = (name: string) => givenFields.find((each) => each.name === name)?.type;
+  return unfilledFields(neededFields, givenOf, fits);
 }
 
 /**

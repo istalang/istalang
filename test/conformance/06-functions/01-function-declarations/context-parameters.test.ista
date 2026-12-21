@@ -219,6 +219,10 @@ fn bumpedThroughAny() -> Int:
   Using{g: 4} { n.bump() }
   n.value()
 
+trait Valued { fn valued(self: Self) using{v: fn() -> Int} -> Int }
+fn valued(self: Frame) using{v: fn() using{h: Int?} -> Int} -> Int: self.w + v()
+fn valuedThrough<T: Valued>(t: T) -> Int: Using{v: fn(): 3} { t.valued() }
+
 @Suite{"context parameters"}
 fn tests() -> Array<Test>: [
   test("a block provides its fields to the calls in it", fn(): assertEq(Using{g: 2} { passesOn() }, 21))
@@ -281,4 +285,5 @@ fn tests() -> Array<Test>: [
   test("a call through 'any' passes its context to the member's function", fn(): assertEq(drawnThroughAny(), 1625))
   test("a call through 'any' passes a named context", fn(): assertEq(shapedThroughAny(), 8))
   test("a call through 'any' on a '&' receiver passes its context", fn(): assertEq(bumpedThroughAny(), 5))
+  test("a witness's context field fits its requirement's by conversion", fn(): assertEq(valuedThrough(Frame{w: 2}), 5))
 ]

@@ -31,11 +31,8 @@ import { searchSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
-import { equivalent, isBelow } from '../../../types/algebra/questions.ts';
-import {
-  contextFieldsOf,
-  unfilledFields,
-} from '../../../types/fitting/fit/conversions/contexts.ts';
+import { equivalent } from '../../../types/algebra/questions.ts';
+import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable } from '../../../types/marks/marks.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
@@ -327,17 +324,9 @@ function unprovidedContextOf(
   call: ResolvedCall,
 ): readonly FieldMember[] {
   const own = checker.contextParameterOf(call.function)?.type;
-  const needed = contextFieldsOf(own && substitute(own, callSubstitution(call), checker.typeRules));
-  const provided = contextFieldsOf(required.context);
-  if (needed === undefined || provided === undefined) {
-    return [];
-  }
-  const providedOf = (name: string) => provided.find((field) => field.name === name)?.type;
-  return unfilledFields(
-    needed,
-    providedOf,
-    (found, wanted) => isBelow(found, wanted, checker.typeRules).kind !== 'no',
-  );
+  const needed = own && substitute(own, callSubstitution(call), checker.typeRules);
+  const fits = (found: Type, wanted: Type) => checker.fitOf(found, wanted) !== undefined;
+  return contextUnfilled(needed, required.context, fits) ?? [];
 }
 
 /**
