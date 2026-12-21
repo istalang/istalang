@@ -22,7 +22,7 @@ import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Checker } from '../checker/check.ts';
+import type { CheckedConstant, Checker } from '../checker/check.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
@@ -96,10 +96,17 @@ export class LoweredMistake extends Error {
 }
 
 /**
- * `declared`, giving a body only once `checkedClean` says everything checked holds no error, else
- * stopping lowering there (`LoweredMistake`), before any of the body is written.
+ * `declared`, giving a body only once `checkedClean` says everything checked holds no error, and a
+ * constant only with its value, else stopping lowering there (`LoweredMistake`), before any of the
+ * body reading it is written: a constant with none failed, its own call's failure reported.
  */
 function cleanBodiesOnly(declared: DeclaredTypes, checkedClean: () => boolean): DeclaredTypes {
+  const valued = (constant: CheckedConstant | undefined) => {
+    if (constant !== undefined && constant.form === undefined) {
+      throw new LoweredMistake('A constant lowered code reads has no value.');
+    }
+    return constant;
+  };
   return {
     ...declared,
     bodyOf: (owner) => {
@@ -109,6 +116,9 @@ function cleanBodiesOnly(declared: DeclaredTypes, checkedClean: () => boolean): 
       }
       return body;
     },
+    constantOf: (declaration) => valued(declared.constantOf(declaration)),
+    constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
+    writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)),
   };
 }
 

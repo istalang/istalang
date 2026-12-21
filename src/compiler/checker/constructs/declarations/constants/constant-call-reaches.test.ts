@@ -39,6 +39,9 @@ const mistypedValues: Record<string, Record<string, string>> = {
   'a spread of no array': {
     main: `${apply}\nfn bad() -> Int:\n  const a = [...1]\n  a[0]\nconst x = apply(bad)\n`,
   },
+  'a constant it reads': {
+    main: `${apply}\nconst g: Int = "s"\nfn bad() -> Int: g\nconst x = apply(bad)\n`,
+  },
   "an argument's `any` value": {
     main: [
       'struct S { a: Int }',
@@ -85,6 +88,12 @@ describe("a constant's call", () => {
       expect(codesOf({ main }).filter((code) => code !== 5027)).toEqual([5961]);
     },
   );
+
+  it('reports only the failure of a constant a function it gets reads', () => {
+    const main = `${apply}\nfn boom() -> Int: panic("x")\nconst g = boom()\nfn read() -> Int: g\nconst x = apply(read)\n`;
+    // 5970: the panic, at `boom()`.
+    expect(codesOf({ main })).toEqual([5970]);
+  });
 
   it('runs nothing again after an edit leaving what it runs as it was', () => {
     let runs = 0;
