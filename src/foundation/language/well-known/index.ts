@@ -117,6 +117,12 @@ export const wellKnown = {
   waypoint: { role: 'prelude', name: 'Waypoint' },
   /** A second holder of a value, the cause of the copy its first write pays (proposal 25B). */
   clone: { role: 'prelude', name: 'clone' },
+  /**
+   * The annotation of a type on a struct's field or declaration, a value the compiler decides from
+   * the call's type arguments (§5.5), and the one it answers for every declared struct: its name.
+   */
+  annotation: { role: 'prelude', name: 'annotation' },
+  typeName: { role: 'prelude', name: 'TypeName' },
   aliasFor: { role: 'prelude', name: 'AliasFor' },
   warn: { role: 'prelude', name: 'Warn' },
   blocksRelease: { role: 'prelude', name: 'BlocksRelease' },

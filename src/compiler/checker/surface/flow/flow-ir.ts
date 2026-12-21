@@ -159,14 +159,22 @@ type Made =
  * checking decided), the built-in `==` of two, `!=` `negated`, `not` of a `Bool`, whether a
  * `op_compare`'s result is in `relation`, or the one value its type holds (`typeValue`): a member
  * parameter over literal types, one literal per instantiation (§8.1), named as a value, or a field
- * loop's key in its pass over the fields not known yet, the name of each field it visits (§11.2).
+ * loop's key in its pass over the fields not known yet, the name of each field it visits (§11.2);
+ * or the prelude's `annotation` called with its type arguments, the annotation `annotation` asked of
+ * the struct `subject`'s field `key`, or of its declaration, decided per instantiation (§5.5).
  */
 export type Computation =
   | { readonly kind: 'constant'; readonly form: ConstantForm }
   | { readonly kind: 'equal'; readonly negated: boolean }
   | { readonly kind: 'not' }
   | { readonly kind: 'order'; readonly relation: Relation }
-  | { readonly kind: 'typeValue' };
+  | { readonly kind: 'typeValue' }
+  | {
+      readonly kind: 'annotation';
+      readonly annotation: Type;
+      readonly subject: Type;
+      readonly key?: Type | undefined;
+    };
 
 /**
  * An operation, at the node it runs for.

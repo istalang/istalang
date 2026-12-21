@@ -164,6 +164,7 @@ export const known = {
   unboundedSize: wellKnown.unboundedSize,
   takes: wellKnown.takes,
   sends: wellKnown.sends,
+  typeName: wellKnown.typeName,
 } as const satisfies Record<string, WellKnownDeclaration>;
 
 export type Known = keyof typeof known;

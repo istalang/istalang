@@ -577,9 +577,10 @@
       "src/compiler/checker/types/written=13",
       // A flow written as instructions: its writer and layout, one module per kind of what it writes
       // (operations, calls, exits, variables, life ends, its end), and the starts a call's writing
-      // lists (key-of-starts.ts, whose one caller is call-operations.ts), beside a folder per family
-      // of places, waits and field loops.
-      "src/compiler/lowering/flow=12"
+      // lists (key-of-starts.ts, whose one caller is call-operations.ts), the annotation a call of
+      // `annotation` reads (annotation-values.ts, whose one caller is operations.ts), beside a
+      // folder per family of places, waits and field loops.
+      "src/compiler/lowering/flow=13"
     ],
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.

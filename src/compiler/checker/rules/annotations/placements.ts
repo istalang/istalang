@@ -106,6 +106,8 @@ export const placements: Record<
   },
   takes: (place, context) => stdFunctionOnly(place, context, 'Takes'),
   sends: (place, context) => stdFunctionOnly(place, context, 'Sends'),
+  // The compiler answers it for every declared struct, so no declaration writes its own.
+  typeName: () => 'elsewhere',
   any: (place) =>
     place.kind === 'field' ||
     place.kind === 'function' ||

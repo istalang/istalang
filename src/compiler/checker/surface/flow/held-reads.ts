@@ -28,7 +28,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isKeyedFit } from '../body/checked-fit.ts';
-import { isCloneCall } from '../declared/clone-function.ts';
+import { isCloneCall } from '../declared/language-functions.ts';
 import { givesFuture, successorsOf, transientsOf, valuesWrittenBy } from './flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction, Operation, ValueId } from './flow-ir.ts';
 import { type FlowPosition, positionKey, usesOf, writeCountOf } from './uses.ts';

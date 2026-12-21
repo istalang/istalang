@@ -1,0 +1,21 @@
+# `annotation` takes a struct type for the annotation and the subject, and a key of the subject
+# (§5.5); `TypeName` is the compiler's, written on no declaration.
+
+struct Column { name: String }
+struct User { id: Int }
+
+fn notAStructAnnotation() -> Int?:
+    annotation<Int, User>()
+    #~^ 5134 `annotation<Int, User>()`
+
+fn notAStructSubject() -> Column?:
+    annotation<Column, Int>()
+    #~^ 5134 `annotation<Column, Int>()`
+
+fn notAKey() -> Column?:
+    annotation<Column, User, "nope">()
+    #~^ 5131 `annotation<Column, User, "nope">()`
+
+@TypeName{"Other"}
+#~^ 5903 `@TypeName{"Other"}`
+struct Named { a: Int }
