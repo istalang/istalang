@@ -35,6 +35,7 @@ export function codeEntry(
     registers: [...registers],
     instructions: [...instructions],
     spans: instructions.map(() => noSpan),
+    fingerprint: 0n,
   };
 }
 
@@ -45,11 +46,20 @@ export const externEntry: ExternFunction = {
   module: 0,
   span: noSpan,
   annotations: [],
+  fingerprint: 0n,
   key: 'main.e()',
   constant: false,
   parameters: [],
   result: { kind: 'primitive', name: 'Unit' },
 };
+
+/** `entry` as instances share it, each one's fingerprint its dictionary's. */
+export function withoutFingerprint<Entry extends FunctionDefinition>({
+  fingerprint: _own,
+  ...entry
+}: Entry): Omit<Entry, 'fingerprint'> {
+  return entry;
+}
 
 /**
  * A program of one module, `main`, and of `functions`, keyed by their places, its one constant

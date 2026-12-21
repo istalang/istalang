@@ -18,6 +18,7 @@ import {
   keyedByPlace,
   programOf,
   withModeChanged,
+  withoutFingerprint,
 } from '../definition.test-kit.ts';
 import { encodeDefinition, readDefinition } from '../definition.ts';
 import type { DictionaryItem } from '../tables/dictionaries.ts';
@@ -83,9 +84,15 @@ describe('the starts', () => {
   const sharingExtern = (items: DictionaryItem[]) =>
     validationIssues({
       ...program,
-      functions: [...program.functions, { ...externEntry, result: { kind: 'slot', slot: 0 } }],
+      functions: [
+        ...program.functions,
+        { ...withoutFingerprint(externEntry), result: { kind: 'slot', slot: 0 } },
+      ],
       functionKeys: [...program.functionKeys, BigInt(program.functions.length)],
-      dictionaries: [...program.dictionaries, { function: program.functions.length, items }],
+      dictionaries: [
+        ...program.dictionaries,
+        { function: program.functions.length, items, fingerprint: 0n },
+      ],
       dictionaryKeys: [...program.dictionaryKeys, BigInt(program.dictionaries.length)],
     });
 

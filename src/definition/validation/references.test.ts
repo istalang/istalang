@@ -4,7 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry, externEntry, keyedByPlace, programOf } from '../definition.test-kit.ts';
+import {
+  codeEntry,
+  externEntry,
+  keyedByPlace,
+  programOf,
+  withoutFingerprint,
+} from '../definition.test-kit.ts';
 import type { Definition } from '../tables/index.ts';
 import type { TypeDefinition } from '../tables/types.ts';
 import type { Value } from '../values/values.ts';
@@ -118,7 +124,7 @@ describe("validation of the tables' references", () => {
       {
         ...withConstant({ kind: 'closure', function: 1, captures: [], dictionary: 0 }),
         functions: [entry, entry],
-        dictionaries: [{ function: 0, items: [] }],
+        dictionaries: [{ function: 0, items: [], fingerprint: 0n }],
       },
       'constant 0: runs function 1, carrying dictionary 0 of function 0.',
     ],
@@ -153,7 +159,10 @@ describe('an entry named with no dictionary', () => {
     );
   /** `caller` beside `entry` as function 1, which dictionary 0 shares. */
   const sharing = (caller: ReturnType<typeof codeEntry>): Definition =>
-    keyedByPlace({ ...programOf([caller, entry]), dictionaries: [{ function: 1, items: [] }] });
+    keyedByPlace({
+      ...programOf([caller, withoutFingerprint(entry)]),
+      dictionaries: [{ function: 1, items: [], fingerprint: 0n }],
+    });
 
   it('passes a call naming a shared entry by its dictionary', () => {
     expect(validationIssues(sharing(calling({ kind: 'instance', dictionary: 0 })))).toEqual([]);
@@ -170,7 +179,11 @@ describe('an entry named with no dictionary', () => {
       {
         ...sharing(entry),
         dictionaries: [
-          { function: 1, items: [{ kind: 'instance', instance: { kind: 'entry', function: 1 } }] },
+          {
+            function: 1,
+            items: [{ kind: 'instance', instance: { kind: 'entry', function: 1 } }],
+            fingerprint: 0n,
+          },
         ],
       },
       'dictionary 0 slot 0: function 1 is shared by instances, named without a dictionary.',

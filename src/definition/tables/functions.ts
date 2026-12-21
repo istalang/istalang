@@ -22,6 +22,8 @@
  *   written per backend; so binding needs nothing more of it. The instances of a generic extern
  *   share one entry as code instances do, a type they differ in read from the dictionary their call
  *   passes (`signatureType`), so its native is bound once per instance it runs as.
+ * - **Every instance has one fingerprint** (instance-reference.ts): the entry's, or, for an entry
+ *   instances share, each one's dictionary's (dictionaries.ts).
  */
 
 import { z } from 'zod';
@@ -32,6 +34,7 @@ import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import { orSlot, type SlotRead } from './dictionaries.ts';
+import { fingerprint } from './instance-reference.ts';
 import { typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
@@ -49,6 +52,8 @@ const common = {
    * closures `==` reads as this one's (§6.4, `bodyOf`); absent on that one.
    */
   body: functionId.optional(),
+  /** Its instance's fingerprint (the banner); absent on an entry with dictionaries. */
+  fingerprint: fingerprint.optional(),
   /**
    * Set on the language's own machinery, a prelude function no program calls or one it nests: one
    * private to the prelude (`_unwrap`, which `!` calls; the waits `select` and `await` run) or a

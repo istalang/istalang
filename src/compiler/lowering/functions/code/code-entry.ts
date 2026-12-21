@@ -23,11 +23,12 @@ interface CodeEntryShape {
   /** Where its epilogues stand. */
   readonly span: AnchoredSpan;
   /**
-   * Whether lowering built its code with no body behind it (synthesized code, a built entry): a
-   * register nothing named is keyed by its number then, the toolchain's code being the same in
-   * every program. Code written from a body names every register it keeps.
+   * The fingerprint of the source its code was written from (checker/rules/durable-keys/); absent
+   * for code lowering built with no body behind it (synthesized code, a built entry), which is
+   * fingerprinted as lowered (tables/keys/lowered-fingerprints.ts), so a register nothing named is
+   * keyed by its number. Code written from a body names every register it keeps.
    */
-  readonly built?: true;
+  readonly fingerprint?: bigint;
 }
 
 /**
@@ -39,7 +40,7 @@ export function codeEntry(
   shape: CodeEntryShape,
   tables: Pick<DefinitionTables, 'treeAt'>,
 ): UnfoldedCode {
-  const { header, mode, parameters, captures, span, built } = shape;
+  const { header, mode, parameters, captures, span, fingerprint } = shape;
   const { registers, keys, instructions, spans, items } = code.finish(
     tables.treeAt(header.module),
     span,
@@ -54,8 +55,10 @@ export function codeEntry(
     instructions,
     spans,
     ...(items === undefined ? {} : { items }),
+    ...(fingerprint === undefined ? {} : { fingerprint }),
   };
-  const numbered = (register: number) => (built ? () => `#r${String(register)}` : undefined);
+  const numbered = (register: number) =>
+    fingerprint === undefined ? () => `#r${String(register)}` : undefined;
   return withKeys(
     written,
     keys.map((key, register) => key ?? numbered(register)),

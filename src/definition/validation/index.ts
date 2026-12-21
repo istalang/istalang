@@ -50,6 +50,7 @@ export function validationIssues(definition: Definition): readonly string[] {
     ...startIssues(definition),
     ...keyIssues(definition),
     ...dictionaryIssues(definition),
+    ...fingerprintIssues(definition, shared),
   ];
   const { functions } = definition;
   const dictionariesOf = Map.groupBy(definition.dictionaries, (each) => each.function);
@@ -215,6 +216,23 @@ function keyIssues(definition: Definition): readonly string[] {
     ...keyedIssues('type', types, definition.typeKeys),
     ...keyedIssues('dictionary', dictionaries, definition.dictionaryKeys),
   ];
+}
+
+/**
+ * Whether each instance has one fingerprint: an entry its own, or, where instances share it, its
+ * dictionaries' alone.
+ */
+function fingerprintIssues(
+  { functions }: Definition,
+  shared: ReadonlySet<number>,
+): readonly string[] {
+  return functions.flatMap((entry, index) => {
+    const own = entry.fingerprint !== undefined;
+    if (own !== shared.has(index)) {
+      return [];
+    }
+    return [`${entry.name}: ${own ? 'a fingerprint beside its dictionaries' : 'no fingerprint'}.`];
+  });
 }
 
 function keyedIssues(

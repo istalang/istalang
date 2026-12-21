@@ -14,6 +14,8 @@
  *   gaps, their keys with them.
  * - **A shared entry's name** spells `_` for each part of its members' names they differ in, by the
  *   parts lowering spelled them in (`NameParts`).
+ * - **A fingerprint is an instance's:** each member's goes to its dictionary, and an entry with none
+ *   has its members' together, since nothing at run time tells them apart.
  * - **An extern's instances** share its entry with a slot for each type of its signature they differ
  *   in (`sharedExtern`), its dictionary holding the types.
  * - **One slot per distinct column** of a class (`classSlots`), whatever reads it: an operand of its
@@ -21,11 +23,14 @@
  * - **An entry's own items** (what its field loops run at run time read by pass) lead each member's
  *   dictionary, its class's slots after them; such an entry has a dictionary even alone in its class.
  * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
- *   keeps no state per instance (a transient) has none, its members one instance. Folding again
- *   without them can only make more operands alike, so it stops once every class left reads its own.
+ *   keeps no state per instance has none, its members one instance. A transient is such state, and
+ *   so is an ista entry's frame, which a snapshot persists and another build resumes by its own
+ *   instance's key and fingerprint. Folding again without them can only make more operands alike,
+ *   so it stops once every class left needs its own.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
+import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
 import { type ClosureTarget, referencesIn, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import {
@@ -56,10 +61,11 @@ import { sharedOf } from './operands.ts';
 import { allAlike, type Sharing } from './sharing.ts';
 import { type Unfolded, type UnfoldedFunction, unfoldedTables } from './unfolded.ts';
 
-/** How lowering numbered the entries: each one's key, and each family member's name in parts. */
+/** What lowering says of each entry by number: its key, its fingerprint, a family member's name in parts. */
 export interface EntryNumbering {
   readonly keys: readonly string[];
   readonly nameParts: ReadonlyMap<FunctionId, NameParts>;
+  readonly fingerprints: readonly bigint[];
 }
 
 const foldedTables = tables.omit(keyTables);
@@ -92,7 +98,8 @@ export function folded(
   for (;;) {
     const pass = foldedBy(unfolded, classes, { carrying, numbering });
     const reading = carrying.filter(
-      (members) => carriesItems(members[0]) || readsItsDictionary(pass.shared.get(members)),
+      (members) =>
+        carriesItems(members[0]) || needsItsDictionary(members, pass.shared.get(members)),
     );
     if (reading.length === carrying.length) {
       return numberedByKey(pass, keys);
@@ -101,10 +108,13 @@ export function folded(
   }
 }
 
-/** Whether the members of a class, sharing `entry` with `items`, read a dictionary of their own. */
-function readsItsDictionary(shared: ClassEntry | undefined): boolean {
+/** Whether `members`, sharing an entry as `shared` says, each need a dictionary (the banner). */
+function needsItsDictionary(members: FoldClass, shared: ClassEntry | undefined): boolean {
   const { entry, items } = shared ?? unreachable('An entry per class.');
-  return items.length > 0 || (entry.kind === 'code' && transientKeysOf(entry).size > 0);
+  const keepsState =
+    entry.kind === 'code' &&
+    (transientKeysOf(entry).size > 0 || (members.length > 1 && entry.mode === 'ista'));
+  return items.length > 0 || keepsState;
 }
 
 /** A folding of `classes`, those `carrying` a dictionary per member. */
@@ -149,7 +159,15 @@ function foldedBy(
   for (const members of classes) {
     const [own] = members;
     const folding = classEntry(named, members, { instanceOf, numbering });
-    shared.set(members, folding);
+    const fingerprintOf = (member: FunctionId) =>
+      numbering.fingerprints[member] ?? unreachable('A fingerprint per entry.');
+    const { fingerprint: _written, ...entry } = folding.entry;
+    shared.set(members, {
+      ...folding,
+      entry: instances.has(own)
+        ? entry
+        : { ...entry, fingerprint: together(members.map(fingerprintOf)) },
+    });
     for (const [at, member] of members.entries()) {
       const instance = instances.get(member);
       if (instance !== undefined) {
@@ -158,13 +176,23 @@ function foldedBy(
         const memberItems = folding.items.map(
           (column) => column[at] ?? unreachable('An item per member.'),
         );
-        dictionaries[instance.dictionary] = { function: own, items: [...ownItems, ...memberItems] };
+        dictionaries[instance.dictionary] = {
+          function: own,
+          items: [...ownItems, ...memberItems],
+          fingerprint: fingerprintOf(member),
+        };
         dictionaryKeys[instance.dictionary] =
           numbering.keys[member] ?? unreachable('A key per entry.');
       }
     }
   }
   return { named, shared, dictionaries, dictionaryKeys };
+}
+
+/** The fingerprint of instances nothing tells apart: the one's, or all of theirs digested. */
+function together(fingerprints: readonly bigint[]): bigint {
+  const [only, ...others] = new Set(fingerprints);
+  return only !== undefined && others.length === 0 ? only : keyNumberOf(fingerprints.join());
 }
 
 /** `pass`'s program, its entries left numbered in order, with `keys`, the keys of the entries left. */

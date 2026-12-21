@@ -24,7 +24,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { unionBranches } from '../formats/avro/branches.ts';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, type FunctionId, functionId, indexSchema, typeId } from '../table-ids.ts';
-import { type InstanceReference, instanceReference } from './instance-reference.ts';
+import { fingerprint, type InstanceReference, instanceReference } from './instance-reference.ts';
 import { placement } from './placement.ts';
 import { typeReference } from './types.ts';
 
@@ -112,8 +112,12 @@ export const instanceOperand = orSlot(
 
 export type InstanceOperand = z.output<typeof instanceOperand>;
 
-/** One instantiation of the shared code entry `function`: what each of its slots reads. */
-export const dictionary = z.strictObject({ function: functionId, items: z.array(dictionaryItem) });
+/** One instantiation of the shared entry `function`: what each of its slots reads. */
+export const dictionary = z.strictObject({
+  function: functionId,
+  items: z.array(dictionaryItem),
+  fingerprint,
+});
 
 export type Dictionary = z.output<typeof dictionary>;
 

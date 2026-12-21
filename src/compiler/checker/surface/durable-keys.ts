@@ -18,6 +18,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
 import type { Type } from '../types/type/index.ts';
+import type { CheckedBody } from './body/checked-body.ts';
 
 /** A declaration an entry's key names. */
 export type KeyedDeclaration =
@@ -26,7 +27,22 @@ export type KeyedDeclaration =
   | ExternConstantDeclaration
   | ContextConstantDeclaration;
 
+/** A function's written code, as one of its instances runs it. */
+export interface WrittenCode {
+  readonly module: ModuleId;
+  /** What it runs: a function, a lambda, or a context constant, whose initializer it is. */
+  readonly node: FunctionDeclaration | Lambda | ContextConstantDeclaration;
+  /** The bodies its code was checked in, as the instance reads them: its own, and its defaults'. */
+  readonly bodies: readonly CheckedBody[];
+  readonly typeArguments: readonly Type[];
+}
+
 export interface DurableKeyQueries {
+  /**
+   * What `code`'s fingerprint covers, spelled part by part: its own code, the types it reaches and
+   * the functions it calls (rules/durable-keys/fingerprinted-code.ts). Equal for unchanged code.
+   */
+  readonly fingerprinted: (code: WrittenCode) => readonly string[];
   /**
    * The key, spelled, of the caller a call at `site` of `module` passes, the function holding it;
    * none where nothing keys that caller, as where siblings tie (§6.1).

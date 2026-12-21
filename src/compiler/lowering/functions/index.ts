@@ -23,6 +23,7 @@
  *   `instanceLowering` and `nestedLowering`, which put the two together.
  */
 
+import { keyNumberOf } from '../../../definition/keys/key-numbers.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
@@ -58,6 +59,7 @@ import {
   type BodyOwner,
   type FieldPassStep,
   type NestedInstance,
+  ownerInstance,
   ownerModule,
 } from '../tables/instances/index.ts';
 import type { DefinitionTables } from '../tables/tables.ts';
@@ -232,7 +234,8 @@ class FunctionLowering implements EntryContext {
       this.#rebindable(block.span, this.#passedOn(values, cells, block.span));
     }
     this.#write(block, values);
-    return this.#entry(listed);
+    const defaults = this.inDefaults().#reading.body;
+    return this.#entry(listed, defaults === undefined ? [this.body] : [this.body, defaults]);
   }
 
   /**
@@ -287,7 +290,7 @@ class FunctionLowering implements EntryContext {
     }
     const value = build(this, values);
     this.code.return(value, this.frame.function.span);
-    return this.#entry(listed, true);
+    return this.#entry(listed);
   }
 
   /**
@@ -306,14 +309,14 @@ class FunctionLowering implements EntryContext {
     writeFlow(this, flow, { parameters: [], slots: [], end });
     this.code.place(made);
     this.code.return(value, span);
-    return this.#entry(listed);
+    return this.#entry(listed, [this.body]);
   }
 
   /** The code entry for a lambda or local function of the owner (§6.4). */
   lowerNested(node: Lambda | FunctionDeclaration): CodeFunction {
     const { listed, values } = declareFrame(this, this.#slots());
     this.#write(node, values);
-    return this.#entry(listed);
+    return this.#entry(listed, [this.body]);
   }
 
   /** Writes the flow of `root`, a function's block or a nested function, taking `parameters`. */
@@ -358,8 +361,11 @@ class FunctionLowering implements EntryContext {
     return this.#layout;
   }
 
-  /** The finished entry, taking `parameters`. */
-  #entry(parameters: readonly EntryParameter[], built?: true): UnfoldedCode {
+  /**
+   * The finished entry, taking `parameters`, its fingerprint that of `written`, the bodies its code
+   * was written from; none for code lowering built.
+   */
+  #entry(parameters: readonly EntryParameter[], written?: readonly CheckedBody[]): UnfoldedCode {
     const { header, mode, captures } = this.frame;
     return codeEntry(
       this.code,
@@ -369,10 +375,22 @@ class FunctionLowering implements EntryContext {
         parameters,
         captures: captures.length,
         span: this.frame.function.span,
-        ...(built === undefined ? {} : { built }),
+        ...(written === undefined ? {} : { fingerprint: this.#fingerprint(written) }),
       },
       this.tables,
     );
+  }
+
+  /** The fingerprint of the entry's code, checked in `bodies`. */
+  #fingerprint(bodies: readonly CheckedBody[]): bigint {
+    const { module, owner } = this;
+    const parts = this.checker.keys.fingerprinted({
+      module,
+      node: this.frame.function,
+      bodies,
+      typeArguments: ownerInstance(owner)?.typeArguments ?? [],
+    });
+    return keyNumberOf(JSON.stringify(parts));
   }
 
   constant(value: Value, type: Type, span: AnchoredSpan): Register {
