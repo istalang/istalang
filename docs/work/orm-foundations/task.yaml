@@ -5,6 +5,9 @@ phases:
   - id: p2
     title: Side programs
     worktree: own
-  - id: p3
-    title: Calls in top-level constants
-    needs: [p2]
+  - id: p3a
+    title: Constant calls in the checker
+    worktree: own
+  - id: p3b
+    title: Constant evaluation
+    needs: [p2, p3a]
