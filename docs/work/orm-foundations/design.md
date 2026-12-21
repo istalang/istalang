@@ -82,7 +82,10 @@ A top-level constant may call an unmarked function, generic ones included:
   Definition's bytes' hash (the run tables' hash, a program's identity, leaves code out, so it can't
   tell two calls apart), each module's line starts cut after the last offset its code cites, past
   which no trace reads them; an `ista lsp` re-check reuses every result whose request did not
-  change, an edit after the code it runs included, never re-compiling it.
+  change, an edit after the code it runs included, never re-compiling it. The runs are a table of
+  the checker's entries (`ConstantEvaluatorOf` is given them), not a memo of the evaluator's own: a
+  snapshot takes over the runs its constants ask for from the one before it, and the rest go with
+  that snapshot, so an editor holds two snapshots' runs however many edits it made.
 - **A reach holding a mistake runs nothing:** lowering, not the checker's reach walk, knows every
   function a call lowers (those its arguments' values hold too: a named function, a field's, an
   `any` value's witnesses), and checks each body it lowers within the constant's computation; so

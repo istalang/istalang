@@ -11,7 +11,11 @@ import type { Program } from '../../../program/program.ts';
 import type { Checker } from '../../check.ts';
 import { type CheckerOptions, ProgramChecker } from './program-checker.ts';
 
-const checkers = new WeakMap<Program, ProgramChecker>();
+/** Each program's checker, with what made its evaluator, which every later ask is held to. */
+const checkers = new WeakMap<
+  Program,
+  { readonly checker: ProgramChecker; readonly evaluatorOf: CheckerOptions['evaluatorOf'] }
+>();
 
 /** What the checker of a program is made with, the first time it is asked for. */
 export interface CheckProgramOptions {
@@ -35,15 +39,16 @@ export function checkProgram(
   program: Program,
   { previous, tentative, observe, evaluatorOf }: CheckProgramOptions = {},
 ): Checker {
-  const checker = memo(checkers, program, () => {
+  const made = memo(checkers, program, () => {
     if (program.sideRunner !== undefined && evaluatorOf === undefined) {
       unreachable("A program with a side runner is checked through compile.ts's `checkerOf`.");
     }
-    const before = previous === undefined ? undefined : checkers.get(previous);
-    return new ProgramChecker(program, { previous: before, tentative, observe, evaluatorOf });
+    const before = previous === undefined ? undefined : checkers.get(previous)?.checker;
+    const options = { previous: before, tentative, observe, evaluatorOf };
+    return { checker: new ProgramChecker(program, options), evaluatorOf };
   });
-  if (evaluatorOf !== undefined && checker.evaluatorOf !== evaluatorOf) {
+  if (evaluatorOf !== undefined && made.evaluatorOf !== evaluatorOf) {
     unreachable("A program's checker was made with another constant evaluator than this one.");
   }
-  return checker;
+  return made.checker;
 }
