@@ -76,9 +76,13 @@ function mappedFields<From, To>(
 export function valuesOfDeclaration<Value>(
   declaration: DeclarationAnnotations<Value>,
 ): readonly Value[] {
-  const values: Value[] = [];
-  mappedDeclaration(declaration, (value) => values.push(value));
-  return values;
+  const fieldSets = 'variants' in declaration ? Object.values(declaration.variants) : [declaration];
+  return [
+    ...declaration.declaration,
+    ...fieldSets.flatMap(({ fields, skipped }) =>
+      [...Object.values(fields), ...Object.values(skipped)].flat(),
+    ),
+  ];
 }
 
 /** The annotations found, by declaration, with what they name and meet. */
@@ -104,20 +108,27 @@ export function describedDeclarations(
     problems.push(...set.problems);
     return [...set.annotations];
   };
+  // A worklist over the named types the schemas write, which describing an annotation adds to.
   const seen = new Set<string>();
-  const fresh = () =>
-    schemas
-      .flatMap((each) => each.named)
-      .flatMap((type) => annotatedFormOf(lowering, type) ?? [])
-      .filter(({ name }) => !seen.has(name));
-  for (let found = fresh(); found.length > 0; found = fresh()) {
-    for (const { name, form } of found) {
-      if (!seen.has(name)) {
-        seen.add(name);
-        const read = readDeclaration(lowering, form, (checked) => described(form.type, checked));
-        if (read !== undefined) {
-          annotations[name] = read;
-        }
+  const taken = schemas.map(() => 0);
+  const next = (): Type | undefined => {
+    for (const [index, each] of schemas.entries()) {
+      const type = each.named[taken[index] ?? 0];
+      if (type !== undefined) {
+        taken[index] = (taken[index] ?? 0) + 1;
+        return type;
+      }
+    }
+    return undefined;
+  };
+  for (let type = next(); type !== undefined; type = next()) {
+    const found = annotatedFormOf(lowering, type);
+    if (found !== undefined && !seen.has(found.name)) {
+      seen.add(found.name);
+      const { form } = found;
+      const read = readDeclaration(lowering, form, (checked) => described(form.type, checked));
+      if (read !== undefined) {
+        annotations[found.name] = read;
       }
     }
   }

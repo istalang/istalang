@@ -48,7 +48,7 @@ const named = (name: string, ...types: object[]) => ({
 const ref = (name: string) => ({ $ref: `#/$defs/~1pkg~1main.${name}` });
 
 describe('annotations in an interface', () => {
-  it("writes a declaration's and its fields' annotations, by JSON key and, skipped, by name", async () => {
+  it("writes a declaration's and its fields' annotations, and those of types its annotations name", async () => {
     const written = await built({ 'main.ista': rows }, '--start', 'latest');
     expect(written).toMatchObject({
       externs: [],
@@ -70,14 +70,9 @@ describe('annotations in an interface', () => {
           },
           skipped: { cache: [{}, { type: named('Column'), value: { name: 'never' } }] },
         },
+        // Named only through an annotation's type argument, its schema and annotations written too.
+        '/pkg/main.User': { declaration: [], fields: { id: [{}] }, skipped: {} },
       },
-    });
-  });
-
-  it("writes the annotations of a type it names only through an annotation's type", async () => {
-    const written = await built({ 'main.ista': rows }, '--start', 'latest');
-    expect(written).toMatchObject({
-      annotations: { '/pkg/main.User': { declaration: [], fields: { id: [{}] }, skipped: {} } },
       types: { write: { '/pkg/main.User': {} } },
     });
     expect(written).not.toHaveProperty(['annotations', '/pkg/main.Column']);

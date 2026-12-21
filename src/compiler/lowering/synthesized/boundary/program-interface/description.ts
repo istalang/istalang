@@ -43,6 +43,7 @@ import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
 import type { Startable } from '../starts/starts.ts';
 import { type ExportedJson, exportedValue } from './constant-export.ts';
+import type { LeavesAnchor } from './constant-leaves.ts';
 import {
   type DescribedDeclarations,
   describedDeclarations,
@@ -95,14 +96,10 @@ export interface ExportedConstants {
 export interface DescribedInterface {
   /**
    * Where the build's program writing the leaves stands, for its traces: the first constant
-   * exported, else the first extern held, else the first start listed, so annotations anywhere get
-   * their leaves written; none when the build has none of them.
+   * exported, else the first start listed, which every value elsewhere is reached from (a held
+   * extern, a type's annotations); none when the build has neither.
    */
-  readonly anchor:
-    | ConstantDeclaration
-    | FunctionDeclaration
-    | ExternConstantDeclaration
-    | undefined;
+  readonly anchor: LeavesAnchor | undefined;
   readonly starts: readonly InterfaceStart[];
   readonly externs: readonly DescribedExtern[];
   readonly constants: readonly ExportedConstant<DescribedValue, TypedJson>[];
@@ -214,7 +211,6 @@ export function describedInterface(
   return {
     anchor:
       exported.constants[0]?.declaration ??
-      externs[0]?.item ??
       (firstListed === undefined ? undefined : startDeclarationOf(firstListed.target)),
     starts,
     externs: externs.map(({ extern }) => extern),
