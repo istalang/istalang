@@ -28,13 +28,14 @@ Build design.md §1 and the shared checker query. Structural commit first: `ofDe
 existing type → declaration hand-walks moved onto it (field lookups already through `ofField` stay).
 Then: the parser refuses a trailing annotation with a diagnostic suggesting the leading form and
 stops merging `trailing` into the annotated item (`parser/grammar/layout`); the formatter's trailing
-branch (`formatter/layout/bodies.ts` `annotated`) is deleted; every trailing use in `src/`, `test/`,
+branch (`formatter/layout/bodies.ts` `annotated`) is deleted and fields laid out as design.md §1 says; every trailing use in `src/`, `test/`,
 `examples/` and `docs/spec/` is rewritten. §5.5 and the cheat sheet updated.
 
 Criteria: a field, variant field, constant and a statement with a trailing `@Waypoint` each report
 the new diagnostic at the annotation; the same annotations leading are accepted and mean the same;
-the formatter round-trips leading annotations on their own line and inline, in a one-line braced
-struct and in a variant's parentheses; `rg` finds no trailing annotation in the repo's `.ista`
+the formatter writes each field annotation on its own line above its field, with an empty line
+before an annotated field that has a field before it, breaking a one-line braced struct and a
+variant's parenthesised fields that hold one, and moving a same-line leading annotation above; `rg` finds no trailing annotation in the repo's `.ista`
 sources or spec examples; the query returns what the hand-walks returned (existing JSON and layout
 tests stay green).
 

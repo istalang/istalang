@@ -18,18 +18,23 @@ checker already computes for each declaration; neither adds a second copy of ann
 
 An annotation stands on the line of its declaration **before** it, or on its own line above it. The
 trailing form (`userId: Int @JsonName{"user_id"}`) is a compile error naming the declaration it
-would annotate and suggesting the leading form; `ista fmt` writes annotations of a field or variant
-field on their own lines above it, as it already does for others. No other placement rule changes.
-The rule has one home: the parser reports a trailing annotation and keeps no trailing form in the
-tree; the formatter's trailing branch is deleted, and it keeps a leading annotation on its item's
-line where the item is inline (`struct D { @JsonName{"Mid"} mid: Int }`, `Typed(@JsonName{"_type"}
-kind: String)`), on its own line above where the item stands on its own.
+would annotate and suggesting the leading form. No other placement rule changes. The rule has one
+home: the parser reports a trailing annotation and keeps no trailing form in the tree; the
+formatter's trailing branch is deleted.
+
+**Formatting fields.** `ista fmt` writes each annotation of a field (a struct's or a variant's) on its
+own line directly above the field, and an empty line between an annotated field and the field
+before it, if any. A field list holding an annotated field is therefore never written on one line:
+a one-line braced struct or a variant's parenthesised fields holding one are laid out one field per
+line. A same-line leading annotation in source (`@JsonName{"Mid"} mid: Int`) is accepted and moved
+above by the formatter.
 
 ```ista
 @Table{"users"}
 struct User:
     @PrimaryKey
     id: Int
+
     @Column{"email_address"}
     email: String
 ```
