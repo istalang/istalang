@@ -39,6 +39,7 @@ import {
   programOf,
   repeated,
   repoRoot,
+  togglingEdit,
 } from './inputs.ts';
 
 const editRuns = 5;
@@ -70,14 +71,12 @@ function measureOneScale(tests: string, scale: number): Record<string, number> {
   );
   ws.write(scaledMod, baseText);
   ws.diagnosticsOf(scaledMod);
-  let next = edited;
+  const step = togglingEdit(ws, scaledMod, baseText, edited);
   const editTimes: number[] = [];
   for (let i = 0; i < editRuns; i += 1) {
     const t0 = performance.now();
-    ws.write(scaledMod, next);
-    ws.diagnosticsOf(scaledMod);
+    step();
     editTimes.push(performance.now() - t0);
-    next = next === edited ? baseText : edited;
   }
   const t0Parse = performance.now();
   parse(source, scan(source));

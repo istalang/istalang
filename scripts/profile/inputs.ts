@@ -15,6 +15,7 @@ import type { ModuleId } from '../../src/compiler/program/module-ids.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { LocatedModule, Program } from '../../src/compiler/program/program.ts';
 import { buildProgram } from '../../src/compiler/program/program.ts';
+import type { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
 import { loadProject } from '../../src/project/project.ts';
 import { findProjectSources, findSources } from '../../src/project/sources.ts';
@@ -156,6 +157,24 @@ export const leaveEdits = {
     to: 'fn _note():\n  const _kept = state(0)\n  0',
   },
 } satisfies Record<string, Edit>;
+
+/**
+ * An edit toggled in `workspace`, one step a call: `module`'s text set to `edited`, then back to
+ * `text` on the next, its diagnostics read each time, as an editor's re-check after an edit.
+ */
+export function togglingEdit(
+  workspace: Workspace,
+  module: ModuleId,
+  text: string,
+  edited: string,
+): () => void {
+  let next = edited;
+  return () => {
+    workspace.write(module, next);
+    workspace.diagnosticsOf(module);
+    next = next === edited ? text : edited;
+  };
+}
 
 /** Every std test module, as `ista test` loads them. */
 export function stdTestsProgram(): Program {

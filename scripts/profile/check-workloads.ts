@@ -40,6 +40,7 @@ import {
   programOf,
   repeated,
   stdTestsProgram,
+  togglingEdit,
 } from './inputs.ts';
 
 interface Workload {
@@ -107,15 +108,12 @@ function editing({ pkg, file, open, from, to }: Edit): Workload {
     throw new Error(`No '${from}' in ${path} to edit.`);
   }
   const module = projectModuleId(file.replace(istaExtension, ''));
-  let workspace: Workspace | undefined;
-  let next = text;
+  let step: (() => void) | undefined;
   return {
     repeat: editRepeat,
     run: () => {
-      workspace ??= new Workspace(projectProgramLoader(folder));
-      workspace.write(module, next);
-      workspace.diagnosticsOf(module);
-      next = next === edited ? text : edited;
+      step ??= togglingEdit(new Workspace(projectProgramLoader(folder)), module, text, edited);
+      step();
     },
   };
 }
