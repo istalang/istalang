@@ -1,5 +1,5 @@
 ---
-description: final state of orm-foundations — field annotations in the program interface, key-set type parameters (Pick/Omit), calls of pure functions in top-level constants; read before implementing or examining any phase
+description: final state of orm-foundations — key-set type parameters (Pick/Omit), calls of pure functions in top-level constants; read before implementing or examining any phase
 status: active
 last_updated: 2026-12-21
 tags: [orm, interface, mapped-types, constants]
@@ -7,41 +7,10 @@ tags: [orm, interface, mapped-types, constants]
 
 # orm-foundations: design
 
-Three independent features a typed ORM for hosted-app needs. Evidence: `research/*.md`.
-Decisions marked **(D#)** are the recommended defaults awaiting the human (plan.md).
+Two independent features a typed ORM for hosted-app needs. Evidence: `research/*.md`.
+Decisions marked **(D#)** are the recommended defaults awaiting the human (plan.md). Field annotations in the program interface went to veto's annotations work.
 
-## 1. Field annotations in the program interface (§17.3, §5.5)
-
-`ista build --interface` writes a top-level `annotations` map beside `types`, so a host-side
-migrator reads `@PrimaryKey`, `@Unique`, `@References<User>`, `@RenamedFrom{"old"}` off a row type.
-
-```json
-"annotations": {
-  "/pkg/main.User": {
-    "declaration": [ { "type": …, "schema": …, "value": … } ],
-    "fields": { "user_id": [ … ] },
-    "variants": { "Rejected": { "fields": { "by": [ … ] } } }
-  }
-}
-```
-
-- **Keyed by declaration** (`KeyType` name, no arguments): a field's annotations have one value
-  across instances (§5.5). A struct declaration's may name `T`: written with `T` as a `parameter`
-  KeyType, once per declaration. **(D8)**
-- **Which declarations:** every struct and enum `types` (read or write) mentions; one with no
-  annotation is absent. Fields keyed by **JSON key** (lines up with `properties`); a `@JsonSkip`
-  field by its name, since it has no key — an ORM may still want it.
-- Each annotation stays `{type, schema, value}` as externs' are; its type's schema lands in
-  `types.write`.
-- A function inside a field annotation must be a listed start, else a build problem (the extern rule).
-- **One seam for described annotations** used by externs, constants and declarations — no third copy
-  of `annotationsOf`/`describedBy`/`filledValue`. The leaves program's anchor is widened so an
-  interface whose only annotations are on fields still fills its leaves.
-- `JsonField` keeps its `FieldMember`, so `json-schemas.ts` reaches a field's annotations.
-- Enum variants themselves stay unannotatable (no language change). Format version stays 1
-  (precedent: no released instances).
-
-## 2. Key-set type parameters: Pick, Omit, projection (§8.1, §5.2, §4.2, §10.5)
+## 1. Key-set type parameters: Pick, Omit, projection (§8.1, §5.2, §4.2, §10.5)
 
 A within-condition over keys, `K: keyof(R)`, already means "a member of keyof(R) or a union of them"
 (§8.5). It becomes a **key set** everywhere a key union is accepted. No new syntax. **(D5)**
@@ -67,7 +36,7 @@ type NoId<R: { [_]: Encodable }> = Omit<R, "id">   # "id" need not be named by R
   not carried into a mapped type (still §21). **(D7)**
 - `select`/`drop` are keywords; the ORM names its functions otherwise (not this task's concern).
 
-## 3. Calls of pure functions in top-level constants (§5.1, §5.5, §13.2, §17.3)
+## 2. Calls of pure functions in top-level constants (§5.1, §5.5, §13.2, §17.3)
 
 A top-level constant may call an unmarked function, generic ones included:
 `const users = tableOf<User>("users", indexes: [["email"]])`, `const rules = rules<Leave>()`.
