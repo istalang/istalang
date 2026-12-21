@@ -50,8 +50,7 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
     no program or persisted state relies on any key yet.
 - **Instances.** A folded or unfolded generic instance is named by its member key: its entry key
   and its type arguments' table keys. A shared (folded) entry's own key is never persisted.
-- **Types.** The table key, computed today and dropped, is kept. The type entry's `name` label
-  derives from it.
+- **Types.** The table key, computed today and dropped, is kept.
 - **Variants.** By name. A union's or `any`'s variant name is already its member's table key.
 - **One ordering rule.** Functions, types and dictionaries are each numbered by the 64-bit digest of
   their key (`spellingDigest`), and their digest arrays (`functionKeys`, `typeKeys`,
@@ -62,7 +61,8 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
 ## 2. Source identity: fingerprints and sites
 
 Both are spelled from **normalized code**: the formatter's canonical output at unbounded width,
-comments dropped (`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`,
+comments dropped, living beside the formatter (the checker's durable keys import it, a layer
+edge `dependency-layers.mjs` allows) (`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`,
 an inner node's span in that text, which the printer maps). The formatter is already the one
 home of "what is layout", so reformatting, comments and every layout the formatter rewrites
 (line breaks as `,`, a body on its header's line, clarifying parentheses, brace or indented
@@ -141,7 +141,8 @@ name: their program's hash.
   snapshots take the same path and every restore test exercises it. `translated` builds one plan
   per pair of legends (memoized) and walks the snapshot once:
   - functions, dictionaries and types by key, through `definition/references.ts` `renumbered`;
-  - a frame: its function by key with an equal fingerprint, its park by site, its registers by keep
+  - a frame: its function by key with an equal fingerprint (a shared entry's frame by its
+    member's key: the shared entry's own key moves as members join), its park by site, its registers by keep
     key;
   - a closure's captures by name;
   - variants by name;

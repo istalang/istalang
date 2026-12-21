@@ -57,6 +57,7 @@ Acceptance:
 
 Scope: design §3 and §2's normalized code and positions. `normalizedCode` becomes the
 formatter's canonical output at unbounded width, comments dropped, the printer mapping `spanOf`;
+it moves beside the formatter, and the checker → formatter edge is allowed;
 QA's formatter property test (P1 commit 97432e3c2, `src/formatter/normalized-code.test.ts`) moves
 here. Positions as spans in normalized code; `park` `site` and
 `keeps`, the keeps being reads of the park; roles on the flow IR's shared-site temporaries; the
