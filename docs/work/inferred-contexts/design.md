@@ -181,14 +181,14 @@ function's, a constant's initializer, a context constant's, a function's default
     `Component.handle`;
   - the function types the kit takes (computed's `eval`, `runs`' handler, `Action.act`, `echo`'s
     value, `mount`'s view).
-- Two kinds of function keep a written clause, because inference can't see their need (found in
-  P3):
-  - a function calling a function value, since a value call brings nothing in (§6.1 *Inferring*):
-    `Action`'s `handle`, appkit's `perform`, and the kit's `_unasked`;
-  - a function named inside a function with a written clause, or inside a setup, whose reads need
-    another `view` than its encloser's: `query`'s `keyed` and `unanswered`, and a handler named in a
-    setup (showcase's `submit`). Left to inference, its reads join its encloser's needs: a
-    conflict (5558) in a setup, a wrong provider (5554) under a written clause.
+- A closure that reads is stored as a `Thunk<T>` (/std/reactives) and read through `eval()`, whose
+  clause is written, so its caller infers; a call through the value brings nothing in (§6.1
+  *Inferring*). `Action`'s `handle`, appkit's `perform` and the kit's `_unasked` write none.
+- A function named inside a function with a written clause, and called there directly, keeps a
+  written clause when its reads need another `view` than its encloser's: `query`'s `keyed` and
+  `unanswered`. Left to inference, its reads join its encloser's needs, a wrong provider (5554)
+  under a written clause. One only passed as a value infers like a lambda (P5): showcase's
+  `submit`.
 - A trait implementation writes no clause: the generated components' `toJson` and `handle`, and the
   kit's `drawn`s.
 - The compile-error tests in `phases.test.ts` still hold.
