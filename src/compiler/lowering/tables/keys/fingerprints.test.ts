@@ -297,6 +297,42 @@ describe('an ista instance’s fingerprint', () => {
     );
   });
 
+  it('moves, where its parks do, with a dispose declared for a type it holds', () => {
+    // §16: `dispose` makes a shared struct disposable, so what holds one is kept to its block's end.
+    const leasing = (dispose: string) => `
+from '/std/runtime' import * as runtime
+shared struct Lease { id: Int }
+${dispose}
+ista async fn named() -> Int:
+  const lease = new Lease{id: 1}
+  const n = lease->id
+  await runtime.commit()
+  n
+ista async fn passed<T>(value: T) -> Int:
+  if true:
+    const held = value
+    await runtime.commit()
+  await runtime.commit()
+  1
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) named()
+  await runtime.run(runtime.id()) passed(new Lease{id: 2})
+  1
+`;
+    const plainly = compiled(leasing(''));
+    const disposing = compiled(leasing('fn dispose(self: Lease): ()'));
+    const names = namesOf(plainly);
+    const now = persistedFingerprints(disposing);
+    const kept = keptTypes(plainly);
+    const keptNow = keptTypes(disposing);
+    const wronglyHeld = [...persistedFingerprints(plainly)].flatMap(([key, fingerprint]) =>
+      now.get(key) === fingerprint && `${keptNow.get(key)}` !== `${kept.get(key)}`
+        ? [names.get(key)]
+        : [],
+    );
+    expect(wronglyHeld, 'fingerprint held though the parks keep otherwise').toEqual([]);
+  });
+
   it('while it holds, tells that a frame keeps what it kept, of the types it had', {
     timeout: longTestTimeout,
   }, () => {
