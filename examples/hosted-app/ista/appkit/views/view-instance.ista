@@ -19,7 +19,7 @@ from '/std/json' import * as json, Decodable, Encodable
 from '/std/runtime' import * as runtime
 from '/lib/contract/mailbox' import receive, runAt, send
 from '/lib/contract/people' import PersonId
-from '/lib/uikit/uikit' import Act, Input, mount, Mounted, Node, Output, Setup
+from '/lib/uikit/uikit' import Act, Input, mount, Mounted, Node, Output, ViewSetup
 from './instance' import * as here, Drawn, Placement
 from './parent' import Child, Children, Opening
 from './wire' import Down, Up
@@ -29,7 +29,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   view: Int
   person: PersonId
   placement: Placement
-  esc draws: sendable fn(P) using Setup -> Node<E>
+  esc draws: sendable fn(P) using ViewSetup -> Node<E>
   esc props: P
 ):
   here.begin(parent, person, placement)
@@ -50,7 +50,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
             case Err(e):
               here.refused(`Props that don't fit the view: ${e.message}`)
         case Ok(Answered(key, result)):
-          mounted.scope.answer(key, result)
+          mounted.queries.answer(key, result)
         case Ok(Called(key, result)): here.answered(key, result)
         case _: ()
     elif message.from != "screen":
@@ -58,7 +58,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
     else:
       match json.decode<Input>(message.body):
         case Ok(Opened):
-          mounted.scope.reask()
+          mounted.queries.reask()
           here.tellParent(Up.Opened)
         case Ok(Dismissed): here.dismiss()
         case Ok(Event(node, value)):
@@ -73,7 +73,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
 # `mounted`, made what the instance draws.
 ista fn _mounted<E: Inert>(esc mounted: Mounted<E>) -> Mounted<E>:
   ista fn flush():
-    for (key, ask) in mounted.scope.toAsk():
+    for (key, ask) in mounted.queries.toAsk():
       here.tellParent(Up.Ask(key, ask.run, ask.arg))
     send(
       "screen"
@@ -85,7 +85,7 @@ ista fn _mounted<E: Inert>(esc mounted: Mounted<E>) -> Mounted<E>:
       )
     )
 
-  ista fn reask(): mounted.scope.reask()
+  ista fn reask(): mounted.queries.reask()
   here.mounted(Drawn{flush, reask})
   mounted
 
@@ -96,7 +96,7 @@ ista fn openChild<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
   children: Children
   opening: Opening
   placement: Placement
-  view: sendable fn(P) using Setup -> Node<E>
+  view: sendable fn(P) using ViewSetup -> Node<E>
   props: P
 ) -> Int:
   const person = clone(opening.person)

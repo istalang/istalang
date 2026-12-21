@@ -42,13 +42,12 @@ from '/pkg/inputs/text-input/text-input' export *
 from '/pkg/inputs/text-input/text-kind' export *
 from '/pkg/kit/action' export *
 from '/pkg/kit/component' export *
-from '/pkg/kit/computed' export *
 from '/pkg/kit/covering' export *
 from '/pkg/kit/input' export *
 from '/pkg/kit/mount' export *
 from '/pkg/kit/output' export *
+from '/pkg/kit/queries' export *
 from '/pkg/kit/show-toast' export *
-from '/pkg/kit/state' export *
 from '/pkg/kit/toast' export *
 from '/pkg/kit/toast-duration' export *
 from '/pkg/kit/wire-key' export *

@@ -2,10 +2,9 @@
 
 from '/pkg/inputs/date-picker/date-mode' import DateMode
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Editable, Reactive
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
+from '/std/reactives' import Editable, Reactive, ReactiveRunner
 
 # A date box under its label, as wide as its column, typed segment by segment in the reader's locale
 # (its order, such as `dd/mm/yyyy`), with a calendar button at its end that opens a calendar to pick
@@ -44,10 +43,14 @@ struct DatePicker:
   # and not written when typed.
   noWeekends: Reactive<Bool>
 
-fn toJson(self: DatePicker) using Reading -> Json:
+fn toJson(self: DatePicker) using ReactiveRunner -> Json:
   encodeComponent("DatePicker", self)
 
-fn handle<E: Inert>(self: DatePicker, path: Array<String>, value: Json) using Reading -> Handled<E>:
+fn handle<E: Inert>(
+  self: DatePicker
+  path: Array<String>
+  value: Json
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # A date box under its label, as wide as its column, typed segment by segment in the reader's locale

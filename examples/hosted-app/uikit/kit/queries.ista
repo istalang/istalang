@@ -1,0 +1,109 @@
+# A view's queries, React Query's way: state its view's process answers. The view asks for what the
+# drawing reads (views/view-instance.ista) and draws the last answer meanwhile.
+#
+# - A mount's queries sit beside its scope (/std/reactives), in its graph, as a second context name:
+#   a view's setup has both (`ViewSetup`), so a `query` is made where a `state` is, and a view
+#   function writing no clause takes both from its calls.
+# - Each query is asked what it needs now, in a drawing's view: what the drawing reads, never what
+#   it once read.
+
+from '/std/json' import * as json, Decodable, Encodable
+from '/lib/contract/people' import Viewer
+from '/std/reactives' import (
+  Computed, computed, Graph, Reactive, ReactiveRunner, Scope
+  Source, valueOf
+)
+from './wire-key' import wireKey
+
+# What a query asks its process: the key of the function to run, and its argument.
+struct Ask { run: String, arg: json.Json }
+
+enum Fetched<R>:
+  Loading
+  Ready(value: R)
+  Failed(message: String)
+
+# A mount's queries, in its scope's graph.
+shared struct Queries:
+  graph: Graph
+  # Each query's answer by its ask's key: what it returned, or why it gave none; drawn until a
+  # fresher one comes.
+  answers: Source<Map<String, Result<json.Json, String>>>
+  # The queries asked since the last `reask`: the others are asked (again).
+  asked: Map<String, Bool> = [:]
+  # Each query, asked what it needs now.
+  asks: Array<inert fn() using ReactiveRunner -> (String, Ask)?> = []
+
+# Where a view is set up: its states and computeds in its scope, its queries beside them.
+shape ViewSetup { view: Scope, asking: Queries }
+
+# A first mount's queries, in `scope`'s graph.
+fn queries(scope: Scope) -> Queries:
+  new Queries{
+    graph: scope->graph
+    answers: scope->graph.source([:])
+  }
+
+# The queries of a remount into `scope` after `self`'s: each starting at its last answer.
+fn next(self: Queries, scope: Scope) -> Queries:
+  new Queries{
+    graph: scope->graph
+    answers: scope->graph.source(self.answered())
+  }
+
+# `run(viewer, arg)`, run by the view's process for the person the view is shown to, asked again
+# when `arg` changes, when the view is opened and after each of its calls (`reask`); the last answer
+# is drawn meanwhile.
+fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
+  run: ista async fn(Viewer, X) -> R
+  esc arg: Reactive<X>
+) using ViewSetup as setup -> Computed<Fetched<R>>:
+  const here = setup.asking
+  const name = wireKey(run)
+  fn keyed() using ReactiveRunner -> (String, json.Json):
+    const given = json.encode(valueOf(arg))
+    (`${name} ${json.stringify(given)}`, given)
+
+  fn unanswered() using ReactiveRunner -> (String, Ask)?:
+    const (key, given) = keyed()
+    if here->asked.get(key) == none:
+      (key, Ask{run: name, arg: given})
+    else: none
+
+  here->asks.push(unanswered)
+  computed {
+    match clone(here->answers.read()).get(keyed().0):
+      case None: Fetched.Loading
+      case Err(why): Fetched.Failed(why)
+      case Ok(value):
+        match json.decode<R>(value):
+          case Ok(got): Fetched.Ready(got)
+          case Err(e): Fetched.Failed(e.message)
+  }
+
+# The queries the drawing reads that nobody asked since the last `reask`, by key, marked asked now.
+fn toAsk(self: Queries) -> Map<String, Ask>:
+  self->graph.tracked { self._unasked() }
+
+fn _unasked(self: Queries) using ReactiveRunner -> Map<String, Ask>:
+  let out: Map<String, Ask> = [:]
+  for q in clone(self->asks):
+    match q():
+      case None: ()
+      case (key, ask):
+        self->asked[clone(key)] = true
+        out[key] = ask
+  out
+
+# The answer to the query keyed `key`: what it returned, or why it gave nothing.
+fn answer(self: Queries, key: String, esc value: Result<json.Json, String>):
+  let all = clone(self->answers.current())
+  all[key] = value
+  self->answers.set(all)
+
+# Each query is asked again, its last answer drawn until the new one comes.
+fn reask(self: Queries): self->asked = [:]
+
+# Every query's last answer, to keep across a remount.
+fn answered(self: Queries) -> Map<String, Result<json.Json, String>>:
+  clone(self->answers.current())

@@ -4,10 +4,12 @@
 
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import state
 from '/lib/uikit/uikit' import (
   checkboxGroup, ChoiceLayout, fileUpload, grid, Icon
   multiFileUpload, multiSelect, Option, OptionGroup, page
-  radioGroup, segmentedControl, Setup, singleSelect, state, UploadVariant
+  radioGroup, segmentedControl, singleSelect, UploadVariant
+  ViewSetup
 )
 from './shelf' import echo, shelf
 
@@ -60,7 +62,7 @@ const _teams = [
   }
 ]
 
-fn choicesView() using Setup:
+fn choicesView() using ViewSetup:
   const size = state<String?>("m")
   const extras = state<Array<String>>([])
   const shown = state("list")

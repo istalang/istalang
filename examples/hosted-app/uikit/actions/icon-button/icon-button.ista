@@ -3,11 +3,10 @@
 from '/pkg/actions/button/button-variant' import ButtonVariant
 from '/pkg/kit/action' import Action
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Reactive
 from '/pkg/values/icon/icon' import Icon
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
+from '/std/reactives' import Reactive, ReactiveRunner
 
 # A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,
 # delete, more. Its `label` is what screen readers read and shows as its tooltip.
@@ -25,14 +24,14 @@ struct IconButton<E: Inert>:
   # Dims it and ignores presses.
   disabled: Reactive<Bool>
 
-fn toJson<E: Inert>(self: IconButton<E>) using Reading -> Json:
+fn toJson<E: Inert>(self: IconButton<E>) using ReactiveRunner -> Json:
   encodeComponent("IconButton", self)
 
 fn handle<E: Inert>(
   self: IconButton<E>
   path: Array<String>
   value: Json
-) using Reading -> Handled<E>:
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,

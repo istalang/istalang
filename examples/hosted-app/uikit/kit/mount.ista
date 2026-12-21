@@ -2,41 +2,50 @@
 # person does at a field path decided as the tree stands (`input`): the input there takes the value,
 # the button there is pressed.
 #
-# - The setup runs with the scope as its `Setup` (state.ista), so every state, computed and query it
-#   makes is the mount's.
-# - A drawing, and an input's routing, is one view of the mount's graph (computed.ista `tracked`):
+# - The setup runs with the scope and its queries as its `ViewSetup` (queries.ista), so every state,
+#   computed and query it makes is the mount's.
+# - A drawing, and an input's routing, is one view of the mount's graph (/std/reactives `tracked`):
 #   each computed it reaches is brought up to date once in it, and only those whose reads changed
 #   evaluate again.
 
 from '/std/json' import * as json
-from './state' import * as state, Scope, Setup
+from '/std/reactives' import * as reactives, Scope
+from './queries' import * as queries, Queries, ViewSetup
 from './action' import Act
 from './component' import Node
 
 struct Mounted<E: Inert>:
   scope: Scope
+  queries: Queries
   # The tree its setup gave.
   _root: Node<E>
 
 # Runs `view(props)`'s setup once.
-fn mount<P, E: Inert>(view: fn(P) using Setup -> Node<E>, props: P) -> Mounted<E>:
-  _mounted(view, props, state.scope())
+fn mount<P, E: Inert>(view: fn(P) using ViewSetup -> Node<E>, props: P) -> Mounted<E>:
+  const scope = reactives.scope()
+  _mounted(view, props, scope, queries.queries(scope))
 
 # `view` set up again on new props, each state kept (the same state: what still holds the old one
 # writes the new mount's) and each query at its last answer; every query is asked again.
 fn remount<P, E: Inert>(
   self: Mounted<E>
-  view: fn(P) using Setup -> Node<E>
+  view: fn(P) using ViewSetup -> Node<E>
   props: P
 ) -> Mounted<E>:
-  _mounted(view, props, self.scope.next())
+  const scope = self.scope.next()
+  _mounted(view, props, scope, self.queries.next(scope))
 
 fn _mounted<P, E: Inert>(
-  view: fn(P) using Setup -> Node<E>
+  view: fn(P) using ViewSetup -> Node<E>
   props: P
   scope: Scope
+  queries: Queries
 ) -> Mounted<E>:
-  Mounted{scope, _root: Using{view: scope} { view(props) }}
+  Mounted{
+    scope
+    queries
+    _root: Using{view: scope, asking: queries} { view(props) }
+  }
 
 # The tree as it shows now.
 fn drawing<E: Inert>(self: Mounted<E>) -> json.Json:

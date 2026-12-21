@@ -2,9 +2,8 @@
 # the kit's catalog does), a press that says what was pressed, and a sample's value echoed under it.
 # A kitchen page loads nothing (appkit's `page` without props): what it shows is its own.
 
-from '/lib/uikit/uikit' import (
-  Action, Children, computed, Node, Reading, runs, section, Setup, text, toast, Tone
-)
+from '/lib/uikit/uikit' import Action, Children, Node, runs, section, text, toast, Tone, ViewSetup
+from '/std/reactives' import computed, ReactiveRunner
 
 # One component's samples, under its name.
 fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:
@@ -16,5 +15,7 @@ fn told(what: String) -> Action<Never>:
   runs(tell)
 
 # What a sample holds now, under it.
-fn echo<T: Inert & Stringable>(esc value: inert fn() using Reading -> T) using Setup -> Node<Never>:
+fn echo<T: Inert & Stringable>(
+  esc value: inert fn() using ReactiveRunner -> T
+) using ViewSetup -> Node<Never>:
   text(computed { `Value: ${value()}` }, muted: true)

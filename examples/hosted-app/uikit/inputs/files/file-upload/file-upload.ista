@@ -2,10 +2,9 @@
 
 from '/pkg/inputs/files/upload-variant' import UploadVariant
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Editable, Reactive
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
+from '/std/reactives' import Editable, Reactive, ReactiveRunner
 
 # A field for attaching one file: a dashed drop zone reading `Drop a file or browse`, with the types
 # and size it takes printed under that, and below it a row for the file attached, its name, size and
@@ -42,10 +41,14 @@ struct FileUpload:
   # A drop zone, or one small button.
   variant: Reactive<UploadVariant>
 
-fn toJson(self: FileUpload) using Reading -> Json:
+fn toJson(self: FileUpload) using ReactiveRunner -> Json:
   encodeComponent("FileUpload", self)
 
-fn handle<E: Inert>(self: FileUpload, path: Array<String>, value: Json) using Reading -> Handled<E>:
+fn handle<E: Inert>(
+  self: FileUpload
+  path: Array<String>
+  value: Json
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # A field for attaching one file: a dashed drop zone reading `Drop a file or browse`, with the types

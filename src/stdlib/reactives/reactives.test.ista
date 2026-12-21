@@ -1,0 +1,85 @@
+# The reactives module: a computed evaluates when read and out of date, only what a write reaches
+# evaluates again, a setup's states are kept across a remount by their order, and an edit lands on
+# a state or one field of it.
+
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/reactives' import (
+  computed, Editable, EditTarget, Graph, Reactive, Scope, scope
+  State, state, untracked, valueOf
+)
+
+struct Pair { left: Int, right: Int }
+
+# A setup making two states, a pair and a count, in `scope`.
+fn madeIn(scope: Scope) -> (State<Pair>, State<Int>):
+  Using{view: scope} {
+    (state(Pair{left: 1, right: 2}), state(0))
+  }
+
+# `value` as a reader takes it, in no view.
+fn readOut<T: Inert>(value: Reactive<T>) -> T:
+  untracked { valueOf(value) }
+
+@Suite{"reactives"}
+fn reactivesSuite() -> Array<Test>: [
+  test("a computed evaluates once while what it read stays, and again once it changed", fn(): {
+    const graph = new Graph{}
+    const source = graph.source(1)
+    const evaluations = new Shared<Int>{value: 0}
+    const doubled = graph.computed {
+      evaluations->value += 1
+      source.read() * 2
+    }
+    assertEq(graph.tracked { doubled() }, 2)
+    assertEq(graph.tracked { doubled() }, 2)
+    assertEq(evaluations->value, 1)
+    source.set(3)
+    assertEq(graph.tracked { doubled() }, 6)
+    assertEq(evaluations->value, 2)
+  })
+  test("a write of an equal value changes nothing", fn(): {
+    const graph = new Graph{}
+    const source = graph.source(1)
+    const evaluations = new Shared<Int>{value: 0}
+    const read = graph.computed {
+      evaluations->value += 1
+      source.read()
+    }
+    _ = graph.tracked { read() }
+    source.set(1)
+    _ = graph.tracked { read() }
+    assertEq(evaluations->value, 1)
+  })
+  test("a remount keeps each state by its order in the setup", fn(): {
+    const first = scope()
+    const (pair, count) = madeIn(first)
+    count.set(5)
+    const (_, kept) = madeIn(first.next())
+    assertEq(readOut(kept), 5)
+    assertEq(readOut(pair), Pair{left: 1, right: 2})
+  })
+  test("an edit sets one field of a struct state, or the whole of it", fn(): {
+    const here = scope()
+    const (pair, count) = madeIn(here)
+    assertEq(here.edit(pair.key, EditTarget.At("right"), json.encode(7)), true)
+    assertEq(readOut(pair), Pair{left: 1, right: 7})
+    assertEq(here.edit(count.key, EditTarget.Whole, json.encode(3)), true)
+    assertEq(readOut(count), 3)
+    assertEq(here.edit(count.key, EditTarget.Whole, json.encode("three")), false)
+  })
+  test("a field reads its struct state's field as the state holds it", fn(): {
+    const here = scope()
+    const (pair, _) = madeIn(here)
+    const right: Editable<Int> = pair.field("right")
+    pair.set(Pair{left: 1, right: 9})
+    assertEq(readOut(right), 9)
+  })
+  test("a plain value and a computed read as reactives", fn(): {
+    const here = scope()
+    const (_, count) = madeIn(here)
+    const plus = Using{view: here} { computed { count() + 1 } }
+    assertEq(readOut(4), 4)
+    assertEq(readOut(plus), 1)
+  })
+]

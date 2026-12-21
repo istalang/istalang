@@ -2,9 +2,8 @@
 
 from '/pkg/content/stat/change' import Change
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Reactive
 from '/std/json' import Json
+from '/std/reactives' import Reactive, ReactiveRunner
 
 # One number that matters: a label, its value in large bold figures, an optional change beside the
 # value and a small help line under it.
@@ -18,10 +17,14 @@ struct Stat:
   # How it moved (`Change`); none draws no change.
   change: Reactive<Change?>
 
-fn toJson(self: Stat) using Reading -> Json:
+fn toJson(self: Stat) using ReactiveRunner -> Json:
   encodeComponent("Stat", self)
 
-fn handle<E: Inert>(self: Stat, path: Array<String>, value: Json) using Reading -> Handled<E>:
+fn handle<E: Inert>(
+  self: Stat
+  path: Array<String>
+  value: Json
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # One number that matters: a label, its value in large bold figures, an optional change beside the

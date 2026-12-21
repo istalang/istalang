@@ -2,10 +2,9 @@
 
 from '/pkg/inputs/text-input/text-kind' import TextKind
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Editable, Reactive
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
+from '/std/reactives' import Editable, Reactive, ReactiveRunner
 
 # A one-line text box under its label, as wide as its column, for names, titles, emails, phone
 # numbers and ids. Its `help` or `error` sits under it.
@@ -43,10 +42,14 @@ struct TextInput:
   # Adds a search icon before the text and a clear button after it once something is typed.
   search: Reactive<Bool>
 
-fn toJson(self: TextInput) using Reading -> Json:
+fn toJson(self: TextInput) using ReactiveRunner -> Json:
   encodeComponent("TextInput", self)
 
-fn handle<E: Inert>(self: TextInput, path: Array<String>, value: Json) using Reading -> Handled<E>:
+fn handle<E: Inert>(
+  self: TextInput
+  path: Array<String>
+  value: Json
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # A one-line text box under its label, as wide as its column, for names, titles, emails, phone

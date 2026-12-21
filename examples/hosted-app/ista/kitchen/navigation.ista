@@ -3,9 +3,10 @@
 
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import state
 from '/lib/uikit/uikit' import (
   breadcrumb, breadcrumbs, button, link, Option, page, pagination
-  row, Setup, state, steps, tabPanel, tabs, text
+  row, steps, tabPanel, tabs, text, ViewSetup
 )
 from './shelf' import echo, shelf, told
 
@@ -29,7 +30,7 @@ const _tabs = [
   Option{value: "history", label: "History"}
 ]
 
-fn navigationView() using Setup:
+fn navigationView() using ViewSetup:
   const shownPage = state(2)
   const stage = state("manager")
   const tab = state("details")

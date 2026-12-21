@@ -63,6 +63,7 @@ export const HEADER =
 const camel = (name: string) => `${name[0]?.toLowerCase()}${name.slice(1)}`;
 
 const KIT = '/pkg/kit';
+const REACTIVES = '/std/reactives';
 
 /** Type parameters as written after a name, none when `params` is empty. */
 const typeParams = (params: readonly (string | false)[]) => {
@@ -99,7 +100,7 @@ const maybe = (type: string, optional: boolean): IstaProp =>
 /** Each kind of prop as ista, recording what it imports. */
 const istaProps = {
   reactive: (prop, imports) => {
-    use(imports, `${KIT}/state`, 'Reactive');
+    use(imports, REACTIVES, 'Reactive');
     const { inner, optional, fallback } = peeled(prop as z.ZodType);
     const type = `Reactive<${istaTypeOf(inner, imports)}${optional ? '?' : ''}>`;
     return {
@@ -110,7 +111,7 @@ const istaProps = {
     };
   },
   editable: (prop, imports) => {
-    use(imports, `${KIT}/state`, 'Editable');
+    use(imports, REACTIVES, 'Editable');
     const { value, optional } = prop as Editable;
     return maybe(`Editable<${istaTypeOf(value, imports)}>`, optional);
   },
@@ -215,7 +216,7 @@ export function componentModule(group: string, component: Component): Generated 
   for (const each of ['encodeComponent', 'Handled', 'handleComponent', 'Node']) {
     use(imports, `${KIT}/component`, each);
   }
-  use(imports, `${KIT}/computed`, 'Reading');
+  use(imports, REACTIVES, 'ReactiveRunner');
   const { props, typed, params } = componentProps(component, imports);
   const generic = props.some(({ kind }) => kind === 'action' || kind === 'nested');
   const self = `${name}${typeParams([generic && 'E', ...typed.map((param) => param.name)])}`;
@@ -231,9 +232,9 @@ export function componentModule(group: string, component: Component): Generated 
     `struct ${name}${declared}:`,
     ...props.flatMap(({ key, field }) => [...comments.field(key), `  ${key}: ${field}`]),
     '',
-    `fn toJson${declared}(self: ${self}) using Reading -> Json: encodeComponent("${name}", self)`,
+    `fn toJson${declared}(self: ${self}) using ReactiveRunner -> Json: encodeComponent("${name}", self)`,
     '',
-    `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports)])}(self: ${self}, path: Array<String>, value: Json) using Reading -> Handled<E>:`,
+    `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports)])}(self: ${self}, path: Array<String>, value: Json) using ReactiveRunner -> Handled<E>:`,
     '  handleComponent(self, path, value)',
     '',
     ...comments.constructor,

@@ -5,8 +5,15 @@
 
 from '/std/json' import * as json, Json
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import computed, State, state
 from '/std/testing' import assertEq, Suite, Test, test
 from '../actions/button/button' import button
+from '../kit/action' import Act, responds
+from '../kit/component' import Node
+from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
+from '../kit/mount' import mount
+from '../kit/queries' import query, ViewSetup
+from '../values/option/option' import Option
 from './choices/checkbox-group/checkbox-group' import checkboxGroup
 from './choices/radio-group/radio-group' import radioGroup
 from './choices/segmented-control/segmented-control' import segmentedControl
@@ -15,15 +22,8 @@ from './choices/select/single-select/single-select' import singleSelect
 from './files/file-upload/file-upload' import fileUpload
 from './files/multi-file-upload/multi-file-upload' import multiFileUpload
 from './form/form' import form
-from '../values/option/option' import Option
-from '../kit/action' import Act, responds
-from '../kit/component' import Node
-from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
-from '../kit/mount' import mount
-from '../kit/state' import computed, query, Setup, State, state
 
 enum Picked { Send }
-
 
 ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
   `${typed}-one`
@@ -32,7 +32,7 @@ ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
 
 # form > [single select searched through a query, multi select, radio group, checkbox group,
 # segmented control, file upload, multi file upload], actions [button]
-fn ordering(_: Int) using Setup -> Node<Picked>:
+fn ordering(_: Int) using ViewSetup -> Node<Picked>:
   const typed = state("")
   const vendor = state<String?>(none)
   const tags: State<Array<String>> = state([])
@@ -93,11 +93,11 @@ ista fn searchRedraws():
   assertEq(responded(mounted.input("/children/0/search", json.encode("ve"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "search"]), json.encode("ve"))
   # The query asks its process for what was typed, and its answer redraws the options.
-  const asked = mounted.scope.toAsk()
+  const asked = mounted.queries.toAsk()
   assertEq(asked.size(), 1)
   for (key, ask) in asked:
     if ask.arg == json.encode("ve"):
-      mounted.scope.answer(key, Ok(json.encode(["ve-one", "ve-two"])))
+      mounted.queries.answer(key, Ok(json.encode(["ve-one", "ve-two"])))
   assertEq(
     nodeAt(mounted.drawing(), ["children", "0", "options", "1", "label"])
     json.encode("ve-two")
@@ -114,7 +114,10 @@ ista fn selectsSet():
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(none))
   assertEq(responded(mounted.input("/children/1/value", json.encode(["a", "b"]))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "value"]), json.encode(["a", "b"]))
-  assertEq(responded(mounted.input("/children/1/value", json.encode([] as Array<String>))), Ok(none))
+  assertEq(
+    responded(mounted.input("/children/1/value", json.encode([] as Array<String>)))
+    Ok(none)
+  )
 
 ista fn groupsSet():
   const mounted = mount(ordering, 0)
@@ -127,7 +130,10 @@ ista fn groupsSet():
 
 ista fn uploadsSet():
   const mounted = mount(ordering, 0)
-  assertEq(responded(mounted.input("/children/5/value", json.encode("fake-file:1:10:a.pdf"))), Ok(none))
+  assertEq(
+    responded(mounted.input("/children/5/value", json.encode("fake-file:1:10:a.pdf")))
+    Ok(none)
+  )
   assertEq(
     nodeAt(mounted.drawing(), ["children", "5", "value"])
     json.encode("fake-file:1:10:a.pdf")

@@ -4,17 +4,18 @@
 
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import state
 from '/lib/uikit/uikit' import (
   actions, badge, button, ButtonVariant, card, CardVariant, grid
   Icon, iconButton, Justify, link, Orientation, page, row, section
-  separator, Setup, Size, stack, state, switch, text, Tone, when
+  separator, Size, stack, switch, text, Tone, ViewSetup, when
 )
 from './shelf' import shelf, told
 
 ista async fn layoutPage(viewer: Viewer):
   await pages.page(viewer, layoutView)
 
-fn layoutView() using Setup:
+fn layoutView() using ViewSetup:
   const more = state(false)
   page(
     description: "This page is itself the kit's Page: its back link, status and actions"

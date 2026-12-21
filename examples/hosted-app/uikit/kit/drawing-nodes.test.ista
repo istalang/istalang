@@ -1,10 +1,10 @@
-# Reading a mounted view in tests: the node at a field path of its drawing, a text node as it
+# ReactiveRunner a mounted view in tests: the node at a field path of its drawing, a text node as it
 # encodes, what an input came to as a press's response (an act may hold a handler, which no
 # assertion can print), and what an input nothing takes comes to.
 
 from '/std/json' import Json
+from '/std/reactives' import untracked
 from '../content/text/text' import text
-from './computed' import untracked
 from './action' import Act
 from './component' import untakenReason
 
@@ -21,7 +21,8 @@ fn nodeAt(drawing: Json, path: Array<String>) -> Json:
   nodeAt(below, path[1..])
 
 # A `text(shown)` as its node, as the kit encodes it: its props are fixed, so it reads in no view.
-fn textNode(shown: String) -> Json: untracked { text(shown).toJson() }
+fn textNode(shown: String) -> Json:
+  untracked { text(shown).toJson() }
 
 # What `got`, a mounted view's input, came to: what its press responds, none for an edit, or why
 # nothing took it. Only a response is expected of the tests' presses.
@@ -29,7 +30,8 @@ fn responded<E>(got: Result<Act<E>?, String>) -> Result<E?, String>:
   match got:
     case Ok(None): Ok(none)
     case Ok(Respond(value)): Ok(value)
-    case Ok(...): panic("A press a test expected to respond did something else")
+    case Ok(...):
+      panic("A press a test expected to respond did something else")
     case Err(why): Err(why)
 
 # What an input at a path no node takes comes to.

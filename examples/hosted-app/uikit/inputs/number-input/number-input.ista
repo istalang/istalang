@@ -2,10 +2,9 @@
 
 from '/pkg/inputs/number-input/number-format' import NumberFormat
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Editable, Reactive
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
+from '/std/reactives' import Editable, Reactive, ReactiveRunner
 
 # A box for a whole number under its label, as wide as its column, with its unit, currency code or
 # `%` after the number and, with `stepper`, a − and a + at its ends.
@@ -50,14 +49,14 @@ struct NumberInput:
   # Adds a − before and a + after the number, inside the box, for small counts.
   stepper: Reactive<Bool>
 
-fn toJson(self: NumberInput) using Reading -> Json:
+fn toJson(self: NumberInput) using ReactiveRunner -> Json:
   encodeComponent("NumberInput", self)
 
 fn handle<E: Inert>(
   self: NumberInput
   path: Array<String>
   value: Json
-) using Reading -> Handled<E>:
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # A box for a whole number under its label, as wide as its column, with its unit, currency code or

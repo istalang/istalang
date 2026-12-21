@@ -2,11 +2,10 @@
 
 from '/lib/contract/people' import PersonId
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Reactive
 from '/pkg/values/icon/icon' import Icon
 from '/pkg/values/tone/tone' import Tone
 from '/std/json' import Json
+from '/std/reactives' import Reactive, ReactiveRunner
 
 # One event of a `timeline`: a dot on the line, what happened with when it did at the title's end,
 # and under it who did it and a line more.
@@ -25,14 +24,14 @@ struct TimelineItem:
   # An icon in the dot, in place of its plain centre.
   icon: Reactive<Icon?>
 
-fn toJson(self: TimelineItem) using Reading -> Json:
+fn toJson(self: TimelineItem) using ReactiveRunner -> Json:
   encodeComponent("TimelineItem", self)
 
 fn handle<E: Inert>(
   self: TimelineItem
   path: Array<String>
   value: Json
-) using Reading -> Handled<E>:
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # One event of a `timeline`: a dot on the line, what happened with when it did at the title's end,

@@ -1,7 +1,7 @@
 /**
  * Where states, computeds and queries may be made and read is the compiler's to check, not the
- * kit's at run time: a setup provides `view` as a `Setup`, a computed's evaluation as a `Reading`
- * (state.ista, computed.ista), so each misplaced make or read is a context error (§6.1). Each case
+ * kit's at run time: a setup provides `view` as a `ReactiveSetup`, a computed's evaluation as a
+ * `ReactiveRunner` (/std/reactives), so each misplaced make or read is a context error (§6.1). Each case
  * is a module laid over the uikit package on disk, checked as `ista check` checks it.
  */
 
@@ -14,7 +14,8 @@ import { overlaidFiles } from '../../../../src/project/project-files.ts';
 
 const uikit = join(import.meta.dirname, '..');
 
-const header = `from './state' import computed, query, Setup, state
+const header = `from '/std/reactives' import computed, state
+from './queries' import query, ViewSetup
 from '/lib/contract/people' import Viewer
 from './component' import Node
 from '../content/text/text' import text
@@ -30,28 +31,28 @@ from './action' import runs
  */
 const cases = {
   'a state made inside a computed': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   computed { const s = state(1); text("x") }`,
     codes: [5554],
     message:
-      "'state' needs a 'Setup' context, and the nearest 'view' provided here is a 'Reading' context's (§6.1).",
+      "'state' needs a 'ReactiveSetup' context, and the nearest 'view' provided here is a 'ReactiveRunner' context's (§6.1).",
   },
   'a state read in its setup': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   const s = state(1)
   text(\`\${s()}\`)`,
     codes: [5554],
     message:
-      "'s' needs a 'Reading' context, and the nearest 'view' provided here is a 'Setup' context's (§6.1).",
+      "'s' needs a 'ReactiveRunner' context, and the nearest 'view' provided here is a 'ViewSetup' context's (§6.1).",
   },
   'a computed read in its setup': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   const c = computed { 1 }
   text(\`\${c()}\`)`,
     codes: [5554],
   },
   'a computed made inside a computed': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   computed { const c = computed { 1 }; text("x") }`,
     codes: [5554],
   },
@@ -61,34 +62,34 @@ const cases = {
   text("x")`,
     codes: [5553],
     message:
-      "'state' needs a 'Setup' context, and nothing here provides 'view': call it in a function whose 'using' clause is 'Setup' (§6.1).",
+      "'state' needs a 'ReactiveSetup' context, and nothing here provides 'view': call it in a function whose 'using' clause is 'ReactiveSetup' (§6.1).",
   },
   'a query made inside a computed': {
     body: `ista async fn answer(viewer: Viewer, n: Int) -> Int: n
 
-fn v() using Setup -> Node<Never>:
+fn v() using ViewSetup -> Node<Never>:
   computed { const q = query(answer, 1); text("x") }`,
     codes: [5554],
   },
   'a state read in a children block of its setup': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   const s = state(1)
   card("c") {[ text(\`\${s()}\`) ]}`,
     codes: [5554],
   },
   'a state made inside a handler': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   button("b", runs { const s = state(1) })`,
     codes: [5554],
   },
   'states read and set in a handler': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   const s = state(1)
   button("b", runs { s.set(s() + 1) })`,
     codes: [],
   },
   'states made in setup and read in a computed': {
-    body: `fn v() using Setup -> Node<Never>:
+    body: `fn v() using ViewSetup -> Node<Never>:
   const s = state(1)
   const c = computed { s() + 1 }
   text(computed { \`\${s()} \${c()}\` })`,

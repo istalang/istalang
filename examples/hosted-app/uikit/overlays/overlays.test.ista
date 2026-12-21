@@ -2,6 +2,7 @@
 # closed it still encodes its children and takes events (only `when` gates encoding).
 
 from '/std/json' import * as json
+from '/std/reactives' import state
 from '/std/testing' import assertEq, Suite, Test, test
 from '../actions/button/button' import button
 from '../content/text/text' import text
@@ -9,17 +10,15 @@ from '../kit/action' import responds
 from '../kit/component' import Node
 from '../kit/drawing-nodes.test' import nodeAt, responded, textNode
 from '../kit/mount' import mount
-from '../kit/state' import Setup, state
+from '../kit/queries' import ViewSetup
 from './dialog/dialog' import dialog
 
 enum Picked { Reject }
 
 # A dialog over a view whose `open` it shares with a button.
-fn confirming(shown: Bool) using Setup -> Node<Picked>:
+fn confirming(shown: Bool) using ViewSetup -> Node<Picked>:
   const open = state(shown)
-  dialog("Reject?", open, actions: button("Reject", responds(Picked.Reject))) {
-    text("Say why.")
-  }
+  dialog("Reject?", open, actions: button("Reject", responds(Picked.Reject))) { text("Say why.") }
 
 @Suite{"a dialog in a mounted view"}
 fn suite() -> Array<Test>: [

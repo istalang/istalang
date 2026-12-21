@@ -3,11 +3,10 @@
 from '/pkg/actions/button/button-variant' import ButtonVariant
 from '/pkg/kit/action' import Action
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Reactive
 from '/pkg/values/icon/icon' import Icon
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
+from '/std/reactives' import Reactive, ReactiveRunner
 
 # A button that starts an action or goes somewhere, its label saying what happens as a verb
 # ("Approve", "Add item", never "OK" or "Yes"), with an optional leading icon.
@@ -27,10 +26,14 @@ struct Button<E: Inert>:
   # Dims it and ignores presses.
   disabled: Reactive<Bool>
 
-fn toJson<E: Inert>(self: Button<E>) using Reading -> Json:
+fn toJson<E: Inert>(self: Button<E>) using ReactiveRunner -> Json:
   encodeComponent("Button", self)
 
-fn handle<E: Inert>(self: Button<E>, path: Array<String>, value: Json) using Reading -> Handled<E>:
+fn handle<E: Inert>(
+  self: Button<E>
+  path: Array<String>
+  value: Json
+) using ReactiveRunner -> Handled<E>:
   handleComponent(self, path, value)
 
 # A button that starts an action or goes somewhere, its label saying what happens as a verb

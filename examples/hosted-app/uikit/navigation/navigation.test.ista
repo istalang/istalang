@@ -4,6 +4,7 @@
 # events (only `when` gates encoding).
 
 from '/std/json' import * as json
+from '/std/reactives' import computed, state
 from '/std/testing' import assertEq, Suite, Test, test
 from '../actions/button/button' import button
 from '../inputs/number-input/number-input' import numberInput
@@ -11,7 +12,7 @@ from '../kit/action' import responds
 from '../kit/component' import Node
 from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
 from '../kit/mount' import mount
-from '../kit/state' import computed, Setup, state
+from '../kit/queries' import ViewSetup
 from '../values/option/option' import Option
 from './breadcrumb/breadcrumb' import breadcrumb
 from './breadcrumbs/breadcrumbs' import breadcrumbs
@@ -22,7 +23,7 @@ from './tabs/tabs' import tabs
 enum Picked { Home, Reject }
 
 # tabs > [panel details > [number field], panel history > [button]]
-fn tabbed(start: String) using Setup -> Node<Picked>:
+fn tabbed(start: String) using ViewSetup -> Node<Picked>:
   const at = state(start)
   const count = state(1)
   tabs(
@@ -36,7 +37,7 @@ fn tabbed(start: String) using Setup -> Node<Picked>:
     tabPanel("history") { button("Again", responds(Picked.Reject)) }
   ]}
 
-fn stepped(start: String) using Setup -> Node<Picked>:
+fn stepped(start: String) using ViewSetup -> Node<Picked>:
   const at = state(start)
   steps(
     [
@@ -47,7 +48,7 @@ fn stepped(start: String) using Setup -> Node<Picked>:
     revisit: at
   )
 
-fn crumbs(start: Int) using Setup -> Node<Picked>:
+fn crumbs(start: Int) using ViewSetup -> Node<Picked>:
   const level = state(start)
   breadcrumbs {[
     breadcrumb("Home", responds(Picked.Home))

@@ -28,6 +28,7 @@ import mathSource from './math/math.ista';
 import packageSource from './package/package.ista';
 import preludeSource from './prelude/prelude.ista';
 import randomSource from './random/random.ista';
+import reactivesSource from './reactives/reactives.ista';
 import regexSource from './regex/regex.ista';
 import rpcSource from './rpc/rpc.ista';
 import runtimeSource from './runtime/runtime.ista';
@@ -55,6 +56,7 @@ export const stdModuleSources = {
   [languageModules.math]: mathSource,
   decimal: decimalSource,
   random: randomSource,
+  reactives: reactivesSource,
   log: logSource,
   crypto: cryptoSource,
   package: packageSource,

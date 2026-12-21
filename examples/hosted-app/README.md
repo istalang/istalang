@@ -55,9 +55,10 @@ scenario/     the leave story and several apps installed, in process and over HT
 - **A view's state is the browser's** (`localStorage`), so a half-filled form survives a reload. The
   backend keeps everything in memory: persistence across its restart is out of scope.
 - **Where a state is made and read is the compiler's to check**: a view's setup provides the
-  context `view` as a `Setup`, a computed, a drawing and a handler as a `Reading` (uikit
-  `kit/state.ista`, `kit/computed.ista`), so a state made in a computed or read in a setup is a
-  compile error (§6.1). A view function and a setup helper write `using Setup`; a lambda given to
+  context `view` as a `ReactiveSetup`, a computed, a drawing and a handler as a `ReactiveRunner`
+  (`/std/reactives`), so a state made in a computed or read in a setup is a compile error (§6.1).
+  A view's setup also provides its queries (`asking`, uikit `kit/queries.ista`): the two make the
+  kit's `ViewSetup`. A view function and a setup helper write `using ViewSetup`; a lambda given to
   `computed`, `runs` or a children block takes its context from where it goes.
 
 ## Running it

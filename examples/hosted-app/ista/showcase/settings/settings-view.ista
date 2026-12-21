@@ -12,13 +12,14 @@ from '/lib/appkit/pages/page' import * as pages
 from '/lib/appkit/views/handlers' import call, confirmed
 from '/lib/appkit/views/show' import serve
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import computed, State, state
 from '/lib/uikit/uikit' import (
   alert, breadcrumb, breadcrumbs, button, ButtonVariant, caption
-  checkbox, checkboxGroup, code, computed, DateMode, datePicker
-  fileUpload, form, Icon, iconButton, Node, numberInput, Option
-  page, PageWidth, row, runs, section, separator, Setup, singleSelect
-  Span, State, state, switch, tabPanel, tabs, text, textArea
-  textInput, TextKind, toast, Tone, tooltip, when
+  checkbox, checkboxGroup, code, DateMode, datePicker, fileUpload
+  form, Icon, iconButton, Node, numberInput, Option, page
+  PageWidth, row, runs, section, separator, singleSelect, Span
+  switch, tabPanel, tabs, text, textArea, textInput, TextKind
+  toast, Tone, tooltip, ViewSetup, when
 )
 from './settings' import Digest, regenerateKey, saveSettings, Settings, settingsOf, Topic
 
@@ -70,7 +71,7 @@ const _digests = [
   Option{value: Digest.Weekly, label: "Every Monday"}
 ]
 
-fn settingsView(loaded: Settings) using Setup:
+fn settingsView(loaded: Settings) using ViewSetup:
   const settings = state(clone(loaded))
   const tab = state(SettingsTab.Profile)
   const refused = state<Array<String>>([])

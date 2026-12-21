@@ -9,12 +9,13 @@
 
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import Computed, computed, state
 from '/lib/uikit/uikit' import (
   Action, alert, badge, button, ButtonVariant, card, CardVariant
-  checkbox, Computed, computed, emptyState, grid, heading, Icon
-  Justify, multiFileUpload, multiSelect, Node, numberInput, Option
-  page, PageWidth, row, runs, separator, Setup, singleSelect, stack
-  state, steps, text, textInput, toast, Tone, UploadVariant, when
+  checkbox, emptyState, grid, heading, Icon, Justify
+  multiFileUpload, multiSelect, Node, numberInput, Option, page
+  PageWidth, row, runs, separator, singleSelect, stack, steps
+  text, textInput, toast, Tone, UploadVariant, ViewSetup, when
 )
 from '../ordered' import after, before
 
@@ -91,7 +92,7 @@ ista async fn onboardingPage(viewer: Viewer):
   ista async fn load() -> Offer: clone(_offer)
   await pages.page(viewer, onboardingView, load)
 
-fn onboardingView(offer: Offer) using Setup:
+fn onboardingView(offer: Offer) using ViewSetup:
   const plans = clone(offer.plans)
   const at = state(Stage.Team)
   const setup = state(TeamSetup{})
@@ -200,7 +201,11 @@ fn _missing(at: Stage, setup: TeamSetup) -> String?:
       else: none
     case _: none
 
-fn _planCard(plan: Plan, chosen: Computed<Bool>, choose: Action<Never>) using Setup -> Node<Never>:
+fn _planCard(
+  plan: Plan
+  chosen: Computed<Bool>
+  choose: Action<Never>
+) using ViewSetup -> Node<Never>:
   card(
     plan.name
     description: plan.description

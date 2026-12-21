@@ -7,10 +7,11 @@
 
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/contract/people' import PersonId, Viewer
+from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
-  avatar, badge, card, computed, emptyState, grid, Icon
-  iconButton, Justify, Node, page, pagination, row, runs, Setup, Size
-  state, text, textInput, toast, Tone, tooltip
+  avatar, badge, card, emptyState, grid, Icon, iconButton, Justify
+  Node, page, pagination, row, runs, Size, text, textInput, toast
+  Tone, tooltip, ViewSetup
 )
 from '../paging' import pageOf
 
@@ -92,7 +93,7 @@ ista async fn peoplePage(viewer: Viewer):
   ista async fn load() -> Directory: clone(_sample)
   await pages.page(viewer, peopleView, load)
 
-fn peopleView(directory: Directory) using Setup:
+fn peopleView(directory: Directory) using ViewSetup:
   const members = clone(directory.members)
   const search = state("")
   const shownPage = state(1)

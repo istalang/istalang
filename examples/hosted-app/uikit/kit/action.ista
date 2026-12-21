@@ -11,9 +11,8 @@
 
 from '/std/json' import * as json, Encodable, Json
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import Reactive, ReactiveRunner, untrackedTask, valueOf
 from './component' import Handled, nothingThere
-from './computed' import Reading, untrackedTask
-from './state' import Reactive, valueOf
 from './wire-key' import wireKey
 
 # What a press asks of the view: respond `value`, have its process run the function keyed `run`
@@ -23,7 +22,8 @@ enum Act<E>:
   Call(run: String, arg: Json)
   Run(handler: inert ista async fn() -> Unit)
 
-struct Action<E> { act: inert fn() using Reading -> Act<E> }
+struct Action<E>:
+  act: inert fn() using ReactiveRunner -> Act<E>
 
 # Responds with what `value` holds when pressed.
 fn responds<E: Inert>(value: Reactive<E>) -> Action<E>:
@@ -40,12 +40,13 @@ fn calls<X: Inert & Encodable, R>(
 # Runs `handler` when pressed, as a task of the view's instance: it may read and set states and
 # await. Its reads are recorded in no view (`untrackedTask`): it awaits across drawings and
 # remounts. What it responds it says by a call (`respond`), so the action itself responds nothing.
-fn runs(esc handler: inert ista async fn() using Reading -> Unit) -> Action<Never>:
+fn runs(esc handler: inert ista async fn() using ReactiveRunner -> Unit) -> Action<Never>:
   ista async fn run(): await untrackedTask(handler)
   Action{act: fn(): Act.Run(run)}
 
-fn drawn<E>(self: Action<E>) using Reading -> Json: json.encode(true)
+fn drawn<E>(self: Action<E>) using ReactiveRunner -> Json:
+  json.encode(true)
 
-fn handle<E>(self: Action<E>, path: Array<String>, value: Json) using Reading -> Handled<E>:
+fn handle<E>(self: Action<E>, path: Array<String>, value: Json) using ReactiveRunner -> Handled<E>:
   if path.length() > 0: nothingThere()
   else: Handled.Press((self.act)())

@@ -2,9 +2,8 @@
 # encodes no child, so no child's computeds or queries are evaluated, and it takes no event below
 # it. The comments on its declarations are its schema's help, held to it by generate.test.ts.
 
-from '/pkg/kit/computed' import Reading
-from '/pkg/kit/state' import Reactive, valueOf
 from '/std/json' import Json
+from '/std/reactives' import Reactive, ReactiveRunner, valueOf
 from '/pkg/kit/component' import (
   Children, encodeComponent, flatten, handleComponent, Handled
   Node, nothingThere
@@ -18,7 +17,7 @@ struct When<E: Inert>:
   # What shows, as its trailing block.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: When<E>) using Reading -> Json:
+fn toJson<E: Inert>(self: When<E>) using ReactiveRunner -> Json:
   if valueOf(self.shown): encodeComponent("When", self)
   else:
     encodeComponent("When", When<E>{shown: false, children: []})
@@ -27,7 +26,7 @@ fn handle<E: Inert>(
   self: When<E>
   path: Array<String>
   value: Json
-) using Reading -> Handled<E>:
+) using ReactiveRunner -> Handled<E>:
   if valueOf(self.shown): handleComponent(self, path, value)
   else: nothingThere()
 

@@ -4,17 +4,18 @@
 
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
-  button, ButtonVariant, checkbox, computed, DateMode, datePicker
-  form, grid, NumberFormat, numberInput, page, Setup, Span, state, switch
-  text, textArea, textInput, TextKind, Tone
+  button, ButtonVariant, checkbox, DateMode, datePicker, form
+  grid, NumberFormat, numberInput, page, Span, switch, text
+  textArea, textInput, TextKind, Tone, ViewSetup
 )
 from './shelf' import echo, shelf, told
 
 ista async fn inputsPage(viewer: Viewer):
   await pages.page(viewer, inputsView)
 
-fn inputsView() using Setup:
+fn inputsView() using ViewSetup:
   const name = state("")
   const email = state("")
   const notes = state("")
@@ -51,13 +52,7 @@ fn inputsView() using Setup:
     shelf("NumberInput") {[
       grid(columns: 2) {[
         numberInput("Count", count, min: 0, max: 10, help: "0 to 10")
-        numberInput(
-          "Price"
-          price
-          format: NumberFormat.Currency
-          currency: "EUR"
-          step: 100
-        )
+        numberInput("Price", price, format: NumberFormat.Currency, currency: "EUR", step: 100)
       ]}
       echo { count() }
     ]}

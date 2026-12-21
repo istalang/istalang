@@ -1,15 +1,16 @@
 # What the request process shows: the approver's view and the requester's tracking of it.
 
+from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
-  badge, button, ButtonVariant, computed, responds, row, Setup, stat
-  state, text, textArea, Tone
+  badge, button, ButtonVariant, responds, row, stat, text
+  textArea, Tone, ViewSetup
 )
 from '../panel' import panel
 from './request' import Decision, Did, LeaveStatus, Request
 
 struct ApprovalProps { requester: String, request: Request }
 
-fn approval(p: ApprovalProps) using Setup:
+fn approval(p: ApprovalProps) using ViewSetup:
   const comment = state("")
   const request = p.request
   panel(`${p.requester}: ${request.days} days from ${request.from}`, note: request.reason) {[
