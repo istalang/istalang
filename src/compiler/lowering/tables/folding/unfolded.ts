@@ -11,7 +11,7 @@
 import { z } from 'zod';
 import { dictionary } from '../../../../definition/tables/dictionaries.ts';
 import { codeFunction, functionDefinition } from '../../../../definition/tables/functions.ts';
-import { tables } from '../../../../definition/tables/index.ts';
+import { keyTables, tables } from '../../../../definition/tables/index.ts';
 
 const [, externFunction] = functionDefinition.options;
 
@@ -26,7 +26,7 @@ export type UnfoldedFunction = z.output<typeof unfoldedFunction>;
 export type UnfoldedCode = Extract<UnfoldedFunction, { readonly kind: 'code' }>;
 
 export const unfoldedTables = tables
-  .omit({ functionKeys: true, dictionaries: true })
+  .omit({ ...keyTables, dictionaries: true })
   .extend({ functions: z.array(unfoldedFunction) });
 
 /** A Definition as lowering finished it, before folding and numbering by key. */

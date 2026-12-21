@@ -41,7 +41,6 @@ import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import { outcomeCodecCall } from '../../synthesized/boundary/codec-calls.ts';
-import { tableKey } from '../keys/names.ts';
 import { enumRoles, externRoles, roleOf } from './entry-roles.ts';
 
 /** What a type entry refers to outside the type table. */
@@ -195,7 +194,7 @@ function outcomeEncoder(
 function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition {
   const { checker } = context;
   const variants = context.unionMembers(type).map((member) => ({
-    name: tableKey(checker, member),
+    name: checker.keys.type(member),
     fields: isLiteralOrNone(member)
       ? []
       : [{ name: memberValueField, type: context.reference(member), annotations: [] }],
@@ -210,7 +209,7 @@ function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition 
       checker.typeKeys.typeKey(type);
   return {
     kind: 'enum',
-    name: tableKey(checker, type),
+    name: checker.keys.type(type),
     arguments: [],
     variants,
     ...(isJson ? { role: 'json' as const } : {}),

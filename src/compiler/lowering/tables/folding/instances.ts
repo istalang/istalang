@@ -1,13 +1,12 @@
 /**
  * The instances of a folded program: each member of a class carrying dictionaries (index.ts) is its
- * shared entry and a dictionary of its own, numbered by the members' keys, so numbering never
- * depends on the order lowering reached them. A member of any other class is an instance of its
- * class's entry with no dictionary.
+ * shared entry and a dictionary of its own, keyed by the member's key, by which the program is
+ * numbered (../keys/key-order.ts). A member of any other class is an instance of its class's entry
+ * with no dictionary.
  */
 
 import type { DictionaryId, FunctionId } from '../../../../definition/table-ids.ts';
 import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
-import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import type { FoldClass } from './classes.ts';
 
 /** A member's instance: the entry its class shares, and its own dictionary. */
@@ -16,16 +15,14 @@ export interface FoldedInstance {
   readonly dictionary: DictionaryId;
 }
 
-/** The instance of each member of the classes `carrying` dictionaries, numbered by its key. */
+/** The instance of each member of the classes `carrying` dictionaries. */
 export function instancesOf(
   carrying: readonly FoldClass[],
-  keys: readonly string[],
 ): ReadonlyMap<FunctionId, FoldedInstance> {
   const members = carrying.flatMap((each) => {
     const [shared] = each;
     return each.map((member) => ({ member, shared }));
   });
-  members.sort((a, b) => compareOrdered(keys[a.member] ?? '', keys[b.member] ?? ''));
   return new Map(
     members.map(({ member, shared }, dictionary: DictionaryId) => [
       member,

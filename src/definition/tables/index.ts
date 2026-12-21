@@ -77,10 +77,12 @@ export const tables = z.strictObject({
   types: z.array(typeDefinition),
   functions: z.array(functionDefinition),
   /**
-   * Each function's key (../keys/function-keys.ts), ascending: a function's number is its key's
-   * place.
+   * Each function's key number (../keys/key-numbers.ts), ascending: a function's number is its
+   * key's place. `typeKeys` and `dictionaryKeys` are the same for types and dictionaries.
    */
   functionKeys: z.array(z.bigint()),
+  typeKeys: z.array(z.bigint()),
+  dictionaryKeys: z.array(z.bigint()),
   constants: z.array(value),
   /** What each instantiation of a shared entry reads where its instances differ (dictionaries.ts). */
   dictionaries: z.array(dictionary),
@@ -90,3 +92,16 @@ export const tables = z.strictObject({
 
 /** The whole compiled program (../definition.ts): its tables, referring to each other by index. */
 export type Definition = z.output<typeof tables>;
+
+/** The tables a Definition's keys are, which numbering by key writes last (`keyTables`). */
+export type KeyTable = 'functionKeys' | 'typeKeys' | 'dictionaryKeys';
+
+/** A mask of the key tables, to leave them out of a schema of the tables before numbering. */
+export const keyTables = {
+  functionKeys: true,
+  typeKeys: true,
+  dictionaryKeys: true,
+} as const satisfies Record<KeyTable, true>;
+
+/** A Definition before it is numbered by key. */
+export type UnnumberedDefinition = Omit<Definition, KeyTable>;

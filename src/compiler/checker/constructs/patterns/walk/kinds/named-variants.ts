@@ -10,10 +10,11 @@ import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import type { VariantMember } from '../../../../surface/declared/checked-layout.ts';
 import { variantNamedIn } from '../../../../surface/fields/named-variants.ts';
 import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import type { FieldMember, Type } from '../../../../types/type/index.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { chooseVariant } from '../../../variants/bare-variants.ts';
 import type { ValuePart } from '../taking/parts.ts';
@@ -56,6 +57,7 @@ function variantOf(context: BodyContext, part: ValuePart, name: string): Variant
     test: { kind: 'variant', path: part.path, variant: found.index },
     key: name,
     fields: found.variant.fields,
+    declared: found.variant.declared,
   };
 }
 
@@ -65,8 +67,7 @@ function enumOf(type: Type, declaration: NominalDeclaration): Type {
 }
 
 /** The variant a struct or call pattern names: the test for it, its key among shapes, its fields. */
-export interface VariantPart {
+export interface VariantPart extends Pick<VariantMember, 'fields' | 'declared'> {
   readonly test: PatternTest;
   readonly key: string;
-  readonly fields: readonly FieldMember[];
 }

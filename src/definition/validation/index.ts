@@ -201,16 +201,32 @@ function startIssues({ starts, purpose, functions, dictionaries }: Definition): 
   ];
 }
 
-/** Whether each function has a key, the keys ascending, so a key finds its function's number. */
-function keyIssues({ functions, functionKeys }: Definition): readonly string[] {
-  const unordered = functionKeys.findIndex(
-    (key, at) => at > 0 && key <= (functionKeys[at - 1] ?? key),
-  );
+/**
+ * Whether each function, type and dictionary has a key, each kind's keys ascending, so an entry's
+ * number is its key's rank and a key finds it.
+ */
+function keyIssues(definition: Definition): readonly string[] {
+  const { functions, types, dictionaries } = definition;
   return [
-    ...(functionKeys.length === functions.length
+    ...keyedIssues('function', functions, definition.functionKeys),
+    ...keyedIssues('type', types, definition.typeKeys),
+    ...keyedIssues('dictionary', dictionaries, definition.dictionaryKeys),
+  ];
+}
+
+function keyedIssues(
+  kind: string,
+  entries: readonly unknown[],
+  keys: readonly bigint[],
+): readonly string[] {
+  const unordered = keys.findIndex((key, at) => at > 0 && key <= (keys[at - 1] ?? key));
+  return [
+    ...(keys.length === entries.length
       ? []
-      : [`keys: ${String(functionKeys.length)} keys for ${String(functions.length)} functions.`]),
-    ...(unordered < 0 ? [] : [`keys: key ${String(unordered)} isn't above the one before.`]),
+      : [`keys: ${String(keys.length)} keys for ${String(entries.length)} ${kind} entries.`]),
+    ...(unordered < 0
+      ? []
+      : [`keys: ${kind} key ${String(unordered)} isn't above the one before.`]),
   ];
 }
 

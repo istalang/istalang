@@ -390,7 +390,11 @@ export class DefinitionTables {
       { keys, nameParts },
       this.#classesOf,
     );
-    return orderedByKeys(shared.definition, { functions: shared.keys, types: this.types.keys });
+    return orderedByKeys(shared.definition, {
+      functions: shared.keys,
+      types: this.types.keys,
+      dictionaries: shared.dictionaryKeys,
+    });
   }
 }
 

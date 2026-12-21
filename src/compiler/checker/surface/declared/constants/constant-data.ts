@@ -1,13 +1,15 @@
 /**
  * A constant's form as plain data (foundation/language/values/constant-data.ts), what tooling reads
- * of a module's constant. Struct fields come laid out, and variant fields in declaration order, so
- * each is named here, once, from the type the form was built as; a union's member is the value it
- * holds. Decimals and functions have no plain spelling and read as opaque.
+ * of a module's constant. Struct and variant fields come laid out, so each is named here, once,
+ * from the type the form was built as, a variant's listed as declared, the order a step's position
+ * counts (`DataStep`); a union's member is the value it holds. Decimals and functions have no plain spelling and read as opaque.
  */
 
 import type { ConstantData } from '../../../../../foundation/language/values/constant-data.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import { namedValues } from '../../../types/type/fields/field-order.ts';
+import { variantNamedIn } from '../../fields/named-variants.ts';
 import type { ConstantForm } from './constant-form.ts';
 
 /** What reading a form needs of the checker: the names of a struct's and a variant's fields. */
@@ -24,12 +26,15 @@ export function dataOf(form: ConstantForm, checker: FieldNames): ConstantData {
         fields: dataByName(namedValues(checker.fieldsOf(form.type) ?? [], form.fields), checker),
       };
     case 'variant': {
-      const variant = checker.variantsOf(form.type)?.find(({ name }) => name === form.name);
-      return {
-        kind: 'variant',
-        name: form.name,
-        fields: dataByName(namedValues(variant?.fields ?? [], form.fields), checker),
-      };
+      const { variant } =
+        variantNamedIn(checker, form.type, form.name) ??
+        unreachable(`A constant holds no variant '${form.name}'.`);
+      const named = namedValues(variant.fields, form.fields);
+      const declared = variant.declared.map(
+        ({ name }) =>
+          [name, named.get(name) ?? unreachable('A variant value has its fields.')] as const,
+      );
+      return { kind: 'variant', name: form.name, fields: dataByName(new Map(declared), checker) };
     }
     case 'tuple':
     case 'array':

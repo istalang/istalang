@@ -1,14 +1,15 @@
 /**
  * Enum values built by their variant (§5.3): `variant` of an enum type by the index of the variant
- * named, its fields in declaration order, which a call of a variant's constructor, the
- * constructor's own entry and code the compiler writes (a propagated error, a decoded value) all
- * build through, so none of them imports another to build one. A union's or an `any` type's value
+ * named, its fields laid out in name order (§5.2 "Field order"), as a struct's are, which a call of
+ * a variant's constructor, the constructor's own entry and code the compiler writes (a propagated
+ * error, a decoded value) all build through, so none of them imports another to build one. A union's or an `any` type's value
  * is a variant of its enum, built here too (members/holdings.ts), and branched or switched on by
  * its variant here, beneath every module reading one.
  *
  * A variant's constructor (syntax/declarations/field-defaults.ts) has no code of its own to run:
- * its parameters are the variant's fields, so a call of it builds the variant where it stands,
- * and its entry, for what is handed an entry to call later, builds it the same way.
+ * its parameters are the variant's fields as declared, so a call of it builds the variant where it
+ * stands, laying them out by name, and its entry, for what is handed an entry to call later,
+ * builds it the same way.
  */
 
 import type { Register } from '../../../definition/operands.ts';
@@ -20,6 +21,7 @@ import {
   substitutionOf,
 } from '../../checker/surface/calls/witness-closing/index.ts';
 import { variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
+import { laidOut, namedValues } from '../../checker/types/type/fields/field-order.ts';
 import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
@@ -97,7 +99,7 @@ export function variantIndexOf(declared: DeclaredTypes, type: Type, name: string
   );
 }
 
-/** A call of a variant's constructor: the instance called, and its parameters, the fields. */
+/** A call of a variant's constructor: the instance called, and its parameters, the fields as declared. */
 interface ConstructorCall {
   readonly instance: FunctionInstance;
   readonly fields: readonly Register[];
@@ -119,7 +121,12 @@ export function buildConstructed(
   if (constructed === undefined || type.kind !== 'nominal') {
     return unreachable(`'${declaration.name.text}' is no variant's constructor.`);
   }
-  return buildVariant(context, { type, name: constructed.variant.name.text, fields }, span, dst);
+  const name = constructed.variant.name.text;
+  const { variant } =
+    variantNamedIn(context.tables.declared, type, name) ??
+    unreachable(`No variant '${name}'; the checker should have said so.`);
+  const laid = laidOut(variant.fields, namedValues(variant.declared, fields));
+  return buildVariant(context, { type, name, fields: laid }, span, dst);
 }
 
 /** Jumps to `matched` when the value holds one of the variants tested, else to `otherwise`. */

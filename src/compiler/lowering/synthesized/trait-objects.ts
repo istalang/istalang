@@ -58,7 +58,6 @@ import { contextPassedOn } from '../functions/fits/wrapping.ts';
 import { entryModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
 import { entryOrdered, entryTakenApart, parameterTypeOf } from '../tables/entry-parameters.ts';
-import { tableKey } from '../tables/keys/names.ts';
 import type { TypeTable } from '../tables/type-table/index.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
 import { heldAt, heldStep, heldVariants } from '../values/members/holdings.ts';
@@ -153,8 +152,8 @@ function dispatchTaking(
 
 /** The name of `dispatch`'s entry: the `any` type's, its function's, and its type arguments. */
 function dispatchName(checker: Lowering['checker'], { on, required, typeArguments }: Dispatch) {
-  const generic = typeArguments.map((type) => tableKey(checker, type));
-  return `${tableKey(checker, on)}.${required.name.text}${generic.length === 0 ? '' : `<${generic.join(', ')}>`}`;
+  const generic = typeArguments.map((type) => checker.keys.type(type));
+  return `${checker.keys.type(on)}.${required.name.text}${generic.length === 0 ? '' : `<${generic.join(', ')}>`}`;
 }
 
 /**
@@ -210,7 +209,7 @@ function dispatchWitness(lowering: Lowering, dispatch: Dispatch, type: Type): Re
   return (
     memberWitness(checker, dispatch, type) ??
     unreachable(
-      `${tableKey(checker, type)} meets ${tableKey(checker, dispatch.through)} without '${dispatch.required.name.text}'.`,
+      `${checker.keys.type(type)} meets ${checker.keys.type(dispatch.through)} without '${dispatch.required.name.text}'.`,
     )
   );
 }
@@ -250,7 +249,7 @@ export function anyConversionEntry(
     const held = heldAt(code, value, { variant, held: type }, code.span);
     code.return(convertedIntoAny(code, { value: held, from: type, to }, span));
   });
-  const name = `${tableKey(checker, from)} as ${tableKey(checker, to)}`;
+  const name = `${checker.keys.type(from)} as ${checker.keys.type(to)}`;
   return code.entry(tables.headerAt(name, site.module, span));
 }
 
@@ -285,7 +284,7 @@ export function anyFieldEntry(
     const meeting = checker.traitObjects.memberFieldMeeting(through, type, getter);
     code.return(readMetField(code, { value: member, result }, meeting, code.span));
   });
-  const entryName = `${tableKey(checker, on)}.${name}`;
+  const entryName = `${checker.keys.type(on)}.${name}`;
   return code.entry(tables.headerAt(entryName, site.module, span));
 }
 

@@ -38,10 +38,12 @@ import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts'
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import type {
-  LaidOutField,
-  OpenSpread,
-  VariantMember,
+import {
+  type LaidOutField,
+  mapVariantFields,
+  type OpenSpread,
+  type VariantMember,
+  variantMember,
 } from '../../../surface/declared/checked-layout.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import {
@@ -56,7 +58,7 @@ import {
   structuralField,
 } from '../../../types/type/fields/anonymous-structs.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
-import { mapRowFields, withFieldType } from '../../../types/type/fields/field-projections.ts';
+import { withFieldType } from '../../../types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -118,7 +120,8 @@ export class Layouts {
       name: 'declared variants',
       compute: (declaration) => this.#variantsOf(declaration, 'typed'),
       equal: sameItems(
-        (first, second) => first.name === second.name && sameFields(first.fields, second.fields),
+        (first, second) =>
+          first.name === second.name && sameFields(first.declared, second.declared),
       ),
       cyclic: { standIn: (declaration) => this.#variantsOf(declaration, 'standing') },
     });
@@ -339,16 +342,15 @@ export class Layouts {
     substitution = noSubstitution,
   ): readonly VariantMember[] {
     return mappedItems(this.#variants.get(declaration), (row) =>
-      mapRowFields(row, (fields) => this.#instantiated(declaration, fields, substitution)),
+      mapVariantFields(row, (fields) => this.#instantiated(declaration, fields, substitution)),
     );
   }
 
   /** `declaration`'s variants, each with its fields, as `#typedFields` types them. */
   #variantsOf(declaration: EnumDeclaration, typing: Typing): readonly VariantMember[] {
-    return writtenFieldGroups(declaration).map((row) => ({
-      name: row.name,
-      fields: this.#typedFields(declaration, row.fields, typing),
-    }));
+    return writtenFieldGroups(declaration).map((row) =>
+      variantMember(row.name, this.#typedFields(declaration, row.fields, typing)),
+    );
   }
 
   /**
