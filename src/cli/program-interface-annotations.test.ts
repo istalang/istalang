@@ -167,4 +167,99 @@ fn row() -> Row: Row{id: 1}
       err: 'ista: /pkg/main:4:3: a function in this annotation is no start of this build.\n',
     });
   });
+
+  it('keeps a skipped field apart from a crossing field whose key is its name', async () => {
+    const files = {
+      'main.ista': `from '/std/json' import JsonName, JsonSkip
+
+struct Note { text: String }
+
+struct Row:
+  @Note{"skipped"}
+  @JsonSkip
+  @JsonName{"other"}
+  cache: Int = 0
+
+  @Note{"crossing"}
+  @JsonName{"cache"}
+  size: Int
+
+fn row() -> Row: Row{size: 1}
+`,
+    };
+    expect(await built(files, '--start', 'row')).toMatchObject({
+      annotations: {
+        '/pkg/main.Row': {
+          fields: { cache: [{ value: { text: 'crossing' } }, { value: { name: 'cache' } }] },
+          skipped: {
+            cache: [{ value: { text: 'skipped' } }, {}, { value: { name: 'other' } }],
+          },
+        },
+      },
+    });
+  });
+
+  it('writes the annotations of types a start only reads, and of type arguments', async () => {
+    const files = {
+      'main.ista': `struct Note { text: String }
+
+struct Inner:
+  @Note{"inner"}
+  id: Int
+
+struct Box<T>:
+  @Note{"boxed"}
+  value: T
+
+fn take(box: Box<Inner>) -> Int: box.value.id
+`,
+    };
+    expect(await built(files, '--start', 'take')).toMatchObject({
+      annotations: {
+        '/pkg/main.Box': { fields: { value: [{ value: { text: 'boxed' } }] } },
+        '/pkg/main.Inner': { fields: { id: [{ value: { text: 'inner' } }] } },
+      },
+    });
+  });
+
+  it("refuses a function in a struct declaration's annotation no start lists", async () => {
+    const files = {
+      'main.ista': `struct Check { run: fn(Int) -> Bool }
+
+@Check{run: positive}
+struct Row:
+  id: Int
+
+fn positive(n: Int) -> Bool: n > 0
+fn row() -> Row: Row{id: 1}
+`,
+    };
+    expect(await built(files, '--start', 'row', '--start', 'positive')).toMatchObject({
+      annotations: {
+        '/pkg/main.Row': { declaration: [{ value: { run: '/pkg/main.positive(Int)' } }] },
+      },
+    });
+    expect(await built(files, '--start', 'row')).toEqual({
+      code: 1,
+      err: 'ista: /pkg/main:3:1: a function in this annotation is no start of this build.\n',
+    });
+  });
+
+  it('builds an interface with no start, whose only annotations stand on the fields of a held extern', async () => {
+    const files = {
+      'main.ista': `struct Note { text: String }
+
+struct Balance:
+  @Note{"owner"}
+  owner: String
+
+struct Table<T> { rows: Array<T> }
+
+extern balances: Table<Balance>
+`,
+    };
+    expect(await built(files)).toMatchObject({
+      annotations: { '/pkg/main.Balance': { fields: { owner: [{ value: { text: 'owner' } }] } } },
+    });
+  });
 });
