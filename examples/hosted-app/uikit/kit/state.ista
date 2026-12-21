@@ -124,7 +124,9 @@ fn set<T: Inert & Encodable>(self: State<T>, value: T):
   _ = (self._held->set)(EditTarget.Whole, json.encode(value))
 
 # One field of a struct state, as an input edits it: the state's key, the field's name, and how to
-# read the field from the state, decoded from the state's JSON as an edit is written into it.
+# read the field from the state, decoded from the state's JSON as an edit is written into it. It
+# reads through the state's handle, as `s()` does, so a handler waiting across a remount reads what
+# the new mount draws.
 struct Field<T: Inert>:
   key: String
   name: String
@@ -136,7 +138,7 @@ fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
   field: K
 ) -> Field<S[K]>:
   const name: String = field
-  fn value() using Reading -> S[K]: _field<S[K]>(json.encode(self._read()), name)
+  fn value() using Reading -> S[K]: _field<S[K]>((self._held->value)(), name)
   Field{key: self.key, name, _value: value}
 
 fn _field<T: Decodable>(whole: json.Json, name: String) -> T:

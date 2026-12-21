@@ -15,7 +15,7 @@ import responds, runs from './action'
 import Node from './component'
 import nodeAt, responded, textNode from './drawing-nodes.test'
 import mount, Mounted from './mount'
-import computed, query, Setup, state from './state'
+import computed, query, Setup, state, valueOf from './state'
 
 enum Picked { Count(n: Int) }
 
@@ -46,6 +46,18 @@ fn doubling(start: Int) using Setup -> Node<Never>:
     button("Double", runs { count.set(count() * 2) })
   ]}
 
+struct Pair { a: Int }
+
+# A handler that reads a field of its state and sets the state.
+fn pairDoubling(start: Int) using Setup -> Node<Never>:
+  const pair = state(Pair{a: start})
+  const a = pair.field("a")
+  card("Pair") {[
+    text(computed { `${valueOf(a)}` })
+    button("Double", runs { pair.set(Pair{a: valueOf(a) * 2}) })
+    numberInput("A", a)
+  ]}
+
 @Suite{"a mounted view"}
 fn drawingSuite() -> Array<Test>: [
   test("encodes its tree as the drawing", encodesTree)
@@ -58,6 +70,7 @@ fn drawingSuite() -> Array<Test>: [
   test("remounts keeping states and answers, its queries asked again", remountsAsking)
   test("draws in one view: one tick of its graph", drawsInOneView)
   test("runs a handler pressed before a remount on the new mount's state", handlesAcrossRemount)
+  test("reads a field in a handler pressed before a remount from the new mount", fieldAcrossRemount)
 ]
 
 ista fn encodesTree():
@@ -149,4 +162,14 @@ ista async fn handlesAcrossRemount():
       const second = first.remount(doubling, 1)
       await handler()
       assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("2"))
+    case _: panic("The button gives its handler.")
+
+ista async fn fieldAcrossRemount():
+  const first = mount(pairDoubling, 1)
+  match first.input("/children/1/press", none):
+    case Ok(Run(handler)):
+      const second = first.remount(pairDoubling, 1)
+      assertEq(responded<Never>(second.input("/children/2/value", json.encode(3))), Ok(none))
+      await handler()
+      assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("6"))
     case _: panic("The button gives its handler.")
