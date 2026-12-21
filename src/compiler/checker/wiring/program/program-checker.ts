@@ -193,9 +193,9 @@ export class ProgramChecker implements CheckerContext {
   readonly rootGoals: RootGoals;
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
-  readonly constantEvaluator: ConstantEvaluator | undefined;
-  /** What `constantEvaluator` was made by, which `checkProgram` holds every later ask to. */
+  /** What `constantEvaluator` is made by, which `checkProgram` holds every later ask to. */
   readonly evaluatorOf: ConstantEvaluatorOf | undefined;
+  #evaluator: { readonly made: ConstantEvaluator | undefined } | undefined;
 
   constructor(program: Program, options: CheckerOptions = {}) {
     this.program = program;
@@ -252,7 +252,12 @@ export class ProgramChecker implements CheckerContext {
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
     this.evaluatorOf = options.evaluatorOf;
-    this.constantEvaluator = options.evaluatorOf?.(this);
+  }
+
+  /** The evaluator `evaluatorOf` makes for this checker, made once, when first asked for. */
+  get constantEvaluator(): ConstantEvaluator | undefined {
+    this.#evaluator ??= { made: this.evaluatorOf?.(this) };
+    return this.#evaluator.made;
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);

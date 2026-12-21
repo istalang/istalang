@@ -16,6 +16,9 @@ import { checkProgram } from '../../../check.ts';
 import type { ConstantEvaluation } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { checkedWithEvaluator, intData, intForm } from './constant-calls.test-kit.ts';
 
+/** What asking a checker for another evaluator than its own throws. */
+const anotherEvaluator = /another constant evaluator/u;
+
 /** An evaluator answering every call with `evaluation`. */
 const answering = (evaluation: ConstantEvaluation) => () => evaluation;
 
@@ -142,7 +145,7 @@ describe('a call not run', () => {
     expect(() => checkProgram(program, { evaluatorOf })).not.toThrow();
     expect(() =>
       checkProgram(program, { evaluatorOf: () => ({ evaluate: answering({ form: intForm(2) }) }) }),
-    ).toThrow(/another constant evaluator/u);
+    ).toThrow(anotherEvaluator);
   });
 
   it('without an evaluator is reported as needing one (5974)', () => {
