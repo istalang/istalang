@@ -33,10 +33,7 @@ import { awaitedOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { ownItems } from '../../../../program/modules.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type {
-  ConstantDeclaration,
-  ExternConstantDeclaration,
-} from '../../../../syntax/declarations/index.ts';
+import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import { writtenPart } from '../../../../syntax/expressions/literals/written-parts.ts';
 import type { Lowering } from '../../../context.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
@@ -96,8 +93,8 @@ export interface ExportedConstants {
 export interface DescribedInterface {
   /**
    * Where the build's program writing the leaves stands, for its traces: the first constant
-   * exported, else the first start listed, which every value elsewhere is reached from (a held
-   * extern, a type's annotations); none when the build has neither.
+   * exported, else the first start listed. Every other value the interface holds is reached from
+   * a start (a held extern's annotations, a type's), so where there are leaves there is an anchor.
    */
   readonly anchor: LeavesAnchor | undefined;
   readonly starts: readonly InterfaceStart[];
@@ -197,9 +194,9 @@ export function describedInterface(
     ),
   }));
   const starts = listed.map((startable) => describedStart(lowering, startable, typed));
-  const externs = ownItems(lowering.checker.program)
-    .flatMap((item) => hostExternOf(lowering, item, typed))
-    .filter(({ extern }) => held.has(extern.key));
+  const externs = ownItems(lowering.checker.program).flatMap((item) =>
+    hostExternOf(lowering, item, held, typed),
+  );
   // After every schema above, whose named types' annotations it reads, writing more of them.
   const declarations = describedDeclarations(lowering, [schemas.read, schemas.write], typed);
   const unlisted = unlistedFunctions(
@@ -260,13 +257,29 @@ export function exportedJsonsOf(described: DescribedInterface): readonly Exporte
   ];
 }
 
-/** `item` described as a host extern, with what its annotations name and meet; none otherwise. */
-function hostExternOf(lowering: Lowering, item: ReturnType<typeof ownItems>[number], typed: Typed) {
+/**
+ * `item` described as a host extern whose key `held` holds, with what its annotations name and
+ * meet; none otherwise. One not held is never described, so its types and annotations stay out of
+ * the interface.
+ */
+function hostExternOf(
+  lowering: Lowering,
+  item: ReturnType<typeof ownItems>[number],
+  held: ReadonlySet<string>,
+  typed: Typed,
+) {
   const { checker, tables } = lowering;
   const isExtern =
     (item.kind === 'FunctionDeclaration' || item.kind === 'ExternConstantDeclaration') &&
     isHostExtern(checker, item);
   if (!isExtern) {
+    return [];
+  }
+  const key =
+    item.kind === 'FunctionDeclaration'
+      ? keyOf(checker, item, tables.declared.writtenSignatureOf(item).parameters)
+      : qualifiedNameOf(checker, item);
+  if (!held.has(key)) {
     return [];
   }
   const module = checker.moduleOf(item);
@@ -278,6 +291,7 @@ function hostExternOf(lowering: Lowering, item: ReturnType<typeof ownItems>[numb
     typed,
   );
   const common = {
+    key,
     module,
     annotations: annotated.annotations,
     location: declarationLocation(lowering, item),
@@ -287,7 +301,6 @@ function hostExternOf(lowering: Lowering, item: ReturnType<typeof ownItems>[numb
       ? { ...common, ...externFunction(lowering, item, typed) }
       : {
           ...common,
-          key: qualifiedNameOf(checker, item),
           kind: 'constant',
           mark: null,
           async: false,
@@ -297,14 +310,13 @@ function hostExternOf(lowering: Lowering, item: ReturnType<typeof ownItems>[numb
   return [{ item, extern, functions: annotated.functions, problems: annotated.problems }];
 }
 
-/** An extern function's key and signature. */
+/** An extern function's signature, its key aside. */
 function externFunction(lowering: Lowering, declaration: FunctionDeclaration, typed: Typed) {
   const { checker, tables } = lowering;
   const { parameters, result } = tables.declared.writtenSignatureOf(declaration);
   const awaited = awaitedOf(checker, result);
   const names = parameterNamesOf(declaration.parameters);
   return {
-    key: keyOf(checker, declaration, parameters),
     kind: 'fn' as const,
     mark: declaration.qualifiers.kind ?? null,
     async: awaited !== undefined,

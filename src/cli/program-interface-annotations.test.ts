@@ -245,9 +245,8 @@ fn row() -> Row: Row{id: 1}
     });
   });
 
-  it('builds an interface with no start, whose only annotations stand on the fields of a held extern', async () => {
-    const files = {
-      'main.ista': `struct Note { text: String }
+  it("writes a held extern's types' annotations, and no extern's no start reaches", async () => {
+    const program = `struct Note { text: String }
 
 struct Balance:
   @Note{"owner"}
@@ -256,9 +255,14 @@ struct Balance:
 struct Table<T> { rows: Array<T> }
 
 extern balances: Table<Balance>
-`,
-    };
-    expect(await built(files)).toMatchObject({
+`;
+    const unreached = await built({ 'main.ista': program });
+    expect(unreached).toMatchObject({ externs: [] });
+    expect(unreached).toHaveProperty('types', { read: {}, write: {} });
+    expect(unreached).toHaveProperty('annotations', {});
+    const reached = `${program}\nfn rows() -> Table<Balance>: balances\n`;
+    expect(await built({ 'main.ista': reached }, '--start', 'rows')).toMatchObject({
+      externs: [{ key: '/pkg/main.balances' }],
       annotations: { '/pkg/main.Balance': { fields: { owner: [{ value: { text: 'owner' } }] } } },
     });
   });

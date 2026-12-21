@@ -261,8 +261,9 @@ function they name checked against the starts listed. A struct's or an enum's an
 fields', are written by declaration (`declaration-annotations.ts`) for every named type the schemas
 wrote, to a fixpoint, since describing an annotation writes its type's schema; each field is read off
 its JSON form's member (`JsonField` is a `FieldMember`), keyed as its schema keys it, a skipped one
-by its name apart. The leaves' program stands at the first exported constant, held extern or listed
-start, so values anywhere in the interface get their leaves written.
+by its name apart. Only held externs are described, so an extern no start reaches puts no type in `types`; every
+value the interface holds is then reached from an exported constant or a listed start, where the
+leaves' program stands.
 
 ## Packages
 
