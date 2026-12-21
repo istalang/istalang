@@ -16,6 +16,7 @@ import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
+import { functionBodyOn } from '../../../../contexts/passes/holding-body.ts';
 
 /** Whether `declaration`, of `module`, is a local function inferring a context of its own. */
 export function infersOwnContext(
@@ -30,9 +31,7 @@ export function infersOwnContext(
   // From the declaration out to its item: the block holding it next.
   const holders = inputs.holdersOf(module, declaration);
   const [, block] = holders;
-  const around = enclosingFunctionOf(checker, module, declaration);
-  const aroundBody = around === undefined ? undefined : inputs.bodyOf(module, around);
-  if (block === undefined || aroundBody === undefined || !holders.includes(aroundBody)) {
+  if (block === undefined || functionBodyOn(holders) === undefined) {
     return false;
   }
   const tree = inputs.treeOf(module);
@@ -45,21 +44,4 @@ export function infersOwnContext(
     const entity = checker.bindings.entityOf(module, node.callee);
     return entity?.kind === 'variable' && entity.owner === declaration;
   });
-}
-
-/**
- * The function whose body checks `declaration`, a local function of `module`: the module's
- * function, method or static it is written in, through every local function and lambda around it.
- */
-export function enclosingFunctionOf(
-  checker: Pick<CheckerContext, 'inputs'>,
-  module: ModuleId,
-  declaration: FunctionDeclaration,
-): FunctionDeclaration | undefined {
-  return checker.inputs
-    .holdersOf(module, declaration)
-    .findLast(
-      (holder): holder is FunctionDeclaration =>
-        holder.kind === 'FunctionDeclaration' && !(holder as FunctionDeclaration).isLocal,
-    );
 }

@@ -78,9 +78,10 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
     checkNested(context, node, {
       name: node.name,
       parameters: nestedParameters(context, node.parameters, undefined),
-      // Its own, as a declared function's (constructs/declarations/functions/contexts/value-only-functions.ts), else its clause's, if any.
+      // Its own, as a declared function's, where named only as a value
+      // (constructs/declarations/functions/contexts/value-only-functions.ts); else its clause's.
       context: ownContextParameter(checker, module, node, readingOf(context.provisional)),
-      provides: ownProvided(checker, module, node, context.provisional?.local(node)),
+      provides: ownProvided(checker, module, node, context.provisional),
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),

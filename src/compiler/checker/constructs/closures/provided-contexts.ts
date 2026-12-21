@@ -23,7 +23,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import {
   type ContextReading,
-  type FrameRecorder,
+  type ContextRecorder,
   readingOf,
 } from '../../contexts/body/context-records.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
@@ -53,19 +53,21 @@ export function providedBy(
 
 /**
  * What `declaration`, in `module`, provides the calls in its body: its context as solved, or, in a
- * provisional pass, as declared, an inferred one open, needing what it is asked for, which
- * `records` records.
+ * provisional pass, which `provisional` records, as declared, an inferred one open, needing what it
+ * is asked for: recorded as the pass's own function's, or apart for a local function inferring its
+ * own (contexts/body/context-records.ts).
  */
 export function ownProvided(
   checker: Pick<CheckerContext, 'contextParameterOf' | 'declaredContextOf'>,
   module: ModuleId,
   declaration: FunctionDeclaration,
-  records: FrameRecorder | undefined,
+  provisional: ContextRecorder | undefined,
 ): ProvidedContext | undefined {
-  if (records === undefined || checker.declaredContextOf(declaration)?.kind !== 'inferred') {
-    const parameter = ownContextParameter(checker, module, declaration, readingOf(records));
+  if (provisional === undefined || checker.declaredContextOf(declaration)?.kind !== 'inferred') {
+    const parameter = ownContextParameter(checker, module, declaration, readingOf(provisional));
     return providedBy(module, parameter);
   }
+  const records = declaration.isLocal ? provisional.local(declaration) : provisional;
   return { kind: 'open', holder: contextEntity(module, declaration), records };
 }
 
