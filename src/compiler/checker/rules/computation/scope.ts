@@ -25,6 +25,11 @@ export interface ComputationScope {
       | 'bindings'
       | 'constantNamed'
       | 'traitObjects'
+      | 'fieldsOf'
+      | 'typeRules'
+      | 'annotations'
+      | 'wellKnownType'
+      | 'languageFunctions'
     >;
   readonly owner: ConstantClosureOwner;
   readonly module: ModuleId;

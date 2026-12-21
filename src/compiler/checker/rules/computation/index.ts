@@ -46,6 +46,7 @@ import {
 } from '../../surface/calls/witness-closing/index.ts';
 import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
 import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
+import { annotationCall } from './annotation-calls.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import {
   computed,
@@ -61,7 +62,7 @@ import type { ComputationScope } from './scope.ts';
 
 /** What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes. */
 export const computedValues =
-  'literals, lambdas, named functions, other constants, and tuples, structs, enum variants, arrays and maps built from them';
+  'literals, lambdas, named functions, other constants, `annotation` calls, and tuples, structs, enum variants, arrays and maps built from them';
 
 /** What compile time makes of `initializer`. */
 export function computeConstant(initializer: Expression, scope: ComputationScope): Outcome {
@@ -126,7 +127,7 @@ class Computation {
           fieldlessForm(this.scope, node) ?? this.#namedFunction(node) ?? this.#namedTypeValue(node)
         );
       case 'Call':
-        return variantCall(node, this);
+        return annotationCall(this.scope, node) ?? variantCall(node, this);
       case 'StructLiteral':
         return structForm(node, this);
       case 'Tuple':
