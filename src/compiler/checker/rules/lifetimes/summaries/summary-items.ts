@@ -7,9 +7,10 @@
  * collecting a body's items dedupes by them too: one identity per item.
  */
 
+import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import type { ArgumentTaking } from '../../../types/type/functions/argument-taking.ts';
-import type { AnyType, Type } from '../../../types/type/index.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
 /**
@@ -133,12 +134,6 @@ export function mappedCycle(cycle: TypedCycle, map: (type: Type) => Type): Typed
     kind: cycle.kind,
     deciding: map(cycle.deciding),
   };
-}
-
-/** A value put into an `any`: the `any` type, and the value's own type. */
-export interface Conversion {
-  readonly to: AnyType;
-  readonly member: Type;
 }
 
 const spelled = typeKeys.spelledKey;

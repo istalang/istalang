@@ -1,53 +1,127 @@
 /**
  * The witnesses whose contexts are inferred, judged against their requirements (§6.1 "Fitting",
  * docs/work/inferred-contexts/design.md, "Two passes over a body"): conformance counts such a
- * witness as fitting (declared-witness.ts `unprovidedContextOf`), so each call choosing one,
- * directly or through the witnesses it passes, is judged here once its body is checked, its context
- * solved; a field it reads that its requirement's context doesn't give is 5101 at the call, as
- * conformance reports one written.
+ * witness as fitting (declared-witness.ts `unprovidedContextOf`), as solving its context reads its
+ * body, which may need the conformance being decided. So each witness a body makes code call is
+ * judged here once its body is checked, its context solved: one a call chooses, directly or through
+ * the witnesses it passes, and one a value put into an `any` carries in, whichever call through it
+ * runs it. A field it reads that its requirement's context doesn't give is 5101 where the body
+ * chooses it, as conformance reports one written.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { callsMadeWith } from '../../../surface/calls/call-walks.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { type ResolvedCall, witnessCallAt } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
+import { conversionsOf } from '../../../types/fitting/any-conversions.ts';
 import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
+import { isKnown } from '../../../types/parts/knowing.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { type MetRequirement, metRequirements } from '../../../types/traits/met-requirements.ts';
-import type { FieldMember, Type } from '../../../types/type/index.ts';
+import { metRequirements } from '../../../types/traits/met-requirements.ts';
+import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
+import {
+  anyOfTrait,
+  type FieldMember,
+  type TraitBound,
+  type Type,
+} from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
 import { knownTypeOf } from '../../choosing/binding/signature-contexts.ts';
 import { type Signature, signatureOf } from '../../choosing/choice.ts';
 import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
 
-/** Reports each call `bodies`, all of `module`, make choosing an inferred witness that misfits. */
+/**
+ * A requirement a witness meets where `site` makes code that may call it: `type` meets
+ * `traitBound` through it.
+ */
+interface WitnessUse {
+  readonly site: { readonly span: AnchoredSpan };
+  readonly type: Type;
+  readonly traitBound: TraitBound;
+  readonly required: FunctionDeclaration;
+  readonly witness: ResolvedCall;
+}
+
+/** Reports each witness `bodies`, all of `module`, make code call that is inferred and misfits. */
 export function checkInferredWitnesses(
   checker: CheckerContext,
   module: ModuleId,
   bodies: readonly (CheckedBody | undefined)[],
 ): void {
-  for (const { site, call } of bodies.flatMap((body) => body?.madeCalls() ?? [])) {
-    for (const made of callsMadeWith(call)) {
-      for (const met of metRequirements(checker, made.witnesses)) {
-        const field = inferredMisfit(checker, met);
-        if (field !== undefined) {
-          checker.report(module, misfitReport(checker, { site, made, met, field }));
-        }
-      }
+  const checked = bodies.filter((body) => body !== undefined);
+  for (const use of [...callUses(checker, checked), ...entryUses(checker, checked)]) {
+    const field = inferredMisfit(checker, use);
+    if (field !== undefined) {
+      checker.report(module, misfitReport(checker, use, field));
     }
   }
 }
 
-/** The first field `met`'s witness, inferred, reads that its requirement's context doesn't give. */
+/** The witnesses the calls `bodies` make choose, at any depth. */
+function callUses(checker: CheckerContext, bodies: readonly CheckedBody[]): readonly WitnessUse[] {
+  return bodies
+    .flatMap((body) => body.madeCalls())
+    .flatMap(({ site, call }) => usesMadeWith(checker, site, call));
+}
+
+/** The witnesses `call`, made at `site`, and every call its witnesses make choose. */
+function usesMadeWith(
+  checker: CheckerContext,
+  site: WitnessUse['site'],
+  call: ResolvedCall,
+): readonly WitnessUse[] {
+  return callsMadeWith(call).flatMap((made) =>
+    metRequirements(checker, made.witnesses).map(({ parameter, traitBound, required, witness }) => {
+      const type = callSubstitution(made).get(parameter) ?? errorType;
+      return { site, type, traitBound, required, witness };
+    }),
+  );
+}
+
+/**
+ * The witnesses each value `bodies` put into an `any` carries in (§8.3), which a call through it
+ * may run, and those they choose in turn: conversions record none, so they are found as lowering
+ * finds them (trait-objects.ts `memberWitnesses`).
+ */
+function entryUses(checker: CheckerContext, bodies: readonly CheckedBody[]): readonly WitnessUse[] {
+  return bodies
+    .flatMap((body) => body.madeFits())
+    .flatMap(({ site, step: { from, to, fit } }) =>
+      conversionsOf(checker, { from, into: to, fit }).flatMap(({ to: into, member }) =>
+        member.kind === 'any' || !isKnown(member)
+          ? []
+          : into.traitBounds.flatMap((traitBound) =>
+              memberUses(checker, { site, type: member, traitBound }),
+            ),
+      ),
+    );
+}
+
+/** The witnesses `type` meets `traitBound` with, each put into an `any` at `site`. */
+function memberUses(
+  checker: CheckerContext,
+  put: Pick<WitnessUse, 'site' | 'type' | 'traitBound'>,
+): readonly WitnessUse[] {
+  const witnesses = checker.traitObjects.memberWitnesses(anyOfTrait(put.traitBound), put.type);
+  return requiredFunctionsOf(checker, put.traitBound.trait).flatMap((required, index) => {
+    const witness = witnessCallAt(witnesses, index);
+    return witness === undefined
+      ? []
+      : [{ ...put, required, witness }, ...usesMadeWith(checker, put.site, witness)];
+  });
+}
+
+/** The first field `use`'s witness, inferred, reads that its requirement's context doesn't give. */
 function inferredMisfit(
   checker: CheckerContext,
-  { required, witness }: MetRequirement,
+  { required, witness }: WitnessUse,
 ): FieldMember | undefined {
   if (witness.kind !== 'function') {
     return undefined;
@@ -59,30 +133,20 @@ function inferredMisfit(
   return unfilledByRequirement(checker, signatureOf(checker, required), witness, own)[0];
 }
 
-/** 5101 at `site`, its call `made` choosing `met`'s witness, which reads `field` (the banner). */
+/** 5101 at `use`'s site, its witness reading `field` (the banner). */
 function misfitReport(
   checker: CheckerContext,
-  {
-    site,
-    made,
-    met,
-    field,
-  }: {
-    readonly site: { readonly span: AnchoredSpan };
-    readonly made: ResolvedCall;
-    readonly met: MetRequirement;
-    readonly field: FieldMember;
-  },
+  { site, type, traitBound, required }: WitnessUse,
+  field: FieldMember,
 ) {
-  const type = callSubstitution(made).get(met.parameter) ?? errorType;
   const shortfall = {
     kind: 'unprovidedContext',
-    name: met.required.name.text,
+    name: required.name.text,
     field: field.name,
     type: field.type,
   } as const;
   const needs = shortfallText(shortfall, shortfallWording(checker, type), type);
-  const trait = traitNameOf(met.traitBound.trait);
+  const trait = traitNameOf(traitBound.trait);
   return checkerDiagnostics.notConforming(site.span, typeText(type), trait, needs);
 }
 

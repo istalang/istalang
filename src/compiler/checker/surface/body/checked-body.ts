@@ -101,6 +101,12 @@ export interface LabelResolution {
 /** Each field of a call's context, by name, and the variable holding the context providing it. */
 export type ContextProvisions = ReadonlyMap<string, VariableEntity>;
 
+/** A site a body gives a value at, and a conversion fitting it there, as checked. */
+interface MadeFit {
+  readonly site: ValueSite;
+  readonly step: FitStep;
+}
+
 /** A node a body types, and the type it has there, as checked. */
 interface MadeType {
   readonly site: NodeOf<string>;
@@ -155,9 +161,9 @@ export interface BodyFacts {
   readonly madeTypes: () => readonly MadeType[];
   /**
    * Every conversion the body records, nested functions' included, in every pass, each in the
-   * body's own types: what an instantiation fits again (`fitsAt`).
+   * body's own types, at the site fitted: what an instantiation fits again (`fitsAt`).
    */
-  readonly madeFits: () => readonly FitStep[];
+  readonly madeFits: () => readonly MadeFit[];
   /**
    * A call the language makes for the construct `node`, in `role`, with no call written for it
    * (resolution/applying/implicit.ts); undefined for a role the construct doesn't need.

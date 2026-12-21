@@ -20,6 +20,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Relevance } from '../../../contexts/context.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violated, Violation } from '../findings/finding.ts';
@@ -27,7 +28,6 @@ import { exactInputKey, type Input } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { Summary } from '../summaries/summary.ts';
 import {
-  type Conversion,
   conversionKey,
   cycleKey,
   type Invocation,

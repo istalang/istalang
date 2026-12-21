@@ -1,0 +1,12 @@
+# A witness whose inferred context reads more than its requirement gives (§6.1) is no witness of a
+# trait object either: widening its value to `any(Shown)` is refused as a written clause's is
+# (5101), never accepted for the trait object's calls to run without the context it reads.
+
+fn reads() using{g: Int} -> Int: g
+
+trait Shown { fn shown(self: Self) -> Int }
+struct Dot { x: Int }
+fn shown(self: Dot) -> Int: self.x + reads()
+
+fn widened(d: Dot) -> any(Shown): d
+#~^ 5101 `d`

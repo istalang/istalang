@@ -129,7 +129,9 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     at:
       ({ records }) =>
       () =>
-        records.fits.entries().flatMap(([, step]) => (step === 'misfit' ? [] : [step])),
+        records.fits
+          .entries()
+          .flatMap(([site, step]) => (step === 'misfit' ? [] : [{ site, step }])),
     instantiated: asChecked,
   },
   implicitCallOf: {

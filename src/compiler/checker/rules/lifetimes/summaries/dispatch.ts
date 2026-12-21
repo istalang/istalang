@@ -10,17 +10,14 @@
  *   parameters' types. Which values a program puts into an `any` is the whole program's to say,
  *   so a call through one never reads it: an edit putting another value in changes only the
  *   function putting it in.
- * - **What a copy puts into an `any`** is read off the checker's fit of it: the value itself,
- *   member by member, where it converts into one; its parts, where it converts part by part or into
- *   an anonymous struct (types/fitting/conversion-parts.ts); a union's members, where it goes into
- *   a union member by member. A value of a type not known yet, or of another `any`, puts in no
- *   witness known here: the call instantiating a generic checks the witnesses it gives
+ * - **What a copy puts into an `any`** is read off the checker's fit of it
+ *   (types/fitting/any-conversions.ts). A value of a type not known yet, or of another `any`, puts
+ *   in no witness known here: the call instantiating a generic checks the witnesses it gives
  *   (analysis/calls/calls.ts), and what went into the other `any` was checked as it went in.
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
-import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
 import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import {
   type FunctionCall,
@@ -29,18 +26,11 @@ import {
 } from '../../../surface/calls/resolved-call.ts';
 import { memberWitness } from '../../../surface/calls/witness-closing/index.ts';
 import type { FlowFunction, Operation, OperationOf } from '../../../surface/flow/flow-ir.ts';
-import {
-  conversionParts,
-  type PartRules,
-  partPairs,
-  splitProducts,
-} from '../../../types/fitting/conversion-parts.ts';
-import type { Fit } from '../../../types/fitting/fit/index.ts';
-import { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
+import { type Conversion, conversionsOf } from '../../../types/fitting/any-conversions.ts';
+import type { PartRules } from '../../../types/fitting/conversion-parts.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../../types/type/index.ts';
-import type { Conversion } from './summary-items.ts';
 
 export type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
 
@@ -64,21 +54,6 @@ export function witnessesOf(
         return witness?.kind === 'function' ? [witness] : [];
       })
     : undefined;
-}
-
-/**
- * What a copy of a value of `from` into a value of `into`, converted as `fit` says, puts into an
- * `any`: into a field a key naming several gives, what it would put into any of them.
- */
-export function conversionsOf(
-  rules: PartRules,
-  { from, into, fit }: { readonly from: Type; readonly into: Type; readonly fit: WrittenFit },
-): readonly Conversion[] {
-  const relating = new UnfoldingPairs();
-  const conversions = isKeyedFit(fit)
-    ? membersOf(into).flatMap((field) => anyConversionsBetween(rules, from, field, relating))
-    : fitConversions(rules, { from, to: into, fit }, relating);
-  return conversions.filter(({ member }) => !mentionsError(member));
 }
 
 /**
@@ -131,67 +106,4 @@ export function copiedTypes(
  */
 function hasWitnesses(type: Type): boolean {
   return isKnown(type) && !mentionsError(type);
-}
-
-/** The values a value of `from` fitted to `to` as `fit` says puts into an `any`. */
-function fitConversions(
-  rules: PartRules,
-  { from, to, fit }: { readonly from: Type; readonly to: Type; readonly fit: Fit },
-  relating: UnfoldingPairs,
-): readonly Conversion[] {
-  const { conversion, into } = fit;
-  switch (conversion.kind) {
-    case 'any':
-      return membersOf(from).map((member) => ({ to: conversion.to, member }));
-    case 'parts':
-    case 'anonymousStruct':
-      return partPairs(conversionParts(rules, from, conversion.to)).flatMap((part) =>
-        anyConversionsBetween(rules, part.from, part.to, relating),
-      );
-    case 'split':
-      return (splitProducts(from) ?? []).flatMap((product) =>
-        anyConversionsBetween(rules, product, conversion.to, relating),
-      );
-    case 'undecided':
-      // Only the instance knows the value's type: into each `any` it may go into, it is a member
-      // not known yet, whose witnesses each call instantiating the function names.
-      return membersOf(to).flatMap((target) =>
-        target.kind === 'any' ? [{ to: target, member: from }] : [],
-      );
-    case 'none':
-      return into !== undefined && into.member === undefined
-        ? membersOf(from).flatMap((member) =>
-            anyConversionsBetween(rules, member, into.union, relating),
-          )
-        : [];
-    case 'async':
-    case 'context':
-    case 'tupled':
-    case 'untupled':
-    case 'base':
-    case 'numeric':
-      return [];
-    default: {
-      const unhandled: never = conversion;
-      return unhandled;
-    }
-  }
-}
-
-/**
- * The values a value of `from` fitted to `to` puts into an `any`, as the checker fits them
- * (`fitOf`). A pair met again while it is read puts nothing new in.
- */
-function anyConversionsBetween(
-  rules: PartRules,
-  from: Type,
-  to: Type,
-  relating: UnfoldingPairs,
-): readonly Conversion[] {
-  return relating.relate(from, to, [], (value, place) => {
-    const fit = rules.fitOf(value, place);
-    return fit === undefined
-      ? []
-      : fitConversions(rules, { from: value, to: place, fit }, relating);
-  });
 }

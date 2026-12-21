@@ -106,7 +106,7 @@ function ownEntries(
 ): readonly InstantiatedConversion[] {
   const own = ownParametersOf(declaration);
   return codeBodiesOf(checker, declaration)
-    .flatMap((body) => body.madeFits())
+    .flatMap((body) => body.madeFits().map(({ step }) => step))
     .filter(({ from, to }) => anyTypesIn(to).length > 0 && mentionsAnyOf(from, own))
     .map(({ from, to, fit }) => ({ from, to, member: fit.into?.member }));
 }

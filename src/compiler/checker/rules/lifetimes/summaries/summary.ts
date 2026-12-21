@@ -26,6 +26,7 @@
  */
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
@@ -45,7 +46,6 @@ import {
   sameValue,
 } from './given-value.ts';
 import {
-  type Conversion,
   conversionKey,
   cycleKey,
   type Effect,

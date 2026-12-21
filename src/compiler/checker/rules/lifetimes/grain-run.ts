@@ -28,6 +28,7 @@ import {
 } from '../../surface/calls/witness-closing/index.ts';
 import { isCloneFunction } from '../../surface/declared/clone-function.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
+import { conversionsOf } from '../../types/fitting/any-conversions.ts';
 import { boundKeyOf } from '../../types/identity/type-keys/structure.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -47,12 +48,7 @@ import { defaultsFound, withCode, withDefaults } from './declared.ts';
 import { typeFactsOf } from './facts.ts';
 import type { Input, WitnessInput } from './input.ts';
 import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
-import {
-  conversionsOf,
-  witnessesConvertedBy,
-  witnessesOf,
-  witnessesPutIn,
-} from './summaries/dispatch.ts';
+import { witnessesConvertedBy, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
 import { sameValue } from './summaries/given-value.ts';
 import { emptySummary, type Summary, sameSummary } from './summaries/summary.ts';
 import { type GivenValue, unrelatedValue } from './summaries/summary-items.ts';

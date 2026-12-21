@@ -13,10 +13,11 @@ import type {
   ResolvedCall,
 } from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
+import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input, WitnessInput } from '../input.ts';
 import type { Summary } from '../summaries/summary.ts';
-import type { Conversion, GivenValue } from '../summaries/summary-items.ts';
+import type { GivenValue } from '../summaries/summary-items.ts';
 import type { ReachPairs } from './cycles/reach-pairs.ts';
 import type { GrainPolicy } from './grains/policy.ts';
 import type { TypeFacts } from './state/nodes.ts';

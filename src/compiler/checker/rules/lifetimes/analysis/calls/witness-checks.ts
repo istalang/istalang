@@ -12,11 +12,11 @@ import {
   type RequirementCall,
   type ResolvedCall,
 } from '../../../../surface/calls/resolved-call.ts';
+import type { Conversion } from '../../../../types/fitting/any-conversions.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import { escapingCycles } from '../../summaries/escaping.ts';
 import { emptySummary } from '../../summaries/summary.ts';
-import type { Conversion } from '../../summaries/summary-items.ts';
 import type { At } from '../state/bindings.ts';
 import { instantiated } from './composition.ts';
 

@@ -6,10 +6,10 @@
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
+import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { inputKey } from '../input.ts';
 import { escapingCycles } from '../summaries/escaping.ts';
 import { writtenCaptures } from '../summaries/summary.ts';
-import type { Conversion } from '../summaries/summary-items.ts';
 import { nodesAreValues } from '../type-facts/reach.ts';
 import { openedThroughAliases } from './callers/inputs.ts';
 import type { At, Bound } from './state/bindings.ts';
