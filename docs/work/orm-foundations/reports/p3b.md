@@ -76,6 +76,12 @@ REVIEW (r14 korazo), verbatim:
   - "changes required ... The gate covers bodies and constants, not the types lowering lays out"
 - Final: "VERDICT: approve with debt ... The remaining crash is fixed where I hoped: an error type reaching the type table stops lowering, with no third walk, and the property test guards the class. ... 288 generated programs, all broken on purpose ... None throws and each reports at least one error. ... Not run: the full suite, and the rest of the editor tier since 965c0a33d. Run both before merge. One note, not blocking: `LoweredMistake` now also replaces `unreachable` for an error type in an ordinary build."
 
+REOPEN (the memo debt), c4bb16e3d, verbatim:
+- korazo: "VERDICT: approve. ... The memo debt I filed is paid, and in the right place: runs are a table of the checker's entries, so they use the existing snapshot lifetime instead of a second cache with its own eviction. ... One accepted cost: a result dropped for a snapshot (say, while the code is mid-edit and broken) runs again when the code comes back."
+- gilaze: "p3b recheck: pass (c4bb16e3d). Runs now live with checker snapshots and unrelated edits still rerun nothing; typecheck, lint and targeted tests (...; 1040) clean."
+- The seam changed: `ConstantEvaluatorOf` is also given the checker's entries, and the evaluator is made with its checker, not lazily.
+- QA's test "runs nothing again after an edit" now checks the edit after the snapshot before it, as an editor does; it had relied on the process-wide memo.
+
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
 RISK:
