@@ -112,7 +112,13 @@ export function variableRegister(context: FunctionContext, variable: ScopedVaria
   const { checker, tables, code } = context;
   const stored = value.inCell ? checker.cellOf(type) : type;
   const register = code.allocate(tables.types.reference(stored));
-  declareRegister(context, { name: value.entity.name, at: variable }, register);
+  const { name, owner } = value.entity;
+  const unwritten = owner.kind === 'UnwrittenParameter' ? 'parameter' : undefined;
+  declareRegister(
+    context,
+    { name, at: variable, ...(unwritten === undefined ? {} : { unwritten }) },
+    register,
+  );
   return register;
 }
 

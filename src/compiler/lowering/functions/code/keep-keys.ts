@@ -12,7 +12,6 @@
  *   loop's header and the field it visits, `[@start-end:field]`, never a block of the flow.
  * - **A node a desugaring built** is spelled by the written node it stands for and its part in the
  *   sugar's core (`~part`), as the checker's durable keys say: no text wrote it.
- * - **A name no text wrote** (one the parser added, as `__caller`) is spelled `^name`.
  * - Code lowering synthesizes has no syntax of its own, so a role alone names what it keeps: its
  *   code is the toolchain's, the same for every program.
  */
@@ -24,14 +23,10 @@ import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { FieldPassStep } from '../../tables/instances/index.ts';
 
-/**
- * What a register holds or a park stands at: a node of the entry's code, a role, or both; and for
- * a name at `at`, what it is spelled by where no text wrote it (a name the parser added).
- */
+/** What a register holds or a park stands at: a node of the entry's code, a role, or both. */
 export interface KeptMeaning {
   readonly at?: NodeOf<string>;
   readonly role?: string;
-  readonly unwritten?: string;
 }
 
 /**
@@ -51,19 +46,17 @@ export function roleKey({ role }: KeptMeaning): string {
 }
 
 /** `meaning`'s key in `scope` (the banner). */
-export function keepKey(scope: KeyScope, { at, role, unwritten }: KeptMeaning): string {
+export function keepKey(scope: KeyScope, { at, role }: KeptMeaning): string {
   const spelledRole = roleKey({ ...(role === undefined ? {} : { role }) });
   const code = normalizedCode(scope.tree, scope.root);
-  const spanOf = (node: NodeOf<string>) => code.spanOf(node);
   const position = (node: NodeOf<string>) => {
-    const span = spanOf(node) ?? unreachable(`No text wrote the ${node.kind} a key names.`);
+    const span =
+      code.spanOf(node) ??
+      unreachable(`No printer printed the ${node.kind} a key names through \`Printer.print\`.`);
     return `@${String(span.start)}-${String(span.end)}`;
   };
   const passes = scope.passes.map(({ header, field }) => `[${position(header)}:${field}]`).join('');
   const written = at === undefined ? undefined : scope.written(at);
-  if (written !== undefined && unwritten !== undefined && spanOf(written.at) === undefined) {
-    return `^${unwritten}${passes}${spelledRole}`;
-  }
   const spelledAt =
     written === undefined
       ? ''

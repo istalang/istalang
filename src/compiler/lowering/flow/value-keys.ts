@@ -75,11 +75,7 @@ export function declareRegister(
   const further = before === 0 ? [] : [String(before)];
   const meaning =
     unwritten === undefined
-      ? {
-          at: name,
-          unwritten: name.text,
-          ...(further.length === 0 ? {} : { role: further.join('') }),
-        }
+      ? { at: name, ...(further.length === 0 ? {} : { role: further.join('') }) }
       : { role: [`${unwritten}.${name.text}`, ...further].join('.') };
   context.code.keys.name(register, () => context.keyOf(meaning));
 }
