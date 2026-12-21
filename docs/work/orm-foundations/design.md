@@ -8,11 +8,11 @@ tags: [orm, interface, mapped-types, constants]
 # orm-foundations: design
 
 Two independent features a typed ORM for hosted-app needs. Evidence: `research/*.md`.
-Decisions marked **(D#)** are the recommended defaults awaiting the human (plan.md). Field annotations in the program interface went to veto's annotations work.
+Decisions marked **(D#)** are the human's (2026-12-21), listed at the end. Field annotations in the program interface went to veto's annotations work.
 
 ## 1. Key-set type parameters: Pick, Omit, projection (§8.1, §5.2, §4.2, §10.5)
 
-A within-condition over keys, `K: keyof(R)`, already means "a member of keyof(R) or a union of them"
+A within-condition over keys, `K: keyof(R)` (bare `:` on a type is `within`, §8.5), already means "a member of keyof(R) or a union of them"
 (§8.5). It becomes a **key set** everywhere a key union is accepted. No new syntax. **(D5)**
 
 ```ista
@@ -47,9 +47,11 @@ A top-level constant may call an unmarked function, generic ones included:
   initialization, snapshots unaffected. **(D1)**
 - Without an evaluator (LSP, `package.ista` reading) a constant's call is typed but not evaluated:
   hover shows its text, a manifest's call is an error. **(D4)**
-- **Purity is enforced at evaluation:** the side program's natives policy binds deterministic
-  natives only; a host extern, the clock, random, `runtime.id`/`version`, `log` and zone data
-  refuse. A refusal, a panic (`todo()` included) or running out of fuel is a build error at the
+- **Purity is enforced at evaluation:** the side program's natives policy refuses the natives with
+  side effects or fresh values: the clock, randomness (`random`, `uuid`, `runtime.id`) and `log`;
+  host externs have no host at build time and refuse too. Determinism is required across
+  consecutive builds in one environment, not across environments: zone data, `runtime.version`
+  and the like are allowed, and libraries may rely on them. A refusal, a panic (`todo()` included) or running out of fuel is a build error at the
   call, with the message and trace; constants reading a failed one report nothing more. **(D2)**
 - **Non-termination is the existing fuel budget** (§14 *Budgets*, `run/executions/fuel.ts`): the
   same deterministic, backend-independent counter a host already sets per step at run time. A side
@@ -75,8 +77,16 @@ compile-time features (macros) its next. No second way to run code at build time
   entries and returns, per entry, its `Value` or its failure (panic message and trace, refusal,
   fuel). Implemented once over the in-process backend (`runtime/`), injected at composition roots
   (cli, test kits, hosted-app build); the compiler never imports runtime.
-- **Policy** given per request: the natives allowed (a determinism flag on each native in the
-  natives table, its one home) and the `Budget`. Constant evaluation asks for deterministic natives;
+- **Policy** given per request: the natives allowed (a flag on each native in the natives table,
+  its one home, marking the clock, randomness and logging as effects) and the `Budget`. Constant evaluation asks for deterministic natives;
   the leaves program keeps the std's natives as today.
 - **Results back:** a `Value` → `ConstantForm` conversion, the inverse of lowering's
   `constantValue`, one home, refusing what a constant can't hold.
+
+## Decisions (human, 2026-12-21)
+- D1 build-time evaluation · D2 purity enforced at evaluation · D3 annotations call-free ·
+  D4 LSP doesn't evaluate, a manifest call is an error · D5 `K: keyof(R)` (within) ·
+  D6 prelude `Pick`/`Omit` · D7 annotations not carried through Pick/Omit · D9 one default fuel
+  per constant, a build option raises it · D10 refuse only clock, randomness and logging (and host
+  externs); determinism within one environment · D11 P2 starts after veto's field-annotations task
+  merges (it touches the leaves program) · D12 P2+P3 are in scope.

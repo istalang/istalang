@@ -10,7 +10,8 @@ Two language foundations a typed ORM for hosted-app needs (`design.md`; evidence
 `research/`). Field annotations in the interface (`research/field-annotations.md`) went to veto's annotations work.
 
 ## Process
-P1 runs in parallel with P2 → P3: they share no files (checker key types; side programs and
+P1 runs now; P2 → P3 start once veto's field-annotations task has merged (P2 moves the
+leaves program it touches). P1 and P2/P3 they share no files (checker key types; side programs and
 constant computation). P2 is the structural phase P3 builds on, kept apart so its diff is
 behaviour-preserving. Each is a language contract, so each gets a reviewer and qa. A merge review closes the task, since no phase
 review sees the whole.
