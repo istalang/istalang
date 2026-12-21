@@ -1,0 +1,11 @@
+phases:
+  - id: p1
+    title: Annotations lead
+  - id: p2
+    title: Reading annotations in Istalang
+    needs: [p1]
+    worktree: own
+  - id: p3
+    title: Annotations in the interface
+    needs: [p1]
+    worktree: own
