@@ -12,9 +12,11 @@ export type LiveEnd =
   | {
       readonly kind: 'finished';
       readonly value: Value;
-      /** The outcome as the JSON a host works with, and as text. */
-      readonly outcome: unknown;
-      readonly text: string;
+      /**
+       * The outcome as the JSON a host works with, and as text; none for a start with no encoder,
+       * a build's side call no codec writes, read in process by its value (tables/index.ts `start`).
+       */
+      readonly encoded: { readonly outcome: unknown; readonly text: string } | undefined;
     }
   | { readonly kind: 'failed'; readonly failure: RunFailure }
   /** Waiting on nothing left to come. */

@@ -127,7 +127,11 @@ function called(
   world.into.fromHost({ program, options }, context, {
     closure: closureValue(start.function, []),
     passed: passed.map((each) => jsonIn(program.tables, each)),
-    host: { call: call.id, encoder: start.encode },
+    host: {
+      call: call.id,
+      // Lowering lists a start with no encoder only for a build's side call, a run of its own.
+      encoder: start.encode ?? unreachable("A context's start has no encoder."),
+    },
   });
 }
 

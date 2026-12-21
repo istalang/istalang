@@ -27,7 +27,10 @@ export async function programInterface(
   ]);
   const runner: SideProgramRunner = sideProgramRunner(stdNatives);
   const ends = runner.run(leaves.program);
-  const texts = ends.flatMap((end) => (end.kind === 'finished' ? [end.text] : []));
+  // Every leaf is a codec's call, so its end carries its JSON.
+  const texts = ends.flatMap((end) =>
+    end.kind === 'finished' && end.encoded !== undefined ? [end.encoded.text] : [],
+  );
   const failed = ends.find((end) => end.kind !== 'finished');
   if (failed === undefined) {
     return described.interfaceOf(texts);

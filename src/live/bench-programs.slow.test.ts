@@ -22,7 +22,7 @@ it('the Int loop finishes with what the loop by hand gives', async () => {
   const built = await builtProgram(builtModule(intLoop.compiled.definition));
   expect(await built.start(intLoop.start)).toMatchObject({
     kind: 'finished',
-    text: String(mixByHand(BigInt(intLoop.iterations))),
+    encoded: { text: String(mixByHand(BigInt(intLoop.iterations))) },
   });
 });
 
@@ -30,7 +30,7 @@ it('the holder churn finishes with a quarter of its items, half its ints and an 
   const built = await builtProgram(builtModule(holderChurn.compiled.definition));
   expect(await built.start(holderChurn.start)).toMatchObject({
     kind: 'finished',
-    text: String(holderChurn.total),
+    encoded: { text: String(holderChurn.total) },
   });
 });
 

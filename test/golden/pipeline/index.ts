@@ -228,7 +228,7 @@ async function shownByRun(
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };
   switch (end.kind) {
     case 'finished':
-      return { ending: { outcome: end.text }, ...shown };
+      return { ending: { outcome: end.encoded?.text ?? 'unencoded' }, ...shown };
     case 'failed':
       return { ending: panicEnding(failureMessage(end.failure), end.failure.trace), ...shown };
     default:

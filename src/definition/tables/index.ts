@@ -42,7 +42,11 @@ export const sourceModule = z.strictObject({
 export const start = z.strictObject({
   key: z.string(),
   function: functionId,
-  encode: instanceReference,
+  /**
+   * None only for a build's side call whose result no codec writes (definition/runs/side-programs.ts):
+   * the build reads it in process by its value, and a host never starts it.
+   */
+  encode: instanceReference.optional(),
   target: instanceReference,
   runs: z.enum(['run', 'context']),
 });

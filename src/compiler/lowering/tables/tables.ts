@@ -336,13 +336,17 @@ export class DefinitionTables {
     started: StartedEntry,
     start: {
       readonly key: string;
-      readonly encoder: ClosedCall;
+      /** None only for a side call no codec writes (synthesized/side-calls.ts). */
+      readonly encoder: ClosedCall | undefined;
       readonly entry: FunctionId;
       readonly runs: Start['runs'];
     },
   ): FunctionId {
     const index = this.index(started);
-    const encode = { kind: 'entry', function: this.callIndex(start.encoder) } as const;
+    const encode =
+      start.encoder === undefined
+        ? undefined
+        : ({ kind: 'entry', function: this.callIndex(start.encoder) } as const);
     // Two declarations a key can't tell apart share one start entry: each is kept, so the build is
     // refused for their clash (`ListedStart`).
     const { key, entry, runs } = start;
@@ -352,7 +356,8 @@ export class DefinitionTables {
     );
     if (!listed) {
       const target = { kind: 'entry', function: entry } as const;
-      this.#starts.push({ started, row: { key, function: index, encode, target, runs } });
+      const row = { key, function: index, target, runs };
+      this.#starts.push({ started, row: encode === undefined ? row : { ...row, encode } });
     }
     return index;
   }

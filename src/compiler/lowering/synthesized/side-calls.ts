@@ -4,11 +4,13 @@
  * what the call gives, so the runner ends each on its own. The interface's leaves are the first
  * such calls, a codec writing each leaf (program-interface/constant-leaves.ts).
  *
- * - A start's outcome is written by its result type's codec, so a call's result has one.
+ * - A call whose result a codec writes is listed with it, so its end carries its JSON, as the
+ *   leaves' do; one whose result none writes (a function, a struct holding one: a constant's call,
+ *   §5.1) is listed with no encoder, the one start a Definition lists without one, read in process
+ *   by its value (definition/tables/index.ts `start`).
  */
 
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -69,9 +71,7 @@ export function listSideCalls(
   return calls.map((call, index) => {
     const key = `side call ${index}`;
     const entry = { kind: 'sideCall', anchor, call, key } as const;
-    const encoder =
-      outcomeCodecCall(checker, resultOfCall(lowering, call.callee)) ??
-      unreachable("A side call's result has no codec writing it.");
+    const encoder = outcomeCodecCall(checker, resultOfCall(lowering, call.callee));
     tables.startIndex(entry, { key, encoder, entry: tables.index(entry), runs: 'run' });
     return key;
   });

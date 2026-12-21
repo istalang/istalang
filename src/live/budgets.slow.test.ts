@@ -53,7 +53,7 @@ describe.each(builds)('a %s build started with a budget', (_name, build) => {
       ...(budget === undefined ? {} : { budget }),
     });
     if (end.kind === 'finished') {
-      return end.text;
+      return end.encoded?.text ?? 'unencoded';
     }
     if (end.kind === 'unsettled') {
       return end.kind;

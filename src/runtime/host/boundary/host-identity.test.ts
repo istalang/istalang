@@ -248,7 +248,7 @@ describe('a value given to a host again', () => {
     if (end.kind !== 'finished') {
       throw new Error(`The program didn't finish: ${JSON.stringify(end)}`);
     }
-    const { outcome } = end;
+    const outcome = end.encoded?.outcome;
     expect(at(outcome, 0)).toBe(seen[0]);
     expect(at(outcome, 1)).toBe(at(seen[0], 'items', 0));
     expect(encodedItems).toBe(1);

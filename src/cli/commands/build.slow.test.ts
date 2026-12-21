@@ -56,7 +56,7 @@ function started(path: string, start = '{}'): string {
   return printed(
     path,
     `const ended = await program.start(${start});
-console.log(ended.kind === 'finished' ? ended.text : 'panic: ' + ended.message);`,
+console.log(ended.kind === 'finished' ? ended.encoded.text : 'panic: ' + ended.message);`,
   );
 }
 

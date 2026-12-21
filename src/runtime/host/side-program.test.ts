@@ -30,7 +30,7 @@ async function mainEnded(body: readonly string[], fuel?: number): Promise<LiveEn
 describe('a start ends', () => {
   it('finished, with the value its function returned beside its JSON', async () => {
     const end = await mainEnded(['live async fn main() -> Int: 6 * 7']);
-    expect(end).toMatchObject({ kind: 'finished', value: 42n, text: '42' });
+    expect(end).toMatchObject({ kind: 'finished', value: 42n, encoded: { text: '42' } });
   });
 
   it('failed by a panic, with its message', async () => {

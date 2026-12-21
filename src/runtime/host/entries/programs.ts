@@ -170,17 +170,17 @@ function* starting(
     }
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
-    const written = run.callInstance(start.encode, [outcome]) as Value;
+    const { encode } = start;
+    const written =
+      encode === undefined ? undefined : (run.callInstance(encode, [outcome]) as Value);
     const kept = keptOutcome(outcome);
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
-    const encoded = jsonOut(tables, written);
-    return {
-      end: { kind: 'finished', value: kept, outcome: encoded, text: encodeJson(encoded) },
-      logs,
-    };
+    const json = written === undefined ? undefined : jsonOut(tables, written);
+    const encoded = json === undefined ? undefined : { outcome: json, text: encodeJson(json) };
+    return { end: { kind: 'finished', value: kept, encoded }, logs };
   } catch (error) {
     return { end: { kind: 'failed', failure: run.traces.failureOf(error) }, logs };
   } finally {
@@ -192,7 +192,7 @@ function* starting(
 function stateOf(end: LiveEnd): InstanceState {
   switch (end.kind) {
     case 'finished':
-      return { kind: 'finished', outcome: end.value, encoded: end.outcome };
+      return { kind: 'finished', outcome: end.value, encoded: end.encoded?.outcome };
     case 'failed':
       return { kind: 'panicked', message: failureMessage(end.failure), trace: end.failure.trace };
     case 'unsettled':

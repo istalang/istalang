@@ -325,7 +325,9 @@ describe("an exported constant's walk", () => {
           throw new Error(JSON.stringify(outcome.problems));
         }
         const exported = outcome.value.constants['/pkg/main.value'];
-        expect(exported?.value).toEqual(decodeJson(end.kind === 'finished' ? end.text : 'null'));
+        expect(exported?.value).toEqual(
+          decodeJson(end.kind === 'finished' ? (end.encoded?.text ?? 'null') : 'null'),
+        );
         const meets = validator(exported?.schema ?? null, outcome.value.types.write);
         expect(meets(exported?.value)).toBe(true);
       }),

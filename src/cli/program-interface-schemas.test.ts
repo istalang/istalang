@@ -205,7 +205,8 @@ async function echoing(main: string): Promise<{
       }
       throw error;
     });
-    return end?.kind === 'finished' ? (JSON.parse(end.text) as unknown) : undefined;
+    const text = end?.kind === 'finished' ? end.encoded?.text : undefined;
+    return text === undefined ? undefined : (JSON.parse(text) as unknown);
   };
   return { written: outcome.value, echo };
 }

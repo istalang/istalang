@@ -36,7 +36,7 @@ describe('a start', () => {
       { code: compiledInProcess(program.definition) },
     );
     expect(end.kind).toBe('finished');
-    const drawn = end.kind === 'finished' ? (end.outcome as string[]) : [];
+    const drawn = end.kind === 'finished' ? (end.encoded?.outcome as string[]) : [];
     expect(new Set(drawn).size).toBe(3);
   });
 
@@ -57,7 +57,7 @@ describe('a start', () => {
       {},
       { code: compiledInProcess(program.definition) },
     );
-    const drawn = end.kind === 'finished' ? (end.outcome as string[]) : [];
+    const drawn = end.kind === 'finished' ? (end.encoded?.outcome as string[]) : [];
     expect(new Set(drawn).size).toBe(2);
   });
 

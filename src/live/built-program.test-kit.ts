@@ -28,7 +28,7 @@ export async function builtProgram(text: string): Promise<LiveProgram> {
 export async function endedAs(text: string, externs: LiveStart['externs']): Promise<string> {
   const ended = await (await builtProgram(text)).start(externs === undefined ? {} : { externs });
   if (ended.kind === 'finished') {
-    return ended.text;
+    return ended.encoded?.text ?? 'unencoded';
   }
   return ended.kind === 'failed' ? `panicked: ${failureMessage(ended.failure)}` : ended.kind;
 }

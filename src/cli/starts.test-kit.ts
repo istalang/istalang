@@ -50,7 +50,7 @@ export async function startedGives(
     { key, arguments: args },
     { code: compiledInProcess(definition) },
   );
-  return end.kind === 'finished' ? end.outcome : end;
+  return end.kind === 'finished' ? end.encoded?.outcome : end;
 }
 
 /** A framework's wiring: pages whose `open` draws a view, keying its render through `V`. */
