@@ -8,8 +8,11 @@
  * - Reformatting counts for nothing, and neither does how the compiler's tree holds the code, which
  *   may change from one release to the next. Rejected: the tree's nodes (a field renamed would
  *   re-key what users keep), the formatter and scanning the text again, which only the compiler's
- *   front may. Whitespace inside a string literal is layout too: two pieces of code apart only
- *   there are alike.
+ *   front may.
+ * - **Text is kept verbatim**: a string literal, a template's text and a regex literal are values,
+ *   not layout, so two pieces of code apart only in their whitespace stay apart.
+ * - A space is kept between two identifiers' characters (the scanner's `isIdentifierPart`), which a
+ *   reformat never joins; any other is layout.
  * - A comment is taken out whole, so the code on both sides of it meets: `a/*x*\/b` reads `ab`.
  * - An inner node's span in the normalized text (`spanOf`) runs from the first character kept at
  *   or after its extent's start to the last one kept before its end, so two nodes starting
@@ -18,8 +21,9 @@
 
 import { SequenceMemo } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
+import { isIdentifierPart } from '../tokens/lexical/characters.ts';
 import type { SyntaxNode, SyntaxTree } from './index.ts';
-import { extentIn } from './traversal.ts';
+import { extentIn, nodesUnder } from './traversal.ts';
 
 /** A node's normalized code, and where each node under it stands in it (the banner). */
 export interface NormalizedCode {
@@ -32,7 +36,7 @@ export interface NormalizedCode {
 export function normalizedCode(tree: SyntaxTree, node: SyntaxNode): NormalizedCode {
   return codes.get([tree, node], () => {
     const extent = extentIn(tree, node);
-    const { text, keptBefore } = normalized(tree, extent);
+    const { text, keptBefore } = normalized(tree, node, extent);
     return {
       text,
       spanOf: (inner) => {
@@ -45,9 +49,6 @@ export function normalizedCode(tree: SyntaxTree, node: SyntaxNode): NormalizedCo
 
 const codes = new SequenceMemo<SyntaxTree | SyntaxNode, NormalizedCode>();
 
-/** A word's character: a space between two of them is kept (the banner). */
-const wordCharacter = /\w/u;
-
 const layout = /\s/u;
 
 /**
@@ -56,19 +57,21 @@ const layout = /\s/u;
  */
 function normalized(
   tree: SyntaxTree,
+  node: SyntaxNode,
   extent: Span,
 ): { readonly text: string; readonly keptBefore: (offset: number) => number } {
   const source = tree.source.text;
+  const verbatim = verbatimCover(tree, node, extent);
   const origins: number[] = [];
   let text = '';
   let pendingSpace = false;
   for (const at of offsetsOutsideComments(tree, extent)) {
     const character = source[at] ?? '';
-    if (layout.test(character)) {
-      // A run of layout is one space at most, kept only between two words' characters.
-      pendingSpace ||= wordCharacter.test(text.at(-1) ?? '');
+    if (layout.test(character) && !verbatim(at)) {
+      // A run of layout is one space at most, kept only between two identifiers' characters.
+      pendingSpace ||= isIdentifierPart(text.at(-1));
     } else {
-      if (pendingSpace && wordCharacter.test(character)) {
+      if (pendingSpace && isIdentifierPart(character)) {
         text += ' ';
         origins.push(at);
       }
@@ -78,6 +81,32 @@ function normalized(
     }
   }
   return { text, keptBefore: (offset) => firstAtOrAfter(origins, offset) };
+}
+
+/**
+ * Whether an offset of `extent`, ascending from call to call, stands in text kept verbatim: a
+ * string literal, a template's text or a regex literal under `node`.
+ */
+function verbatimCover(
+  tree: SyntaxTree,
+  node: SyntaxNode,
+  extent: Span,
+): (offset: number) => boolean {
+  const texts = nodesUnder(tree, node)
+    .filter((each) => each.kind === 'StringLiteral' || each.kind === 'TemplateText')
+    .map((each) => extentIn(tree, each));
+  const regexes = tree.regexes
+    .map(({ span }) => span)
+    .filter((span) => span.start >= extent.start && span.end <= extent.end);
+  const spans = [...texts, ...regexes].toSorted((first, second) => first.start - second.start);
+  let next = 0;
+  return (offset) => {
+    while ((spans[next]?.end ?? Number.POSITIVE_INFINITY) <= offset) {
+      next += 1;
+    }
+    const span = spans[next];
+    return span !== undefined && offset >= span.start;
+  };
 }
 
 /** The offsets of `extent` outside the comments lying wholly inside it, ascending. */

@@ -7,20 +7,9 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { qualifiedIdentities } from '../../../checker/surface/qualified-names.ts';
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys/structure.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-
-/** Identities spelled as table keys spell them, none of a type lowering finds still open. */
-function loweredIdentities(checker: LoweringChecker): IdentitySpelling {
-  return memo(qualifiedByProgram, checker, () =>
-    qualifiedIdentities(checker, (type) => unreachable(`A ${type.kind} type reached lowering.`)),
-  );
-}
-
-const qualifiedByProgram = new WeakMap<LoweringChecker, IdentitySpelling>();
 
 /**
  * Whether `type` names only declarations the std's modules make, and no `any` type, whose variants
@@ -30,7 +19,7 @@ export function namesOnlyStd(checker: LoweringChecker, type: Type): boolean {
   const byKey = memo(onlyStdByProgram, checker, () => new Map<string, boolean>());
   return memo(byKey, checker.typeKeys.typeKey(type), () => {
     let onlyStd = true;
-    const qualified = loweredIdentities(checker);
+    const qualified = checker.keys.identities;
     const spelling: IdentitySpelling = {
       ...qualified,
       entity: (entity) => {

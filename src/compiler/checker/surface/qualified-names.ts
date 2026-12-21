@@ -1,9 +1,17 @@
 /**
- * The names a compiled program gives declarations: each qualified by its declaring module's
- * canonical name (its `ModuleId`), so they depend neither on where a module's file lives nor on
- * where the toolchain runs (docs/arch/definition.md, "Types and locations"). Lowering's names and
- * table keys spell declarations by them (checker/rules/durable-keys/), and so do callers' keys
- * (§6.1, ../rules/durable-keys/), which the checker owns: one spelling of a declaration.
+ * The names a compiled program gives declarations: each by its declaring module's canonical name
+ * (its `ModuleId`), so they depend neither on where a module's file lives nor on where the
+ * toolchain runs (docs/arch/definition.md, "Types and locations").
+ *
+ * - **A name** joins the two (`qualifiedNameOf`): a label for traces, messages and a person's
+ *   command line, identifying nothing.
+ * - **A declaration's key** keeps them apart (`declaredKeyOf`), as every durable key spells a
+ *   declaration (../rules/durable-keys/): a static `Approval.render` of `/pkg/main` and a function
+ *   `render` of `/pkg/main.Approval` share a name, never a key.
+ * - **A type's identity** in a table key is its qualified name (`qualifiedIdentities`): a type's
+ *   name never holds a dot, as a static's does, so its qualified name splits at its last dot and
+ *   no two types share one. Table keys spell an instance's type arguments in its name too, a label
+ *   a person reads.
  */
 
 import { qualifiedName } from '../../../foundation/language/well-known/index.ts';
@@ -98,11 +106,17 @@ export function qualifiedTraitNameOf(checker: DeclarationModules, trait: Trait):
   return trait.kind === 'ConvertedTrait' ? traitNameOf(trait) : qualifiedNameOf(checker, trait);
 }
 
+/** A declaration's key: its module's canonical name and its own, kept apart (the banner). */
+export function declaredKeyOf(checker: DeclarationModules, declaration: NamedDeclaration): string {
+  const { module, name } = declaredNameOf(checker, declaration);
+  return JSON.stringify([module, name]);
+}
+
 /**
- * Identities spelled by their declarations' qualified names, as table keys and callers' keys
- * (§6.1) spell them: a trait's `Self` by its trait, any other type parameter by its name, which a
- * generic body's every instance spells alike; a type still open (an inference variable, a type
- * not reduced yet) as `open` spells it, which no concrete type holds.
+ * Identities spelled by their declarations' qualified names, as table keys spell them (the
+ * banner): a trait's `Self` by its trait, any other type parameter by its name, which a generic
+ * body's every instance spells alike; a type still open (an inference variable, a type not reduced
+ * yet) as `open` spells it, which no concrete type holds.
  */
 export function qualifiedIdentities(
   checker: DeclarationModules,

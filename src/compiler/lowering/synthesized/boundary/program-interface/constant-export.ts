@@ -32,6 +32,7 @@ import type {
 } from '../../../../../foundation/language/values/constant-data.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
+import { declaredPositionOf } from '../../../../checker/surface/declared/checked-layout.ts';
 import type {
   ConstantForm,
   FunctionForm,
@@ -39,6 +40,7 @@ import type {
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
+import { variantNamedIn } from '../../../../checker/surface/fields/named-variants.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
@@ -196,11 +198,10 @@ class Walk {
     const fields = variantFields(derived, form.name);
     // A variant's fields stand laid out by name in both its form and its value.
     const valueAt = (field: JsonField) => form.fields[fields.indexOf(field)];
-    const declared = this.#lowering.tables.declared
-      .variantsOf(form.type)
-      ?.find(({ name }) => name === form.name)?.declared;
-    const positionOf = (field: JsonField) =>
-      declared?.findIndex(({ name }) => name === field.name) ?? -1;
+    const { variant } =
+      variantNamedIn(this.#lowering.tables.declared, form.type, form.name) ??
+      unreachable(`A constant holds no variant '${form.name}'.`);
+    const positionOf = (field: JsonField) => declaredPositionOf(variant, field.name);
     return this.#object(fields, valueAt, at, { tag: form.name, positionOf });
   }
 

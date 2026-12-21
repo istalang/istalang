@@ -14,7 +14,9 @@ import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
+import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
 import type { Type } from '../types/type/index.ts';
 
 /** A declaration an entry's key names. */
@@ -42,8 +44,13 @@ export interface DurableKeyQueries {
   readonly nested: (module: ModuleId, nested: Lambda | FunctionDeclaration) => string;
   /** An annotation's key: what it annotates, then its code, or its ordinal among those alike. */
   readonly annotation: (module: ModuleId, annotation: Annotation) => string;
-  /** A field loop's ordinal among the field loops of the declaration holding it, in source order. */
-  readonly fieldLoop: (module: ModuleId, header: FieldLoopHeader) => number;
-  /** A closed type's table key: its structure, each identity by its qualified name. */
+  /**
+   * A field loop's ordinal among the field loops under `owner`, the declaration or annotation
+   * whose body holds it, in source order.
+   */
+  readonly fieldLoop: (module: ModuleId, owner: SyntaxNode, header: FieldLoopHeader) => number;
+  /** A closed type's table key: its structure, each identity spelled by `identities`. */
   readonly type: (type: Type) => string;
+  /** How a table key spells each identity, none still open: a declared type by its qualified name. */
+  readonly identities: IdentitySpelling;
 }

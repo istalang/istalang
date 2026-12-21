@@ -123,8 +123,9 @@ describe('an annotation', () => {
 
 describe('a field loop', () => {
   it('is keyed by its ordinal among its declaration’s, in source order', () => {
-    const { checker, module, nodes } = checkedMain(
+    const { checker, module, tree, nodes } = checkedMain(
       `struct P { a: Int, b: Int }
+fn first(p: P) -> Array<Int>: [for k, v in ...p: v]
 fn sums(p: P) -> Array<Int>:
   const keys = [for k, v in ...p: v]
   const doubled = [for k, v in ...p: v * 2]
@@ -132,7 +133,11 @@ fn sums(p: P) -> Array<Int>:
 `,
       'FieldComprehension',
     );
-    expect(nodes.map((each) => checker.keys.fieldLoop(module, each.header))).toEqual([0, 1]);
+    const [first, sums] = declaredFunctions(tree.root);
+    const [own, ...others] = nodes;
+    const ordinals = (owner: SyntaxNode | undefined, loops: typeof nodes) =>
+      loops.map((each) => owner && checker.keys.fieldLoop(module, owner, each.header));
+    expect([...ordinals(first, own ? [own] : []), ...ordinals(sums, others)]).toEqual([0, 0, 1]);
   });
 });
 

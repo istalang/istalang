@@ -1,4 +1,4 @@
-["/pkg/main","Box.made"]/fn<Never,Never>()->|<#/std/prelude.Caller<>,None>
+["/pkg/main","Box","made"]/fn<Never,Never>()->|<#/std/prelude.Caller<>,None>
 ["/pkg/main","Box.build"]()
 ["/pkg/main","size"](#/pkg/main.Box<>)
 ["/pkg/main","overloaded"](Int)

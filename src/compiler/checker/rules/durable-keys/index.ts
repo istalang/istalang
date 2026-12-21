@@ -22,13 +22,14 @@
  *   keyed from it (§6.1 states this best effort; ./keyless-calls.ts warns); an entry, which must
  *   be keyed, takes its ordinal among the tied, in source order. A tie is the only place the two
  *   differ.
- * - **A field loop** by its ordinal among the field loops of the outermost declaration holding
- *   it, in source order (never a block or an offset).
+ * - **A field loop** by its ordinal among the field loops under the declaration or annotation
+ *   whose body holds it, which the caller names, in source order (never a block or an offset).
  * - **A type** by the one structural walk every type key is (`keyWith`), each identity by its
- *   qualified name (`qualifiedIdentities`), never by how a message prints it: every instance of a
- *   generic body is one caller. A type still open, as a body that failed to check leaves a
- *   lambda's, is spelled `?` in a caller's key alone: such a program never lowers, and a table key
- *   refuses one.
+ *   qualified name (`qualifiedIdentities`), which a type's dotless name keeps apart from every
+ *   other's (../../surface/qualified-names.ts), never by how a message prints it: every instance
+ *   of a generic body is one caller. A type still open, as a body that failed to check leaves a
+ *   lambda's, is spelled `?` in a caller's key alone: such a program never lowers, and a table
+ *   key refuses one.
  *
  * test/golden/caller-keys.test.ts holds how callers' keys are spelled.
  */
@@ -36,7 +37,6 @@
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { fieldsFunctionOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
@@ -47,16 +47,16 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { normalizedCode } from '../../../syntax/tree/normalized-code.ts';
 import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { DurableKeyQueries, KeyedDeclaration } from '../../surface/durable-keys.ts';
 import {
+  declaredKeyOf,
   declaredNameOf,
-  type NamedDeclaration,
   qualifiedIdentities,
 } from '../../surface/qualified-names.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import type { IdentitySpelling } from '../../types/identity/type-keys/structure.ts';
 import type { Type } from '../../types/type/index.ts';
+import { bodyHolding } from './checked-bodies.ts';
 import {
   type AnnotationHolder,
   fieldPlaceAmong,
@@ -98,12 +98,12 @@ export class DurableKeys implements DurableKeyQueries {
   readonly #annotations = new WeakMap<SyntaxNode, readonly Annotation[]>();
   readonly #fieldLoops = new WeakMap<SyntaxNode, readonly FieldLoopHeader[]>();
   readonly #tableKeys = new Map<string, string>();
-  readonly #closed: IdentitySpelling;
+  readonly identities: IdentitySpelling;
   readonly #open: IdentitySpelling;
 
   constructor(checker: KeyingChecker) {
     this.#checker = checker;
-    this.#closed = qualifiedIdentities(checker, (type) =>
+    this.identities = qualifiedIdentities(checker, (type) =>
       unreachable(`A ${type.kind} type has no table key.`),
     );
     this.#open = qualifiedIdentities(checker, () => '?');
@@ -126,23 +126,21 @@ export class DurableKeys implements DurableKeyQueries {
     return this.#keyOf(module, annotation, 'ordinal') ?? unreachable('An entry has a key.');
   }
 
-  fieldLoop(module: ModuleId, header: FieldLoopHeader): number {
+  fieldLoop(module: ModuleId, owner: SyntaxNode, header: FieldLoopHeader): number {
     const tree = this.#tree(module);
-    const holders = this.#checker.inputs.holdersOf(module, header);
-    const root = holders.findLast((holder) => isKeyed(tree, holder)) ?? tree.root;
-    const headers = memo(this.#fieldLoops, root, () =>
+    const headers = memo(this.#fieldLoops, owner, () =>
       inSourceOrder(
         tree,
-        nodesUnder(tree, root).flatMap((node) => (isFieldLoop(node) ? [node.header] : [])),
+        nodesUnder(tree, owner).flatMap((node) => (isFieldLoop(node) ? [node.header] : [])),
       ),
     );
     const at = headers.indexOf(header);
-    return at < 0 ? unreachable('A field loop is under its declaration.') : at;
+    return at < 0 ? unreachable('A field loop is under the body holding it.') : at;
   }
 
   type(type: Type): string {
     return memo(this.#tableKeys, typeKeys.typeKey(type), () =>
-      typeKeys.keyWith(type, this.#closed, (part) => this.type(part)),
+      typeKeys.keyWith(type, this.identities, (part) => this.type(part)),
     );
   }
 
@@ -171,7 +169,7 @@ export class DurableKeys implements DurableKeyQueries {
 
   #declarationKey(declaration: KeyedDeclaration, ties: Ties): string | undefined {
     if (declaration.kind !== 'FunctionDeclaration') {
-      return this.#nameKey(declaration);
+      return declaredKeyOf(this.#checker, declaration);
     }
     const key = this.#signatureKey(declaration);
     const overloads = this.#checker.overloadsOf(declaration);
@@ -187,12 +185,7 @@ export class DurableKeys implements DurableKeyQueries {
   /** A function's name and its written parameters' types (the banner). */
   #signatureKey(declaration: FunctionDeclaration): string {
     const taken = this.#checker.parametersOf(declaration).map(({ type }) => this.#callerType(type));
-    return `${this.#nameKey(declaration)}(${taken.join(',')})`;
-  }
-
-  #nameKey(declaration: NamedDeclaration): string {
-    const { module, name } = declaredNameOf(this.#checker, declaration);
-    return JSON.stringify([module, name]);
+    return `${declaredKeyOf(this.#checker, declaration)}(${taken.join(',')})`;
   }
 
   /** A field's default: its struct's or enum's name, its variant's and its own. */
@@ -205,7 +198,7 @@ export class DurableKeys implements DurableKeyQueries {
     const names = [place.variant, field].flatMap((each) =>
       each === undefined ? [] : [each.name.text],
     );
-    return JSON.stringify([declaring, [name, ...names].join('.')]);
+    return JSON.stringify([declaring, name, ...names]);
   }
 
   /** The struct or enum declaring `field`, and the variant it is among, for an enum's. */
@@ -257,7 +250,7 @@ export class DurableKeys implements DurableKeyQueries {
     }
     return isKeyed(this.#tree(module), holder)
       ? this.#keyOf(module, holder, ties)
-      : this.#nameKey(holder);
+      : declaredKeyOf(this.#checker, holder);
   }
 
   /** The innermost function, constant, field or named type holding `annotation`, else its module. */
@@ -301,52 +294,8 @@ export class DurableKeys implements DurableKeyQueries {
 
   /** A nested function's type, as the body checking it found it; `?` where none did. */
   #nestedTypeKey(module: ModuleId, nested: Nested): string {
-    const type = this.#bodyHolding(module, nested)?.functionOf(nested)?.type;
+    const type = bodyHolding(this.#checker, module, nested)?.functionOf(nested)?.type;
     return type === undefined ? '?' : this.#callerType(type);
-  }
-
-  /**
-   * The checked body a nested function is checked in: the innermost annotation's holding it, else
-   * its outermost caller's: a function's body or defaults, a constant's initializer, or the
-   * defaults of the fields a field's default is among.
-   */
-  #bodyHolding(module: ModuleId, nested: Nested): CheckedBody | undefined {
-    const holders = this.#checker.inputs.holdersOf(module, nested);
-    const annotation = holders.find((holder) => holder.kind === 'Annotation');
-    if (annotation?.kind === 'Annotation') {
-      return this.#checker.annotations.bodyOf(module, annotation);
-    }
-    const tree = this.#tree(module);
-    const root = holders.findLast((holder): holder is Keyed => isKeyed(tree, holder));
-    switch (root?.kind) {
-      case 'VariableDeclaration':
-        return this.#checker.constantBodyOf(root);
-      case 'ContextConstantDeclaration':
-        return this.#checker.contextConstants.bodyOf(root);
-      case 'DeclaredField':
-        return this.#fieldDefaults(module, root);
-      case 'FunctionDeclaration': {
-        const inDefault = holders.some(
-          (holder) =>
-            holder.kind === 'Parameter' && root.parameters.some((each) => each === holder),
-        );
-        return inDefault ? this.#checker.defaultsOf(root) : this.#checker.bodyOf(root);
-      }
-      default:
-        return undefined;
-    }
-  }
-
-  /** The checked defaults of the fields `field` is among (§5.2). */
-  #fieldDefaults(module: ModuleId, field: DeclaredField): CheckedBody | undefined {
-    const place = this.#fieldPlace(module, field);
-    const { owner, variant } = place ?? {};
-    if (owner?.kind !== 'EnumDeclaration') {
-      const fields = owner === undefined ? undefined : fieldsFunctionOf(owner);
-      return fields === undefined ? undefined : this.#checker.defaultsOf(fields);
-    }
-    const fields = variant === undefined ? undefined : fieldsFunctionOf(owner, variant);
-    return fields === undefined ? undefined : this.#checker.defaultsOf(fields);
   }
 
   /** `node`, where it is a lambda or a function declared inside another function. */

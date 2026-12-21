@@ -48,6 +48,7 @@ import {
   isBinding,
 } from '../../../../resolution/choosing/binding/binding.ts';
 import { argumentsOf, type Binding } from '../../../../surface/calls/call-bindings.ts';
+import { declaredPositionOf } from '../../../../surface/declared/checked-layout.ts';
 import {
   argumentsReach,
   type BoundPatternArgument,
@@ -187,7 +188,7 @@ export function takeVariantCall(
   // Bound by position as declared, taken in the order the variant lays its fields out.
   const parts = variant.fields.map((field) => {
     const taken = fieldPart(part, { variant, field });
-    const source = binding[variant.declared.indexOf(field)];
+    const source = binding[declaredPositionOf(variant, field.name)];
     const take = takeField(walk, { call, field, source }, taken);
     return { own: ownTypeOf(taken), take };
   });

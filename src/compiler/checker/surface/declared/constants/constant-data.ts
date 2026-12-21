@@ -6,8 +6,10 @@
  */
 
 import type { ConstantData } from '../../../../../foundation/language/values/constant-data.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import { namedValues } from '../../../types/type/fields/field-order.ts';
+import { variantNamedIn } from '../../fields/named-variants.ts';
 import type { ConstantForm } from './constant-form.ts';
 
 /** What reading a form needs of the checker: the names of a struct's and a variant's fields. */
@@ -24,12 +26,14 @@ export function dataOf(form: ConstantForm, checker: FieldNames): ConstantData {
         fields: dataByName(namedValues(checker.fieldsOf(form.type) ?? [], form.fields), checker),
       };
     case 'variant': {
-      const variant = checker.variantsOf(form.type)?.find(({ name }) => name === form.name);
-      const named = namedValues(variant?.fields ?? [], form.fields);
-      const declared = (variant?.declared ?? []).flatMap(({ name }) => {
-        const value = named.get(name);
-        return value === undefined ? [] : [[name, value] as const];
-      });
+      const { variant } =
+        variantNamedIn(checker, form.type, form.name) ??
+        unreachable(`A constant holds no variant '${form.name}'.`);
+      const named = namedValues(variant.fields, form.fields);
+      const declared = variant.declared.map(
+        ({ name }) =>
+          [name, named.get(name) ?? unreachable('A variant value has its fields.')] as const,
+      );
       return { kind: 'variant', name: form.name, fields: dataByName(new Map(declared), checker) };
     }
     case 'tuple':

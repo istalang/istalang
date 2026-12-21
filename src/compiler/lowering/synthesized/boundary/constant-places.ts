@@ -16,7 +16,9 @@
 import type { HoldingStep } from '../../../../foundation/language/values/constant-data.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { declaredPositionOf } from '../../../checker/surface/declared/checked-layout.ts';
 import type { ConstantForm } from '../../../checker/surface/declared/constants/constant-form.ts';
+import { variantNamedIn } from '../../../checker/surface/fields/named-variants.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
@@ -46,11 +48,13 @@ export function placesOf(
       });
     }
     case 'variant': {
-      const variant = tables.declared.variantsOf(form.type)?.find(({ name }) => name === form.name);
+      const { variant } =
+        variantNamedIn(tables.declared, form.type, form.name) ??
+        unreachable(`A constant holds no variant '${form.name}'.`);
       return form.fields.map((part, index) => {
-        const field = variant?.fields[index] ?? unreachable('A variant value has its fields.');
+        const field = variant.fields[index] ?? unreachable('A variant value has its fields.');
         // A step names a variant's field by name and where its constructor takes it.
-        const position = variant?.declared.indexOf(field) ?? -1;
+        const position = declaredPositionOf(variant, field.name);
         const step = { kind: 'variantField', name: field.name, position } as const;
         return { form: part, type: field.type, step };
       });

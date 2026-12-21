@@ -46,6 +46,14 @@ describe('normalizedCode', () => {
     );
   });
 
+  it('keeps the text of strings, templates and regexes verbatim', () => {
+    expect(codeOf('fn f() -> String:\n  "a  b" + `c  ${ 1 }  d`\n')).toBe(
+      'fn f()->String:"a  b"+`c  ${1}  d`',
+    );
+    expect(codeOf('fn f() -> String: "x "\n')).not.toBe(codeOf('fn f() -> String: "x"\n'));
+    expect(codeOf('fn f() -> Regex: /a  b/\n')).toBe('fn f()->Regex:/a  b/');
+  });
+
   it('keeps nodes starting together apart', () => {
     const { tree, node } = onlyFunction('fn f(x: Int) -> Int:\n  g(x).y\n');
     const code = normalizedCode(tree, node);

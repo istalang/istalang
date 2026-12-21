@@ -25,7 +25,7 @@ import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Annotation } from '../../../syntax/items.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import { type BodyOwner, ownerModule } from './index.ts';
+import { type BodyOwner, ownerModule, ownerNode } from './index.ts';
 
 /** How an entry's key spells what it names (the banner). */
 export interface EntryKeys {
@@ -56,7 +56,8 @@ export function entryKeysOf(checker: LoweringChecker): EntryKeys {
       type: (type) => keys.type(type),
       nested: (nested, within) => keys.nested(ownerModule(checker, within), nested),
       annotation: (annotation, within) => keys.annotation(ownerModule(checker, within), annotation),
-      fieldLoop: (header, within) => keys.fieldLoop(ownerModule(checker, within), header),
+      fieldLoop: (header, within) =>
+        keys.fieldLoop(ownerModule(checker, within), ownerNode(within), header),
     };
   });
 }
