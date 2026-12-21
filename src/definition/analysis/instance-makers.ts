@@ -9,11 +9,12 @@
  */
 
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { functionKeyHead } from '../keys/extern-key.ts';
 import type { CodeFunction, ExternFunction } from '../tables/functions.ts';
 import type { Start } from '../tables/index.ts';
 
 /** How an extern's key spells a parameter that is an ista function (../keys/extern-key.ts). */
-const istaFunction = 'ista fn(';
+const istaFunction = functionKeyHead('ista');
 
 /** What of a program says whether it makes instances. */
 interface InstanceMakers {

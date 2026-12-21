@@ -8,69 +8,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import { embeddedOf } from '../../../../codegen/build/built-module.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
-import { type Legend, legendFormat } from '../../../../definition/run/legend.ts';
-import { program as builtProgram } from '../../../../live/program.ts';
+import { legendFormat } from '../../../../definition/run/legend.ts';
 import { Refusal } from '../../../refusal.ts';
-import { compiledInProcess } from '../../../run/compiled/in-process.ts';
-import { type RecordingStore, recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
-import type { HostExterns } from '../../boundary/host-natives.ts';
-import type { DeployedProgram } from '../../entries/programs.ts';
+import { recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
 import { snapshotFormat } from '../../instances/snapshot/format.ts';
-import { translated } from './index.ts';
 
-/** `source`'s program as a host deploys its built module. */
-function built(...source: readonly string[]) {
-  const { definition } = compiledEncoded(
-    lines(
-      runtimeImport,
-      "from '/std/inbox' import Inbox",
-      ...source,
-      'live async fn main(): return',
-    ),
-  );
-  return builtProgram(embeddedOf(definition), compiledInProcess(definition)).compiled;
-}
-
-const call = (id: string, start: string, given: readonly unknown[] = []) => ({
-  id,
-  start: `/pkg/main.${start}`,
-  arguments: given,
-  create: true,
-});
-
-/** What `program` answers the call `start` of the context `case` with. */
-async function answered(
-  program: DeployedProgram,
-  start: string,
-  given: readonly unknown[] = [],
-): Promise<unknown> {
-  const { answers } = await program.activate('case', { call: call(start, start, given) });
-  const answer = answers.find((each) => each.call === start);
-  return answer?.kind === 'returned' ? answer.value : answer;
-}
-
-/** `older`, run by `before`, then `newer`, over the store it left. */
-async function upgraded(
-  older: ReturnType<typeof built>,
-  newer: ReturnType<typeof built>,
-  before: (program: DeployedProgram) => Promise<unknown>,
-  externs: HostExterns = {},
-): Promise<{ readonly program: DeployedProgram; readonly store: RecordingStore }> {
-  const store = recordingStore();
-  // Every commit counts its holders again, so what completing a value miscounted fails here.
-  const options = { store, externs, holderTestMode: { audits: true } };
-  await before(testRuntime(options).runtime.deploy(older));
-  return { store, program: testRuntime(options).runtime.deploy(newer) };
-}
-
-const waiting = [
-  'ista const answers = Inbox.create<String>()',
-  'ista fn deliver(answer: String): answers.send(answer)',
-];
+import { answered, type Built, built, call, upgraded, waiting } from './translation.test-kit.ts';
 
 const asking = [
   ...waiting,
@@ -215,8 +160,8 @@ describe('a type a context holds', () => {
 
 /** What a refused load of a context committed by `older` says, and whether it changed the store. */
 async function refused(
-  older: ReturnType<typeof built>,
-  newer: ReturnType<typeof built>,
+  older: Built,
+  newer: Built,
   { start, given = [] }: { readonly start: string; readonly given?: readonly unknown[] },
 ): Promise<{ readonly why: string; readonly kept: boolean }> {
   const { program, store } = await upgraded(older, newer, (each) => answered(each, start, given));
@@ -340,39 +285,6 @@ describe('what a dropped field held', () => {
     expect(closed).toEqual(['dropped']);
   });
 });
-
-describe('a key found as another', () => {
-  it("reads a snapshot in a program whose keys are the older one's, each rewritten", async () => {
-    const program = built(...asking);
-    const store = recordingStore();
-    const { runtime } = testRuntime({ store });
-    await runtime.deploy(program).activate('case', { call: call('ask', 'ask(String)', ['one']) });
-    const committed = snapshotFormat.read(store.readSnapshot('case') ?? '');
-    const legend = legendFormat.read(store.readLegend(program.hash) ?? '');
-    const from = { hash: program.hash, legend: () => legend };
-    const moved = { hash: '0'.repeat(program.hash.length), legend: () => rekeyed(legend, 1n) };
-    expect(() => translated(committed, from, moved)).toThrow(Refusal);
-    const { snapshot } = translated(committed, from, moved, (key) => key + 1n);
-    expect(snapshot).toEqual({ ...committed, definition: moved.hash });
-  });
-});
-
-/** `legend`, each of its keys `by` more. */
-function rekeyed({ functions, dictionaries, types, ...legend }: Legend, by: bigint): Legend {
-  const moved = <Keyed extends { readonly key: bigint }>(each: Keyed) => ({
-    ...each,
-    key: each.key + by,
-  });
-  return {
-    ...legend,
-    functions: functions.map(({ sharing, ...each }) => ({
-      ...moved(each),
-      ...(sharing === undefined ? {} : { sharing: sharing.map(moved) }),
-    })),
-    dictionaries: dictionaries.map(moved),
-    types: types.map(moved),
-  };
-}
 
 describe("a program's legend", () => {
   it('is kept at each deploy of a program making instances, once per runtime', () => {

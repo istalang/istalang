@@ -19,6 +19,7 @@
 
 import { z } from 'zod';
 import { primitiveNames } from '../../foundation/language/primitives.ts';
+import { variantIndex } from '../operands.ts';
 import { typeId } from '../table-ids.ts';
 import { literalValue, value } from '../values/on-disk.ts';
 import { fieldsEntry, instanceReference } from './instance-reference.ts';
@@ -104,13 +105,15 @@ const externRole = z.enum(['array', 'map', 'cell', 'weakRef', 'instance', 'call'
 export type ExternRole = z.output<typeof externRole>;
 
 /**
- * The table's kinds, over `fields`, the shape of a field, and `entryName`, of an entry's name: a
+ * The table's kinds, over `fields`, the shape of a field, `entryName`, of an entry's name, and
+ * `none`, of which variant of an enum is `none`: a
  * Definition's (`typeDefinition`), and what a run reads (`runType`), which has no entry name.
  */
-function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
-  fields: Fields,
-  entryName: EntryName,
-) {
+function typeEntries<
+  Fields extends z.ZodType,
+  EntryName extends z.ZodRawShape,
+  None extends z.ZodRawShape,
+>(fields: Fields, entryName: EntryName, none: None) {
   /** What every entry states: its name where it has one, its arguments and reach facts. */
   const common = {
     ...entryName,
@@ -121,7 +124,8 @@ function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
   /**
    * The function building a value of the row from its fields as declared, computing each left out
    * (definition.md, "Names"), which a value persisted before the row declared a field is completed
-   * by; only where the program persists instances (index.ts `persists`) and a field has a default.
+   * by; only where the program makes instances (../analysis/instance-makers.ts) and a field has a
+   * default.
    */
   const defaults = { defaults: fieldsEntry.optional() };
   return z.discriminatedUnion('kind', [
@@ -139,6 +143,7 @@ function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
         }),
       ),
       role: enumRole.optional(),
+      ...none,
     }),
     /** A shared struct's handle (§5.4): a cell holding a value of the struct entry `value`. */
     z.strictObject({
@@ -168,14 +173,21 @@ function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
   ]);
 }
 
-export const typeDefinition = typeEntries(field, {
-  /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
-  name: z.string(),
-});
+export const typeDefinition = typeEntries(
+  field,
+  {
+    /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
+    name: z.string(),
+  },
+  {
+    /** Which variant is `none`, of a union it is a member of (§4.2): what a field added later holds. */
+    none: variantIndex.optional(),
+  },
+);
 
 export type TypeDefinition = z.output<typeof typeDefinition>;
 
 /** A type entry as a run reads it (../run/run-tables.ts): no entry name, no field annotations. */
-export const runType = typeEntries(runField, {});
+export const runType = typeEntries(runField, {}, {});
 
 export type RunType = z.output<typeof runType>;

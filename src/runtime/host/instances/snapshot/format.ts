@@ -219,6 +219,26 @@ const body = z.strictObject({
 
 export type Snapshot = z.output<typeof body>;
 
+/**
+ * `snapshot` with how its instance stands and no more of what it keeps, for whoever reads only its
+ * end; its objects stay, which an outcome may name. A panic's replay is a retry's to run.
+ */
+export function endAlone(snapshot: Snapshot): Snapshot {
+  const { status: standing } = snapshot;
+  return {
+    ...snapshot,
+    status: standing.kind === 'panicked' ? { ...standing, replay: undefined } : standing,
+    live: [],
+    timers: [],
+    watches: [],
+    ready: [],
+    invocations: [],
+    contextConstants: [],
+    bindings: [],
+    ...(standing.kind === 'finished' ? {} : { objects: [] }),
+  };
+}
+
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
 const version = 13;
 

@@ -13,7 +13,6 @@
  */
 
 import { z } from 'zod';
-import { unionLayout } from '../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { defineFormat } from '../formats/format.ts';
 import { variantIndex } from '../operands.ts';
@@ -21,7 +20,7 @@ import { functionId } from '../table-ids.ts';
 import { dictionary } from '../tables/dictionaries.ts';
 import { capturedTypes, codeFunction, type FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
-import { type TypeDefinition, typeReference } from '../tables/types.ts';
+import { typeReference } from '../tables/types.ts';
 import { integer } from '../values/on-disk.ts';
 
 /** A key's number or a fingerprint, as JSON holds one: any integer, a bigint in memory. */
@@ -85,7 +84,7 @@ export function programKeysOf(definition: Definition): ProgramKeys {
     types: types.map((entry, at) => ({
       key: keyAt(typeKeys, at),
       name: entry.name,
-      ...noneOf(entry),
+      ...(entry.kind === 'enum' && entry.none !== undefined ? { none: entry.none } : {}),
     })),
     contextConstants: contextConstantsOf(functions),
   };
@@ -93,17 +92,6 @@ export function programKeysOf(definition: Definition): ProgramKeys {
 
 function keyAt(keys: readonly bigint[], at: number): bigint {
   return keys[at] ?? unreachable(`Nothing is keyed ${String(at)}.`);
-}
-
-/** How the table key of a union starts, which names its entry (docs/arch/definition.md, "Types"). */
-const unionKey = '|<';
-
-function noneOf(entry: TypeDefinition): { readonly none?: number } {
-  const none =
-    entry.kind === 'enum' && entry.name.startsWith(unionKey)
-      ? entry.variants.findIndex(({ name }) => name === unionLayout.noneVariant)
-      : -1;
-  return none < 0 ? {} : { none };
 }
 
 function fingerprintOf(entry: FunctionDefinition): { readonly fingerprint?: bigint } {

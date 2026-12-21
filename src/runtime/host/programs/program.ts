@@ -1,6 +1,6 @@
 /**
- * A program as a host's runtime runs it (§17.1): its identity, the hash of its run tables, which every
- * snapshot of its instances names, whether deployed from a Definition or as a built module
+ * A program as a host's runtime runs it (§17.1): its identity
+ * (definition/run/program-identity.ts), which every snapshot of its instances names, whether deployed from a Definition or as a built module
  * (`istalang/live`), with the code its runs execute (../index.ts).
  */
 

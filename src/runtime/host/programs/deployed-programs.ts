@@ -25,10 +25,11 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import { Refusal } from '../../refusal.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import type { InstanceStore } from '../../store.ts';
-import type { Snapshot } from '../instances/snapshot/format.ts';
+import { endAlone, type Snapshot } from '../instances/snapshot/format.ts';
 import type { KnownPrograms, ReadSnapshot } from './known-programs.ts';
 import type { WorldProgram } from './program.ts';
 import { type ProgramMeaning, translated } from './translation/index.ts';
+import { asItIs } from './translation/translated.ts';
 
 /** The programs deployed to a runtime over `store`, and those the store keeps. */
 export class DeployedPrograms implements KnownPrograms {
@@ -104,6 +105,20 @@ export class DeployedPrograms implements KnownPrograms {
     const legend = memo(this.#olderLegends, hash, () => legendFormat.read(kept));
     const from = { hash, legend: () => legend };
     return { program: running, ...translated(snapshot, from, meaningOf(running)) };
+  };
+
+  readonly readEnd = (
+    snapshot: Snapshot,
+    running: WorldProgram | undefined = this.#last,
+  ): ReadSnapshot => {
+    if (running === undefined || 'program' in this.#ownIfRunnable(snapshot.definition)) {
+      return this.read(snapshot, running);
+    }
+    const end = endAlone(snapshot);
+    // Only an outcome holds what the older program numbered.
+    return end.status.kind === 'finished'
+      ? { ...this.read(end, running), released: [] }
+      : { program: running, ...asItIs({ ...end, definition: running.hash }) };
   };
 
   /** The program of identity `hash`, or why nothing here runs it: none kept, or none readable. */

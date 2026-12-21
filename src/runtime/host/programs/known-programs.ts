@@ -20,12 +20,16 @@ export interface KnownPrograms {
   readonly own: (hash: string) => WorldProgram;
   /** `snapshot` as the program running its instance reads it: its own, else `running`. */
   readonly read: (snapshot: Snapshot, running?: WorldProgram) => ReadSnapshot;
+  /**
+   * `snapshot` as `read` gives it, of an instance read only for how it ended: in another program,
+   * no more of it than that, so nothing else it holds can refuse whoever watches it, and nothing a
+   * dropped field held is disposed by a world that doesn't run it.
+   */
+  readonly readEnd: (snapshot: Snapshot, running?: WorldProgram) => ReadSnapshot;
 }
 
 /** `program` alone, every snapshot its own: a world's over a store ending with it. */
 export function onlyProgram(own: () => WorldProgram): KnownPrograms {
-  return {
-    own,
-    read: (snapshot) => ({ program: own(), ...asItIs(snapshot) }),
-  };
+  const read = (snapshot: Snapshot) => ({ program: own(), ...asItIs(snapshot) });
+  return { own, read, readEnd: read };
 }

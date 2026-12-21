@@ -3,8 +3,8 @@
  * (docs/arch/definition.md), and the one home of its persisted form.
  *
  * It is a flat set of tables (modules, types, functions, constants) that refer to each other by
- * index. A deploy writes it once; the store keys its bytes by the program's identity, the hash of
- * the tables its run reads (run/run-tables.ts `keyedTablesOf`), which a built module of it has
+ * index. A deploy writes it once; the store keys its bytes by the program's identity
+ * (run/program-identity.ts `keyedTablesOf`), which a built module of it has
  * too, and every instance refers to that identity for its whole life.
  *
  * - Its bytes are avsc's (formats/binary-format.ts), derived from its zod schema, which never runs

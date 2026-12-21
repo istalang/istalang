@@ -207,11 +207,13 @@ function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition 
     json.declaration.kind === 'TypeAliasDeclaration' &&
     checker.typeKeys.typeKey(checker.aliasedType(json.declaration)) ===
       checker.typeKeys.typeKey(type);
+  const none = variants.findIndex(({ name }) => name === unionLayout.noneVariant);
   return {
     kind: 'enum',
     name: checker.keys.type(type),
     arguments: [],
     variants,
+    ...(none < 0 ? {} : { none }),
     ...(isJson ? { role: 'json' as const } : {}),
     disposable: checker.reachesDisposable(type),
     heap: variants.some((variant) => variant.fields.length > 0),

@@ -23,7 +23,7 @@ import {
   statusWith,
 } from '../../instances/snapshot/format.ts';
 import { translatedExecution } from './frames.ts';
-import { type KeyIn, LegendPlan, planBetween } from './plan.ts';
+import { planBetween } from './plan.ts';
 import { asItIs, type Translated } from './translated.ts';
 import { ValueTranslation } from './values.ts';
 
@@ -33,23 +33,16 @@ export interface ProgramMeaning {
   readonly legend: () => Legend;
 }
 
-/**
- * `snapshot`, of program `from`, in the terms of `to`, a key found there as `keyIn` rewrites it, as
- * it is unless told (a release's mount, proposal 10); refused naming all `to` has none of.
- */
+/** `snapshot`, of program `from`, in the terms of `to`; refused naming all `to` has none of. */
 export function translated(
   snapshot: Snapshot,
   from: ProgramMeaning,
   to: ProgramMeaning,
-  keyIn?: KeyIn,
 ): Translated {
   if (from.hash === to.hash) {
     return asItIs(snapshot);
   }
-  const plan =
-    keyIn === undefined
-      ? planBetween(from.legend(), to.legend())
-      : new LegendPlan(from.legend(), to.legend(), keyIn);
+  const plan = planBetween(from.legend(), to.legend());
   const values = new ValueTranslation(snapshot.objects, snapshot.serial, plan);
   const kept = keptIn(values, snapshot);
   const objects: PersistedObject[] = [];

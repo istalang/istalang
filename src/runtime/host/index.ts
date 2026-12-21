@@ -4,8 +4,7 @@
  * code runs in a world of its own over the shared store, bound to the externs it gives
  * (entries/hosting.ts).
  *
- * - **One identity per program**: the hash of its run tables (definition/run/run-tables.ts
- *   `keyedTablesOf`), whether deployed from a Definition or as a built module, which every snapshot
+ * - **One identity per program** (definition/run/program-identity.ts `keyedTablesOf`), whether deployed from a Definition or as a built module, which every snapshot
  *   names and `runtime.version()` reads. Each is compiled or taken once.
  * - A Definition arrives encoded with the bytes the store keeps (definition/definition.ts), a built
  *   module with its code, of which the store keeps nothing but what its snapshots mean. Which

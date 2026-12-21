@@ -2,7 +2,7 @@
  * A Definition numbered by its entries' keys (docs/arch/definition.md, "Names"), so an entry's
  * number depends on which entries the program holds, never on the order lowering reached them,
  * and what a snapshot persists by number is read through the entries' keys
- * (definition/legend/).
+ * (definition/run/legend.ts).
  *
  * - **Functions, types and dictionaries**, by one rule: each by its key's spelling, so entries
  *   spelled alike stand together, which a built module compresses by: ordered by their keys'

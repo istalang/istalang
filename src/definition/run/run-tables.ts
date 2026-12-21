@@ -16,7 +16,7 @@
  *   annotations.
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
  * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
- *   code (`embeddedOf`), which a browser receives compressed and its engine parses with the
+ *   code (codegen/build/built-module.ts `embeddedOf`), which a browser receives compressed and its engine parses with the
  *   module, so a start runs no decoder of its own. The program's keys are beside them only where
  *   it makes instances (../analysis/instance-makers.ts): a host's deploy alone reads them. Being
  *   the toolchain's own, they are checked for their format and version alone (`embeddedTables`).
@@ -107,14 +107,16 @@ function runTypeOf({ name: _entryName, ...entry }: TypeDefinition): RunType {
   switch (entry.kind) {
     case 'struct':
       return { ...entry, fields: entry.fields.map(runFieldOf) };
-    case 'enum':
+    case 'enum': {
+      const { none: _none, ...rest } = entry;
       return {
-        ...entry,
+        ...rest,
         variants: entry.variants.map((variant) => ({
           ...variant,
           fields: variant.fields.map(runFieldOf),
         })),
       };
+    }
     default:
       return entry;
   }

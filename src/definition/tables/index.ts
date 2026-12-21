@@ -52,11 +52,6 @@ const program = z.strictObject({
   /** The key of the start a host starts naming none: `main`'s, when the program has one. */
   main: z.string().optional(),
   jobServer: functionId.optional(),
-  /**
-   * Set where the program can make an instance, a context's or one spawned, whose snapshots
-   * another build may read: what only such a reader needs is in no other program's build.
-   */
-  persists: z.literal(true).optional(),
 });
 
 const tests = z.strictObject({

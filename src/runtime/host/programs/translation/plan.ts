@@ -24,9 +24,6 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { Refusal } from '../../../refusal.ts';
 import { Unmapped } from './unmapped.ts';
 
-/** The running program's key of what the older program keys `key`: a release's mount rewrites it. */
-export type KeyIn = (key: bigint) => bigint;
-
 /** An instance in the running program: what a closure of it runs, and how it carries its captures. */
 export interface InstancePlan {
   readonly runs: ClosureTarget;
@@ -74,18 +71,16 @@ interface Counterpart extends Member {
 export class LegendPlan {
   readonly #from: Legend;
   readonly #to: Legend;
-  readonly #keyIn: KeyIn;
   /** The running program's instances and types, by key. */
   readonly #instances: ReadonlyMap<bigint, Counterpart>;
   readonly #types: ReadonlyMap<bigint, TypeId>;
   readonly #planned = new Map<string, InstancePlan | Unmapped>();
   readonly #rows = new Map<string, RowPlan | Unmapped>();
 
-  /** Older `from` in the running `to`, a key found there as `keyIn` rewrites it. */
-  constructor(from: Legend, to: Legend, keyIn: KeyIn) {
+  /** Older `from` in the running `to`. */
+  constructor(from: Legend, to: Legend) {
     this.#from = from;
     this.#to = to;
-    this.#keyIn = keyIn;
     this.#instances = instancesByKey(to);
     this.#types = new Map(to.types.map(({ key }, index) => [key, index]));
   }
@@ -111,7 +106,7 @@ export class LegendPlan {
         ? membersOf(older)
         : [{ key: instance.key, captures: instance.captures ?? [] }];
     const found = members.flatMap((member) => {
-      const counterpart = this.#instances.get(this.#keyIn(member.key));
+      const counterpart = this.#instances.get(member.key);
       return counterpart === undefined ? [] : [{ member, counterpart }];
     });
     const [first] = found;
@@ -169,7 +164,7 @@ export class LegendPlan {
   /** The type entry the older `type` is. */
   type(type: TypeId): TypeId | Unmapped {
     const older = at(this.#from.types, type);
-    const found = this.#types.get(this.#keyIn(older.key));
+    const found = this.#types.get(older.key);
     const now = found === undefined ? undefined : at(this.#to.types, found);
     if (found === undefined || now?.kind !== older.kind) {
       return new Unmapped(`type ${older.name}`);
@@ -290,7 +285,7 @@ export class LegendPlan {
   }
 
   readonly #sameEntry = (first: TypeId, second: TypeId): boolean =>
-    this.#keyIn(at(this.#from.types, first).key) === at(this.#to.types, second).key;
+    at(this.#from.types, first).key === at(this.#to.types, second).key;
 
   #sameType(older: TypeReference | undefined, now: TypeReference | undefined): boolean {
     return older !== undefined && now !== undefined && sameType(older, now, this.#sameEntry);
@@ -299,12 +294,12 @@ export class LegendPlan {
 
 const plans = new WeakMap<Legend, WeakMap<Legend, LegendPlan>>();
 
-/** The plan reading `from`'s snapshots in `to`, their keys the same in both; kept per pair. */
+/** The plan reading `from`'s snapshots in `to`; kept per pair. */
 export function planBetween(from: Legend, to: Legend): LegendPlan {
   return memo(
     memo(plans, from, () => new WeakMap<Legend, LegendPlan>()),
     to,
-    () => new LegendPlan(from, to, (key) => key),
+    () => new LegendPlan(from, to),
   );
 }
 

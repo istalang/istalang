@@ -44,12 +44,11 @@ import { readBackCalls } from './instances/host-answers.ts';
 import { type RecoverySeams, terminate } from './instances/recovery.ts';
 import { firstArrived, type Resident } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
-import type { Snapshot } from './instances/snapshot/format.ts';
 import { restore } from './instances/snapshot/restore.ts';
 import { LiveRuns } from './live-runs/index.ts';
 import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
-import type { KnownPrograms } from './programs/known-programs.ts';
+import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
 import type { WorldProgram } from './programs/program.ts';
 import { apartWorld, settled } from './programs/translation/settle.ts';
 
@@ -103,8 +102,8 @@ export class DurableWorld implements World {
     this.residents = new Residents(
       {
         store: binding.store,
-        read: (snapshot) => this.#read(snapshot, running),
-        now: () => binding.clock.now(),
+        read: (snapshot) => this.#whole(programs.read(snapshot, running)),
+        readEnd: (snapshot) => this.#whole(programs.readEnd(snapshot, running)),
         committedRun: (each) => this.#committedRun(each),
         began,
       },
@@ -363,9 +362,9 @@ export class DurableWorld implements World {
     return took || ran;
   }
 
-  /** The program running `snapshot`'s instance, and the snapshot in its terms, whole (settle.ts). */
-  #read(snapshot: Snapshot, running: WorldProgram | undefined) {
-    const { program, ...read } = this.#programs.read(snapshot, running);
+  /** `read`, its snapshot whole: what it left to code done (programs/translation/settle.ts). */
+  #whole({ program, ...read }: ReadSnapshot) {
+    const { snapshot } = read;
     const { clock } = this.binding;
     const now = clock.now();
     const made = {

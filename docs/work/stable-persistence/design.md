@@ -176,19 +176,26 @@ name: their program's hash.
     changes with its fields; the row is the shared struct's.
   - a std type's added field has no default to run, only `none`: an entry the std alone decides is
     lowered alike for every program, so none is lowered for the few that persist.
+  - what a removed field held is disposed as its type declares, so its type must still be in the
+    program: one whose last use was that field isn't, declared or not, and the snapshot is refused.
   - a type that comes to reach a disposable is refused: a cell persisted with its holders uncounted
     could never dispose of it.
   - Objects keep their ids, so sharing, cells and handles keep their identity.
 - **Which program is running:** its own while the store can run it; else the one the host activates
   or starts, or, for `retry`, `terminate` and `inspect`, which name none, the one deployed last.
 - **Defaults and releases run in a run of the instance's own that reaches no other,** before anything
-  resumes; the instance then commits at once, so they happen once.
+  resumes, where the world runs the instance; it is then written at once, so they happen once.
 - **Refusal.** Anything without a counterpart (a key, a changed fingerprint, a site, a keep key, a
   field without a default, a removed variant) refuses the instance's load (a failing default too), with one diagnostic
   naming each unmapped item by its key. Nothing is half-translated.
-- **A key-rewrite seam.** `translated` reads the target's keys through a lookup it is given,
-  identity by default. Proposal 10 passes its release-mount rewrite (`/pkg/…` of release X to
-  `/vX/pkg/…`) through it; this design spells no mount.
+- **No key is rewritten on the way.** Proposal 10's release mounts (`/pkg/…` of release X as
+  `/vX/pkg/…`) need more than a lookup here, which a seam would have hidden: a legend holds only
+  digests of key spellings, so a path in one can't be rewritten; and fingerprints hash the keys of
+  the types and callees they reach, so a remount changes the fingerprint of every function naming
+  one. That design starts from keeping the mount out of both spellings, or from both spellings kept.
+- **An instance read only for how it ended** (a watched one, in a world that doesn't run it) is
+  translated no further than its status, and disposes nothing: whoever watches it needs no more, and
+  isn't refused for what it holds.
 - **std and the prelude** are keyed and fingerprinted like user code. A frame paused in a std
   function a toolchain changed, or a wait whose prelude internals changed, is refused like any
   changed function.
