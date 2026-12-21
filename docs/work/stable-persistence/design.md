@@ -40,7 +40,8 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
     by position because "a signature can hold types only an instantiation reduces"; P1 confirms
     that two overloads never spell one key from their declared parameter types (they would be
     ambiguous to call), or reports the case.
-  - Caller digests stay as they are; entry digests change (no persisted state relies on them yet).
+  - Caller keys change with this spelling (module and name apart) and their golden is regenerated:
+    no program or persisted state relies on any key yet.
 - **Instances.** A folded or unfolded generic instance is named by its member key: its entry key
   and its type arguments' table keys. A shared (folded) entry's own key is never persisted.
 - **Types.** The table key, computed today and dropped, is kept. The type entry's `name` label
@@ -55,7 +56,9 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
 ## 2. Source identity: fingerprints and sites
 
 Both are spelled from **normalized code**, the source text without comments and layout that caller
-keys already spell (`#codeOf`, lifted into a shared module). The compiler's syntax tree is never
+keys already spell (`#codeOf`, lifted into `src/compiler/syntax/tree/normalized-code.ts` as
+`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`, an inner node's span
+in that text). The compiler's syntax tree is never
 part of either: its node kinds and child order may change between toolchains (caller-keys.ts
 rejects it for that reason).
 
@@ -68,7 +71,8 @@ rejects it for that reason).
     simply runs as the newer program's where it is called later.
 - Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
   toolchain upgrade changes no fingerprint unless std's source changed.
-- A **position** within a function is an offset in the function's normalized code. Equal
+- A **position** within a function is a span (start and end) in the function's normalized code,
+  so nested expressions starting together (`f(x)`, `f(x).y`) stay apart. Equal
   fingerprints mean equal normalized code, so positions agree exactly where frames may move, and
   differ only where the fingerprint already refuses. A **site** is its `await`'s or `select`'s
   position, plus the field name inside a field-loop pass; a **local** is its declaration's
