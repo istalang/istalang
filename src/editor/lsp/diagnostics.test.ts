@@ -16,7 +16,9 @@ import {
 import { brokenText } from '../../../test/broken.ts';
 import { conformanceFiles } from '../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
+import type { SideProgram, SideProgramRunner } from '../../definition/runs/side-programs.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { checked, fileUriOf, projectProgram } from './diagnostics.test-kit.ts';
 import { connectedClient } from './server.test-kit.ts';
 
@@ -85,11 +87,43 @@ describe('the diagnostics an open document gets', () => {
     expect((await afterRename).length).toBeGreaterThan(0);
   });
 
+  it("show a constant's call failing, running it again only when what it runs changed", async () => {
+    const ran: SideProgram[] = [];
+    const counting: SideProgramRunner = {
+      run: (program) => {
+        ran.push(program);
+        return testSideRunner.run(program);
+      },
+    };
+    const main = 'fn broken() -> Int: panic("no")\nconst x = broken()\n';
+    const root = tempProject({ 'main.ista': main, 'other.ista': 'fn other() -> Int: 1\n' });
+    const client = await connectedClient(root, {}, counting);
+    const mainUri = fileUriOf(join(root, 'main.ista'));
+    const otherUri = fileUriOf(join(root, 'other.ista'));
+    const published = client.nextDiagnostics(mainUri);
+    await client.open(mainUri, main);
+    expect(await published).toEqual([
+      expect.objectContaining({
+        code: 5970,
+        range: { start: { line: 1, character: 10 }, end: { line: 1, character: 18 } },
+      }),
+    ]);
+    const runs = ran.length;
+    const otherChecked = client.nextDiagnostics(otherUri);
+    await client.open(otherUri, 'fn other() -> Int: 1\n');
+    await client.change(otherUri, 'fn other() -> Int: 2\n');
+    await otherChecked;
+    const republished = client.nextDiagnostics(mainUri);
+    await client.change(mainUri, main);
+    expect(await republished).toEqual([expect.objectContaining({ code: 5970 })]);
+    expect(ran).toHaveLength(runs);
+  });
+
   it('give a hint on correct code the hint severity, never a warning (proposal 22, Rule 4)', async () => {
     const text = [
       'type Status = "draft" | "sent"',
       'struct Box<T> { value: T }',
-      'fn tag<T: Status>(s: T) -> Box<T>: Box { value: s }',
+      'fn tag<T: Status | Int>(s: T) -> Box<T>: Box { value: s }',
       'fn main():',
       '  const boxed = tag("draft")',
       '  _ = boxed',
