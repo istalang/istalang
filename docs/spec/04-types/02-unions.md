@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-15
+last_updated: 2026-12-21
 tags: [language, spec]
 ---
 
