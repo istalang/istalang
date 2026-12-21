@@ -1,3 +1,13 @@
+---
+description: expert verdict on 5230 lost through closure returns and structs of handles (B918-B920), with the prototype's cost — read before fixing those bugs
+owner: tech-lead
+status: active
+applies_to: compiler/checker lifetimes
+last_verified: 2026-12-22
+last_updated: 2026-12-22
+tags: [lifetimes, copies, research]
+---
+
 [request #166962] context-params-miruze -> context-params-nigeva: VERDICT: checker hole, pre-existing. NOT fixed, nothing committed: closing it is not a minimal fix, so it needs your/human's decision. Keep the `clone` in forms.ista.
 
 NOT A REGRESSION: rules/lifetimes and rules/copies are identical at 35ff7ebe5 and HEAD. The old 5230 came with a relation to FormBuilder's own transient (`validate`: `result reachedBy view`). The migration removed the transient. The handle relation (`result reachedBy self`) was already there.
