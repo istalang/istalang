@@ -13,7 +13,7 @@
  *
  * A build describing its interface lowers through here too
  * (synthesized/boundary/program-interface/described-program.ts), as a side program does
- * (side-programs/side-lowering.ts): each over the tables (`tablesOf`) and the worklist
+ * (synthesized/side-programs/side-lowering.ts): each over the tables (`tablesOf`) and the worklist
  * (`lowerReached`) every lowering shares.
  */
 

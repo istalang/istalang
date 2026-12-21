@@ -10,17 +10,17 @@
  *   by its value (definition/tables/index.ts `start`).
  */
 
-import type { CodeFunction } from '../../../definition/tables/functions.ts';
-import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
-import type { Type } from '../../checker/types/type/index.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { ConstantDeclaration } from '../../syntax/declarations/index.ts';
-import { type ClosedCall, resultOfCall } from '../calls/closed-calls.ts';
-import type { Lowering } from '../context.ts';
-import { outcomeCodecCall } from '../synthesized/boundary/codec-calls.ts';
-import { SynthesizedCode } from '../synthesized/index.ts';
-import { constantValue } from '../tables/constants.ts';
-import type { EntryOf } from '../tables/entries.ts';
+import type { CodeFunction } from '../../../../definition/tables/functions.ts';
+import type { ConstantForm } from '../../../checker/surface/declared/constants/constant-form.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import { type ClosedCall, resultOfCall } from '../../calls/closed-calls.ts';
+import type { Lowering } from '../../context.ts';
+import { constantValue } from '../../tables/constants.ts';
+import type { EntryOf } from '../../tables/entries.ts';
+import { outcomeCodecCall } from '../boundary/codec-calls.ts';
+import { SynthesizedCode } from '../index.ts';
 
 /** An argument of a side call: the value compile time computed, of the type it is written as. */
 interface SideArgument {

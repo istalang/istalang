@@ -36,9 +36,9 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import { writtenPart } from '../../../../syntax/expressions/literals/written-parts.ts';
 import type { Lowering } from '../../../context.ts';
-import type { SideAnchor } from '../../../side-programs/side-calls.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
+import type { SideAnchor } from '../../side-programs/side-calls.ts';
 import type { Startable } from '../starts/starts.ts';
 import { type ExportedJson, exportedValue } from './constant-export.ts';
 import {

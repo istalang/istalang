@@ -1,7 +1,7 @@
 /**
  * A side program (docs/arch/architecture.md, Build-time execution): compiled code the build runs
  * beside the program it builds, never into it, as the interface's leaves are written. Lowering
- * makes one (compiler/lowering/side-programs/side-calls.ts), the runtime runs it
+ * makes one (compiler/lowering/synthesized/side-programs/side-calls.ts), the runtime runs it
  * (runtime/host/side-program.ts), and a composition root hands the one to the other, so the
  * compiler reaches no runtime.
  */

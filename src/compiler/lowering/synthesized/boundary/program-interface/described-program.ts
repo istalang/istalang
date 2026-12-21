@@ -3,7 +3,7 @@
  * exports walked before the starts are listed, so each function they hold is listed as a start
  * whatever the build names; then the interface described (synthesized/boundary/program-interface/);
  * and the build's side program writing every exported value's leaves, lowered apart
- * (side-programs/side-lowering.ts), so the module described holds none of it.
+ * (synthesized/side-programs/side-lowering.ts), so the module described holds none of it.
  */
 
 import { heldHostExterns } from '../../../../../definition/analysis/host-externs.ts';
@@ -12,7 +12,7 @@ import type { Definition } from '../../../../../definition/tables/index.ts';
 import type { Checker } from '../../../../checker/check.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';
 import { type LoweringOptions, lowerProgram, type ProgramRoots } from '../../../lower.ts';
-import { lowerSideProgram } from '../../../side-programs/side-lowering.ts';
+import { lowerSideProgram } from '../../side-programs/side-lowering.ts';
 import type { StartClash, UnnamedStart } from '../starts/start-names.ts';
 import { startableOf } from '../starts/starts.ts';
 import { assembledInterface, type InterfaceOutcome } from './assemble.ts';
