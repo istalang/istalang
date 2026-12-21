@@ -142,6 +142,13 @@ interface ConstantEvaluator {
 }
 ```
 
+- `RunFailure` sits in `foundation/language/` as a language outcome (panics §12, fuel and
+  refusals §14), the only layer both the checker and the runtime see; its banner and
+  `architecture.md` say so, so the folder stays the language's vocabulary.
+- The memo key is the lowered side Definition's hash, so a re-check still lowers before looking
+  up: lowering is cheap next to compiling and running, and a checker instance identity is not
+  stable across LSP edits. Keyed by closed instance plus argument forms only if lowering is
+  measured costly.
 - `unconvertible` is the evaluator's own (Value → form, §2), not a run's: a run never produces it.
 - Readers of `LiveEnd` (`live/program.ts`, `cli/program-interface.ts`, goldens, the runner) all
   move to this shape in P2; no reader matches message text (`fuel.ts`'s `overBudget` becomes the
