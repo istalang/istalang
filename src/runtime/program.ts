@@ -13,11 +13,10 @@
  *   encoded, or its typed failure.
  */
 
-import type { LiveEnd } from '../definition/runs/live-ends.ts';
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
-import { deployed } from './host/entries/programs.ts';
+import { deployed, type StartRun } from './host/entries/programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
@@ -27,11 +26,6 @@ import { memoryStore } from './store.ts';
  * the budget, its entry's.
  */
 type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
-
-interface LiveRun {
-  readonly end: LiveEnd;
-  readonly logs: readonly LogRecord[];
-}
 
 /**
  * What a start names: its key, `main`'s without one, its arguments as JSON, the run's name; and
@@ -61,15 +55,40 @@ interface LiveCode {
  * the start, committed at every await as any host's are (§14).
  */
 export async function startLive(
+  keyed: KeyedTables,
+  binding: StartBinding,
+  start: Start,
+  live: LiveCode,
+): Promise<StartRun> {
+  const { started, logs, instance, request } = deployedStart(keyed, binding, start, live);
+  return withLogs(await started.startRun(instance, request), logs);
+}
+
+/**
+ * `startLive` of simple code, run now rather than on a turn of its own (host/entries/programs.ts):
+ * the build's side calls, run while the program is checked.
+ */
+export function startLiveNow(
+  keyed: KeyedTables,
+  binding: StartBinding,
+  start: Start,
+  live: LiveCode,
+): StartRun {
+  const { started, logs, instance, request } = deployedStart(keyed, binding, start, live);
+  return withLogs(started.startRunNow(instance, request), logs);
+}
+
+/** `keyed`'s live code deployed as `start` asks, on a store of its own, its logs kept. */
+function deployedStart(
   { tables, hash }: KeyedTables,
   binding: StartBinding,
   start: Start,
   live: LiveCode,
-): Promise<LiveRun> {
+) {
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const { key, instance = 'run', ...request } = start;
+  const { key, instance = 'run', ...rest } = start;
   const hosting = new Hosting(
     {
       ...binding,
@@ -78,11 +97,12 @@ export async function startLive(
     },
     () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
-  const started = deployed(hosting, program);
-  const { end, logs: own } = await started.startRun(instance, {
-    ...request,
-    ...(key === undefined ? {} : { function: key }),
-  });
+  const request = { ...rest, ...(key === undefined ? {} : { function: key }) };
+  return { started: deployed(hosting, program), logs, instance, request };
+}
+
+/** A start's end, with what the world logged before it and what its run logged. */
+function withLogs({ end, logs: own }: StartRun, logs: LogRecord[]): StartRun {
   logs.push(...own);
   return { end, logs };
 }

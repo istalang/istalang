@@ -26,7 +26,7 @@ export async function programInterface(
     import('../stdlib/natives.ts'),
   ]);
   const runner: SideProgramRunner = sideProgramRunner(stdNatives);
-  const ends = await runner.run(leaves.program);
+  const ends = runner.run(leaves.program);
   const texts = ends.flatMap((end) => (end.kind === 'finished' ? [end.text] : []));
   const failed = ends.find((end) => end.kind !== 'finished');
   if (failed === undefined) {

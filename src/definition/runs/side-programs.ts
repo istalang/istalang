@@ -14,7 +14,11 @@ export interface SideProgram {
   readonly keys: readonly string[];
 }
 
-/** What runs side programs: each start of one, each ending on its own. */
+/**
+ * What runs side programs: each start of one, each ending on its own, now. A side call is simple
+ * code (the checker refuses a marked callee), so it returns at once, and the checker runs it while
+ * it checks, which is synchronous.
+ */
 export interface SideProgramRunner {
-  readonly run: (program: SideProgram) => Promise<readonly LiveEnd[]>;
+  readonly run: (program: SideProgram) => readonly LiveEnd[];
 }

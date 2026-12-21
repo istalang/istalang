@@ -48,15 +48,23 @@ describe('a start ends', () => {
 });
 
 describe("the side programs' runner", () => {
-  it('ends each start on its own, in the order of its keys', async () => {
-    const program = compiledEncoded(lines('live async fn main() -> Int: 6 * 7'));
-    const keys = keyedTablesOf(program).tables.starts.map(({ key }) => key);
-    const ends = await sideProgramRunner(stdNatives).run({
+  it('ends each start on its own, in the order of its keys', () => {
+    const program = compiledEncoded(
+      lines(
+        'fn answer() -> Int: 6 * 7',
+        'fn refused() -> Int: panic("no")',
+        'live async fn main(): ()',
+      ),
+    );
+    const keyOf = (name: string) =>
+      keyedTablesOf(program).tables.starts.find(({ key }) => key.endsWith(`.${name}()`))?.key ?? '';
+    const ends = sideProgramRunner(stdNatives).run({
       definition: program.definition,
-      keys: [...keys, ...keys],
+      keys: [keyOf('answer'), keyOf('refused'), keyOf('answer')],
     });
     expect(ends).toMatchObject([
       { kind: 'finished', value: 42n },
+      { kind: 'failed', failure: { kind: 'panicked', message: 'no' } },
       { kind: 'finished', value: 42n },
     ]);
   });
