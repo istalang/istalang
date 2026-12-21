@@ -7,7 +7,7 @@
  */
 
 import { formatText } from '../../formatter/format.ts';
-import { spelledDirective } from '../../formatter/imports.ts';
+import { directiveText } from '../../formatter/imports.ts';
 import { stringLiteralOf } from '../../foundation/language/string-literals.ts';
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -44,8 +44,8 @@ export function schemaModuleText(
   value: Extract<WrittenValue, { kind: 'struct' }>,
 ): string {
   const types = [...new Set(typesIn(value))].sort(compareOrdered);
-  const directive = spelledDirective('ImportDeclaration', "'/std/package'", types.join(', '));
-  const text = `${directive.join('')}\n\nconst ${constant} = ${valueText(value, '')}\n`;
+  const directive = directiveText('ImportDeclaration', '/std/package', types);
+  const text = `${directive}\n\nconst ${constant} = ${valueText(value, '')}\n`;
   return formatText(text) ?? unreachable('A schema module written from values parses.');
 }
 

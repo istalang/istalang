@@ -20,7 +20,7 @@ import type { ProgramModule } from '../../../compiler/program/program.ts';
 import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
 import type { ImportDeclaration } from '../../../compiler/syntax/declarations/module-directives.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { spelledDirective } from '../../../formatter/imports.ts';
+import { directiveText } from '../../../formatter/imports.ts';
 import { importPathOf } from '../../../foundation/language/names/import-paths.ts';
 import { type Edit, insertion } from '../../../foundation/text/edits.ts';
 
@@ -84,7 +84,7 @@ function importEdits(
     const listed = [...names].join(', ');
     const existing = imports.findLast((each) => directiveTargets.get(each) === from)?.items.at(-1);
     if (existing === undefined) {
-      added.push(spelledDirective('ImportDeclaration', `'${from}'`, listed).join(''));
+      added.push(directiveText('ImportDeclaration', from, [...names]));
     } else {
       edits.push(insertion(spanIn(tree, existing.span).end, `, ${listed}`));
     }

@@ -166,19 +166,23 @@ function statement(printer: Printer, merged: Merged): builders.Doc {
 
 /** `first`'s directive spelled with `items`, printed. */
 function spelled(printer: Printer, first: ModuleDirective, items: builders.Doc): builders.Doc {
-  return spelledDirective(first.kind, printedPath(printer, first), items);
+  return ['from ', printedPath(printer, first), ` ${directionOf(first.kind)} `, items];
 }
 
 /**
- * How every import and re-export is spelled, its path and items given as printed: the path first,
- * so an editor knows the module before the names are written.
+ * The text of an import or a re-export of `items` from `path`, as the printer spells every one, for
+ * code writing one from names: the path first, so an editor knows the module before the names.
  */
-export function spelledDirective<Part>(
+export function directiveText(
   kind: ModuleDirective['kind'],
-  path: Part,
-  items: Part,
-): (Part | string)[] {
-  return ['from ', path, kind === 'ImportDeclaration' ? ' import ' : ' export ', items];
+  path: string,
+  items: readonly string[],
+): string {
+  return `from '${path}' ${directionOf(kind)} ${items.join(', ')}`;
+}
+
+function directionOf(kind: ModuleDirective['kind']): 'import' | 'export' {
+  return kind === 'ImportDeclaration' ? 'import' : 'export';
 }
 
 /** `declaration`'s items: the formatter refuses trees with syntax diagnostics, so none is Invalid. */

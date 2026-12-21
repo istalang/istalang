@@ -15,24 +15,19 @@ import type {
   ImportItem,
   ModuleDirective,
 } from '../../../syntax/declarations/module-directives.ts';
-import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
+import { parseLiteral } from '../parts/literals.ts';
 
 /** `from 'path' import …` or `from 'path' export …`, at `from`, a path following it. */
 export function parseModuleDirective(parser: Parser): ModuleDirective {
   const { cursor } = parser;
   const { start } = cursor.advance().span;
-  const token = cursor.advance();
-  const path: StringLiteral = {
-    kind: 'StringLiteral',
-    span: parser.anchor(token.span),
-    value:
-      token.kind === 'string'
-        ? token.value
-        : unreachable('`from` declines where no path follows it.'),
-  };
+  const path = parseLiteral(parser);
+  if (path.kind !== 'StringLiteral') {
+    return unreachable('`from` declines where no path follows it.');
+  }
   const kind = parser.atWord('export') ? 'ExportDeclaration' : 'ImportDeclaration';
   if (kind === 'ExportDeclaration') {
     cursor.advance();

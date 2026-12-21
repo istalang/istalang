@@ -100,7 +100,8 @@ export interface DirectiveAt {
 
 /**
  * The import or re-export holding the placeholder, or else the one the cursor's line holds up to
- * the cursor in the module as written: a name after its last item (`import * ‸`, `a as b ‸`) ends
+ * the cursor in the module as written: a name after its last item (`from 'p' import * ‸`,
+ * `from 'p' import a as b ‸`) ends
  * no item, so the placeholder there parses as no directive at all.
  */
 export function directiveAt(
