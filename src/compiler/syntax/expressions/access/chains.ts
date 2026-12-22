@@ -6,7 +6,7 @@
  */
 
 import type { Call } from '../calls/index.ts';
-import { calledName } from '../calls/readings.ts';
+import { calledMember } from '../calls/readings.ts';
 import type { Expression } from '../index.ts';
 
 /**
@@ -78,10 +78,8 @@ function callStepOf(node: Call): ChainStep | undefined {
   if (node.isOptional) {
     return { target: node.callee, operator: optionalOperatorOf('(') };
   }
-  const callee = calledName(node);
-  return callee.kind === 'MemberAccess'
-    ? { target: callee.target, operator: linkOperator('.', callee.isOptional) }
-    : undefined;
+  const member = calledMember(node);
+  return member && { target: member.target, operator: linkOperator('.', member.isOptional) };
 }
 
 /** Whether `node` is a link of an optional chain at a `?.` or `?->`, or after one (§10.4). */

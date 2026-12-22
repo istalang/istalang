@@ -11,7 +11,7 @@ import type { Entity } from '../../../../binder/entities/index.ts';
 import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
-import { calledName } from '../../../../syntax/expressions/calls/readings.ts';
+import { calledMember, calledName } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
@@ -34,7 +34,7 @@ import { readReceiver } from './method-receivers.ts';
  * optional call's target, §6.4); for `x.f(…)` the receiver, what `f` means on it and the type of
  * the value its field holds or its getter gives, the getter read now as a field is (§5.2), unless
  * the receiver stops the call or `f` means two things, which the call reports; or nothing, for a
- * function named: a missing name, a namespace's member, a type's static function, a function or a
+ * function named, in parentheses or not (`(P.make)()`): a missing name, a namespace's member, a type's static function, a function or a
  * variant.
  */
 export function calleeRead(context: BodyContext, node: Call): CalleeRead {
@@ -47,11 +47,16 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
       return namedRead(context, callee, context.entityOf(callee));
     case 'MemberAccess': {
       const entity = context.entityOf(callee.member);
-      return entity !== undefined ||
+      if (
+        entity !== undefined ||
         isMissingName(callee.member) ||
         readsThroughNamespace(context, callee) ||
         accessOwner(context, callee) !== undefined
-        ? namedRead(context, callee, entity)
+      ) {
+        return namedRead(context, callee, entity);
+      }
+      return calledMember(node) === undefined
+        ? { kind: 'value', type: calledValue(context, callee, node) }
         : memberRead(context, node, callee);
     }
     default:

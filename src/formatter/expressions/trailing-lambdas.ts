@@ -14,7 +14,7 @@ import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
 import {
   canTakeTrailing,
   joinsTrailing,
-} from '../../compiler/syntax/expressions/calls/readings.ts';
+} from '../../compiler/syntax/expressions/calls/trailing-lambdas.ts';
 import type { BlockLambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
 import type { Printer } from '../printer.ts';
 import { bracedBlock } from './branches.ts';
