@@ -137,6 +137,8 @@ The outline's reference pages and the glossary.
 ## P6 · README and the guide's end
 
 - README: what the language is, its philosophy, what it solves, why a language (`design.md § Why Istalang`), code, a comparison, install, links to the site and skill.
+- Pays the docs' own open debts: a page's later examples see what its earlier ones declare, so setups copy nothing; and every example
+  that names work to run (`runtime.run("order-17") …`) in the std's docstrings, the reference and the glossary is safe to run twice, or says it isn't.
 - `docs/guide.md` is deleted, references to it repointed, and anything only it said moved to the page or skill that owns it.
 
 **Accepted when:**
