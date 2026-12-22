@@ -17,6 +17,8 @@ export interface Conversation {
 
 export interface Reply {
   readonly text: string;
+  /** Whether it was cut off at the most a reply may hold. */
+  readonly cutOff: boolean;
   readonly inputTokens: number;
   /** Those of its reasoning included, where the model reasons. */
   readonly outputTokens: number;

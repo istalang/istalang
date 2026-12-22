@@ -32,7 +32,12 @@ const replyLimit = 900_000;
 const shownLimit = 500;
 
 const responseSchema = z.object({
-  choices: z.array(z.object({ message: z.object({ content: z.string().nullable() }) })).min(1),
+  choices: z.tuple([
+    z.object({
+      message: z.object({ content: z.string().nullable() }),
+      finish_reason: z.string().nullable(),
+    }),
+  ]),
   usage: z.object({
     prompt_tokens: z.number(),
     completion_tokens: z.number(),
@@ -58,9 +63,8 @@ export function deepSeek(key: string, ledger: Ledger, send: typeof fetch = fetch
         const text = await response.text();
         const read = response.ok ? responseSchema.safeParse(jsonOf(text)) : undefined;
         if (read?.success === true) {
-          const { choices, usage } = read.data;
-          booking.settle(usage.cost);
-          return replyOf(choices[0]?.message.content ?? '', usage);
+          booking.settle(read.data.usage.cost);
+          return replyOf(read.data);
         }
         if (!response.ok) {
           booking.settle(0);
@@ -76,9 +80,10 @@ export function deepSeek(key: string, ledger: Ledger, send: typeof fetch = fetch
   };
 }
 
-function replyOf(text: string, usage: z.infer<typeof responseSchema>['usage']): Reply {
+function replyOf({ choices: [choice], usage }: z.infer<typeof responseSchema>): Reply {
   return {
-    text,
+    text: choice.message.content ?? '',
+    cutOff: choice.finish_reason === 'length',
     inputTokens: usage.prompt_tokens,
     outputTokens: usage.completion_tokens,
     cost: usage.cost,

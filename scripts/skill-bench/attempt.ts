@@ -3,6 +3,8 @@
  *
  * - An answer the compiler refuses goes back with what it said, at most `repairLimit` times; so does one no
  *   file can be read from. One that checks is graded, and what the hidden tests say is never sent.
+ * - A reply cut off at the most it may hold ends the attempt, unanswered: it cost the most a reply can, and a
+ *   model that reasons past the limit once does so again.
  * - Where the setup has references, the model may ask for some first, at most `readLimit` times.
  */
 
@@ -30,7 +32,7 @@ interface Round {
 }
 
 export interface AttemptResult {
-  /** `refused` is an answer that never checked. */
+  /** `refused` is an answer that never checked, or never came. */
   readonly outcome: 'passed' | 'failed' | 'refused';
   readonly rounds: readonly Round[];
   readonly repairs: number;
@@ -69,7 +71,7 @@ export async function attempted(options: AttemptOptions): Promise<AttemptResult>
     spent.inputTokens += answered.inputTokens;
     spent.outputTokens += answered.outputTokens;
     spent.cost += answered.cost ?? 0;
-    const turn = await turnOf(reply, options, reads);
+    const turn = answered.cutOff ? unanswered : await turnOf(reply, options, reads);
     const errors = turn.kind === 'refused' ? turn.errors : [];
     const end = endOf(turn, repairs);
     if (end !== undefined) {
@@ -83,11 +85,21 @@ export async function attempted(options: AttemptOptions): Promise<AttemptResult>
   }
 }
 
+/** What comes of a reply cut off. */
+const unanswered: Turn = {
+  kind: 'unanswered',
+  reasons: ['its reply was cut off before it answered'],
+  feedback: '',
+};
+
 /** How the attempt ends with `turn`, after `repairs` repairs; undefined where the model answers again. */
 function endOf(
   turn: Turn,
   repairs: number,
 ): Pick<AttemptResult, 'outcome' | 'reasons'> | undefined {
+  if (turn.kind === 'unanswered') {
+    return { outcome: 'refused', reasons: turn.reasons };
+  }
   if (turn.kind === 'graded') {
     return { outcome: turn.reasons.length === 0 ? 'passed' : 'failed', reasons: turn.reasons };
   }
@@ -102,6 +114,7 @@ function endOf(
 /** What came of a reply: graded, a reference sent, or refused with what to do about it, and what is sent back. */
 type Turn =
   | { readonly kind: 'graded'; readonly reasons: readonly string[]; readonly feedback: '' }
+  | { readonly kind: 'unanswered'; readonly reasons: readonly string[]; readonly feedback: '' }
   | { readonly kind: 'read'; readonly feedback: string }
   | {
       readonly kind: 'refused';

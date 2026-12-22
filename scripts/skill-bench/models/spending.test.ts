@@ -42,7 +42,7 @@ const answering = (cost: number) =>
   vi.fn<typeof fetch>(() =>
     Promise.resolve(
       Response.json({
-        choices: [{ message: { content: 'Done.' } }],
+        choices: [{ message: { content: 'Done.' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 10, completion_tokens: 5, cost },
       }),
     ),
@@ -52,7 +52,13 @@ describe('deepSeek', () => {
   it('books what a reply cost', async () => {
     const ledger = ledgerAt(path, 1);
     const reply = await deepSeek('key', ledger, answering(0.002)).reply(conversation);
-    expect(reply).toEqual({ text: 'Done.', inputTokens: 10, outputTokens: 5, cost: 0.002 });
+    expect(reply).toEqual({
+      text: 'Done.',
+      cutOff: false,
+      inputTokens: 10,
+      outputTokens: 5,
+      cost: 0.002,
+    });
     expect(ledger.total()).toBeCloseTo(0.002);
   });
 

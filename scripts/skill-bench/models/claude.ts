@@ -23,6 +23,7 @@ const shownLimit = 500;
 const resultSchema = z.object({
   is_error: z.boolean(),
   result: z.string(),
+  stop_reason: z.string().nullable(),
   usage: z.object({
     input_tokens: z.number(),
     cache_creation_input_tokens: z.number(),
@@ -36,6 +37,7 @@ export const claude: Model = {
   reply: async (conversation) => {
     const {
       is_error: failed,
+      stop_reason: stopReason,
       result,
       usage,
     } = resultSchema.parse(JSON.parse(await ran(conversation)));
@@ -44,6 +46,7 @@ export const claude: Model = {
     }
     return {
       text: result,
+      cutOff: stopReason === 'max_tokens',
       inputTokens:
         usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens,
       outputTokens: usage.output_tokens,

@@ -24,7 +24,13 @@ const solving = (asked: { times: number }): Model => ({
   reply: () => {
     asked.times += 1;
     const text = `FILE: orders.ista\n\`\`\`ista\n${solution}\`\`\``;
-    return Promise.resolve({ text, inputTokens: 1, outputTokens: 1, cost: undefined });
+    return Promise.resolve({
+      text,
+      cutOff: false,
+      inputTokens: 1,
+      outputTokens: 1,
+      cost: undefined,
+    });
   },
 });
 const failing: Model = { id: 'failing', reply: () => Promise.reject(new Error('No network.')) };

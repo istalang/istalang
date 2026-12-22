@@ -28,7 +28,7 @@ async function attemptBy(
     reply: ({ system, messages }) => {
       sent.push({ system, messages: [...messages] });
       const text = replies[sent.length - 1] ?? 'I have nothing more to say.';
-      return Promise.resolve({ text, inputTokens: 1, outputTokens: 1, cost: 0.5 });
+      return Promise.resolve({ text, cutOff: false, inputTokens: 1, outputTokens: 1, cost: 0.5 });
     },
   };
   const result = await attempted({
@@ -59,6 +59,14 @@ describe('attempted', { timeout: longTestTimeout }, () => {
     const { result, sent } = await attemptBy();
     expect(result).toMatchObject({ outcome: 'refused', repairs: 3 });
     expect(sent).toHaveLength(4);
+  });
+
+  it('ends with a reply cut off, which holds no answer', async () => {
+    const cutOff = { text: '', cutOff: true, inputTokens: 1, outputTokens: 9, cost: 0.5 };
+    const model: Model = { id: 'cut', reply: () => Promise.resolve(cutOff) };
+    const setup = { text: '', references: new Map() };
+    const result = await attempted({ task, setup, model, grader, kit: '', name: 'cut-test' });
+    expect(result).toMatchObject({ outcome: 'refused', repairs: 0, cost: 0.5 });
   });
 
   it('fails a wrong answer, telling the model nothing of the hidden tests', async () => {
