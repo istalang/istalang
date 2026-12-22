@@ -1,5 +1,92 @@
 ---
-title: "Programs and instances"
-description: "What can I write, and what does it do?"
-stub: true
+title: Programs and instances
+description: A program starts at a live main. Durable work runs in instances, which are saved, have names, and can be called again.
 ---
+
+```ista
+live async fn main() -> String:
+  await runtime.run("orders") processAll(["lamp", "desk"])
+
+ista async fn processAll(items: Array<String>) -> String:
+  for item in items:
+    spawn deliver(item)                  # an instance of its own, for each
+  await time.delay(1d)
+  `${items.length()} orders started`
+
+ista async fn deliver(item: String):
+  await time.delay(3d)
+  log.info("delivered " + item)
+```
+
+## `main`
+
+A program has at most one `live async fn main()`, without parameters, in its first file. `ista run` starts it. It runs in memory and ends with the process, so its job is to start durable work and wait for it.
+
+A program run by your own [host](/how-to/node-host/) needs no `main`: the host starts any function by name.
+
+## Instances
+
+An **instance** is one running piece of durable work. It has its own memory, is saved at each `await`, and shares nothing with others. One that waits for a month is only a saved text in the [store](/how-to/own-store/).
+
+There are two ways to get one.
+
+### Contexts
+
+A **context** is an instance with a name. Live code calls into it, and the first call makes it:
+
+| Call | Does |
+| --- | --- |
+| `runtime.run(name) f(x)` | runs `f` in the context `name` and gives its result. The usual choice in `main` |
+| `Runtime.open(runtime.hostStore())` | opens the store and carries on all the work saved in it |
+| `rt.call(name) f(x)` | calls `f` in a context. Await it for a `Result` |
+
+```ista
+from '/std/runtime' import * as runtime
+from '/std/runtime' import Runtime
+
+live async fn main():
+  const rt = await Runtime.open(runtime.hostStore())
+  const order = rt.call("order-7") waitForPayment()
+  _ = await rt.call("order-7") pay(900)              # the same instance: they share memory
+  _ = await order
+```
+
+- Several calls can run in one context at once, side by side. They see the same [`ista const`](/reference/variables-and-constants/#one-value-per-context) values, which is how one call sends another a message.
+- Each call starts the function anew, also when you run the program a second time. Letting go of a call doesn't stop it.
+- **The work runs only while you hold the `Runtime`.** When it is let go, the instances stop where they are saved. The next `open` carries on.
+- The result is `Err` if the context panics.
+- A name can't contain `/`.
+- What goes in and comes out must be [sendable](/reference/marks/#sendable-values).
+- `runtime.id()` is a name for the current run.
+
+### Spawning
+
+`spawn f(x)` starts a new, independent instance from durable code and goes on at once.
+
+```ista
+ista async fn parent() -> String:
+  const child = spawn count(3)
+  match await child.result():
+    case Ok(n): `it counted to ${n}`
+    case Err(error): "it panicked: " + error.message
+
+ista async fn count(to: Int) -> Int:
+  await time.delay(1h)
+  to
+```
+
+- It exists once your code is saved. If your code runs again, it isn't started twice.
+- It keeps running when the one that spawned it ends.
+- `child.result()` waits for its end. An `Instance` can be sent to others, who can wait for it too.
+- What it is given is copied, so it must be sendable. It can't share your inbox or a `Shared`.
+- [`runtime.isolate(f)`](/std/runtime/) spawns, waits, and ends the instance if it panics.
+
+For work that should end with your function, don't spawn. Start an async call and keep its future.
+
+## The code an instance runs
+
+An instance runs the version of the program it started with until it ends, however many you deploy after it. Instances started later use the new one. [Versions and deploys](/concepts/versions/) says how to plan for that.
+
+## Several programs in one package
+
+`package.ista` can name more: `programs: ["reindex": "/pkg/tools/reindex"]`. Then `ista run reindex`. See [Packages](/reference/packages/).

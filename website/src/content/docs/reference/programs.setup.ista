@@ -1,0 +1,8 @@
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+ista const payments = Inbox.create<Int>()
+ista async fn waitForPayment() -> Int: await payments.receive()
+ista fn pay(amount: Int): payments.send(amount)

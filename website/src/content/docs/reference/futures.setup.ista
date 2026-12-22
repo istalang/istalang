@@ -1,0 +1,3 @@
+from '/std/inbox' import Inbox
+
+ista async fn load(kind: String, id: String) -> String: kind + id

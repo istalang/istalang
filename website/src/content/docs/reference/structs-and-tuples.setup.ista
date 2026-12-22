@@ -1,0 +1,2 @@
+struct Order { id: String, amount: Int, currency = "EUR" }
+extern fn load(id: String) -> Order

@@ -21,6 +21,7 @@ An ordinary parameter can't be changed. `&T` is how a function says it changes w
 ## Passing one
 
 - Write `&` at the call: `add(&cart, …)`. This holds when you pass on a reference you were given, too.
+- With a name, the `&` goes on the value: `add(cart: &cart, …)`.
 - A method is the exception. When its first parameter is `self: &T`, `cart.clear()` passes `cart` by reference with nothing to write.
 - The variable must be one that can change: a `let`, or a `&` parameter. A `const` can't be passed.
 - The types must match exactly. An `Int` variable can't be passed as `&Int?`.
@@ -32,6 +33,7 @@ An ordinary parameter can't be changed. `&T` is how a function says it changes w
 | A variable | `&cart` |
 | A field | `&cart.total` |
 | An element of an array or a map | `&prices[0]`, `&stock["lamp"]` |
+| A tuple's part, or a field by its [key](/reference/operators/#a-struct-by-key) | `&pair.0`, `&settings[key]` |
 | What a shared struct holds | `&*lease`, `&lease->renewals` |
 
 A slice such as `&xs[1..3]` can't, and neither can an element of a type with an indexing operator of its own. Change a copy, and assign it back.
@@ -53,7 +55,9 @@ fn reorder(i: Int, j: Int):
   swap(&prices[i], &prices[j])
 ```
 
-**An async function can't take an element, or what a shared struct holds.** The call goes on after the line that made it, and the element could be gone by then. A whole variable is fine.
+**What you pass can't be changed another way during the call.** A function that got `&prices[0]` can't also be given a closure that changes `prices`.
+
+**An async function can't take an element, or what a shared struct holds.** The call goes on after the line that made it, and the element could be gone by then. Copy it into a `let`, pass that, and assign it back. A whole variable is fine, and lives as long as the call needs it.
 
 ## See also
 
