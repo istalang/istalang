@@ -23,7 +23,7 @@ export interface Ledger {
   readonly book: (worst: number) => Booking;
 }
 
-export interface Booking {
+interface Booking {
   /** Replaces what was booked by what the request cost. */
   readonly settle: (dollars: number) => void;
 }

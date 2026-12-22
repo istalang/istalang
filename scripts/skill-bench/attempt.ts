@@ -21,7 +21,7 @@ const readLimit = 3;
 const outputLimit = 12_000;
 
 /** What a model answered in one turn, and what came of it. */
-export interface Round {
+interface Round {
   readonly reply: string;
   /** The errors of its files; none for an answer that checks, or without files. */
   readonly errors: readonly CompileError[];

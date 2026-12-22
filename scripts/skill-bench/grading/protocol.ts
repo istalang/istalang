@@ -21,7 +21,7 @@ export interface Checked {
 }
 
 /** One test that failed, and what it said. */
-export interface FailedTest {
+interface FailedTest {
   readonly title: string;
   readonly message: string;
 }

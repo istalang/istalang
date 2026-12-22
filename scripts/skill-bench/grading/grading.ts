@@ -17,7 +17,7 @@ import type { Grader, Stopped } from './grader.ts';
 import type { Checked, Tested } from './protocol.ts';
 
 /** Why an answer that checks isn't right. */
-export type Verdict =
+type Verdict =
   | { readonly passed: true }
   | { readonly passed: false; readonly reasons: readonly string[] };
 

@@ -47,13 +47,13 @@ const listings = {
 export type Files = ReadonlyMap<string, string>;
 
 /** An answer's files or a module's mutant, named for what is wrong with it. */
-export interface Variant {
+interface Variant {
   readonly name: string;
   readonly files: Files;
 }
 
 /** How an answer is graded once it checks. */
-export type Grading =
+type Grading =
   | { readonly kind: 'tests'; readonly hidden: Files }
   | { readonly kind: 'mutants'; readonly right: Files; readonly mutants: readonly Variant[] };
 

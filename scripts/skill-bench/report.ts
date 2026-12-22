@@ -2,6 +2,9 @@
  * A run's report: what each model did with each setup, task by task, the errors it met and why its answers
  * failed. The errors by count are what an edit of the skill starts from.
  *
+ * The errors and failures of held-out tasks are left out: whoever edits the skill reads this, and those
+ * tasks tell something only while no edit was made for them.
+ *
  * `reports/` keeps the reports of results we quote; what they are made from stays in `.runs/`.
  */
 
@@ -19,6 +22,12 @@ const percent = 100;
 /** The report of `attempts`, `spent` being the ledger's total, as Markdown. */
 export function reportOf(attempts: readonly Attempt[], spent: number): string {
   const groups = grouped(attempts, ({ model, setup }) => `${model} · ${setup}`);
+  const tuningGroups = new Map(
+    [...groups].map(([name, group]) => [
+      name,
+      group.filter(({ task }) => taskNamed(task).set === 'tuning'),
+    ]),
+  );
   return `${[
     frontMatter(attempts),
     '# Skill benchmark',
@@ -29,10 +38,11 @@ export function reportOf(attempts: readonly Attempt[], spent: number): string {
     'Answers that passed, of the samples asked.',
     taskTable(attempts, groups),
     '## Errors met',
-    'Each error the compiler reported in an answer, repairs included.',
-    errorTable(groups),
+    'Each error the compiler reported in an answer to a tuning task, repairs included.',
+    errorTable(tuningGroups),
     '## Why answers failed',
-    failures(groups),
+    'Tuning tasks only.',
+    failures(tuningGroups),
     '## What was measured',
     measuredTable(attempts),
   ].join('\n\n')}\n`;

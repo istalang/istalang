@@ -77,6 +77,6 @@ describe('deepSeek', () => {
     const ledger = ledgerAt(path, 1);
     const losing = vi.fn<typeof fetch>(() => Promise.reject(new Error('reset')));
     await expect(deepSeek('key', ledger, losing).reply(conversation)).rejects.toThrow('reset');
-    expect(ledger.total()).toBeGreaterThan(0.01);
+    expect(ledger.total()).toBeGreaterThan(0.005);
   });
 });

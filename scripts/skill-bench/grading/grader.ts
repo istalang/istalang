@@ -7,7 +7,6 @@
  */
 
 import { type ChildProcess, fork } from 'node:child_process';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Base, baseFolder, benchRoot } from '../tasks.ts';
 import type { Checked, Request, Response, Tested } from './protocol.ts';
@@ -36,7 +35,7 @@ const second = 1000;
 /** Several times what each takes on a machine at rest, since a busy one is several times slower. */
 const defaultLimits: GraderLimits = { start: 900_000, request: 300_000 };
 
-const worker = join(import.meta.dirname, 'worker.ts');
+const worker = fileURLToPath(import.meta.resolve('./worker.ts'));
 const istaText = new URL('../ista-text-hook.ts', `file://${benchRoot}/`).href;
 const repositoryRoot = fileURLToPath(new URL('../../', `file://${benchRoot}/`));
 
