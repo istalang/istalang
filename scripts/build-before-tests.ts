@@ -3,6 +3,9 @@
  * process, built modules, the package's exports, benchmarks) runs the code under test, rather than
  * whatever an earlier build left behind. It runs `npm run build`, the one home of what a build is,
  * and tells the project's tests it did (test/built-modules.test-kit.ts).
+ *
+ * The build ends by linking `ista` into `node_modules/.bin`: an install before the first build finds
+ * nothing to link, and npm scripts in a nested worktree would then run the outer checkout's `ista`.
  */
 
 import { execFile } from 'node:child_process';

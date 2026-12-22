@@ -22,3 +22,6 @@ export const testTimeout = 20_000;
  * process a test waits on, a whole toolchain started afresh. The longest took 44 s under that load.
  */
 export const longTestTimeout = 120_000;
+
+/** A whole run's limit, its build included, past which it is killed (test/run-limits.ts). */
+export const runLimit = 600_000;
