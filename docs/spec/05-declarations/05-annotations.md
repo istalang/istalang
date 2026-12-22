@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 tags: [language, spec]
 ---
 
@@ -66,7 +66,7 @@ struct GithubUser:
 
       displayName: String
 
-  fn columns<S: { [_]: _ }>() -> Array<String>:
+  fn columns<S: {}>() -> Array<String>:
       [for K in keyof S: annotation<Column, S, K>()?.name ?? K]   # ["displayName", "email_address"] for User
   ```
 

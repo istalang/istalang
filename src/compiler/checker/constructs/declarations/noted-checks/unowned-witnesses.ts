@@ -20,7 +20,7 @@ import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { witnessCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { holdsWitness } from '../../../resolution/conformance/conformance.ts';
-import { requiredSignatureOf } from '../../../resolution/conformance/witnesses/declared-witness.ts';
+import { requiredSignatureOf } from '../../../resolution/conformance/witnesses/required-signature.ts';
 import { traitGoalKey } from '../../../resolution/conformance/witnesses/witness-outcomes.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';

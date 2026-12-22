@@ -33,8 +33,8 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   chooseWitness,
   coveredUnion,
-  requiredSignatureOf,
 } from '../../../resolution/conformance/witnesses/declared-witness.ts';
+import { requiredSignatureOf } from '../../../resolution/conformance/witnesses/required-signature.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { selfBoundOf, traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';

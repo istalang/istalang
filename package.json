@@ -51,7 +51,7 @@
     }
   },
   "scripts": {
-    "build": "tsdown --log-level silent && tsc -p tsconfig.declarations.json",
+    "build": "tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild istalang --ignore-scripts --silent",
     "typecheck": "tsc -p tsconfig.json && tsc -p examples",
     "lint": "biome ci && depcruise src examples",
     "fix": "biome check --write",

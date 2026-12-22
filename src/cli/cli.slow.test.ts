@@ -4,7 +4,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,14 @@ describe('ista, built', () => {
     const run = istaProcess(project({ 'main.ista': 'fn f(: 1\n' }), 'check');
     expect(run.code).toBe(1);
     expect(run.out).toContain('main.ista:1:');
+  });
+
+  it('is the `ista` npm scripts run here, not one of a checkout around this one', () => {
+    const found = execFileSync('npm', ['exec', '--call', 'command -v ista'], {
+      cwd: new URL('../../', import.meta.url),
+      encoding: 'utf8',
+    });
+    expect(realpathSync(found.trim())).toBe(realpathSync(builtCli()));
   });
 
   it("loads no language server, runtime or std natives until a command's action needs them", () => {

@@ -85,7 +85,6 @@ import {
   chooseWitness,
   chooseWitnessAmong,
   instanceMeetsKind,
-  requiredSignatureOf,
   type WantedWitness,
   witnessMisfit,
 } from './witnesses/declared-witness.ts';
@@ -98,6 +97,7 @@ import {
   requiredOf,
   requirementWitnesses,
 } from './witnesses/meetings.ts';
+import { requiredSignatureOf } from './witnesses/required-signature.ts';
 import { type ArgumentGoals, type RootSearch, rootGoalsAt } from './witnesses/root-goals.ts';
 import {
   askingWith,
