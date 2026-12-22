@@ -65,7 +65,7 @@ const backwards = xs[.. by -1]          # [40, 30, 20, 10]
 xs[1..3] = [5]                          # xs is [10, 5, 40]
 ```
 
-A slice never panics: it takes what is there.
+A slice takes what is there, so its ends may lie outside. A step of 0 panics. Assigning to a slice with another step than 1 needs exactly as many items as it covers, or it panics.
 
 ## Maps
 
@@ -88,7 +88,7 @@ for item, count in stock:
 
 ## Ranges
 
-A range knows its ends and its step, not its items. `for i in 3..` counts up until you leave the loop, and `x in 0..10` tests membership. A range pointing away from its end is empty. Looping over a range without a start panics, and so does a step of 0.
+A range knows its ends and its step, not its items. `for i in 3..` counts up until you leave the loop, and `x in 0..10` tests membership. With a step, only the numbers it lands on are in: `4 in 0..10 by 4` is true, `5` isn't. A range pointing away from its end is empty. Looping over a range without a start panics, and so does a step of 0.
 
 `0..=2` and `0..3` run over the same numbers but aren't equal.
 
@@ -112,10 +112,10 @@ A value changes type by itself only here:
 | a value | a [union](/reference/unions-and-optionals/) or an optional holding its type | `Int` to `Int?` |
 | a literal type | its base type | `"draft"` to `String` |
 | a value | an [`any` type](/reference/traits/#any) it has the functions for | `Email` to `any(Notifier)` |
-| a struct | a nameless struct with the same fields | `Pixel` to `{ x: Int, y: Int }` |
+| a struct | [a nameless struct](/reference/structs-and-tuples/#structs-without-a-name) with the same fields | `Pixel` to `{ x: Int, y: Int }` |
 | a plain function | an async one | `fn() -> Int` to `ista async fn() -> Int` |
 | `(T,)` | `T`, and back | |
 
-This reaches into arrays, map values and other types that only hold a value, so an `Array<Int>` fits an `Array<Int?>`. It never reaches into a handle: a `Slot<Int>` isn't a `Slot<Int?>`.
+This reaches into arrays, map values and other types that only hold a value, so an `Array<Int>` fits an `Array<Int?>`. The last row is the exception: it works for a whole value only. It never reaches into a handle: a `Slot<Int>` isn't a `Slot<Int?>`.
 
 `Int` never becomes `Float` by itself, except as a [literal](/reference/literals/#numbers). Adding a value to text writes it as text: `"Total: " + 3`.

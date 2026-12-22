@@ -25,7 +25,7 @@ fn suffix(note: String?) -> String:
 
 - **Order and repeats don't matter.** A member that lies inside another disappears: `"a" | String` is `String`.
 - **Putting a value in** needs nothing. If it could go into several members, the compiler asks you to choose.
-- **Taking it out** needs a test: [`match` or `is`](/reference/patterns/). A field that all members have can be read directly, as the union of its types.
+- **Taking it out** needs a test: [`match` or `is`](/reference/patterns/). A field that all members have can be read directly, as the union of its types, but not changed.
 - **A union is never guessed.** You write it, or the compiler reports that two types don't agree:
 
 ```ista error 5005

@@ -38,6 +38,7 @@ fn read<T: Parsable>(text: String) -> T?:
 fn example() -> Int?: read<Int>("42")
 ```
 
+- A literal gives its general type: `box("draft")` makes a `Box<String>`. To keep `"draft"`, use `S in Status`, below.
 - Several arguments for one `T` must agree on one type. Together with `none`, they agree on an optional.
 - The compiler never makes up a union. `both(1, "a")` for `fn both<T>(a: T, b: T)` is an error until you write `both<Int | String>(1, "a")`.
 - A method's `self` fixes its types: for an `xs: Array<Int>`, `xs.includes(none)` is an error, not a wider array.
@@ -62,7 +63,7 @@ fn entry<S in Status>(state: S, count: Int) -> Entry<S>: Entry{state, count}
 const drafts = entry<"draft">
 ```
 
-A value that may be several members doesn't fit. Test it first, so its type is one of them. When all members are literals, `S` can also be read as a value inside the function.
+A value that may be several members doesn't fit, and neither does the type `Entry<Status>`. Test the value first, so its type is one of them. When all members are literals, `S` can also be read as a value inside the function.
 
 ## Any number of parameters
 

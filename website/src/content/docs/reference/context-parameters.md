@@ -46,7 +46,7 @@ fn button(label: String) using{ theme: Theme } -> String: label + theme.accent
 fn page() using{} -> String: button("Save")
 ```
 
-To hand over a whole context, spread a struct as the last argument: `button("Save", ...context)`.
+To hand over a whole context, spread it as the last argument: `button("Save", ...context)`. It must be a [struct without a name](/reference/structs-and-tuples/#structs-without-a-name), as in `...struct{theme}`.
 
 ## You can leave `using` out
 
@@ -74,6 +74,7 @@ fn page() -> String:
 
 ## Where it can't go
 
-- `main`, test suites and anything the host starts can't need a field that can't be `none`.
+- `main` and test suites can't have a `using` clause. What their calls need must be provided inside them, unless it may be `none`.
+- A host can't start a function that needs a field which can't be `none`.
 - An `extern` function takes none.
 - Two functions that differ only in their context are the same function twice, an error.

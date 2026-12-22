@@ -46,7 +46,8 @@ trait Labelled extends Stringable:       # everything Stringable asks, too
 ```
 
 - `Self` is the type that meets the trait.
-- A `get` is met by a field or by a [getter](/reference/structs-and-tuples/#getters). A trait never asks for a *stored* field; a [shape](/reference/type-conditions/#shapes) does.
+- Parameters can't have defaults.
+- A `get` is met by a field or by a [getter](/reference/structs-and-tuples/#getters). A shared struct needs the getter, since its fields are read with `->`. A trait never asks for a *stored* field; a [shape](/reference/type-conditions/#shapes) does.
 - A trait can't give a default body. Write an ordinary generic function for shared code: `fn sendAll<N: Notifier>(…)`.
 - Traits take type parameters, with defaults: `trait Source<T>`.
 - `extends` joins others with `&`. Members stand one per line, or in braces with commas.
@@ -83,7 +84,7 @@ A function fits if it takes at least what the trait gives it and gives at least 
 
 ## Unions and optionals
 
-A union meets a trait when each of its members does, so `x.toString()` works on an `Int | String`. A static function has no value to choose by, so a union needs its own.
+A union meets a trait when each of its members does, so `x.toString()` works on an `Int | String`. That holds for the traits that can [follow `any`](#any). Others, such as `Comparable`, need functions declared for the union itself.
 
 A function declared for a generic optional, `fn describe<T>(self: T?)`, is for the optional, not for `T`.
 
@@ -101,9 +102,9 @@ fn text(value: any(Stringable)) -> String:
     case _: value.toString()
 ```
 
-**Which traits can follow `any`:** those where each function takes `Self` first and nowhere else. `any(Comparable)` can't work, since comparing needs two values of one type. `any(Default)` can't either, since its function is static.
+**Which traits can follow `any`:** those where each function takes `Self` first and nowhere else, not even as `Self.Key`. `any(Comparable)` can't work, since comparing needs two values of one type. `any(Default)` can't either, since its function is static.
 
 - `==` compares the types, then the values. An `any` can be a map's key.
-- It can be sent to another instance only as `any(Notifier & Sendable)`.
+- To send it to another instance, a trait in it must promise that: `any(Notifier & Sendable)`, or `any(Encodable)`.
 - It has no JSON form. `any(Encodable)` writes the value inside, and nothing reads back into an `any`.
 - A generic type can't be tested for inside one, since its arguments aren't known there.

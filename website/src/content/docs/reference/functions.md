@@ -89,9 +89,9 @@ fn keep(log: Log, esc line: Array<String>):
   log->lines = line
 ```
 
-- They apply to structs, tuples, enums, arrays, maps and generic values. Numbers, text and handles never need them. A function value takes only `esc`.
+- They apply to structs, tuples, enums, arrays, maps and generic values. On a number, text or a handle they are an error. A function value takes only `esc`.
 - Leaving out a needed `esc` is an error, which offers it or a `clone`. One that isn't needed gets a warning.
-- Returning an argument isn't keeping it.
+- Returning an argument isn't keeping it, except for a function: a parameter `f` that you return, alone or inside something, needs `esc f`.
 
 `confined` before `fn` promises that a function changes nothing but its parameters.
 

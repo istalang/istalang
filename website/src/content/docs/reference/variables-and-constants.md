@@ -33,7 +33,7 @@ A [handle](/concepts/values-and-handles/), such as an inbox or a [shared struct]
 
 The type comes from the value, or you write it: `const limit: Int = 50_000`. A type is needed when the value alone doesn't say enough, as with a union.
 
-A `let` takes the general type of its first value, since it may change: `let state = "draft"` is a `String`, while `const state = "draft"` is a `"draft"`.
+A `let` takes the general type of its first value, since it may change: `let state = "draft"` is a `String`, while `const state = "draft"` is a `"draft"`. With a type written, the first value still counts until the next assignment: after `let x: Int? = 5`, `x` reads as an `Int`.
 
 An empty array or map learns its type from what you do with it:
 
@@ -67,6 +67,8 @@ fn withDefault(names: Array<String>) -> Array<String>:
 ```
 
 Write `let all = clone(names)`. `clone` itself is instant, and the change after it makes the copy.
+
+The same goes for a value read out of another: `let row = rows[0]` needs a `clone` before `row.push(2)`, since `rows` still holds it.
 
 You need it only when two holders remain and one of them changes. If the first name is never used again, there is one holder, and no `clone`. A `clone` that serves nothing gets a warning.
 

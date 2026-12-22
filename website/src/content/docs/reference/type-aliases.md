@@ -53,7 +53,7 @@ fn Point.origin() -> Point: Point{x: 0, y: 0}
 fn example() -> Point: Point.origin()
 ```
 
-An alias of an enum reaches its variants too: with `type Hue = Color`, `Hue.Red` is `Color.Red`. An alias of a declared struct is a type only. To build a value, use the struct's name.
+A plain alias of an enum reaches its variants too: with `type Hue = Color`, `Hue.Red` is `Color.Red`. One that fills in type arguments, `type Found = Result<Int>`, doesn't. An alias of a declared struct is a type only. To build a value, use the struct's name.
 
 A function declared on an alias belongs to the type behind it. That is how `Optional.default()` works for every `T?`.
 

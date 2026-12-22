@@ -4,6 +4,10 @@ description: The words these docs use for the parts of a running program, each i
 ---
 
 ```ista
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
 live async fn main() -> String:                # live code: runs in this process
   await runtime.run("order-7") order("lamp")   # a context named order-7
 

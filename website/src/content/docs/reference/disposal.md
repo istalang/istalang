@@ -4,6 +4,10 @@ description: Timers, calls, messages and your own resources are cleaned up when 
 ---
 
 ```ista
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+from '/std/time' import * as time
+
 ista async fn deliver(item: String) -> String:
   reserve(item)
   let shipped = false
@@ -96,7 +100,7 @@ fn work() -> Int:
 ```
 
 - You never call `dispose` yourself.
-- It can't `await`, and can't keep `self` anywhere.
+- It can't be `async`. It can use `self->name` and `*self`, and give `self` to an `extern` function, but not to a function of yours, and can't keep it.
 - Only shared structs and [host types](/reference/externs/#host-types) can have one. A plain struct is copied, so it has no single end.
 
 What holds something is cleaned up before what it holds.

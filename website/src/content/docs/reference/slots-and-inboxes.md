@@ -4,6 +4,8 @@ description: An inbox is a queue of messages inside an instance. A slot holds on
 ---
 
 ```ista
+from '/std/inbox' import Inbox
+
 struct Vote { voter: String, yes: Bool }
 
 ista const votes = Inbox.create<Vote>()

@@ -44,4 +44,4 @@ There is no comprehension for maps. Use a loop, or `Map.groupBy`.
 
 ## Over a struct's fields
 
-`[for name, value in ...order: …]` gives one item per field, and `struct{for name, value in ...order: [name]: …}` builds a struct. See [Field loops](/reference/computed-types/#looping-over-fields).
+`[for name, value in ...order: …]` gives one item per field, and `struct{for name, value in ...order: [name]: …}` builds a struct. Neither takes an `if`. See [Field loops](/reference/computed-types/#looping-over-fields).

@@ -24,17 +24,15 @@ A file is a module. Its name ends in `.ista`, and other files import from it by 
 
 Imports, and declarations: `struct`, `enum`, `trait`, `shape`, `type`, `fn`, `const` and `extern`. They may refer to each other in any order. There are no top-level statements and no top-level `let`.
 
-A top-level `const` holds a value the compiler can work out: literals, other constants, functions, and structs, enums, tuples, arrays and maps made of these. A call isn't one of them:
+A top-level `const` holds what you could write down: literals, other constants, functions and `fn(x): …` values, and the structs, enum variants, tuples, arrays and maps made of these. Nothing may be computed, not even `60 * 1000`:
 
 ```ista error 5026
-fn limit() -> Int: 50_000
-
-const maximum = limit()
+const minute = 60 * 1000
 ```
 
-A default value left out counts too, if working it out takes a call. A top-level `const` may take a value apart: `const low, high = limits`.
+A field left out counts too, if its default must be computed. A top-level `const` may take a value apart: `const low, high = limits`.
 
-For anything else, write a function, or an [`ista const`](/reference/variables-and-constants/#one-value-per-context) for something made while the program runs.
+Write the result, `60_000`, or a function that gives it. For something made while the program runs there is [`ista const`](/reference/variables-and-constants/#one-value-per-context).
 
 ## Blocks and lines
 

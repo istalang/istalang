@@ -4,6 +4,10 @@ description: A program starts at a live main. Durable work runs in instances, wh
 ---
 
 ```ista
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
 live async fn main() -> String:
   await runtime.run("orders") processAll(["lamp", "desk"])
 
@@ -22,7 +26,7 @@ ista async fn deliver(item: String):
 
 A program has at most one `live async fn main()`, without parameters, in its first file. `ista run` starts it. It runs in memory and ends with the process, so its job is to start durable work and wait for it.
 
-A program run by your own [host](/how-to/node-host/) needs no `main`: the host starts any function by name.
+A program run by your own [host](/how-to/node-host/) needs no `main`: the host starts plain and `live` functions by name, and calls `ista` ones into a context.
 
 ## Instances
 
@@ -36,7 +40,7 @@ A **context** is an instance with a name. Live code calls into it, and the first
 
 | Call | Does |
 | --- | --- |
-| `runtime.run(name) f(x)` | runs `f` in the context `name` and gives its result. The usual choice in `main` |
+| `runtime.run(name) f(x)` | runs `f` in the context `name` and gives its result, or panics if the context does. The usual choice in `main` |
 | `Runtime.open(runtime.hostStore())` | opens the store and carries on all the work saved in it |
 | `rt.call(name) f(x)` | calls `f` in a context. Await it for a `Result` |
 
@@ -54,7 +58,7 @@ live async fn main():
 - Several calls can run in one context at once, side by side. They see the same [`ista const`](/reference/variables-and-constants/#one-value-per-context) values, which is how one call sends another a message.
 - Each call starts the function anew, also when you run the program a second time. Letting go of a call doesn't stop it.
 - **The work runs only while you hold the `Runtime`.** When it is let go, the instances stop where they are saved. The next `open` carries on.
-- The result is `Err` if the context panics.
+- What `rt.call` gives is an `Err` if the context panics.
 - A name can't contain `/`.
 - What goes in and comes out must be [sendable](/reference/marks/#sendable-values).
 - `runtime.id()` is a name for the current run.

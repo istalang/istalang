@@ -4,6 +4,10 @@ description: What await saves, how to do outside work with a job, what stays the
 ---
 
 ```ista
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
 ista async fn subscribe(user: String) -> Result<Unit>:
   const receipt = (await runtime.delegate charge(user, 900))?   # outside work, as a job
   log.info(`${user} paid: ${receipt}`)
@@ -44,7 +48,7 @@ ista async fn both() -> Int:
 A plain `extern fn` can also be called directly from durable code. It then runs in the middle of your segment, and again if that segment runs again.
 
 :::caution[Watch out]
-Both kinds of call can happen twice. The host gets the same key each time, so it can ignore the second: see [Make an external call safe to repeat](/how-to/idempotent-calls/).
+Both kinds of call can happen twice. When durable code calls an `extern` directly, the host gets a key that is the same both times, so it can ignore the second. **A job has no such key.** Give it an id of your own, such as the order's number, among its arguments. See [Make an external call safe to repeat](/how-to/idempotent-calls/).
 :::
 
 ## When code runs again

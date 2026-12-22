@@ -57,7 +57,7 @@ fn find(name: String) -> String: query`select * from users where name = ${name}`
 - **`Float`:** `3.14`, `1e9`, `2.5e-3`. There must be a digit on both sides of the dot.
 - **`Decimal`,** from [`/std/decimal`](/std/decimal/), is exact, for money. It is written like a `Float` where a `Decimal` is expected.
 
-`/` always gives a `Float`: `7 / 2` is `3.5`. For whole results see [Operators](/reference/operators/#whole-division).
+Dividing two whole numbers with `/` gives a `Float`. [Operators](/reference/operators/#whole-division) has the whole-number divisions.
 
 A number you write takes the type its place asks for. A number you already hold doesn't change type by itself:
 

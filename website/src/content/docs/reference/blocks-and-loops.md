@@ -17,7 +17,7 @@ fn firstLate(days: Array<Int>, limit: Int) -> Int?:
 ## `if`
 
 - The condition is a `Bool`. A number, text or an empty array isn't one: write `if names.length() > 0:`.
-- As a value, every branch must give one type, and `else` is needed. As a statement, `else` may be missing.
+- As a value, every branch must give one type, and `else` is needed. Without an `else`, the body must give nothing: write `if full: _ = xs.pop()`.
 - `if x is None: return …` changes the type of `x` on the lines after it: see [Narrowing](/reference/patterns/#narrowing).
 
 ```ista

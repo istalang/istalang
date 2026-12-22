@@ -4,6 +4,9 @@ description: Tests live in files ending in .test.ista. They control the clock, r
 ---
 
 ```ista title="remind.test.ista"
+from '/std/testing' import *
+from '/std/time' import * as time
+
 @Suite{"reminders"}
 ista fn reminders() -> Array<Test>: [
   test("waits three days", withClock, async fn(clock): {
@@ -15,7 +18,7 @@ ista fn reminders() -> Array<Test>: [
 ]
 ```
 
-`ista test` runs it. The three days take no time.
+`remind` is the function being tested: it waits three days and answers. Import yours from its file. `ista test` runs this, and the three days take no time.
 
 ## Suites
 
@@ -51,7 +54,7 @@ ista async fn withUser(test: ista async fn(Env)):
 | Call | Fails when |
 | --- | --- |
 | `assert(condition)`, `assert(condition, message)` | it is false |
-| `assertEq(actual, expected)` | they differ. Shows both, as JSON |
+| `assertEq(actual, expected)` | they differ. Shows both, as JSON, so it needs types that [have a JSON form](/reference/externs/#values-as-json). For others use `assert(a == b)` |
 | `await expectPanic(f)` | `f` doesn't panic. Gives the message |
 
 `value!` is fine in a test: a failure panics, and a panic fails the test. A panic in an instance the test started fails it too, unless something waits for its `result()`.
@@ -73,7 +76,7 @@ ista async fn chargesOnce():
 - Replacing it again wins, until that second one is let go.
 - It may not do more to its arguments than the original does. For a call from an instance the test spawned, they must be [sendable](/reference/marks/#sendable-values).
 - A lambda or an enum's variant can't be replaced.
-- **An `extern` that nothing replaces panics,** so no test reaches the real world by accident.
+- **An `extern` that nothing replaces panics,** so no test reaches the real world by accident. An `extern` *value* can't be replaced, so read it in a function of yours and replace that.
 - `handle<Folder>()` makes a [host type's](/reference/externs/#host-types) value for a replacement to give. `FakeQueue` stands in for a host's queues.
 - A test runs no [jobs](/reference/awaiting/#work-that-touches-the-outside). Replace the function of yours that delegates.
 
@@ -82,8 +85,6 @@ ista async fn chargesOnce():
 The clock `withClock` gives stands still until you call `clock.advance(3d)`. Then every timer that is due goes off, in order. To start at a moment of your own, make a `FakeClock{start: …}` and replace `time.now` and `time.at` with its `now` and `at`. `time.delay` follows.
 
 ## Watching an instance
-
-These come from `/std/testing`. Import them by name.
 
 | Call | |
 | --- | --- |

@@ -80,7 +80,7 @@ const shipment = Shipment{
 }
 ```
 
-A declared struct fits where a nameless one with exactly its fields is expected. The other way round never works, and neither does a struct with more fields. To accept any struct with *at least* some fields, use a [shape](/reference/type-conditions/#shapes).
+A declared struct fits where a nameless one with exactly its fields is expected. The other way round never works. Neither does a struct with more fields, or one with [annotations](/reference/annotations/) on its fields. To accept any struct with *at least* some fields, use a [shape](/reference/type-conditions/#shapes).
 
 ## Getters
 

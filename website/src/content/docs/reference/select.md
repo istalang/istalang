@@ -4,6 +4,10 @@ description: Wait for several things at once. The first to happen decides which 
 ---
 
 ```ista
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+from '/std/time' import * as time
+
 ista async fn decision(id: String, votes: Inbox<Bool>) -> String:
   const expiry = time.delay(5d)
   while true:

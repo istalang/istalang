@@ -58,18 +58,18 @@ A comparison that can only give one answer gets a warning.
 
 ## Whole division
 
-`/` always gives a `Float`. For whole numbers, choose how to round:
+Between two `Int`s, `/` gives a `Float`: `7 / 2` is `3.5`. For a whole result, choose how to round:
 
 | | `-7` by `3` | Rounds | The rest has the sign of |
 | --- | --- | --- | --- |
 | `div(a, b)` and `a % b` | `-2` and `-1` | toward zero | `a` |
 | `floorDiv(a, b)` and `mod(a, b)` | `-3` and `2` | down | `b` |
 
-Dividing by zero panics in these four. With `/`, it gives an infinity or `NaN`.
+Dividing by zero panics in these four. With `/`, it gives an infinity or `NaN`. All four work on `Decimal` too, whose `/` gives a `Decimal`, rounded to 34 digits, and panics on zero.
 
 ## Mixed types
 
-`Int` and `Float` mix, and give a `Float`. `Int` and `Decimal` mix. `Float` and `Decimal` don't, since the rounding would spoil the exact value: convert one yourself.
+In arithmetic and with `<`, an `Int` mixes with a `Float`, and with a `Decimal`. For `==`, convert the `Int` first: `Float(count) == size`. `Float` and `Decimal` don't mix, since the rounding would spoil the exact value: convert one yourself.
 
 Text and anything with a `toString` can be added: `"Total: " + 3`.
 

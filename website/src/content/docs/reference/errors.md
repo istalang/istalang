@@ -78,7 +78,7 @@ fn total(first: String, second: String) -> Int:
   } catch fn(e): 0
 ```
 
-- The block must be able to fail: it gives a `Result` or an optional. End it with `Ok(…)`.
+- The block must be able to fail: it gives a `Result` or an optional. End it with `Ok(…)`. Only a block with `await` may give any value, since it can be cancelled.
 - The whole gives the block's value, or what `catch` gives. Together they may be a union.
 - `catch { … }` works too, when you don't need the error. For a block that gives an optional, the error is `None`.
 - A block giving a `Result` that may also be `none` needs a `match` instead. So does a generic one, where a type parameter decides whether it can fail.

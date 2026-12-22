@@ -1,6 +1,6 @@
 ---
 title: Methods and static functions
-description: A function whose first parameter is called self can be called with a dot, on any type, from the file that declares the type or one that imports the function.
+description: A function whose first parameter is called self can be called with a dot, on any type.
 ---
 
 ```ista
@@ -30,15 +30,9 @@ There are no classes. A method is a function declared outside the type, with `se
 
 ## Which files can call it
 
-`x.name()` finds, in this order: a field, then a method. Methods are looked for in your file, in what it imports, and in the module that declares the type of `x`. So importing a type brings its own methods along. A method that another module adds to someone else's type must be imported by name:
+The file that declares the type brings its methods along, so `text.toUpperCase()` works with no import. A method that another file adds to the type must be imported by name. [Modules](/reference/modules/#what-is-visible-without-an-import) has the rule.
 
-```ista
-from '/std/strings' import toUpperCase
-
-fn shout(text: String) -> String: text.toUpperCase() + "!"
-```
-
-A field that holds a function is called the same way. If the type has both a field and a method of that name, write `(x.save)()` for the field.
+A field that holds a function is called the same way, `button.onClick()`. If the type has a field and a method of one name, that call is an error: write `(button.onClick)()` for the field.
 
 ## Static functions
 

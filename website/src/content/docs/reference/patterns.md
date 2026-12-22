@@ -91,7 +91,7 @@ fn text(value: Int | String | None) -> String:
 
 ## Narrowing
 
-After a test, a variable has the type the test leaves, with no new name:
+After a test, a variable has the type the test leaves, with no new name. A variant's fields can then be read, but not changed:
 
 ```ista
 fn next(id: Int?) -> Int:

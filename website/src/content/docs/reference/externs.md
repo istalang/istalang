@@ -4,6 +4,8 @@ description: extern declares what the host provides - functions, values and type
 ---
 
 ```ista
+from '/std/runtime' import * as runtime
+
 struct Receipt { id: String, amount: Int }
 
 extern fn log(text: String)
@@ -52,7 +54,7 @@ To the host, a `Folder` is whatever JSON it gave. The word before `struct` says 
 | `shared` | which one it is | no | something this instance must release |
 | `live` | which one it is | no | a connection of this process. Only `live` code holds it |
 
-A type parameter of a host type must match exactly, unless you write [`gives` or `takes`](/reference/generics/#when-types-with-parameters-fit-each-other). It may state its traits with `implements`.
+A type parameter of a host type must match exactly. On one with no word before `struct`, you may write [`gives` or `takes`](/reference/generics/#when-types-with-parameters-fit-each-other). It may state its traits with `implements`.
 
 To be told when a program is done with one, declare `extern fn dispose(self: Upload)` beside an `extern shared struct Upload` (`extern live fn` for a `live` one). The host gets the call when [nothing holds it any longer](/reference/disposal/).
 
