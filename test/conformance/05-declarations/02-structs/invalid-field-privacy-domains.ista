@@ -1,7 +1,7 @@
 # A key's written domain (§5.2) keeps naming another module's private field through expansion and
 # reduction: an associated type, an optional, a union, a meet, a difference, an alias, a type match,
 # a constraint and recursion (5031); an accessible arm is filtered by its narrowed domain first; and
-# a literal is checked against a member bound inferred from it.
+# a literal is checked against a bound inferred from it, one key or a set of them (§8.1).
 
 from './field-privacy-keys-lib' import Box, Row, RowOf, MaybeKey, KeysWithNamedConstraint, Nested, Selected, SelectedRow
 
@@ -57,3 +57,15 @@ fn aliasBoundCall() -> Int: aliasBound(Box{}, "_n")
 fn arrayBound<S: {}, K in keyof(S)>(b: S, k: Array<K?>) -> Int: 0
 fn arrayBoundCall() -> Int: arrayBound(Box{}, ["_n"])
 #~^ 5031 `"_n"`
+
+fn keySet<S: {}, K: keyof(S)>(b: S, k: K) -> Int: 0
+fn keySetCall() -> Int: keySet(Box{}, "_n")
+#~^ 5031 `"_n"`
+fn keySetArgument() -> Int: keySet<Box, "_n" | "tag">(Box{}, "tag")
+#~^ 5031 `"_n"`
+fn picked(b: Pick<Box, "_n">) -> Int: 0
+#~^ 5031 `"_n"`
+fn keySetOrInt<K: keyof(Box) | Int>(k: K) -> Int: 0
+fn keySetOrIntCall() -> Int: keySetOrInt("_n")
+#~^ 5031 `"_n"`
+fn pickedOwn(o: Pick<Own, "_n">) -> Int: o._n

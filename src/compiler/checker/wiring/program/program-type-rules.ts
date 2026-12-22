@@ -77,6 +77,7 @@ import {
   variedParametersOf,
 } from '../../types/variance/variance.ts';
 import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
+import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import { caseBoundsOf } from '../../types/written/matches/type-match.ts';
 
 /** An associated type asked for: its owner and its name. */
@@ -228,9 +229,10 @@ function algebraSeams(
     knownBoundsOf: (type) => knownBoundsOf(checker, type),
     knownOf: (type) => knownOf(checker, type),
     openBoundOf: (type, read) => {
+      // Spelled as the bounds are: a key literal reads its fields from their spelling (literal-key.ts).
       const bounds = knownCasesOf(checker, type).flatMap(alternativesOf).map(read);
       return bounds.every((bound) => bound !== undefined)
-        ? unionOf(bounds, checker.typeRules)
+        ? writtenUnion(bounds, checker.typeRules)
         : undefined;
     },
     traitImplies: (given, needed) => traitsImply(checker, given, needed),
