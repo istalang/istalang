@@ -21,10 +21,12 @@ import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { CheckedConstant, Checker } from '../checker/check.ts';
 import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
+import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
 import type { Lowering } from './context.ts';
@@ -43,6 +45,7 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
+import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
 import { ownerInstance, ownerModule, rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
@@ -57,9 +60,10 @@ export interface LoweringOptions {
   readonly order?: PendingOrder;
   readonly fold?: boolean;
   /**
-   * Where given, whether everything checked so far holds no error, asked as each body is read
-   * before it is written: a side program lowered while its program is checked stops at a mistake
-   * (`cleanBodiesOnly`), as a build, lowering only a program checked clean, never meets one.
+   * Where given, whether everything checked so far holds no error, asked before a declaration is
+   * named by its key and as each body is read, before it is written: a side program lowered while
+   * its program is checked stops at a mistake (`cleanCodeOnly`), as a build, lowering only a program
+   * checked clean, never meets one.
    */
   readonly checkedClean?: CheckedClean | undefined;
 }
@@ -80,22 +84,26 @@ export function tablesOf(
     kept,
     fold,
     ...(order === undefined ? {} : { order }),
-    ...(checkedClean === undefined
-      ? {}
-      : { declared: cleanBodiesOnly(checker, declaredTypesOf(checker), checkedClean) }),
+    ...(checkedClean === undefined ? {} : cleanCodeOnly(checker, checkedClean)),
   });
 }
 
 /**
- * `declared`, giving a body only once `checkedClean` says everything checked holds no error, and a
- * constant only with its value, else stopping lowering there (`LoweredMistake`), before any of the
- * body reading it is written: a constant with none failed, its own call's failure reported.
+ * What a lowering reads of `checker` and names entries by, giving a declaration's key and a body only
+ * once `checkedClean` says everything checked holds no error, and a constant only with its value,
+ * else stopping lowering there (`LoweredMistake`), before any of the body reading it is written: a
+ * constant with none failed, its own call's failure reported.
+ *
+ * A key is asked for first, before any body: a call's argument may hold a lambda of a constant
+ * declared twice (4005), whose two declarations no key tells apart.
  */
-function cleanBodiesOnly(
+function cleanCodeOnly(
   checker: Checker,
-  declared: DeclaredTypes,
   checkedClean: CheckedClean,
-): DeclaredTypes {
+): { readonly declared: DeclaredTypes; readonly keys: EntryKeys } {
+  const declared = declaredTypesOf(checker);
+  const keys = entryKeysOf(checker);
+  const cleanModules = new Map<ModuleId, boolean>();
   const valued = (constant: CheckedConstant | undefined) => {
     if (constant !== undefined && constant.form === undefined) {
       throw new LoweredMistake('A constant lowered code reads has no value.');
@@ -103,17 +111,29 @@ function cleanBodiesOnly(
     return constant;
   };
   return {
-    ...declared,
-    bodyOf: (owner) => {
-      const body = declared.bodyOf(owner);
-      if (!checkedClean(ownerModule(checker, owner), ownerInstance(owner)?.declaration)) {
-        throw new LoweredMistake('A body lowered holds a mistake checking reported.');
-      }
-      return body;
+    declared: {
+      ...declared,
+      bodyOf: (owner) => {
+        const body = declared.bodyOf(owner);
+        if (!checkedClean(ownerModule(checker, owner), ownerInstance(owner)?.declaration)) {
+          throw new LoweredMistake('A body lowered holds a mistake checking reported.');
+        }
+        return body;
+      },
+      constantOf: (declaration) => valued(declared.constantOf(declaration)),
+      constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
+      writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)),
     },
-    constantOf: (declaration) => valued(declared.constantOf(declaration)),
-    constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
-    writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)),
+    keys: {
+      ...keys,
+      declaration: (declaration) => {
+        const module = checker.moduleOf(declaration);
+        if (!memo(cleanModules, module, () => checkedClean(module))) {
+          throw new LoweredMistake('A declaration named stands in a module holding a mistake.');
+        }
+        return keys.declaration(declaration);
+      },
+    },
   };
 }
 

@@ -89,6 +89,12 @@ export class FunctionTable {
     this.#seams = seams;
   }
 
+  /** What tells `entry` apart from every other: its kind, then its identity within it. */
+  keyOf(entry: LoweredEntry): string {
+    const { identity } = identityOf(this.#seams.identities, entry);
+    return `${entry.kind}:${identity(this.#seams.keys, entry)}`;
+  }
+
   /** The index of `entry`, keyed `key`, numbered and queued the first time it is asked for. */
   index(key: string, entry: LoweredEntry): FunctionId {
     return this.#numbered(key, (index) => {

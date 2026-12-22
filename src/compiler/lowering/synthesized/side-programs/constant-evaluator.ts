@@ -23,10 +23,10 @@
  *   keyed by the same hash, was rejected: it outlives every snapshot, so an editor's grows by a run
  *   with each edit to what a call runs.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
- *   those its arguments' values hold among them; so as it reads
- *   each body, before writing any of it, it asks the checker whether everything checked for the
- *   constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at one that
- *   doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and
+ *   those its arguments' values hold among them; so before it names a declaration by its key, and
+ *   as it reads each body, before writing any of it, it asks the checker whether everything checked
+ *   for the constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at
+ *   one that doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and
  *   the call reports nothing more.
  */
 

@@ -106,6 +106,22 @@ const mistypedTypes: Record<string, Record<string, string>> = {
   },
 };
 
+const ap = 'fn ap(f: fn(Int) -> Int) -> Int: f(1)';
+
+/** Two constants of one name (4005), whose calls or the lambdas they hold each reach lowering. */
+const declaredTwice: Record<string, Record<string, string>> = {
+  'each a call given a lambda': {
+    main: `${ap}\nconst held = ap(fn(n: Int) -> Int: n)\nconst held = ap(fn(n: Int) -> Int: n)\n`,
+  },
+  'by a tuple pattern': {
+    main: `${ap}\nconst (a, b) = (ap(fn(n: Int) -> Int: n), 2)\nconst (a, c) = (ap(fn(n: Int) -> Int: n), 2)\n`,
+  },
+  'in a module the calls get their lambdas from': {
+    main: `from './lib' import f, g\n${ap}\nconst x = ap(f)\nconst y = ap(g)\n`,
+    lib: 'const (a, f) = (1, fn(n: Int) -> Int: n)\nconst (a, g) = (2, fn(n: Int) -> Int: n)\n',
+  },
+};
+
 /** An annotation on code the call reaches, reading the constant the call computes. */
 const annotationsReadingBack: Record<string, string> = {
   'on the callee': [
@@ -175,6 +191,13 @@ describe("a constant's call", () => {
     'reports only the mistake of %s, declared in another module',
     (_, files) => {
       expect(codesAcross(files)).toEqual([4000]);
+    },
+  );
+
+  it.each(Object.entries(declaredTwice))(
+    'reports only the duplicate (4005) of a constant declared twice, %s, and runs nothing',
+    (_, files) => {
+      expect(checkedAcross(files)).toEqual({ codes: [4005], runs: 0 });
     },
   );
 

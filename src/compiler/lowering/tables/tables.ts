@@ -51,7 +51,6 @@ import { annotationValues } from './constants.ts';
 import {
   type EntryIdentities,
   type HostExternDeclaration,
-  identityOf,
   type LoweredEntry,
   startDeclarationOf,
 } from './entries.ts';
@@ -93,8 +92,6 @@ export class DefinitionTables {
   readonly #constants: Value[] = [];
   readonly #constantIndexes = new Map<string, number>();
   readonly #functions: FunctionTable;
-  readonly #identities: EntryIdentities;
-  readonly #keys: EntryKeys;
   /** The entries completing older values of each type, by its index (`lowerFieldDefaults`). */
   readonly #defaults = new Map<TypeId, TypeDefaults>();
   /** The one list of a build's starts, each with the entry a host starts it through. */
@@ -122,6 +119,7 @@ export class DefinitionTables {
       fold,
       order = firstPending,
       declared = declaredTypesOf(checker),
+      keys = entryKeysOf(checker),
     }: {
       readonly rebindable: boolean;
       readonly identities: EntryIdentities;
@@ -130,6 +128,8 @@ export class DefinitionTables {
       readonly order?: PendingOrder;
       /** What lowering reads of the checker, `declaredTypesOf`'s unless a lowering narrows it. */
       readonly declared?: DeclaredTypes;
+      /** How entries' keys are spelled, `entryKeysOf`'s unless a lowering narrows it. */
+      readonly keys?: EntryKeys;
     },
   ) {
     this.#checker = checker;
@@ -137,8 +137,6 @@ export class DefinitionTables {
     this.#classesOf = fold ? foldClasses : classesApart;
     this.declared = declared;
     this.rebindable = rebindable;
-    this.#identities = identities;
-    this.#keys = entryKeysOf(checker);
     const requests = this.#requests;
     this.types = new TypeTable(
       checker,
@@ -153,7 +151,7 @@ export class DefinitionTables {
     this.#functions = new FunctionTable({
       checker,
       identities,
-      keys: this.#keys,
+      keys,
       types: this.types,
       requests,
       order,
@@ -311,23 +309,17 @@ export class DefinitionTables {
    * or, a closing entry, written once the worklist is empty and again as its `any` type grows.
    */
   index(entry: LoweredEntry): FunctionId {
-    return this.#std.index(this.#keyOf(entry), entry);
+    return this.#std.index(this.#functions.keyOf(entry), entry);
   }
 
   /** The index of `entry`; undefined while nothing asked for it. */
   numbered(entry: LoweredEntry): FunctionId | undefined {
-    return this.#functions.numbered(this.#keyOf(entry));
+    return this.#functions.numbered(this.#functions.keyOf(entry));
   }
 
   /** Each entry lowered here by its key's number, as the finished Definition names it. */
   loweredByNumber(): ReadonlyMap<bigint, LoweredEntry> {
     return this.#functions.loweredByNumber();
-  }
-
-  /** What tells `entry` apart from every other: its kind, then its identity within it. */
-  #keyOf(entry: LoweredEntry): string {
-    const { identity } = identityOf(this.#identities, entry);
-    return `${entry.kind}:${identity(this.#keys, entry)}`;
   }
 
   /**
