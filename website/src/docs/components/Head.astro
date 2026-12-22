@@ -1,0 +1,9 @@
+---
+// Starlight's head, and where a page's Markdown is, for agents and other readers of text.
+import Default from '@astrojs/starlight/components/Head.astro';
+import { markdownPath } from '../markdown-twins.ts';
+
+const { id } = Astro.locals.starlightRoute;
+---
+<Default />
+{id !== '404' && <link rel="alternate" type="text/markdown" href={markdownPath(id)} />}

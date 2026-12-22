@@ -1,0 +1,35 @@
+/*
+ * The site's palette and type, which the docs (docs.css) and the landing both draw with: dark
+ * surfaces, ice for what is saved or waits, amber for what runs. Every text colour here reads at
+ * 4.5:1 or more on every surface here.
+ */
+
+:root {
+  --ground: oklch(0.17 0.012 250);
+  --surface: oklch(0.19 0.013 250);
+  --raised: oklch(0.21 0.014 250);
+  --track: oklch(0.26 0.014 250);
+  --line: oklch(0.27 0.014 250);
+  --line-strong: oklch(0.32 0.014 250);
+
+  --ink: oklch(0.95 0.008 240);
+  --text: oklch(0.84 0.01 250);
+  --soft: oklch(0.76 0.015 250);
+  --quiet: oklch(0.7 0.015 250);
+  --muted: oklch(0.62 0.015 250);
+
+  --ice: oklch(0.8 0.11 220);
+  --amber: oklch(0.8 0.11 70);
+  --error: oklch(0.72 0.14 25);
+
+  --code-keyword: var(--ice);
+  --code-literal: var(--amber);
+  --code-type: var(--ink);
+  --code-function: oklch(0.87 0.05 200);
+  --code-name: var(--text);
+  --code-punctuation: oklch(0.68 0.015 250);
+  --code-comment: oklch(0.65 0.02 250);
+
+  --font-text: "Geist Variable", system-ui, sans-serif;
+  --font-code: "Geist Mono Variable", ui-monospace, monospace;
+}

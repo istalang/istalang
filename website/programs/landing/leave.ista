@@ -1,0 +1,37 @@
+# Where it fits, approvals: a leave request with its manager's screen, daily reminders and a deadline.
+
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct LeaveRequest:
+  id: String
+  employee: String
+  manager: String
+  days: Int
+
+extern fn showOnScreen(person: String, request: LeaveRequest)
+extern fn remind(person: String, id: String)
+extern live async fn nextAnswer(id: String) -> Decision
+
+ista async fn answerOf(id: String) -> Decision:
+  await runtime.delegate nextAnswer(id)
+
+# part: leave
+enum Decision:
+  Approved(by: String)
+  Rejected(by: String, reason: String)
+  Expired
+
+ista async fn decide(req: LeaveRequest) -> Decision:
+  const hold = holder()
+  showOnScreen(req.manager, req)
+  hold remindDaily(req) # runs alongside, until decide returns
+  await select:
+    case answerOf(req.id) as answer: answer
+    case time.delay(5d): Expired
+
+ista async fn remindDaily(req: LeaveRequest):
+  while true:
+    await time.delay(1d)
+    remind(req.manager, req.id)
+# end

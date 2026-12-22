@@ -1,0 +1,36 @@
+# Where it fits, payments: an order whose finished steps are undone, newest first, when a later one fails.
+
+from '/std/runtime' import * as runtime
+
+struct Order { id: String, items: Array<String>, total: Int }
+
+extern fn reserveStock(id: String, items: Array<String>) -> Result<Unit>
+extern fn releaseStock(id: String)
+extern fn chargeCard(id: String, total: Int) -> Result<Unit>
+extern fn refundCard(id: String)
+extern fn bookCourier(id: String) -> Result<String>
+extern live async fn warehousePacked(id: String) -> Unit
+
+ista async fn packed(id: String):
+  await runtime.delegate warehousePacked(id)
+
+# part: fulfil
+ista async fn fulfil(order: Order) -> Result<String>:
+  let shipped = false
+  const hold = holder()
+
+  reserveStock(order.id, order.items)?
+  hold onExit {
+    if not shipped: releaseStock(order.id)
+  }
+
+  chargeCard(order.id, order.total)?
+  hold onExit {
+    if not shipped: refundCard(order.id)
+  }
+
+  await packed(order.id) # may take days
+  const label = bookCourier(order.id)? # an Err here undoes both
+  shipped = true
+  Ok(label)
+# end

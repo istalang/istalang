@@ -1,0 +1,50 @@
+# The hero's program, its host functions and its tests: a purchase someone must approve in five days.
+
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct Purchase { id: String, item: String, amount: Int }
+struct Verdict { role: String, ok: Bool }
+
+# part: externs
+extern fn askForReview(role: String, purchase: Purchase)
+extern fn chargeCard(id: String, amount: Int) -> Result<String>
+extern live async fn nextVerdict(id: String) -> Verdict
+extern live async fn cancellation(id: String) -> String
+# end
+
+ista async fn verdictOn(id: String) -> Verdict:
+  await runtime.delegate nextVerdict(id)
+
+ista async fn cancelled(id: String) -> String:
+  await runtime.delegate cancellation(id)
+
+# part: purchase
+ista async fn purchase(req: Purchase) -> String:
+  askForReview("cfo", req)
+  const deadline = time.delay(5d)
+
+  # saved here; may wait for days
+  const verdict = await select:
+    case verdictOn(req.id) as given: given
+    case cancelled(req.id) as reason:
+      return `cancelled: ${reason}`
+    case deadline: return "expired"
+
+  if not verdict.ok: return `rejected by ${verdict.role}`
+
+  match chargeCard(req.id, req.amount):
+    case Ok(receipt): `paid: ${receipt}`
+    case Err(error): `failed: ${error.message}`
+
+# end
+
+# part: race
+ista async fn outcome(req: Purchase) -> String:
+  const deadline = time.delay(5d)
+  await select:
+    case verdictOn(req.id) as verdict:
+      `answered by ${verdict.role}`
+    case cancelled(req.id) as reason: `cancelled: ${reason}`
+    case deadline: "expired"
+# end

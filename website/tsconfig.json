@@ -1,0 +1,15 @@
+{
+  // The site's TypeScript, checked by the root's `npm run typecheck` as strictly as the toolchain's
+  // own. What differs is a page's world: the DOM, Preact's JSX and Vite's module resolution.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "types": ["node", "astro/client"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".astro/types.d.ts"],
+  "exclude": ["**/node_modules", "dist"]
+}

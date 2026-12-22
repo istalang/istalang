@@ -10,7 +10,8 @@
     "node": ">=22.18.0"
   },
   "workspaces": [
-    "examples"
+    "examples",
+    "website"
   ],
   "files": [
     "dist"

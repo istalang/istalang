@@ -52,9 +52,10 @@ interface Composed {
   readonly inCode: (offset: number) => number;
 }
 
-/** The module an example is checked as; a message may name it. */
 const moduleName = 'example';
-const moduleId = projectModuleId(moduleName);
+
+/** The module an example is checked as; a message may name it. */
+export const exampleModule = { id: projectModuleId(moduleName), path: `${moduleName}.ista` };
 
 /** What the compiler reports of `example`, on `setup`. */
 export function reportedOf(example: Code, setup: string): Reported {
@@ -74,7 +75,7 @@ export function reportedOf(example: Code, setup: string): Reported {
         ...diagnostic,
         span: placed(diagnostic.span),
         related: diagnostic.related
-          .filter(({ module, span }) => module === moduleId && isExamples(span))
+          .filter(({ module, span }) => module === exampleModule.id && isExamples(span))
           .map((related) => ({ ...related, span: placed(related.span) })),
       })),
     inSetup: diagnostics
@@ -86,17 +87,17 @@ export function reportedOf(example: Code, setup: string): Reported {
   };
 }
 
-const parsed = (text: string) => parseSource(createSourceText(`${moduleName}.ista`, text));
+const parsed = (text: string) => parseSource(createSourceText(exampleModule.path, text));
 
 function diagnosed(text: string): readonly Found[] {
   const program = buildProgram(
     {
-      roots: [{ id: moduleId, label: `${moduleName}.ista`, read: () => text }],
+      roots: [{ id: exampleModule.id, label: exampleModule.path, read: () => text }],
       ...environment,
     },
     memo(bases, environment, () => buildProgram({ roots: [], ...environment })),
   );
-  return diagnoseModule(program, moduleId).diagnostics;
+  return diagnoseModule(program, exampleModule.id).diagnostics;
 }
 
 const environment = stdEnvironment();

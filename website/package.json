@@ -1,0 +1,21 @@
+{
+  "name": "istalang-website",
+  "private": true,
+  "type": "module",
+  "description": "istalang.com: the landing page and the docs, built to static files (README.md)",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/preact": "6.1.7",
+    "@astrojs/starlight": "0.43.4",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "astro": "7.5.3",
+    "astro-expressive-code": "0.44.4",
+    "istalang": "file:..",
+    "preact": "11.3.0"
+  }
+}

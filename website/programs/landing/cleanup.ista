@@ -1,0 +1,28 @@
+# Capabilities, cleanup: everything a call holds goes when it returns, whichever way it does.
+
+from '/std/time' import * as time
+from '/std/inbox' import Inbox
+
+extern fn log(text: String)
+extern fn remind(id: String)
+
+ista async fn remindDaily(id: String):
+  while true:
+    await time.delay(1d)
+    remind(id)
+
+# part: approve
+ista async fn approve(
+  id: String
+  reviewers: Array<Inbox<String>>
+  answers: Inbox<String>
+) -> String:
+  const hold = holder()
+  hold onExit log("approval closed")
+  # each is taken back, if still unread
+  for reviewer in reviewers: hold reviewer.sendRevertible(id)
+  hold remindDaily(id) # runs alongside
+  await select:
+    case answers.receive() as answer: answer
+    case time.delay(5d): "expired"
+# end

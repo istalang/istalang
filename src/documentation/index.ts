@@ -7,7 +7,8 @@
  *   every one of a file on the setup beside it. An example is
  *   refused unless it does what its fence says: checks without a problem, a warning included, since
  *   a reader copying it would meet that warning, or, under `error <code>`, is refused with that code
- *   and no other, so a typo can't pass for the lesson.
+ *   and no other, so a typo can't pass for the lesson. `reportOf` shows what it reports as
+ *   `ista check` does.
  * - `highlight` classifies code from its syntax alone, as an editor on `ista lsp` shows it.
  * - `describeModule` describes any module a package can import, a std one or a dependency's, by the
  *   units a hover uses, and `describeStd` every std module.
@@ -24,12 +25,13 @@ import {
   semanticTokensOf,
 } from '../editor/language-service/semantic-tokens/semantic-tokens.ts';
 import { type Diagnostic, isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
+import { renderDiagnostics } from '../foundation/diagnostics/render.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { loadProject } from '../project/project.ts';
 import { diskFiles } from '../project/project-files.ts';
 import { publicStdModules, stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import { reportedOf } from './checking.ts';
+import { exampleModule, reportedOf } from './checking.ts';
 import { type DescribedModule, describedModule } from './declarations.ts';
 import { type Example, readExamples } from './examples.ts';
 
@@ -100,6 +102,12 @@ function refusalOf(
 
 function said({ severity, code, message }: Diagnostic<Span, string>): string {
   return `${severity} ${code}: ${message}`;
+}
+
+/** What `ista check` prints of a checked example, a file named as its title says; empty for no problem. */
+export function reportOf({ example, diagnostics }: CheckedExample): string {
+  const source = createSourceText(example.title ?? exampleModule.path, example.code);
+  return renderDiagnostics(new Map([[exampleModule.id, { source, diagnostics }]])).join('\n\n');
 }
 
 /** The pieces of `code` that have a kind, in order; what lies between them is space and punctuation. */

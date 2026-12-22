@@ -1,0 +1,83 @@
+# The language section's snippets, one part each: small enough to read at a glance, and compiled like the rest.
+
+from '/std/runtime' import * as runtime
+
+fn tax(amount: Int) -> Int: div(amount, 10)
+extern fn chargeCard(id: String, amount: Int) -> Result<String>
+extern fn log(text: String)
+extern live async fn getPrice(sku: String) -> Int
+ista async fn priceOf(sku: String) -> Int:
+  await runtime.delegate getPrice(sku)
+
+# part: shape
+struct Order { sku: String, price: Int, qty = 1 }
+
+fn total(order: Order) -> Int: order.price * order.qty
+
+const sample = Order{sku: "lamp", price: 40}
+# end
+
+fn values():
+  # part: values
+  let first = [1, 2]
+  let second = clone(first)
+  second.push(3) # first is still [1, 2]
+  bump(&first[0]) # & lets a function change it
+  # end
+
+# part: bump
+fn bump(n: &Int): n += 1
+# end
+
+# part: shared
+shared struct Lease { name: String, renewals = 0 }
+
+fn renew(lease: Lease): lease->renewals += 1 # every holder sees it
+# end
+
+fn expressions(qty: Int, price: Int) -> Int:
+  # part: expressions
+  const size = if qty < 10: "small" else: "large"
+  const due = { const net = price * qty; net + tax(net) }
+  # end
+  _ = size
+  due
+
+# part: errors
+fn pay(id: String, amount: Int) -> Result<String>:
+  const receipt = chargeCard(id, amount)? # Err returns
+  Ok(`paid: ${receipt}`)
+
+# end
+
+# part: enums
+enum Decision { Approved(by: String), Rejected(reason: String) }
+
+fn text(decision: Decision) -> String:
+  match decision:
+    case Approved(by): `approved by ${by}`
+    case Rejected(reason): `rejected: ${reason}`
+
+# end
+
+# part: traits
+trait Shape { fn area(self: Self) -> Float }
+
+struct Square { side: Float }
+fn area(self: Square): self.side * self.side # now a Shape
+# end
+
+ista async fn concurrency():
+  # part: concurrency
+  const lamp = priceOf("lamp") # already running
+  const desk = priceOf("desk") # alongside it
+  const both = await lamp + await desk
+  # end
+  _ = both
+
+ista async fn lifetimes():
+  # part: lifetimes
+  const hold = holder()
+  hold onExit log("done")
+  hold priceOf("lamp") # stopped when hold goes
+  # end
