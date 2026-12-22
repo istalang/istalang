@@ -1,11 +1,4 @@
 from '/std/inbox' import Inbox
 from '/std/time' import * as time
 
-ista const answers = Inbox.create<String>()
-
 extern fn remind(person: String, id: String)
-
-ista async fn remindDaily(person: String, id: String):
-  while true:
-    await time.delay(1d)
-    remind(person, id)

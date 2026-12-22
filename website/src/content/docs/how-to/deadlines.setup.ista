@@ -1,4 +1,2 @@
 from '/std/inbox' import Inbox
 from '/std/time' import * as time
-
-ista const answers = Inbox.create<String>()

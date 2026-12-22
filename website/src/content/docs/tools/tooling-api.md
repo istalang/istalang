@@ -48,13 +48,13 @@ It checks each fence marked `ista`. The words after `ista` say what the code is:
 
 An example must check without errors or warnings. One marked `error` must be refused with that code and no other, so a typo can't pass for the lesson.
 
-What the examples use without showing goes in a file beside the document: `orders.setup.ista` for `orders.md`.
+An example sees what the earlier ones on the page declare and import, except `error` examples and test files. What the page never shows goes in a file beside it: `orders.setup.ista` for `orders.md`.
 
 | | |
 | --- | --- |
 | `checkDocument(path)` | every example of a file, each as `{ example, diagnostics, refusal }`. `refusal` is `undefined` when all is well |
 | `examplesOf(text)` | the examples in a text, unchecked: `{ code, line, section, form, error, title, … }` |
-| `checkExample(example, setup)` | checks one, with the text of a setup |
+| `checkExamples(text, setup)` | checks every example of a text, with the text of a setup |
 | `reportOf(checked)` | what `ista check` would print for it |
 | `setupPathOf(path)` | where a document's setup is |
 

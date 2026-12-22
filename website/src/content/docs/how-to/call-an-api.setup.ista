@@ -1,6 +1,0 @@
-from '/std/runtime' import * as runtime
-
-struct Weather { city: String, celsius: Float }
-extern live async fn fetchWeather(city: String) -> Result<Weather>
-ista async fn weatherIn(city: String) -> Result<Weather>:
-  await runtime.delegate fetchWeather(city)

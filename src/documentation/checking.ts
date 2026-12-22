@@ -5,12 +5,15 @@
  * - `statements` stand in the body of an `ista async fn`, where plain and durable code are both
  *   allowed, or, `statements live`, of a `live async fn`. A whole module stands as written.
  * - One whose title is a test module's file is checked as one, which alone may import `testing` (§18).
- * - The setup, the declarations a page uses without showing, follows the example in the same module,
- *   so an example sees its imports as well as its names, and the example keeps its own positions.
- * - What a whole-module example declares or imports itself replaces the setup's: a page shows a
- *   struct once and goes on using it, and its setup holds it for the rest of the page. What clashes is
+ * - What an example stands on, its ground, follows it in the same module, so an example sees its
+ *   imports as well as its names, and the example keeps its own positions. The ground is what the page's
+ *   earlier whole-module examples declare, the latest first, then the setup, the declarations the page
+ *   uses without showing: a page shows a struct once and goes on using it.
+ * - What a whole-module example declares or imports itself replaces the ground's. What clashes is
  *   the compiler's to say, so overloads stand side by side and an import loses only the name shown.
- *   Each clash is reported at the later of the two names, the setup's, which is then taken out.
+ *   Each clash is reported at the later of the two names, the ground's, which is then taken out.
+ * - What is reported in an earlier example is passed over: it was checked where it stands, and a later
+ *   one may have replaced what it uses.
  * - An example's syntax is read on its own too, so one left unfinished is never completed by the
  *   setup's first lines.
  *
@@ -45,6 +48,15 @@ interface Reported {
   readonly inExample: readonly Found[];
   /** What it reports in the setup, with one-based lines of its text. */
   readonly inSetup: readonly { readonly line: number; readonly diagnostic: Found }[];
+  /** What the page's later examples stand on, once this one is found to check. */
+  readonly groundAfter: Ground;
+}
+
+/** What an example stands on (banner). */
+export interface Ground {
+  readonly text: string;
+  /** The zero-based line of `text` its setup starts on, below what earlier examples declare. */
+  readonly setupLine: number;
 }
 
 /** An example's code as the module it is checked as, which the setup follows. */
@@ -59,18 +71,18 @@ const moduleName = 'example';
 /** The module an example is checked as; a message may name it. */
 export const exampleModule = { id: projectModuleId(moduleName), path: `${moduleName}.ista` };
 
-/** What the compiler reports of `example`, on `setup`. */
-export function reportedOf(example: Code, setup: string): Reported {
+/** What the compiler reports of `example`, on `ground`. */
+export function reportedOf(example: Code, ground: Ground): Reported {
   const { text, inCode } = composed(example);
   const isTest = isTestModulePath(example.title ?? '');
-  const kept = example.form === 'module' ? withoutClashes(text, setup, isTest) : setup;
+  const kept = example.form === 'module' ? withoutClashes(text, ground.text, isTest) : ground.text;
   const diagnostics = diagnosed(text + kept, isTest);
   const alone = parsed(text).diagnostics.filter(
     (own) => !diagnostics.some((each) => compareDiagnostics(own, each) === 0),
   );
   const isExamples = ({ start }: Span) => start < text.length;
   const placed = ({ start, end }: Span): Span => ({ start: inCode(start), end: inCode(end) });
-  const setupLines = new LineMap(kept);
+  const keptLines = new LineMap(kept);
   return {
     inExample: [...diagnostics.filter(({ span }) => isExamples(span)), ...alone]
       .sort(compareDiagnostics)
@@ -84,9 +96,14 @@ export function reportedOf(example: Code, setup: string): Reported {
     inSetup: diagnostics
       .filter(({ span }) => !isExamples(span))
       .map((diagnostic) => ({
-        line: setupLines.positionAt(diagnostic.span.start - text.length).line + 1,
+        line: keptLines.positionAt(diagnostic.span.start - text.length).line - ground.setupLine + 1,
         diagnostic,
-      })),
+      }))
+      .filter(({ line }) => line > 0),
+    groundAfter:
+      example.form === 'module' && !isTest
+        ? { text: text + kept, setupLine: ground.setupLine + text.split('\n').length - 1 }
+        : ground,
   };
 }
 
@@ -141,43 +158,48 @@ const clashCodes: ReadonlySet<number> = new Set(
 );
 
 /**
- * `setup` without what the module `text` declares or imports in its place, its lines kept. A clash of
- * the setup with itself stays, to be reported.
+ * `ground` without what the module `text` declares or imports in its place, its lines kept. A clash of
+ * the ground with itself stays, to be reported.
  */
-function withoutClashes(text: string, setup: string, isTest: boolean): string {
-  const own = new Set(
-    symbolsOf(parsed(text)).flatMap(({ kind, name, children }) =>
-      kind === 'module' ? children.map((imported) => imported.name) : [name],
-    ),
-  );
-  const clashes = diagnosed(text + setup, isTest).filter(
+function withoutClashes(text: string, ground: string, isTest: boolean): string {
+  const own = new Set(broughtIn(text));
+  if (!broughtIn(ground).some((name) => own.has(name))) {
+    return ground;
+  }
+  const clashes = diagnosed(text + ground, isTest).filter(
     ({ code, span }) => clashCodes.has(code) && span.start >= text.length,
   );
   const isReplaced = ({ name, nameSpan }: DocumentSymbol) =>
     own.has(name) && clashes.some(({ span }) => span.start - text.length === nameSpan.start);
-  const edits = symbolsOf(parsed(setup)).flatMap((item): readonly Edit[] => {
+  const edits = symbolsOf(parsed(ground)).flatMap((item): readonly Edit[] => {
     const imported = item.kind === 'module' ? item.children : [];
     const replaced = imported.filter(isReplaced);
     if (imported.length > replaced.length && replaced.length > 0) {
-      return [{ span: item.span, text: importWithout(setup, item, replaced) }];
+      return [{ span: item.span, text: importWithout(ground, item, replaced) }];
     }
     return isReplaced(item) || replaced.length > 0
-      ? [{ span: item.span, text: lineBreaksOf(textAt(setup, item.span)) }]
+      ? [{ span: item.span, text: lineBreaksOf(textAt(ground, item.span)) }]
       : [];
   });
   // A destructuring constant is an item of several names, each a symbol: it goes once, whole.
-  return applyEdits(setup, [...new Map(edits.map((edit) => [edit.span.start, edit])).values()]);
+  return applyEdits(ground, [...new Map(edits.map((edit) => [edit.span.start, edit])).values()]);
 }
 
-/** The import `item` of `setup` bringing in all it does but `dropped`. */
+/** The names the module `text` declares or imports. */
+const broughtIn = (text: string): readonly string[] =>
+  symbolsOf(parsed(text)).flatMap(({ kind, name, children }) =>
+    kind === 'module' ? children.map((imported) => imported.name) : [name],
+  );
+
+/** The import `item` of `ground` bringing in all it does but `dropped`. */
 function importWithout(
-  setup: string,
+  ground: string,
   item: DocumentSymbol,
   dropped: readonly DocumentSymbol[],
 ): string {
   const kept = item.children.filter((imported) => !dropped.includes(imported));
-  const names = kept.map(({ span }) => textAt(setup, span));
-  return `${directiveText('ImportDeclaration', item.name, names)}${lineBreaksOf(textAt(setup, item.span))}`;
+  const names = kept.map(({ span }) => textAt(ground, span));
+  return `${directiveText('ImportDeclaration', item.name, names)}${lineBreaksOf(textAt(ground, item.span))}`;
 }
 
 const textAt = (text: string, { start, end }: Span): string => text.slice(start, end);

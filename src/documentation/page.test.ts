@@ -1,11 +1,11 @@
 /**
- * A page and its setup, as a writer has them: every example is judged on the same setup, so what one
- * example doesn't use, or declares itself, never costs it the rest of what the setup gives. And what
+ * A page and its setup, as a writer has them: what one example doesn't use, or declares itself, never
+ * costs it the rest of what the setup gives, and what it declares stands for the ones after it. And what
  * a reader looks up under a built-in type is all there.
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkExample, describeModule, examplesOf } from './index.ts';
+import { checkExamples, describeModule } from './index.ts';
 
 const setup = `from '/std/time' import Duration, Time
 from '/std/log' import *
@@ -14,7 +14,7 @@ fn limit() -> Int: 3
 `;
 
 function refusals(...page: readonly string[]) {
-  return examplesOf(page.join('\n')).map((example) => checkExample(example, setup).refusal);
+  return checkExamples(page.join('\n'), setup).map(({ refusal }) => refusal);
 }
 
 describe('a page on its setup', () => {
@@ -28,6 +28,65 @@ describe('a page on its setup', () => {
     expect(
       refusals('```ista', 'struct Time', '', 'fn wait(d: Duration) -> Duration: d', '```'),
     ).toEqual([undefined]);
+  });
+});
+
+/** A fence of a page: the words after `ista`, and its code. */
+type Fence = readonly [words: string, code: string];
+
+const pageOf = (...fences: readonly Fence[]) =>
+  fences.flatMap(([words, code]) => [`\`\`\`ista${words}`, code, '```']);
+
+const isRefused = (...fences: readonly Fence[]) =>
+  refusals(...pageOf(...fences)).map((refusal) => refusal !== undefined);
+
+describe('what an example declares', () => {
+  const ticket =
+    "from '/std/log' import info\n\nstruct Ticket { fare: Int }\n\nfn fare(t: Ticket): t.fare";
+
+  it('stands for the examples after it, its imports included, and not for those before', () => {
+    const use: Fence = [' statements', 'info(`${fare(Ticket{fare: 1})}`)'];
+    expect(isRefused(['', ticket], use, ['', 'struct Other'], use)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(isRefused(use, ['', ticket])).toEqual([true, false]);
+  });
+
+  it('gives way to a later example declaring it otherwise, whatever used it', () => {
+    const later = 'struct Ticket { price: Int }';
+    expect(isRefused(['', ticket], ['', later], [' statements', 'Ticket{price: 1}.price'])).toEqual(
+      [false, false, false],
+    );
+    expect(isRefused(['', ticket], ['', later], [' statements', 'Ticket{fare: 1}.fare'])).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("takes the place of the setup's", () => {
+    expect(
+      isRefused(['', 'fn limit() -> String: "none"'], [' statements', 'limit() + "!"']),
+    ).toEqual([false, false]);
+  });
+
+  it('stands for nothing where the example is refused, meant to be or not, or is a test module', () => {
+    const use: Fence = [' statements', 'known()'];
+    expect(isRefused([' error 4000', 'fn known(): missing'], use)).toEqual([false, true]);
+    expect(isRefused(['', 'fn known(): missing'], use)).toEqual([true, true]);
+    expect(isRefused([' title="a.test.ista"', 'fn known(): 1'], use)).toEqual([false, true]);
+  });
+
+  it("leaves the setup's problem on the setup's own line", () => {
+    const [, second] = checkExamples(
+      pageOf(['', ticket], [' statements', 'fare(Ticket{fare: 1})']).join('\n'),
+      'fn g(): 1\nfn h(): missing()\n',
+    );
+    expect(second?.refusal).toContain('setup');
+    expect(second?.refusal).toContain('line 2, ');
   });
 });
 

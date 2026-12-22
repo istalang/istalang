@@ -1,17 +1,5 @@
 from '/std/inbox' import Inbox
-from '/std/reactives' import (
-  computed, Computed, EditTarget, ReactiveRunner, ReactiveSetup, Scope, scope
-  state, State
-)
-
-struct Cart { price: State<Int>, count: State<Int>, total: Computed<Int>, label: Computed<String> }
-
-fn cart() using ReactiveSetup -> Cart:
-  const price = state(20)
-  const count = state(1)
-  const total = computed { price() * count() }
-  const label = computed { `${count()} for ${total()} euros` }
-  Cart{price, count, total, label}
+from '/std/reactives' import EditTarget, ReactiveRunner, scope
 
 extern fn draw(person: String, text: String)
 

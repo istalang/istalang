@@ -3,8 +3,8 @@
  * asks of the compiler, so a page never shows code nobody checked, colours it by a guess, or
  * describes a module by hand.
  *
- * - `examplesOf` reads a document's examples, `checkExample` really checks one, and `checkDocument`
- *   every one of a file on the setup beside it. An example is
+ * - `examplesOf` reads a document's examples, `checkExamples` really checks them, each on what the ones
+ *   before it declare and on a setup, and `checkDocument` a file's on the setup beside it. An example is
  *   refused unless it does what its fence says: checks without a problem, a warning included, since
  *   a reader copying it would meet that warning, or, under `error <code>`, is refused with that code
  *   and no other, so a typo can't pass for the lesson. `reportOf` shows what it reports as
@@ -32,7 +32,7 @@ import type { Span } from '../foundation/text/span.ts';
 import { loadProject } from '../project/project.ts';
 import { diskFiles } from '../project/project-files.ts';
 import { publicStdModules, stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import { exampleModule, reportedOf } from './checking.ts';
+import { exampleModule, type Ground, reportedOf } from './checking.ts';
 import { type DescribedModule, describedModule } from './declarations.ts';
 import { type Example, readExamples } from './examples.ts';
 
@@ -65,26 +65,47 @@ export function examplesOf(text: string, document = 'document'): readonly Exampl
 export function checkDocument(path: string): readonly CheckedExample[] {
   const setupPath = setupPathOf(path);
   const setup = diskFiles.isFile(setupPath) ? diskFiles.read(setupPath) : '';
-  return examplesOf(diskFiles.read(path), path).map((example) => checkExample(example, setup));
+  return checkExamples(diskFiles.read(path), setup, path);
 }
 
-/** `example` checked on `setup`, the text declaring what its document uses without showing. */
-export function checkExample(example: Example, setup = ''): CheckedExample {
+/**
+ * Every example of `text`, checked in order on what the earlier ones declare and on `setup`, the text
+ * declaring what the document uses without showing; `document` names it in what this throws.
+ */
+export function checkExamples(
+  text: string,
+  setup = '',
+  document?: string,
+): readonly CheckedExample[] {
+  let ground: Ground = { text: setup, setupLine: 0 };
+  return examplesOf(text, document).map((example) => {
+    const { checked, groundAfter } = checkedOn(ground, example);
+    ground = groundAfter;
+    return checked;
+  });
+}
+
+/** `example` checked on `ground`, and what the examples after it stand on. */
+function checkedOn(
+  ground: Ground,
+  example: Example,
+): { readonly checked: CheckedExample; readonly groundAfter: Ground } {
   if (example.form === 'fragment') {
-    return {
-      example,
-      diagnostics: [],
-      refusal: 'Nothing checks a fragment, so only the spec shows one.',
-    };
+    const refusal = 'Nothing checks a fragment, so only the spec shows one.';
+    return { checked: { example, diagnostics: [], refusal }, groundAfter: ground };
   }
-  const { inExample, inSetup } = reportedOf(example, setup);
+  const { inExample, inSetup, groundAfter } = reportedOf(example, ground);
   const diagnostics = inExample.filter(isProblem);
   const setupProblems = inSetup.filter(({ diagnostic }) => isProblem(diagnostic));
   const refusal =
     setupProblems.length > 0
       ? `Its setup doesn't check: ${setupProblems.map(({ line, diagnostic }) => `line ${line}, ${said(diagnostic)}`).join('; ')}`
       : refusalOf(diagnostics, example.error);
-  return { example, diagnostics, refusal };
+  const shown = refusal === undefined && example.error === undefined;
+  return {
+    checked: { example, diagnostics, refusal },
+    groundAfter: shown ? groundAfter : ground,
+  };
 }
 
 /** Why an example reporting `problems` doesn't do what its fence says (banner). */

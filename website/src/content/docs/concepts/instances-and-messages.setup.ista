@@ -8,6 +8,4 @@ ista async fn nextClaim() -> String: await runtime.delegate claimFromHost()
 
 ista const answers = Inbox.create<Bool>()
 
-ista fn answer(approved: Bool): answers.send(approved)
-
 ista async fn review(claim: String) -> String: claim

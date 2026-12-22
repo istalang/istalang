@@ -9,7 +9,7 @@
 
 import { expect, it } from 'vitest';
 import { operatorNames } from '../foundation/language/names/naming.ts';
-import { checkExample, describeStd, examplesOf } from './index.ts';
+import { checkExamples, describeStd, examplesOf } from './index.ts';
 
 const described = describeStd();
 
@@ -51,10 +51,9 @@ it.each(documented)('$path documents itself in the words of its users', ({ texts
 
 it.each(documented)('the examples in $path check', ({ path, texts }) => {
   const refused = texts.flatMap(({ name, text }) =>
-    examplesOf(text, `${path}, ${name}`).flatMap((example) => {
-      const { refusal } = checkExample(example);
-      return refusal === undefined ? [] : [`${name}: ${refusal}`];
-    }),
+    checkExamples(text, '', `${path}, ${name}`).flatMap(({ refusal }) =>
+      refusal === undefined ? [] : [`${name}: ${refusal}`],
+    ),
   );
   expect(refused).toEqual([]);
 });

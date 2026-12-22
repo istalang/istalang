@@ -1,6 +1,3 @@
-from '/std/runtime' import * as runtime
-from '/std/time' import * as time
-
 extern live async fn callBank(amount: Int) -> Result<String>
 extern live fn ping()
 ista async fn report(count: Int): return

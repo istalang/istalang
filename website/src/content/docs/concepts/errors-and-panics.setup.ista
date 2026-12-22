@@ -5,4 +5,3 @@ extern fn charge(card: String, amount: Int) -> Result<String>
 extern fn noteOf(card: String) -> Result<String>
 
 fn summarize(text: String) -> String: text
-fn parseAmount(text: String) -> Result<Int>: Int.parse(text)

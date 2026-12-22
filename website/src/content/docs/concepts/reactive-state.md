@@ -52,7 +52,7 @@ This is the one thing to understand about it. There are two kinds of code:
 If you read a state directly in a setup, you would get its first value and never hear of a change. So the compiler refuses it:
 
 ```ista error 5554
-fn cart() using ReactiveSetup -> Computed<String>:
+fn badge() using ReactiveSetup -> Computed<String>:
   const count = state(1)
   const label = `${count()} items`       # read once, in the setup
   computed { label }
@@ -61,7 +61,7 @@ fn cart() using ReactiveSetup -> Computed<String>:
 Move the read into the braces, and it is right:
 
 ```ista
-fn cart() using ReactiveSetup -> Computed<String>:
+fn badge() using ReactiveSetup -> Computed<String>:
   const count = state(1)
   computed { `${count()} items` }
 ```

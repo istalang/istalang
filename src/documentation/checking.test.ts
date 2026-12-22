@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
 import { parserDiagnostics } from '../compiler/parser/diagnostics.ts';
-import { checkExample, examplesOf, reportOf } from './index.ts';
+import { checkExamples, reportOf } from './index.ts';
 
 const functions = `fn plain() -> Int: 1
 ista async fn durable() -> Int: 2
@@ -16,18 +16,18 @@ live fn tick(): ()
 
 const { kindsMeet, letNeverReassigned, noFunctionNamed } = checkerDiagnostics;
 
-/** `code` as the one example of a page, its fence reading `words`. */
-function example(words: string, code: string) {
-  const [found, ...others] = examplesOf(`\`\`\`ista${words}\n${code}\n\`\`\``);
+/** `code` checked on `setup`, as the one example of a page, its fence reading `words`. */
+function checkedAlone(words: string, code: string, setup = '') {
+  const [found, ...others] = checkExamples(`\`\`\`ista${words}\n${code}\n\`\`\``, setup);
   if (found === undefined || others.length > 0) {
     throw new Error('The page holds no one example.');
   }
   return found;
 }
 
-/** What checking that example on `setup` gives. */
+/** What checking that example gives. */
 function checked(words: string, code: string, setup = '') {
-  const { diagnostics, refusal } = checkExample(example(words, code), setup);
+  const { diagnostics, refusal } = checkedAlone(words, code, setup);
   return {
     isRefused: refusal !== undefined,
     reported: diagnostics.map((each) => [each.code, code.slice(each.span.start, each.span.end)]),
@@ -158,13 +158,13 @@ fn age(order: Order): time.now() - order.placed`;
   });
 
   it("is refused for its setup's problem, named by its line", () => {
-    const { refusal } = checkExample(example('', 'fn f(): 1'), 'fn g(): 1\nfn h(): missing()\n');
+    const { refusal } = checkedAlone('', 'fn f(): 1', 'fn g(): 1\nfn h(): missing()\n');
     expect(refusal).toContain(`line 2, error ${noFunctionNamed.code}`);
   });
 });
 
 it("reports as `ista check` does, under the file's name an example is titled by", () => {
-  const report = (words: string) => reportOf(checkExample(example(words, 'missing')));
+  const report = (words: string) => reportOf(checkedAlone(words, 'missing'));
   expect(report(' statements error 4000 title="app.ista"')).toBe(
     "app.ista:1:1: error 4000: 'missing' is not declared.\n 1 | missing\n   | ^^^^^^^",
   );

@@ -11,7 +11,7 @@
  */
 
 import { basename, extname } from 'node:path';
-import { checkExample, examplesOf, reportOf } from 'istalang/documentation';
+import { checkExamples, reportOf } from 'istalang/documentation';
 import { programPart } from './program-parts.ts';
 
 /** What a page's text may refer to. */
@@ -47,7 +47,7 @@ export function readerText(written: string, sources: PageSources): string {
 
 /** What the compiler reports of each `error` example, by the index of the line closing its fence. */
 function reportsIn(text: string, { page, setup }: PageSources): ReadonlyMap<number, string> {
-  const checked = examplesOf(text, page).map((example) => checkExample(example, setup));
+  const checked = checkExamples(text, setup, page);
   const refused = checked.filter(({ refusal }) => refusal !== undefined);
   if (refused.length > 0) {
     throw new Error(

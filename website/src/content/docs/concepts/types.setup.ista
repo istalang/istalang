@@ -1,14 +1,5 @@
-type Status = "draft" | "sent" | "paid"
-
 extern fn show(text: String)
-
-trait Priced:
-  fn price(self: Self) -> Int
 
 struct Ticket { fare: Int }
 
-fn price(self: Ticket) -> Int: self.fare
-
 struct Room { nights: Int, rate: Int }
-
-fn price(self: Room) -> Int: self.nights * self.rate

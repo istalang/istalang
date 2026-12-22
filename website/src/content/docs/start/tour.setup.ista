@@ -8,10 +8,3 @@ enum Decision:
   Approved(by: String)
   Rejected(by: String, reason: String)
   Expired
-
-fn text(decision: Decision) -> String: ""
-
-extern fn sendEmail(to: String, text: String)
-extern live async fn askModel(prompt: String) -> String
-
-ista async fn review(expense: Expense, manager: String) -> String: expense.what + manager
