@@ -12,7 +12,7 @@ struct Order { id: String, total: Int }
 
 extern fn findOrder(id: String) -> Order?
 extern fn sendEmail(to: String, text: String)
-extern live async fn charge(card: String, total: Int) -> Result<String>
+extern live async fn charge(orderId: String, total: Int) -> Result<String>
 ```
 
 The host provides it:
@@ -24,8 +24,8 @@ export default {
     outbox.push({ to, text });
     return null;
   },
-  '/pkg/orders.charge(String, Int)': async (card, total) => {
-    const receipt = await payments.charge(card, total);
+  '/pkg/orders.charge(String, Int)': async (orderId, total) => {
+    const receipt = await payments.charge({ total, idempotencyKey: orderId });
     return { _type: 'Ok', value: receipt };
   },
 };
@@ -38,7 +38,7 @@ Each function is found by its key: the module, the name, and the types it takes.
 | The host's function | Declare it | From durable code |
 | --- | --- | --- |
 | answers at once | `extern fn` | call it |
-| takes time, and may give a promise | `extern live async fn` | `await runtime.delegate charge(card, total)` |
+| takes time, and may give a promise | `extern live async fn` | `await runtime.delegate charge(id, total)` |
 | isn't a function but a setting | `extern limit: Int` | read it |
 
 An instance reads a setting once and keeps it, so it doesn't change under a running workflow.
@@ -46,6 +46,8 @@ An instance reads a setting once and keeps it, so it doesn't change under a runn
 ## What crosses
 
 Values cross as JSON, and are checked against their types on the way in. A wrong answer from the host is reported where it was asked for. It never travels on into your program as a value of the wrong type.
+
+A promise that is rejected is a bug to the program: the code that waited for it [panics](/concepts/errors-and-panics/). So catch what you expect, such as a declined card, and return it as an `Err`.
 
 - A struct is an object. An enum is an object whose `_type` names the form.
 - `none` is `null`.
@@ -56,7 +58,12 @@ Values cross as JSON, and are checked against their types on the way in. A wrong
 
 ## Calls can repeat
 
-A crash can make the program run its last stretch again, and then it makes the same calls again. The host is told which calls are repeats: each comes with a key that stays the same. Pass it to your payment provider, or keep it in your table next to the row. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
+A crash can make the program run its last stretch again, and then it makes the same calls again. Your service must recognize a repeat:
+
+- **A function that durable code calls directly** comes with a key, the same one for every repeat. Pass it to your payment provider, or keep it in your table next to the row.
+- **A job** comes with none. Give it an id of your own among its arguments, as `charge` takes the order's id above.
+
+[Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
 
 ## What else a host does
 

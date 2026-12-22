@@ -61,7 +61,7 @@ ista async fn charged(card: String, id: String) -> Bool:
 
 ### Jobs run at least once
 
-As with activities, a job can run again when the process dies before its result is saved. Give the service a key. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows where it comes from.
+As with activities, a job can run again when the process dies before its result is saved. So give the service an id it can recognize, as `charge` gets the order's above. [Make an external call safe to repeat](/how-to/idempotent-calls/) has more.
 
 ### Nothing is operated for you
 

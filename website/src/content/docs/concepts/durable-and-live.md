@@ -32,14 +32,14 @@ In practice the process is `ista`, and each thing it asks of the outside is a sh
 Calling a payment service takes a connection, so it is live:
 
 ```ista
-extern live async fn charge(card: String, amount: Int) -> Bool
+extern live async fn charge(order: String, card: String) -> Bool
 ```
 
 A durable function can't call it directly. It hands it over with `runtime.delegate`:
 
 ```ista
-ista async fn purchase(card: String) -> String:
-  const paid = await runtime.delegate charge(card, 900)
+ista async fn purchase(order: String, card: String) -> String:
+  const paid = await runtime.delegate charge(order, card)
   if paid: "paid" else: "declined"
 ```
 
@@ -49,7 +49,9 @@ That is a **job**. This is what happens:
 2. The running process makes the call.
 3. Its result is saved, and the function carries on.
 
-If the process stops during step 2, the job runs again when it is back. So the call can reach the service twice, but its result is used once. The result crosses as JSON, so it must be data: a struct or a number, not a connection.
+If the process stops during step 2, the job runs again when it is back. So the call can reach the service twice, but its result is used once. That is why `charge` takes the order's number: the service can tell that it has seen this one.
+
+The result crosses as JSON, so it must be data: a struct or a number, not a connection.
 
 ## From live to durable: `main`
 
@@ -57,7 +59,7 @@ A program starts live, because it starts with a process:
 
 ```ista
 live async fn main() -> String:
-  await runtime.run("order-17") purchase("4242")
+  await runtime.run("order-17") purchase("order-17", "4242")
 ```
 
 `runtime.run` opens the store and runs `purchase` in the workflow named `order-17`. An application that hosts Istalang does the same from JavaScript. [Instances and messages](/concepts/instances-and-messages/) has more on names.

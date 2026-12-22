@@ -91,7 +91,7 @@ What `fulfil` holds is safe in a crash. An outside call is not: if the process d
 
 ::program{file="payment/order.test.ista" part="crash"}
 
-The order is right in the end, but the card service was asked twice. So the service must know a repeat when it sees one. Payment services take a key for this, and the runtime gives your host the same key each time it repeats a call. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how to pass it on.
+The order is right in the end, but the card service was asked twice. So the service must know a repeat when it sees one. Payment services take a key for this. `fulfil` calls `chargeCard` directly, so the runtime gives your host such a key with each call, the same one when the call is repeated. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how to pass it on.
 
 ## The finished program
 

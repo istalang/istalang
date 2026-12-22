@@ -24,7 +24,7 @@ ista async fn collect(contract: String, signers: Array<String>) -> Array<String>
 
 The program is saved at every `await`, and carries on after a crash, a restart or a deploy. It continues from what was saved. It doesn't run its history again, so you can read the clock or draw a random number wherever you like.
 
-**The limit:** the save covers the program, not the world. If the process dies after a call to a service and before the next `await`, that call is made again. The runtime gives your host a key to recognize the repeat by. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
+**The limit:** the save covers the program, not the world. If the process dies after a call to a service and before the next `await`, that call is made again. So the service must be able to recognize a repeat, by the order's number or by a key the runtime provides. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows both.
 
 ## The app and its workflow are one program
 

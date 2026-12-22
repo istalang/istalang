@@ -59,7 +59,7 @@ fn share(total: Int, people: Int) -> Int:
   div(total, people)
 ```
 
-The language panics by itself for the same kind of mistake: `names[9]` when there is no tenth name, a division by zero, a key a map doesn't have. For each of them there is a form that gives an optional, such as `names.at(9)`.
+The language panics by itself for the same kind of mistake: `names[9]` when there is no tenth name, a division by zero, a key a map doesn't have. Where a value may well be missing, ask for an optional instead: `names.at(9)`, or `ages.get("Lee")` for a map.
 
 ## What a panic does
 
