@@ -18,13 +18,15 @@ export interface Unfinished {
 /** A snapshot in another program's terms, and what its code finishes (settle.ts). */
 export interface Translated {
   readonly snapshot: Snapshot;
-  /** The nodes with fields still to compute, by their ids, each after those it holds. */
+  /** The nodes with fields still to compute, by their ids. */
   readonly unfinished: ReadonlyMap<number, Unfinished>;
+  /** The nodes that are maps whose keys' type lost a field, by id, so two may be equal now. */
+  readonly rekeyed: readonly number[];
   /** The objects a dropped field held, disposed unless something else holds them. */
   readonly released: readonly number[];
 }
 
 /** `snapshot`, its own program's, as it is. */
 export function asItIs(snapshot: Snapshot): Translated {
-  return { snapshot, unfinished: new Map(), released: [] };
+  return { snapshot, unfinished: new Map(), rekeyed: [], released: [] };
 }

@@ -307,7 +307,9 @@ running it, its own giving it back as it is.
   what its declaration computes, else `none` where its type admits it. Objects keep their ids, so what
   was shared still is.
 - `settle.ts`: what only code can finish, in a run of the instance's own that reaches no other: the
-  fields declarations compute, then disposing what a dropped field held. The instance is then written
+  fields declarations compute, each as something first reads it, so a default sees what another
+  fills and two reading each other are refused; a map's keys told apart again where their type lost a
+  field, refused where two are equal; then disposing what a dropped field held. The instance is then written
   at once, so neither happens twice, but for a crash between the two.
 - **Read only for how it ended,** an instance a world doesn't run is translated no further than its
   status (`readEnd`): nothing else it holds refuses whoever watches it, or is disposed.

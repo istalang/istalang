@@ -22,6 +22,7 @@ import {
   closureValue,
   externValue,
   handleTo,
+  mapValue,
   structValue,
   variantValue,
 } from '../../../../definition/values/builders.ts';
@@ -33,6 +34,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
+import type { MapOf } from '../../../../foundation/language/values/index.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
@@ -51,11 +53,16 @@ export class ValueTranslation {
   readonly pending: PersistedObject[] = [];
   /** The nodes reached, translated, by id. */
   readonly nodes = new Map<number, Value>();
-  /** The nodes with fields still to compute, each after those it holds. */
+  /** The nodes with fields still to compute, by id. */
   readonly unfinished = new Map<number, Unfinished>();
+  /** The nodes that are maps whose keys' type lost a field. */
+  readonly rekeyed: number[] = [];
   /** The objects a dropped field held that disposing must see. */
   readonly released = new Set<number>();
   readonly #reached = new Set<number>();
+  /** How many rows translated so far lost a field, and the nodes holding one, by id. */
+  #lost = 0;
+  readonly #losing = new Set<number>();
   #lastId: number;
 
   /** `objects`' values, read by `plan`; a node made here takes an id past theirs and `serial`. */
@@ -128,6 +135,8 @@ export class ValueTranslation {
         return externValue(this.type(value.type), value.payload);
       case 'handle':
         return handleTo(this.#named(value.object));
+      case 'map':
+        return this.#map(value);
       default:
         return withChildValues(value, childValues(value).map(this.value));
     }
@@ -185,9 +194,36 @@ export class ValueTranslation {
       return this.object(id);
     }
     if (!this.nodes.has(id)) {
+      const before = this.#lost;
       this.nodes.set(id, this.value(node.value));
+      if (this.#lost > before) {
+        this.#losing.add(id);
+      }
+    } else if (this.#losing.has(id)) {
+      this.#lost += 1;
     }
     return id;
+  }
+
+  /** `map` translated: a node of its own, for its keys to be told apart again, if they lost any. */
+  #map({ entries }: MapOf<Value>): Value {
+    const before = this.#lost;
+    const keys = entries.map(([key]) => this.value(key));
+    const lost = this.#lost > before;
+    const map = mapValue(entries.map(([, value], at) => [keys[at] ?? null, this.value(value)]));
+    if (!lost) {
+      return map;
+    }
+    const id = this.#node(map);
+    this.rekeyed.push(id);
+    return handleTo(id);
+  }
+
+  /** The id of a new node holding `value`. */
+  #node(value: Value): number {
+    this.#lastId += 1;
+    this.nodes.set(this.#lastId, value);
+    return this.#lastId;
   }
 
   #closure(closure: ClosureOf<Value>): Value {
@@ -211,6 +247,7 @@ export class ValueTranslation {
       return null;
     }
     this.leave(plan.left.map((from) => partAt(given, from)));
+    this.#lost += plan.left.length;
     const value = built(
       plan.fields.map((field) => this.#field(field, given)),
       plan,
@@ -219,9 +256,7 @@ export class ValueTranslation {
     if (missing.length === 0) {
       return value;
     }
-    this.#lastId += 1;
-    const id = this.#lastId;
-    this.nodes.set(id, value);
+    const id = this.#node(value);
     const defaults = plan.defaults ?? unreachable('A default is of a row computing it.');
     this.unfinished.set(id, { missing, defaults, of: plan.name });
     return handleTo(id);

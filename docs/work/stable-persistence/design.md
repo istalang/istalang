@@ -183,6 +183,10 @@ name: their program's hash.
   - Objects keep their ids, so sharing, cells and handles keep their identity.
 - **Which program is running:** its own while the store can run it; else the one the host activates
   or starts, or, for `retry`, `terminate` and `inspect`, which name none, the one deployed last.
+- **A default is computed as something first reads its field,** another default among them, so no
+  order over the instance's objects is needed; two reading each other refuse the load.
+- **A map two of whose keys become equal,** their type having lost the field telling them apart,
+  refuses the load: which value to keep isn't the runtime's to choose.
 - **Defaults and releases run in a run of the instance's own that reaches no other,** before anything
   resumes, where the world runs the instance; it is then written at once, so they happen once.
 - **Refusal.** Anything without a counterpart (a key, a changed fingerprint, a site, a keep key, a

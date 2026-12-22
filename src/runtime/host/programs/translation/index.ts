@@ -59,6 +59,7 @@ export function translated(
   return {
     snapshot: { ...kept, definition: to.hash, objects: written(objects, values.nodes) },
     unfinished: values.unfinished,
+    rekeyed: values.rekeyed,
     released: [...values.released],
   };
 }
