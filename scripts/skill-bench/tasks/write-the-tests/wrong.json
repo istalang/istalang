@@ -1,0 +1,10 @@
+{
+  "misses-a-short-wait": {
+    "waitlist.test.ista": [
+      {
+        "replace": "  clock.advance(119m)\n  await settled()\n  assertEq(told.calls().length(), 1)\n  clock.advance(1m)\n",
+        "with": "  clock.advance(2h)\n"
+      }
+    ]
+  }
+}

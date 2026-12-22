@@ -1,10 +1,14 @@
 /**
  * A run: every task asked of, tried several times by, each model under each setup, each attempt kept in
- * `.runs/results/<label>/` as it ends. A run given a label it had before goes on where it stopped, so a
- * long one survives a stop, and one that ended adds what is new.
+ * `.runs/results/<label>/` as it ends.
  *
- * Attempts of one model run side by side, since they mostly wait for it; packages are graded one at a time
- * by each base's grader.
+ * - **A kept attempt is named by the texts it came from,** the setup's and the task's, its tests included, so
+ *   a run given a label it had before asks for what is missing and what changed since, never what stands. It
+ *   can't see a change to the compiler or the grading: that is a run of its own, under a new label.
+ * - **Every attempt under way ends before the run does,** whatever stops it, a failed request or the spending
+ *   cap: closing the graders under one would record a right answer as a wrong one.
+ * - Attempts of one model run side by side, since they mostly wait for it; packages are graded one at a
+ *   time by each base's grader.
  */
 
 import { createHash } from 'node:crypto';
@@ -16,21 +20,24 @@ import { runsFolder } from './grading/grading.ts';
 import { kitDeclarations } from './kit.ts';
 import type { Model } from './models/model.ts';
 import { CapReached } from './models/spending.ts';
-import { type SetupName, setupNamed } from './setups.ts';
-import { type Base, type Task, taskNamed } from './tasks.ts';
+import { type Setup, type SetupName, setupNamed } from './setups.ts';
+import { type Base, baseFiles, baseHelpers, type Task, taskNamed } from './tasks.ts';
 import { tokensOf } from './tokens.ts';
 
-/** What was attempted, and what came of it. */
-export interface Attempt extends AttemptResult {
+/** What was attempted, and the texts it was given. */
+interface AttemptIdentity {
   readonly model: string;
   readonly setup: SetupName;
   readonly task: string;
   readonly sample: number;
-  /** Of the system prompt, references included, and of the task's prompt, by their first characters. */
-  readonly setupHash: string;
   /** How long the setup's text is, by `tokensOf`. */
   readonly setupTokens: number;
+  /** Of what the setup teaches, its references included. */
+  readonly setupHash: string;
   readonly taskHash: string;
+}
+
+export interface Attempt extends AttemptIdentity, AttemptResult {
   readonly at: string;
 }
 
@@ -44,11 +51,8 @@ export interface RunPlan {
   readonly width: number;
 }
 
-/** Runs what `plan` has not run yet, telling each attempt that ends; every attempt of the run. */
-export async function runBenchmark(
-  plan: RunPlan,
-  tell: (line: string) => void,
-): Promise<readonly Attempt[]> {
+/** Runs what `plan` has not run yet, telling each attempt that ends. */
+export async function runBenchmark(plan: RunPlan, tell: (line: string) => void): Promise<void> {
   const graders = new Map<Base, Grader>();
   const graderFor = (base: Base) => {
     const grader = graders.get(base) ?? graderOf(base);
@@ -58,44 +62,27 @@ export async function runBenchmark(
   const tasks = plan.tasks.map(taskNamed);
   const kit = tasks.some(({ base }) => base === 'app') ? kitDeclarations() : '';
   mkdirSync(resultsFolder(plan.label), { recursive: true });
-  try {
-    await Promise.all(
-      plan.models.map(async (model) => {
-        const waiting = attemptsOf(plan, model, tasks).filter(({ path }) => !existsSync(path));
-        await sideBySide(plan.width, waiting, async ({ setup, task, sample, path, name }) => {
-          const result = await attempted({
-            task,
-            setup: setupNamed(setup),
-            model,
-            grader: graderFor(task.base),
-            kit,
-            name,
-          });
-          const attempt: Attempt = {
-            model: model.id,
-            setup,
-            task: task.name,
-            sample,
-            ...identityOf(setup, task, kit),
-            at: new Date().toISOString(),
-            ...result,
-          };
-          writeFileSync(path, `${JSON.stringify(attempt, null, 2)}\n`);
-          tell(`${attempt.outcome} ${name} (${attempt.repairs} repairs)`);
-        });
-      }),
-    );
-  } catch (error) {
-    if (!(error instanceof CapReached)) {
-      throw error;
-    }
-    tell(`Stopped: ${error.message}`);
-  } finally {
-    for (const grader of graders.values()) {
-      grader.close();
-    }
+  const ended = await Promise.allSettled(
+    plan.models.map(async (model) => {
+      const waiting = attemptsOf(plan, model, tasks, kit).filter(({ path }) => !existsSync(path));
+      await sideBySide(plan.width, waiting, async ({ task, setup, identity, name, path }) => {
+        const grader = graderFor(task.base);
+        const result = await attempted({ task, setup, model, grader, kit, name });
+        const attempt: Attempt = { ...identity, at: new Date().toISOString(), ...result };
+        writeFileSync(path, `${JSON.stringify(attempt, null, 2)}\n`);
+        tell(`${attempt.outcome} ${name} (${attempt.repairs} repairs)`);
+      });
+    }),
+  );
+  for (const grader of graders.values()) {
+    grader.close();
   }
-  return attemptsKept(plan.label);
+  for (const reason of reasonsIn(ended)) {
+    if (!(reason instanceof CapReached)) {
+      throw reason;
+    }
+    tell(`Stopped: ${reason.message}`);
+  }
 }
 
 /** Every attempt kept under `label`. */
@@ -111,9 +98,10 @@ function resultsFolder(label: string): string {
 }
 
 interface PlannedAttempt {
-  readonly setup: SetupName;
   readonly task: Task;
-  readonly sample: number;
+  readonly setup: Setup;
+  readonly identity: AttemptIdentity;
+  /** Names its package on disk, and its result. */
   readonly name: string;
   readonly path: string;
 }
@@ -123,41 +111,62 @@ const vendor = /^.*\//u;
 
 /** The attempts `plan` asks of `model`, one sample of everything before the next. */
 function attemptsOf(
-  { label, setups, samples }: RunPlan,
+  plan: RunPlan,
   model: Model,
   tasks: readonly Task[],
+  kit: string,
 ): readonly PlannedAttempt[] {
-  return Array.from({ length: samples }, (_, index) => index + 1).flatMap((sample) =>
-    setups.flatMap((setup) =>
+  const setups = plan.setups.map((name) => ({ name, setup: setupNamed(name) }));
+  return Array.from({ length: plan.samples }, (_, index) => index + 1).flatMap((sample) =>
+    setups.flatMap(({ name: setupName, setup }) =>
       tasks.map((task) => {
-        const name = [model.id.replace(vendor, ''), setup, task.name, sample].join('~');
-        return { setup, task, sample, name, path: join(resultsFolder(label), `${name}.json`) };
+        const identity: AttemptIdentity = {
+          model: model.id,
+          setup: setupName,
+          task: task.name,
+          sample,
+          setupTokens: tokensOf(setup.text),
+          setupHash: hashOf([systemPrompt(setup), ...setup.references.values()]),
+          taskHash: taskHashOf(task, kit),
+        };
+        const name = [
+          model.id.replace(vendor, ''),
+          `${setupName}-${identity.setupHash}`,
+          `${task.name}-${identity.taskHash}`,
+          sample,
+        ].join('~');
+        return {
+          task,
+          setup,
+          identity,
+          name,
+          path: join(resultsFolder(plan.label), `${name}.json`),
+        };
       }),
     ),
   );
 }
 
-/** What tells the texts an attempt was given from others. */
-function identityOf(setup: SetupName, task: Task, kit: string) {
-  const { text, references } = setupNamed(setup);
-  return {
-    setupTokens: tokensOf(text),
-    setupHash: hashOf([systemPrompt({ text, references }), ...references.values()]),
-    taskHash: hashOf([taskPrompt(task, kit), JSON.stringify([...hiddenOf(task)])]),
-  };
+/** Of what a task asks, and of all that grades an answer to it. */
+function taskHashOf(task: Task, kit: string): string {
+  const { base, grading } = task;
+  const graded =
+    grading.kind === 'tests'
+      ? [...grading.hidden, ...baseHelpers(base)]
+      : grading.mutants.flatMap(({ files }) => [...files]);
+  return hashOf([taskPrompt(task, kit), ...[...baseFiles(base), ...graded].flat()]);
 }
 
-function hiddenOf({ grading }: Task) {
-  return grading.kind === 'tests' ? grading.hidden : grading.mutants.map(({ files }) => [...files]);
-}
-
-const hashLength = 12;
+const hashLength = 8;
 
 function hashOf(texts: readonly string[]): string {
   return createHash('sha256').update(texts.join('\0')).digest('hex').slice(0, hashLength);
 }
 
-/** Runs `work` on each of `items`, `width` at a time; the first failure stops what hasn't begun. */
+/**
+ * Runs `work` on each of `items`, `width` at a time. A failure stops what hasn't begun, and is thrown once
+ * the rest has ended.
+ */
 async function sideBySide<Item>(
   width: number,
   items: readonly Item[],
@@ -175,5 +184,13 @@ async function sideBySide<Item>(
       }
     }
   };
-  await Promise.all(Array.from({ length: width }, lane));
+  const [failure] = reasonsIn(await Promise.allSettled(Array.from({ length: width }, lane)));
+  if (failure !== undefined) {
+    throw failure;
+  }
+}
+
+/** Why those of `ended` that failed did. */
+function reasonsIn(ended: readonly PromiseSettledResult<unknown>[]): readonly unknown[] {
+  return ended.flatMap((each) => (each.status === 'rejected' ? [each.reason] : []));
 }

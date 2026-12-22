@@ -4,8 +4,7 @@
 from '/lib/contract/mailbox' import * as mailbox, Message
 from '/std/json' import * as json
 from '/std/runtime' import * as runtime
-from '/std/time' import * as time, Time, Zone
-from '/lib/appkit/schedules/schedules' import Due, dueAfter, occursAfter, Schedule
+from '/std/time' import * as time, Time
 from '/lib/contract/app' import addPage, addRole, addService, setAppMetadata, ToApp
 from '/pkg/app' import init
 from '/pkg/library' import record, Role
@@ -19,21 +18,6 @@ ista fn librarySuite() -> Array<Test>: [
   test("runs a page and a service for who asks", runsForPeople)
   test("runs each schedule when it falls due", runsSchedules)
 ]
-
-ista fn dueIn(schedules: { reminders: Schedule, stocktake: Schedule }, after: Time) -> Due?:
-  const utc = Zone.parse("UTC")!
-  const daily = occursAfter(schedules.reminders.when, utc, after)
-  const yearly = occursAfter(schedules.stocktake.when, utc, after)
-  match (daily, yearly):
-    case (None, None): none
-    case (Time as at, None):
-      Due{at, runs: [schedules.reminders.run]}
-    case (None, Time as at):
-      Due{at, runs: [schedules.stocktake.run]}
-    case (Time as first, Time as second):
-      if second < first:
-        Due{at: second, runs: [schedules.stocktake.run]}
-      else: Due{at: first, runs: [schedules.reminders.run]}
 
 fn nameOf(role: Role) -> String:
   match role:
@@ -64,7 +48,6 @@ ista async fn running(from: String, body: ista async fn(World) -> Unit):
     mock(time.now, clock.now)
     mock(time.at, clock.at)
     mock(mailbox.receive, ista fn() -> Future<Message, Ista>: messages.receive())
-    mock(dueAfter<{ reminders: Schedule, stocktake: Schedule }>, dueIn)
     mock(setAppMetadata, fn(title: String, summary: String): note(`${title}: ${summary}`))
     mock(addRole<Role>, fn(role: Role, title: String): note(`role ${nameOf(role)} ${title}`))
     mock(

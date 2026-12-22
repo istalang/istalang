@@ -1,0 +1,18 @@
+{
+  "opens-the-desk-to-all": {
+    "app.ista": [
+      {
+        "replace": "      desk: Page:\n        title: \"Desk\"\n        who: Roles([Role.Librarians])\n        run: deskPage\n",
+        "with": "      desk: Page<Role>{title: \"Desk\", run: deskPage}\n"
+      }
+    ]
+  },
+  "reminds-at-eight": {
+    "app.ista": [
+      {
+        "replace": "        when: When.Daily(At{hour: 8, minute: 30})\n",
+        "with": "        when: When.Daily(At{hour: 8})\n"
+      }
+    ]
+  }
+}

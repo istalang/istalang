@@ -44,6 +44,7 @@ export function graderOf(base: Base, limits: GraderLimits = defaultLimits): Grad
   let running: Promise<ChildProcess> | undefined;
   let queue: Promise<unknown> = Promise.resolve();
   let child: ChildProcess | undefined;
+  let closed = false;
 
   const started = async (): Promise<ChildProcess> => {
     child = fork(worker, [baseFolder(base)], {
@@ -58,6 +59,9 @@ export function graderOf(base: Base, limits: GraderLimits = defaultLimits): Grad
   };
 
   const ask = async (request: Request): Promise<Response | Stopped> => {
+    if (closed) {
+      throw new Error('The grader is closed.');
+    }
     running ??= started();
     const process = await running;
     const reply = replyOf(process, limits.request);
@@ -79,13 +83,14 @@ export function graderOf(base: Base, limits: GraderLimits = defaultLimits): Grad
   return {
     check: async (folder) => {
       const response = await inTurn({ kind: 'check', folder });
-      return response.kind === 'checked' ? response.checked : stoppedBy(response);
+      return response.kind === 'checked' ? response : stoppedBy(response);
     },
     test: async (folder, modules) => {
       const response = await inTurn({ kind: 'test', folder, modules });
       return response.kind === 'tested' ? response.tested : stoppedBy(response);
     },
     close: () => {
+      closed = true;
       child?.kill();
     },
   };

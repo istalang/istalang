@@ -1,0 +1,22 @@
+{
+  "lends-more-than-left": {
+    "borrow.ista": [
+      {
+        "replace": "    case row if row != none and row.data.left >= loan.quantity:\n",
+        "with": "    case row if row != none:\n"
+      }
+    ]
+  },
+  "never-reminds": {
+    "borrow.ista": [
+      {
+        "replace": "from '/lib/appkit/inbox/inbox' import ask, Audience, follow, Remind\n",
+        "with": "from '/lib/appkit/inbox/inbox' import ask, Audience, follow\n"
+      },
+      {
+        "replace": "      remind: Remind{after: 2d, every: 1d}\n",
+        "with": ""
+      }
+    ]
+  }
+}

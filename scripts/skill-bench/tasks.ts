@@ -2,17 +2,22 @@
  * The benchmark's tasks: which there are, whether tuning may look at them, and what each is made of
  * on disk.
  *
- * - `tasks/<name>/prompt.md` is what the model is asked, `start/` the files its package begins with,
- *   `solution/` the files of a right answer, and `wrong/<name>/` those of an answer differing from the
- *   solution by one mistake, which its hidden tests must catch.
+ * - `tasks/<name>/prompt.md` is what the model is asked, `start/` the files its package begins with, and
+ *   `solution/` the files of a right answer.
  * - A package is laid over its base (`packages/<base>/`): `plain`, the std alone, or `app`, which links
  *   the example app's kit, as an app of that platform does.
- * - `hidden/` holds the tests grading an answer. A task asking for tests has `mutants/<name>/` instead:
- *   its right module broken in one way each, which the answer's tests must catch.
+ * - `hidden/` holds the tests grading an answer. A task asking for tests has `mutants.json` instead: its
+ *   right module broken in one way each, which the answer's tests must catch.
+ * - `wrong.json` holds answers a mistake away from the solution, which its hidden tests must catch.
+ *
+ * A wrong answer and a mutant are each kept as the mistake alone, an edit of the right file, never a copy of
+ * it, which would drift. An edit whose text isn't there exactly once throws as the task loads, so whoever
+ * changes a solution, by hand or with `scripts/rewrite`, which doesn't read these, is told at once.
  */
 
-import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { z } from 'zod';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
 
 export const benchRoot = import.meta.dirname;
@@ -46,7 +51,7 @@ const listings = {
 /** Files of a package, by their path in it. */
 export type Files = ReadonlyMap<string, string>;
 
-/** An answer's files or a module's mutant, named for what is wrong with it. */
+/** The files a mistake changes, named for what is wrong with them. */
 interface Variant {
   readonly name: string;
   readonly files: Files;
@@ -79,15 +84,17 @@ export function taskNamed(name: string): Task {
   return memo(loaded, name, () => {
     const folder = join(benchRoot, 'tasks', name);
     const start = filesIn(join(folder, 'start'));
+    const solution = filesIn(join(folder, 'solution'));
+    const mutants = join(folder, 'mutants.json');
     return {
       ...listing,
       name,
       prompt: readFileSync(join(folder, 'prompt.md'), 'utf8'),
       start,
-      solution: filesIn(join(folder, 'solution')),
-      wrong: variantsIn(join(folder, 'wrong')),
-      grading: existsSync(join(folder, 'mutants'))
-        ? { kind: 'mutants', right: start, mutants: variantsIn(join(folder, 'mutants')) }
+      solution,
+      wrong: variantsOf(solution, join(folder, 'wrong.json')),
+      grading: existsSync(mutants)
+        ? { kind: 'mutants', right: start, mutants: variantsOf(start, mutants) }
         : { kind: 'tests', hidden: prefixed(hiddenFolder, filesIn(join(folder, 'hidden'))) },
     };
   });
@@ -123,12 +130,35 @@ function filesIn(folder: string): Files {
   );
 }
 
-function variantsIn(folder: string): readonly Variant[] {
-  return existsSync(folder)
-    ? readdirSync(folder)
-        .toSorted()
-        .map((name) => ({ name, files: filesIn(join(folder, name)) }))
-    : [];
+const editSchema = z.object({ replace: z.string().min(1), with: z.string() });
+/** Each variant's edits, by its name and the file they change. */
+const variantsSchema = z.record(z.string(), z.record(z.string(), z.array(editSchema)));
+
+/** The variants of `right`'s files that the file at `path` lists. */
+function variantsOf(right: Files, path: string): readonly Variant[] {
+  return Object.entries(variantsSchema.parse(JSON.parse(readFileSync(path, 'utf8')))).map(
+    ([name, changes]) => ({
+      name,
+      files: new Map(
+        Object.entries(changes).map(([file, edits]) => [
+          file,
+          edits.reduce(
+            (text, edit) => edited(text, edit, `${path}: ${name}`),
+            right.get(file) ?? '',
+          ),
+        ]),
+      ),
+    }),
+  );
+}
+
+/** `text` with the one place `edit` names changed; `variant` names it in what this throws. */
+function edited(text: string, edit: z.infer<typeof editSchema>, variant: string): string {
+  const [before = '', after, ...others] = text.split(edit.replace);
+  if (after === undefined || others.length > 0) {
+    throw new Error(`${variant} changes text that must stand once in its file: ${edit.replace}`);
+  }
+  return `${before}${edit.with}${after}`;
 }
 
 function prefixed(prefix: string, files: Files): Files {

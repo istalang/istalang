@@ -1,0 +1,26 @@
+{
+  "changes-before-refusing": {
+    "rules.ista": [
+      {
+        "replace": "      if answer.trim() == \"\": return Err(\"An answer is needed.\")\n      ticket.status = Status.Closed\n",
+        "with": "      ticket.status = Status.Closed\n      if answer.trim() == \"\": return Err(\"An answer is needed.\")\n"
+      }
+    ]
+  },
+  "counts-the-page-alone": {
+    "rules.ista": [
+      {
+        "replace": "  Found{rows: matching[start..end], total, page, pages}\n",
+        "with": "  Found{\n    rows: matching[start..end]\n    total: end - start\n    page\n    pages\n  }\n"
+      }
+    ]
+  },
+  "searches-titles-only": {
+    "rules.ista": [
+      {
+        "replace": "[ticket.title, ticket.from]",
+        "with": "[ticket.title]"
+      }
+    ]
+  }
+}

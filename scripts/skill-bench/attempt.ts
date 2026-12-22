@@ -8,7 +8,7 @@
 
 import { answerFormat, answerOf, readFormat } from './answer.ts';
 import type { Grader } from './grading/grader.ts';
-import { workspaceOf } from './grading/grading.ts';
+import { judged } from './grading/grading.ts';
 import type { CompileError } from './grading/protocol.ts';
 import type { Message, Model } from './models/model.ts';
 import type { Setup } from './setups.ts';
@@ -127,21 +127,14 @@ async function turnOf(
     reads.push(answer.reference);
     return { kind: 'read', feedback: `${text}\n\nNow do the task.` };
   }
-  const workspace = workspaceOf(task, answer.files, name, grader);
-  try {
-    const checked = await workspace.check();
-    if ('kind' in checked) {
-      return { kind: 'graded', reasons: [`checking it: ${checked.why}`], feedback: '' };
-    }
-    if (checked.errors.length > 0) {
-      const feedback = `\`ista check\` refuses it:\n\n\`\`\`\n${shortened(checked.output)}\n\`\`\`\n\nAnswer again, with every file whole.`;
-      return { kind: 'refused', errors: checked.errors, feedback };
-    }
-    const verdict = await workspace.grade();
-    return { kind: 'graded', reasons: verdict.passed ? [] : verdict.reasons, feedback: '' };
-  } finally {
-    workspace.close();
+  const judgement = await judged(task, answer.files, name, grader);
+  if (judgement.kind === 'refused') {
+    const { output, errors } = judgement;
+    const feedback = `\`ista check\` refuses it:\n\n\`\`\`\n${shortened(output)}\n\`\`\`\n\nAnswer again, with every file whole.`;
+    return { kind: 'refused', errors, feedback };
   }
+  const reasons = judgement.kind === 'failed' ? judgement.reasons : [];
+  return { kind: 'graded', reasons, feedback: '' };
 }
 
 function said({ code, message }: CompileError): string {

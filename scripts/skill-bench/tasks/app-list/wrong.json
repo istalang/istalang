@@ -1,0 +1,22 @@
+{
+  "never-sorts": {
+    "devices-page.ista": [
+      {
+        "replace": "  let found = (await tables.find(devices.rowsOf(), limit: 1000)).filter(\n",
+        "with": "  const found = (await tables.find(devices.rowsOf(), limit: 1000)).filter(\n"
+      },
+      {
+        "replace": "  )\n  found.sort(\n    fn(a, b): if a.data.name < b.data.name: -1\n    elif a.data.name > b.data.name: 1\n    else: 0\n",
+        "with": ""
+      }
+    ]
+  },
+  "trusts-the-view": {
+    "devices-page.ista": [
+      {
+        "replace": "  if holds(viewer.person.id, Role.Desk):\n    _ = await tables.update(devices.patch(id).set(\"holder\", \"\"))\n",
+        "with": "  _ = await tables.update(devices.patch(id).set(\"holder\", \"\"))\n"
+      }
+    ]
+  }
+}

@@ -31,12 +31,7 @@ fn _rank(urgency: Urgency) -> Int:
 
 fn _matches(ticket: Ticket, query: Query) -> Bool:
   const search = query.search.trim().toLowerCase()
-  const named = (
-    search ==
-      "" or
-      ticket.title.toLowerCase().includes(search) or
-      ticket.from.toLowerCase().includes(search)
-  )
+  const named = [ticket.title, ticket.from].some(fn text: text.toLowerCase().includes(search))
   named and (query.status == none or query.status == ticket.status)
 
 fn find(tickets: Array<Ticket>, query: Query) -> Found:

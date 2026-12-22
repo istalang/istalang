@@ -4,51 +4,36 @@
  */
 
 import type { Grader } from './grading/grader.ts';
-import { workspaceOf } from './grading/grading.ts';
-import type { Files, Task } from './tasks.ts';
+import { judged } from './grading/grading.ts';
+import type { Task } from './tasks.ts';
 
 /** What is wrong with `task` or its tests; empty for a task that measures what it says. */
 export async function problemsOf(task: Task, grader: Grader): Promise<readonly string[]> {
   const problems = [...(await solutionProblems(task, grader))];
-  const start = await outcomeOf(task, new Map(), grader);
-  if (start.kind === 'passed') {
+  if ((await judged(task, new Map(), nameFor(task), grader)).kind === 'passed') {
     problems.push('its starting package passes');
   }
   for (const { name, files } of task.wrong) {
+    const wrong = new Map([...task.solution, ...files]);
     // biome-ignore lint/performance/noAwaitInLoops: the grader takes one package at a time.
-    const outcome = await outcomeOf(task, new Map([...task.solution, ...files]), grader);
-    if (outcome.kind !== 'failed') {
-      problems.push(`the wrong solution '${name}' is ${outcome.kind}: ${outcome.why.join('\n')}`);
+    const judgement = await judged(task, wrong, nameFor(task), grader);
+    if (judgement.kind !== 'failed') {
+      problems.push(`the wrong solution '${name}' is ${judgement.kind}: ${judgement.output}`);
     }
   }
   return problems.map((problem) => `${task.name}: ${problem}`);
 }
 
-/** Why `task`'s reference solution isn't one. */
+/** Why `task`'s reference solution isn't one: a warning is a reason too, since it shows how to write. */
 export async function solutionProblems(task: Task, grader: Grader): Promise<readonly string[]> {
-  const { kind, why } = await outcomeOf(task, task.solution, grader);
-  return kind === 'passed' ? [] : [`its solution is ${kind}: ${why.join('\n')}`];
+  const judgement = await judged(task, task.solution, nameFor(task), grader);
+  const reasons = judgement.kind === 'failed' ? judgement.reasons : [];
+  return judgement.kind === 'passed' && judgement.output === ''
+    ? []
+    : [`its solution is ${judgement.kind}: ${[judgement.output, ...reasons].join('\n')}`];
 }
 
-interface Outcome {
-  readonly kind: 'passed' | 'failed' | 'refused';
-  readonly why: readonly string[];
-}
-
-async function outcomeOf(task: Task, files: Files, grader: Grader): Promise<Outcome> {
-  const workspace = workspaceOf(task, files, `verify~${task.name}`, grader);
-  try {
-    const checked = await workspace.check();
-    if ('kind' in checked) {
-      return { kind: 'refused', why: [checked.why] };
-    }
-    // A warning too: a solution shows the language as it should be written.
-    if (checked.output !== '') {
-      return { kind: 'refused', why: [checked.output] };
-    }
-    const verdict = await workspace.grade();
-    return verdict.passed ? { kind: 'passed', why: [] } : { kind: 'failed', why: verdict.reasons };
-  } finally {
-    workspace.close();
-  }
+/** The folder its packages are judged in. */
+function nameFor(task: Task): string {
+  return `verify~${task.name}`;
 }

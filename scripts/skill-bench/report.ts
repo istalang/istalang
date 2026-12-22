@@ -19,8 +19,23 @@ const errorsListed = 40;
 const reasonLimit = 200;
 const percent = 100;
 
-/** The report of `attempts`, `spent` being the ledger's total, as Markdown. */
-export function reportOf(attempts: readonly Attempt[], spent: number): string {
+/**
+ * Those of `attempts` made with the texts last measured: a run taken up again after an edit holds attempts
+ * of both, and a rate over two texts is of neither.
+ */
+function ofLastTexts(attempts: readonly Attempt[]): readonly Attempt[] {
+  const inOrder = attempts.toSorted((first, second) => first.at.localeCompare(second.at));
+  const setups = new Map(inOrder.map(({ setup, setupHash }) => [setup, setupHash]));
+  const tasks = new Map(inOrder.map(({ task, taskHash }) => [task, taskHash]));
+  return attempts.filter(
+    ({ setup, setupHash, task, taskHash }) =>
+      setups.get(setup) === setupHash && tasks.get(task) === taskHash,
+  );
+}
+
+/** The report of the attempts `kept`, `spent` being the ledger's total, as Markdown. */
+export function reportOf(kept: readonly Attempt[], spent: number): string {
+  const attempts = ofLastTexts(kept);
   const groups = grouped(attempts, ({ model, setup }) => `${model} · ${setup}`);
   const tuningGroups = new Map(
     [...groups].map(([name, group]) => [

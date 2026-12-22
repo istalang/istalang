@@ -1,0 +1,26 @@
+{
+  "counts-lines-from-one": {
+    "orders.ista": [
+      {
+        "replace": "      return Err(Refusal.BadLine(index, \"quantity\"))\n    if line.cents < 0: return Err(Refusal.BadLine(index, \"price\"))\n",
+        "with": "      return Err(Refusal.BadLine(index + 1, \"quantity\"))\n    if line.cents < 0:\n      return Err(Refusal.BadLine(index + 1, \"price\"))\n"
+      }
+    ]
+  },
+  "coupon-as-sent": {
+    "orders.ista": [
+      {
+        "replace": "      if known == \"TEN\" or known == \"HALF\": Ok(known)\n",
+        "with": "      if known == \"TEN\" or known == \"HALF\": Ok(code)\n"
+      }
+    ]
+  },
+  "rounds-the-discount": {
+    "orders.ista": [
+      {
+        "replace": "    case \"TEN\": div(sum * 90, 100)\n",
+        "with": "    case \"TEN\": sum - div(sum * 10, 100)\n"
+      }
+    ]
+  }
+}

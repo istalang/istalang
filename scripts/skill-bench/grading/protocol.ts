@@ -15,6 +15,7 @@ export interface CompileError {
 
 /** What `ista check` gives. */
 export interface Checked {
+  readonly kind: 'checked';
   /** What it prints, empty when there is nothing to say. */
   readonly output: string;
   readonly errors: readonly CompileError[];
@@ -34,5 +35,5 @@ export type Tested =
 
 export type Response =
   | { readonly kind: 'ready' }
-  | { readonly kind: 'checked'; readonly checked: Checked }
+  | Checked
   | { readonly kind: 'tested'; readonly tested: Tested };

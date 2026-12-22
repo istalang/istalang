@@ -1,0 +1,26 @@
+{
+  "adds-any-count": {
+    "bag.ista": [
+      {
+        "replace": "  if count < 1: return\n",
+        "with": ""
+      }
+    ]
+  },
+  "map-splits-equal-items": {
+    "bag.ista": [
+      {
+        "replace": "  for (item, count) in self._items: bag.add(f(clone(item)), count)\n",
+        "with": "  for (item, count) in self._items:\n    bag._items.push((f(clone(item)), count))\n"
+      }
+    ]
+  },
+  "prices-each-once": {
+    "bag.ista": [
+      {
+        "replace": "  for (item, count) in bag._items: sum += item.price() * count\n",
+        "with": "  for (item, count) in bag._items: sum += item.price()\n"
+      }
+    ]
+  }
+}
