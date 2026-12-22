@@ -74,10 +74,19 @@ export class Host {
     }
     if (state.kind === 'waiting') {
       this.#awaited.set(name, state.watching);
-      if (state.until !== undefined) {
+      if (state.watching.some((other) => this.#hasEnded(other))) {
+        this.#wake(name);
+      } else if (state.until !== undefined) {
         this.#wakeAt(name, state.until);
       }
     }
+  }
+
+  /** Whether it ended already, maybe while the one that waits for it was running. */
+  #hasEnded(name) {
+    return (
+      this.has(name) && ['finished', 'panicked', 'terminated'].includes(this.where(name).state.kind)
+    );
   }
 
   #wakeAt(name, time) {

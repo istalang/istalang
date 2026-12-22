@@ -10,6 +10,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { LiveProgram, LiveStart } from 'istalang/live';
@@ -39,7 +40,81 @@ function temporary(): string {
   return directory;
 }
 
-beforeAll(() => build(shop, 'orders.ista', '1'), longTestTimeout);
+/** Instances waiting for instances they spawned, while timers and jobs run. */
+const family = `
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern fn say(text: String)
+extern live async fn slow()
+
+ista async fn child(n: Int) -> Int:
+  await time.delay(50ms)
+  if n == 2: panic("two")
+  n * 10
+
+ista async fn parent():
+  const both = [spawn child(1), spawn child(2)]
+  for each in both:
+    match await each.result():
+      case Ok(n): say(n.toString())
+      case Err(error): say(error.message)
+
+ista async fn steps() -> Int:
+  await time.delay(20ms)
+  say("step 1")
+  await time.delay(20ms)
+  say("step 2")
+  2
+
+# Its child moves on while its own job runs.
+ista async fn watcher():
+  const stepping = spawn steps()
+  const ending = stepping.result()
+  await time.delay(10ms)
+  await runtime.delegate slow()
+  _ = await ending
+  say("watched")
+
+# It starts to wait for its child in the activation the child ends beside.
+ista async fn late():
+  const stepping = spawn steps()
+  await time.delay(10ms)
+  const ending = stepping.result()
+  await runtime.delegate slow()
+  _ = await ending
+  say("late")
+`;
+
+const programs = { orders: 'builds/1.mjs', family: 'builds/test/family.mjs' };
+
+beforeAll(async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'istalang-family-'));
+  cpSync(join(shop, 'package.ista'), join(directory, 'package.ista'));
+  writeFileSync(join(directory, 'main.ista'), family);
+  // Beside the shop's own builds, where a module finds `istalang`, and out of its server's sight.
+  await Promise.all([
+    build(shop, 'orders.ista', '1'),
+    build(directory, 'main.ista', 'test/family'),
+  ]);
+  rmSync(directory, { recursive: true });
+}, longTestTimeout);
+
+/** The program built at `path`. */
+const built = async (path: string): Promise<LiveProgram> =>
+  (await module<{ default: LiveProgram }>(path)).default;
+
+/** The externs of the family, its job done after `milliseconds`, and what it said. */
+function familyHost(milliseconds: number) {
+  const said: string[] = [];
+  const externs: HostExterns = {
+    '/pkg/main.say(String)': (text: string) => {
+      said.push(text);
+    },
+    '/pkg/main.slow()': () => delay(milliseconds),
+  };
+  return { said, externs };
+}
 
 const listening = /Listening on (?<address>\S+)/u;
 
@@ -125,65 +200,51 @@ interface HostModule {
 }
 
 describe('the shop’s host', () => {
-  /** A parent that waits for two instances it spawned, one of which freezes. */
-  const family = [
-    "from '/std/time' import * as time",
-    'extern fn say(text: String)',
-    'ista async fn child(n: Int) -> Int:',
-    '  await time.delay(50ms)',
-    '  if n == 2: panic("two")',
-    '  n * 10',
-    'ista async fn parent():',
-    '  const both = [spawn child(1), spawn child(2)]',
-    '  for each in both:',
-    '    match await each.result():',
-    '      case Ok(n): say(n.toString())',
-    '      case Err(error): say(error.message)',
-    '  say("done")',
-    '',
-  ].join('\n');
-
-  it('wakes an instance for its timer, and for the end of one it waits for', {
-    timeout: longTestTimeout,
-  }, async () => {
-    const directory = temporary();
-    cpSync(join(shop, 'package.ista'), join(directory, 'package.ista'));
-    writeFileSync(join(directory, 'main.ista'), family);
-    // Beside the shop's own builds, where a module finds `istalang`, and out of its server's sight.
-    await build(directory, 'main.ista', 'test/family');
-    const { default: program } = await module<{ default: LiveProgram }>('builds/test/family.mjs');
+  const familyRun = async (milliseconds: number) => {
     const { Host } = await module<HostModule>('host.mjs');
-    const said: unknown[] = [];
+    const { said, externs } = familyHost(milliseconds);
     const frozen: unknown[] = [];
-    const failed: unknown[] = [];
-    const store = memoryStore();
     const host = new Host({
-      programs: [program],
-      externs: {
-        '/pkg/main.say(String)': (text: string) => {
-          said.push(text);
-        },
-      },
-      store,
+      programs: [await built(programs.family)],
+      externs,
+      store: memoryStore(),
       report: {
         logs: () => undefined,
         frozen: (name) => frozen.push(name),
-        failed: (name) => failed.push(name),
+        failed: (_, error) => {
+          throw error;
+        },
       },
     });
+    return { host, said, frozen };
+  };
+
+  it('wakes an instance for its timer, and for the end of one it waits for', async () => {
+    const { host, said, frozen } = await familyRun(0);
     await host.begin('family', '/pkg/main.parent()');
     expect(said).toEqual([]);
-    await vi.waitFor(() => expect(said).toEqual(['10', 'two', 'done']));
+    await vi.waitFor(() => expect(said).toEqual(['10', 'two']));
     expect(frozen).toEqual(['family/2']);
-    expect(failed).toEqual([]);
+  });
+
+  it('wakes an instance for an end that came while its job ran', async () => {
+    const { host, said } = await familyRun(300);
+    await host.begin('late', '/pkg/main.late()');
+    await vi.waitFor(() => expect(said).toEqual(['step 1', 'step 2', 'late']), 5000);
   });
 });
+
+interface SavedRow {
+  readonly name: string;
+  readonly saved: string;
+  readonly wake: bigint | undefined;
+}
 
 interface RemoteModule {
   readonly activateFrom: (
     rows: {
       readonly read: (name: string) => Promise<string | undefined>;
-      readonly write: (changed: readonly (readonly [string, string])[]) => Promise<void>;
+      readonly write: (changed: readonly SavedRow[]) => Promise<void>;
     },
     name: string,
     options: {
@@ -195,19 +256,25 @@ interface RemoteModule {
 }
 
 describe('one activation over rows', () => {
-  it('goes on from what the one before it wrote', async () => {
-    const { activateFrom } = await module<RemoteModule>('remote.mjs');
-    const { default: orders } = await module<{ default: LiveProgram }>('builds/1.mjs');
-    const saved = new Map<string, string>();
+  /** A table of saved instances, and when each is to be woken. */
+  const table = () => {
+    const saved = new Map<string, SavedRow>();
     const rows = {
-      read: async (name: string) => saved.get(name),
-      write: (changed: readonly (readonly [string, string])[]) => {
-        for (const [name, text] of changed) {
-          saved.set(name, text);
+      read: (name: string) => Promise.resolve(saved.get(name)?.saved),
+      write: (changed: readonly SavedRow[]) => {
+        for (const row of changed) {
+          saved.set(row.name, row);
         }
         return Promise.resolve();
       },
     };
+    return { saved, rows };
+  };
+
+  it('goes on from what the one before it wrote', async () => {
+    const { activateFrom } = await module<RemoteModule>('remote.mjs');
+    const orders = await built(programs.orders);
+    const { rows } = table();
     const statuses: string[] = [];
     const externs: HostExterns = {
       '/pkg/orders.setStatus(String, String)': (_: string, status: string) => {
@@ -227,5 +294,26 @@ describe('one activation over rows', () => {
     await called('a', 'place(/pkg/orders.Order)', [placed], true);
     await called('b', 'paid(String, Int)', ['p1', 40], false);
     expect(statuses).toEqual(['waiting for payment', 'shipped as parcel-7']);
+  });
+
+  it('writes only what it changed, and says when to look at each again', async () => {
+    const { activateFrom } = await module<RemoteModule>('remote.mjs');
+    const { saved, rows } = table();
+    const { said, externs } = familyHost(200);
+    const options = { programs: [await built(programs.family)], externs };
+    const call = { id: 'a', start: '/pkg/main.watcher()', arguments: [], create: true };
+    await activateFrom(rows, 'w', { ...options, call });
+    expect(new Set(saved.keys())).toEqual(new Set(['w', 'w/1']));
+    expect(saved.get('w/1')?.wake).toBeTypeOf('bigint');
+    await delay(30);
+    const parent = activateFrom(rows, 'w', options); // runs its job
+    await delay(20);
+    await activateFrom(rows, 'w/1', options); // the child's first step, meanwhile
+    await parent;
+    expect(saved.get('w')?.wake).toBeTypeOf('bigint');
+    await delay(30);
+    await activateFrom(rows, 'w/1', options);
+    await activateFrom(rows, 'w', options);
+    expect(said).toEqual(['step 1', 'step 2', 'watched']);
   });
 });

@@ -3,14 +3,13 @@ from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
 extern live async fn draw(id: String) -> String
-extern live async fn cancelClicked(id: String)
-extern live async fn confirmClicked(id: String)
-extern live async fn ship(id: String) -> String
 extern fn reserve(room: String)
 extern fn release(room: String)
 
+ista const confirmations = Inbox.create<Unit>()
+ista const parcels = Inbox.create<String>()
+
+ista async fn signatures(id: String) -> String: await parcels.receive()
 ista async fn drawPlan(id: String) -> String: await runtime.delegate draw(id)
-ista async fn cancelled(id: String): await runtime.delegate cancelClicked(id)
-ista async fn confirmed(id: String): await runtime.delegate confirmClicked(id)
-ista async fn shipped(id: String) -> String: await runtime.delegate ship(id)
+ista async fn packed(id: String) -> String: await parcels.receive()
 ista async fn playMusic(): await time.delay(1h)

@@ -64,7 +64,7 @@ When `host.call` returns, the event is saved with the instance. Answer the sende
 If the instance is [frozen](/how-to/fix-frozen/), the event is **not** kept. The call's answer says so, with `kind: 'panicked'`. The route above then answers with an error, so that a payment service tries again later.
 
 :::caution[Watch out]
-In a host like this one, don't wait for an event with a job that takes days, such as an `extern live async fn nextPayment()`. While a job runs, its activation doesn't end, and calls to the same instance wait in line behind it. That works under `ista run`, which keeps the whole program in memory. Here, jobs are for answers that come in seconds or minutes. For the rest, use an inbox.
+In a host like this one, don't wait for an event with a job that takes days, such as an `extern live async fn nextPayment()`. While a job runs, its activation doesn't end: no deadline of that instance goes off, and calls to it wait in line. That works under `ista run`, which keeps the whole program in memory. Here, jobs are for answers that come in seconds or minutes. For the rest, use an inbox.
 :::
 
 ## An answer for the caller

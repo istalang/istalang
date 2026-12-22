@@ -4,14 +4,14 @@ description: Let go of a call and it stops. Put what must be undone in onExit, a
 ---
 
 ```ista
-ista async fn preview(id: String) -> String:
-  const drawing = drawPlan(id)       # runs beside us
+ista async fn sign(id: String) -> String:
+  const collecting = signatures(id)  # runs beside us
   await select:
-    case drawing as plan: plan
-    case cancelled(id): "cancelled"
+    case collecting as signed: signed
+    case time.delay(5d): "expired"
 ```
 
-When `cancelled` comes first, `preview` returns and lets go of `drawing`. The call stops at the `await` it stands at, and everything it held stops too: its timers, its jobs, the calls it had started.
+When the five days are over first, `sign` returns and lets go of `collecting`. The call stops at the `await` it stands at, and everything it held stops too: its timers, its jobs, the calls it had started.
 
 There is no token to pass along and nothing to check. Whoever holds the call decides.
 
@@ -24,7 +24,7 @@ ista async fn browse(id: String) -> String:
   const music = playMusic()
   const plan = await drawPlan(id)
   drop music                         # it stops here
-  await confirmed(id)
+  await confirmations.receive()
   plan
 ```
 
@@ -33,10 +33,10 @@ ista async fn browse(id: String) -> String:
 Code in `onExit` runs when the block is left: at its end, at a `return` or a `?`, and when the call is stopped from outside:
 
 ```ista
-ista async fn holdRoom(room: String, id: String) -> String:
+ista async fn holdRoom(room: String) -> String:
   reserve(room)
   const releasing = onExit release(room)
-  await confirmed(id)
+  await confirmations.receive()
   drop releasing                     # releases now
   "used"
 ```
@@ -44,11 +44,11 @@ ista async fn holdRoom(room: String, id: String) -> String:
 To keep the room when it all went well, decide at the exit:
 
 ```ista
-ista async fn bookRoom(room: String, id: String) -> String:
+ista async fn bookRoom(room: String) -> String:
   let booked = false
   reserve(room)
   const releasing = onExit { if not booked: release(room) }
-  await confirmed(id)
+  await confirmations.receive()
   booked = true
   "booked"
 ```
@@ -69,15 +69,17 @@ ista fn cancel(reason: String): cancellations.send(reason)
 
 ista async fn fulfil(id: String) -> String:
   await select:
-    case shipped(id) as parcel: `shipped: ${parcel}`
+    case packed(id) as parcel: `on its way: ${parcel}`
     case cancellations.receive() as reason: `cancelled: ${reason}`
 ```
 
-Your host calls `cancel` in the instance, as in [Deliver an event](/how-to/deliver-events/). `shipped` is let go of, and its cleanup runs before `fulfil` returns.
+Your host calls `cancel` in the instance, as in [Deliver an event](/how-to/deliver-events/). `packed` is let go of, and its cleanup runs before `fulfil` returns.
 
-## What a job does when it is cancelled
+## A job
 
 A job that hasn't started never runs. One that is running is let go of: an `extern live async fn` learns it in JavaScript through [`onCancel`](/tools/runtime-api/#functions-that-answer-later), so it can abort its request. What the service has done by then is done.
+
+Your own host [can't interrupt a job](/how-to/node-host/#5-the-host) with a timer or a call, since the instance waits until the job is done. So give a slow request its limit in the host function, not in a `select`.
 
 ## See also
 

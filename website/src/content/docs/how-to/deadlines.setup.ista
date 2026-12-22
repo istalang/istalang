@@ -1,7 +1,4 @@
-from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 from '/std/time' import * as time
 
-extern live async fn nextAnswer(id: String) -> String
-
-ista async fn answerOf(id: String) -> String:
-  await runtime.delegate nextAnswer(id)
+ista const answers = Inbox.create<String>()

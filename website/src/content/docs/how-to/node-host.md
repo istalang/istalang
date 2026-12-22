@@ -75,6 +75,10 @@ What each piece does:
 Run **one** such process on a store. The turns above are in memory, so a second process wouldn't see them. For several servers, use a lock in the database, as [own-store](/how-to/own-store/#several-servers) shows.
 :::
 
+:::caution[Watch out]
+**While a job runs, its instance does nothing else.** The activation waits for the job, so no timer of that instance goes off and no call reaches it until the job is done. So jobs must be short: seconds, or a few minutes. Give each request its limit in your function, as [Call an API](/how-to/call-an-api/) does. To wait for a person or an event, use an inbox, as `place` does.
+:::
+
 ## 6. A web server
 
 `server.mjs` connects it to HTTP:

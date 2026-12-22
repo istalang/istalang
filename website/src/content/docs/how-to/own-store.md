@@ -46,10 +46,10 @@ const ran = await sql.begin(async (transaction) => {
       return row?.saved;
     },
     write: async (changed) => {
-      for (const [each, saved] of changed) {
+      for (const { name, saved, wake = null } of changed) {
         await transaction`
-          insert into instances (name, saved) values (${each}, ${saved})
-          on conflict (name) do update set saved = excluded.saved`;
+          insert into instances (name, saved, wake) values (${name}, ${saved}, ${wake})
+          on conflict (name) do update set saved = excluded.saved, wake = excluded.wake`;
       }
     },
   };
@@ -63,17 +63,21 @@ The transaction stays open while the activation runs its jobs. Keep jobs short, 
 
 Two activations of one instance at the same time would each save over the other. The runtime doesn't check this. The lock in the example above does: the second waits until the first has saved. Different instances still run at the same time.
 
-They also need to agree on who wakes what. Keep the time in the table, next to the text:
+The servers also share the work of waking. The table says when:
 
 ```sql
 create table instances (
   name  text primary key,
   saved text not null,
-  wake  timestamptz
+  wake  bigint            -- milliseconds, or null while nothing is due
 );
+create index on instances (wake);
 ```
 
-After each activation, set `wake` from `ran.state.until`. Every server then looks for rows whose time has come, and wakes them. If two find the same one, the lock makes the second wait, and it finds nothing left to do.
+Every second or so, each server looks for names whose `wake` has passed, and calls `activateFrom` for them without a `call`. If two servers find the same one, the lock makes the second wait, and it finds nothing left to do.
+
+- **An instance that another one spawned** is in `changed` as well, with a time of its own.
+- **An instance that waits for another one's end** is looked at every minute. That is simpler than telling it, and can't be missed when the two run on different servers.
 
 ## Delete what is done
 

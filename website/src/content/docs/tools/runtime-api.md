@@ -91,6 +91,10 @@ It gives:
 If one of your functions throws, or a job's promise rejects, `activate` rejects and nothing is saved.
 
 :::caution[Watch out]
+**Timers wait for jobs.** An activation fires what is due when it begins, then waits until the jobs are done. A timer that comes due meanwhile goes off in the next activation. Keep jobs short, or cut them off with `signal`.
+:::
+
+:::caution[Watch out]
 Never run two activations of one instance at the same time. The runtime doesn't check, and the second would save over the first.
 :::
 

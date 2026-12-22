@@ -12,11 +12,12 @@ import { memoryStore } from 'istalang/store';
 
 /** `rows` reads and writes saved instances inside one transaction, holding a lock on `name`. */
 export async function activateFrom(rows, name, { programs, externs, call }) {
-  const store = memoryStore();
+  const held = memoryStore();
+  const changed = new Set();
   const load = async (each) => {
     const saved = await rows.read(each);
     if (saved !== undefined) {
-      store.writeSnapshots(new Map([[each, saved]]));
+      held.writeSnapshots(new Map([[each, saved]]));
     }
     return saved !== undefined;
   };
@@ -24,16 +25,40 @@ export async function activateFrom(rows, name, { programs, externs, call }) {
     natives: stdNatives,
     clock: realTime,
     seed: randomBytes(32),
-    store,
+    store: {
+      ...held,
+      writeSnapshots: (snapshots) => {
+        held.writeSnapshots(snapshots);
+        for (const each of snapshots.keys()) {
+          changed.add(each);
+        }
+      },
+    },
   });
   let program = programs.map((each) => runtime.deploy(each.compiled)).at(-1);
   if (await load(name)) {
     program = runtime.programOf(name);
+    // It reads how the instances it waits for ended, and never changes them.
     const { state } = runtime.inspect(name);
     await Promise.all((state.watching ?? []).map(load));
   }
   const ran = await program.activate(name, { externs, call });
-  await rows.write(store.instances().map((each) => [each, store.readSnapshot(each)]));
+  await rows.write(
+    [...changed].map((each) => ({
+      name: each,
+      saved: held.readSnapshot(each),
+      wake: wakeOf(runtime.inspect(each).state),
+    })),
+  );
   return ran;
+}
+
+/** When to activate an instance next: for its timer, or to see whether one it waits for has ended. */
+function wakeOf({ kind, until, watching }) {
+  if (kind !== 'waiting' || watching.length === 0) {
+    return until;
+  }
+  const soon = realTime.now() + 60_000n;
+  return until !== undefined && until < soon ? until : soon;
 }
 // end

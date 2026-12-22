@@ -1,7 +1,4 @@
-from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 
-extern live async fn nextAnswer(id: String) -> Bool
-extern live async fn payment(id: String)
-
-ista async fn answerOf(id: String) -> Bool: await runtime.delegate nextAnswer(id)
-ista async fn paid(id: String): await runtime.delegate payment(id)
+ista const answers = Inbox.create<Bool>()
+ista const payments = Inbox.create<Int>()

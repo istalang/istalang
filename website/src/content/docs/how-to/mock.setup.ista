@@ -1,3 +1,4 @@
+from '/std/inbox' import Inbox
 from '/std/decimal' import Decimal
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
@@ -15,7 +16,10 @@ ista async fn sendTwice(text: String) -> Bool:
   if await send(text) is Ok(_): return true
   await time.delay(1m)
   return await send(text) is Ok(_)
-ista async fn sendWithin(text: String, limit: time.Duration) -> Bool:
+
+ista const answers = Inbox.create<Bool>()
+ista async fn answerFrom(person: String) -> Bool: await answers.receive()
+ista async fn ask(person: String) -> String:
   await select:
-    case send(text) as sent: sent is Ok(_)
-    case time.delay(limit): false
+    case answerFrom(person) as approved: if approved: "approved" else: "rejected"
+    case time.delay(5d): "expired"

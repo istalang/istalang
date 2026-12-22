@@ -4,6 +4,8 @@ description: Write the reminders as a loop of their own and keep it beside the w
 ---
 
 ```ista
+ista const answers = Inbox.create<String>()
+
 ista async fn remindDaily(person: String, id: String):
   while true:
     await time.delay(1d)
@@ -11,10 +13,12 @@ ista async fn remindDaily(person: String, id: String):
 
 ista async fn answerWithReminders(person: String, id: String) -> String:
   const reminding = remindDaily(person, id)   # runs beside us
-  await answerOf(id)
+  await answers.receive()
 ```
 
 Calling `remindDaily` without `await` starts it. It runs for as long as something holds it, here the constant `reminding`. When the answer comes, `answerWithReminders` returns, `reminding` goes, and the loop is stopped in the middle of its wait.
+
+The answer comes into an inbox: [Deliver an event](/how-to/deliver-events/) shows who puts it there.
 
 :::caution[Watch out]
 Don't leave the constant out. A call that is neither awaited nor kept [is an error](/concepts/lifetimes/#you-cant-lose-one-by-accident), since it would stop at once.
@@ -54,7 +58,7 @@ Make the reminder and the change of person two branches of one `select`:
 
 ```ista
 ista async fn answerOrEscalate(person: String, boss: String, id: String) -> String:
-  const answer = answerOf(id)
+  const answer = answers.receive()
   const reminding = remindDaily(person, id)
   await select:
     case answer as given: return given

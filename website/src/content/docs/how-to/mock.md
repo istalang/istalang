@@ -82,17 +82,17 @@ from '/std/testing' import *
 
 @Suite{"silence"}
 ista fn silence() -> Array<Test>: [
-  test("gives up on a silent service", withClock, async fn(clock): {
-    const silent = mock(send, async fn(text): await Slot.create<Result<Unit>>().take())
-    const sent = spawn sendWithin("hello", 1h)
-    await sent.idle()
-    clock.advance(1h)
-    assertEq(await sent.result(), Ok(false))
+  test("gives up on a silent manager", withClock, async fn(clock): {
+    const silent = mock(answerFrom, async fn(person): await Slot.create<Bool>().take())
+    const asked = spawn ask("dana")
+    await asked.idle()
+    clock.advance(5d)
+    assertEq(await asked.result(), Ok("expired"))
   })
 ]
 ```
 
-A `Slot` that nobody fills waits for ever. That is what a silent service looks like.
+A `Slot` that nobody fills waits for ever, as somebody on holiday does.
 
 ## The same replacements for many tests
 

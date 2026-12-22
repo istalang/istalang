@@ -9,7 +9,7 @@ from '/std/log' import * as log
 ista async fn approve(id: String, euros: Int) -> Bool:
   log.info("approval asked", struct{id, euros})
   @Waypoint{"manager's answer"}
-  const approved = await answerOf(id)
+  const approved = await answers.receive()
   log.info("approval given", struct{id, approved})
   approved
 ```
@@ -62,7 +62,7 @@ extern fn setStatus(id: String, status: String)
 
 ista async fn order(id: String):
   setStatus(id, "waiting for payment")
-  await paid(id)
+  await payments.receive()
   setStatus(id, "on its way")
 ```
 
