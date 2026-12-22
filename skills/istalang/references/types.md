@@ -19,7 +19,8 @@ fn length(x: String?) -> Int:
   x.length()                                          # x is a String from here on
 ```
 
-- Branches of different types are an error unless a union is expected: annotate, `const x: Int | String = if …`.
+- Branches of different types are an error unless a union is expected: annotate, `const x: Int | String = if …`. Only `none` joins by
+  itself: `if known: 5 else: none` is an `Int?`.
 - A value fits a wider union by itself. Unlike in TypeScript, two structs with the same fields are different types.
 - `x is Ok(v) and v > 0` tests and binds; `is not`. `!` takes the value or panics, and is warned about.
 

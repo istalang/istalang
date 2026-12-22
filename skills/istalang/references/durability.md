@@ -23,11 +23,17 @@ extern live async fn fetchRate(currency: String) -> Result<Int>
 ista async fn rate(currency: String) -> Result<Int>:
   await runtime.delegate fetchRate(currency)               # runs after the save, again after a crash
 
+ista const running = rate("EUR")                           # made once in a store, at its first read
+ista async fn outcome() -> Result<Int>: await running
+
 live async fn main() -> Result<Int>:
-  await runtime.run("rates") rate("EUR")                   # the workflow named "rates": carried on, or begun
+  await runtime.run("rates") outcome()                     # the workflow named "rates": begun, or carried on
 ```
 
-The answer crosses as JSON, so it is plain data. `ista run main.ista --store ./data --host host.js` runs `main`; run again on the
+`runtime.run("rates") rate("EUR")` would start `rate` anew at every start of the program, beside the one already waiting. What must
+happen once per store is an `ista const`, and `main` awaits it.
+
+A job's answer crosses as JSON, so it is plain data. `ista run main.ista --store ./data --host host.js` runs `main`; run again on the
 same store, unfinished workflows carry on. The host module exports the externs by key, `'/pkg/main.fetchRate(String)'`.
 
 ## Waiting for several things
