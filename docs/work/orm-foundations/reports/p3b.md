@@ -84,6 +84,13 @@ REOPEN (the memo debt), c4bb16e3d, verbatim:
 
 REOPEN 2 (verify failed `run-path.test.ts`, "reads codes through the one codes reader"): `constant-call-reaches.test.ts`, `constant-calls.test-kit.ts` and `manifest-calls.test.ts` now read codes through `codesIn`. Tests only.
 
+REOPEN 3 (slow tier on the merged branch), 59d27fc1a and the commit after its review:
+- `check-totality.sweep`: two expectations were stale, from P3a's split of a constant's type from its value. A default reading its constant's type is no cycle: `retries: Int = o` is 5001 (its real mistake), `= o.retries` 5026 (a constant's field is not computed, as on main without a cycle). A value cycle is still 5027, now a case of its own.
+- `loadProject` and the language server's loaders now require `sideRunner` (korazo's debt, paid): a caller says `undefined` where it reads no constant's value (`fmt`, `sync`), so none leaves it out by forgetting.
+- Every test loader standing for an app gives its program a side runner: `corpus-isolation.sweep`, `examples.slow`, the golden loaders, the editor's corpus kit and rename sweep.
+- Checking the examples is no slower than main. CPU time, main vs here: showcase 52.5s vs 53.1s, views-test-app 48.1s vs 47.1s, no constant's call run in either. The full slow run's timeouts were machine load.
+- `hosted-app passes kit/drawing-nodes.test.ista` ("no test found") is not P3b's: the module holds helpers only, unchanged from main.
+
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
 RISK:

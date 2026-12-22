@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
 import { settledFile, tempProject } from '../../project/project.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { completionsAt } from '../language-service/completion/index.ts';
 import { projectProgramLoader } from './project-loader.ts';
 
@@ -25,7 +26,10 @@ function pathsAt(
 ): readonly string[] {
   const offset = marked.indexOf(cursor);
   const text = marked.replace(cursor, '');
-  const program = projectProgramLoader(root)(new Map(open).set(module, text), undefined);
+  const program = projectProgramLoader(root, testSideRunner)(
+    new Map(open).set(module, text),
+    undefined,
+  );
   return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
@@ -51,7 +55,7 @@ describe("a project's files", () => {
     const root = tempProject({});
     const lib = settledFile(join(root, 'lib.ista'), 'fn one() -> Int: 1\n');
     const main = settledFile(join(root, 'main.ista'), 'fn m(): 1\n');
-    const load = projectProgramLoader(root);
+    const load = projectProgramLoader(root, testSideRunner);
     const before = load(new Map(), undefined);
     // As long as the text before, its mtime set back: only its ctime tells the kept text is stale.
     settledFile(lib, 'fn one() -> Int: 2\n');

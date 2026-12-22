@@ -15,6 +15,7 @@ import { programDiagnostics } from '../compiler/program/diagnostics.ts';
 import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
 import { encodeDefinition } from '../definition/definition.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../stdlib/std-sources.ts';
 import { tempProject } from './project.test-kit.ts';
 import { loadProject } from './project.ts';
@@ -28,7 +29,10 @@ describe('loadProject', () => {
       'main.ista': "from '/std/time' import * as time\nfrom './time' import * as mine\n",
       'time.ista': '',
     });
-    const { program } = loadProject(root, ['main.ista'], { std: { time: '' } });
+    const { program } = loadProject(root, ['main.ista'], {
+      sideRunner: testSideRunner,
+      std: { time: '' },
+    });
     const [main] = program.modules.values();
     expect(main?.diagnostics).toEqual([]);
     expect(program.modules.has(stdModuleId('time'))).toBe(true);
@@ -37,7 +41,10 @@ describe('loadProject', () => {
 
   it('loads a std module when no project file claims its name', () => {
     const root = tempProject({ 'main.ista': "from '/std/time' import * as time\n" });
-    const { program } = loadProject(root, ['main.ista'], { std: { time: 'fn now(): 1' } });
+    const { program } = loadProject(root, ['main.ista'], {
+      sideRunner: testSideRunner,
+      std: { time: 'fn now(): 1' },
+    });
     expect([...program.modules.values()].map(({ tree }) => tree.source.path)).toEqual([
       'main.ista',
       'std:prelude',
@@ -64,7 +71,10 @@ describe('loadProject', () => {
       [join(root, 'draft.ista'), 'fn d(): 3'],
     ]);
     const files = overlaidFiles(open);
-    const { program, unloadable } = loadProject(root, ['main.ista', 'draft.ista'], { files });
+    const { program, unloadable } = loadProject(root, ['main.ista', 'draft.ista'], {
+      sideRunner: testSideRunner,
+      files,
+    });
     expect(unloadable).toEqual([]);
     expect(textOf(program, projectModuleId('lib'))).toBe('fn a(): 2');
     expect(textOf(program, projectModuleId('draft'))).toBe('fn d(): 3');
@@ -73,7 +83,7 @@ describe('loadProject', () => {
 
   it('loads every language role and its dependencies', () => {
     const root = tempProject({ 'main.ista': '' });
-    const { program } = loadProject(root, ['main.ista']);
+    const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
     expect(program.roles).toEqual({
       prelude: '/std/prelude',
       time: '/std/time',
@@ -108,7 +118,9 @@ describe('loadProject', () => {
     const time = 'src/stdlib/time/time.ista';
 
     it('is that std module, no file of the project, and checks clean', () => {
-      const { program, named } = loadProject(toolchainFile(''), [time]);
+      const { program, named } = loadProject(toolchainFile(''), [time], {
+        sideRunner: testSideRunner,
+      });
       expect(named).toEqual([stdModuleId('time')]);
       expect([...program.modules.keys()].filter((id) => !program.modules.get(id)?.isStd)).toEqual(
         [],
@@ -119,10 +131,11 @@ describe('loadProject', () => {
     it('is that std module through a link to it, and no std module as an unsaved file', () => {
       const root = tempProject({});
       symlinkSync(toolchainFile(time), join(root, 'time-link.ista'));
-      const linked = loadProject(root, ['time-link.ista']);
+      const linked = loadProject(root, ['time-link.ista'], { sideRunner: testSideRunner });
       expect(linked.named).toEqual([stdModuleId('time')]);
       const draft = join(root, 'time.ista');
       const unsaved = loadProject(root, ['time.ista'], {
+        sideRunner: testSideRunner,
         files: overlaidFiles(new Map([[draft, 'fn d(): 3']])),
       });
       expect(unsaved.named).toEqual([projectModuleId('time')]);
@@ -133,7 +146,10 @@ describe('loadProject', () => {
       const files = overlaidFiles(
         new Map([[file, `${stdModuleSources.time}\nfn unused() -> Int: nope()\n`]]),
       );
-      const { program } = loadProject(toolchainFile(''), [time], { files });
+      const { program } = loadProject(toolchainFile(''), [time], {
+        sideRunner: testSideRunner,
+        files,
+      });
       const reported = diagnose(program).get(stdModuleId('time'));
       expect(reported?.diagnostics.map(({ code }) => code)).toEqual([
         checkerDiagnostics.noFunctionNamed.code,
@@ -158,7 +174,7 @@ describe('loadProject', () => {
       '..x.ista',
       join(outside, 'b.ista'),
     ];
-    const { program, unloadable } = loadProject(root, paths);
+    const { program, unloadable } = loadProject(root, paths, { sideRunner: testSideRunner });
     expect(unloadable).toEqual([
       { path: 'gone.ista', reason: 'missing' },
       { path: '.', reason: 'missing' },
@@ -266,12 +282,12 @@ it('keeps standard module dependencies inside std when a project also defines ma
     'main.ista': 'fn f(x: Int): x.abs()',
     'math.ista': 'fn projectOnly(): 1',
   });
-  const { modules } = loadProject(root, ['main.ista']).program;
+  const { modules } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner }).program;
   expect([...modules.values()].flatMap((m) => m.diagnostics)).toEqual([]);
   expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.id)).toEqual(['/pkg/main']);
   for (const line of ["from './math' import projectOnly", "from '/pkg/math' import projectOnly"]) {
     const files = overlaidFiles(new Map([[join(root, 'main.ista'), line]]));
-    const loaded = loadProject(root, ['main.ista'], { files }).program;
+    const loaded = loadProject(root, ['main.ista'], { sideRunner: testSideRunner, files }).program;
     expect(
       [...loaded.modules.values()].flatMap((m) => m.diagnostics),
       line,
@@ -286,7 +302,7 @@ it('reports a missing standard dependency even when the project can supply that 
     'other.ista': 'const y = 1',
   });
   const std = { prelude: '', time: "from '/pkg/other' export y as x" };
-  const { program } = loadProject(root, ['main.ista'], { std });
+  const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner, std });
   const { time } = program.roles;
   expect(time && program.modules.get(time)?.diagnostics.map((d) => d.code)).toEqual([
     programDiagnostics.unresolvedImport.code,
@@ -300,7 +316,7 @@ it('compiles one project to one program wherever it lies, naming none of its pat
   };
   const roots = [tempProject(files), tempProject(files)];
   const [first, second] = roots.map((root) => {
-    const { program } = loadProject(root, ['main.ista']);
+    const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
     const compiled = compileProgram(program, projectModuleId('main'));
     if (compiled.kind !== 'compiled') {
       throw new Error(`The project doesn't compile: ${compiled.kind}.`);

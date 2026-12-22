@@ -16,8 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { type HeapProfiler, Session } from 'node:inspector/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
-import { diagnose } from '../../src/compiler/compile.ts';
+import { checkerOf, diagnose } from '../../src/compiler/compile.ts';
 import { fileOfUrl, round, withCpuProfile } from './cpu-profile.ts';
 import {
   corpusPaths,
@@ -47,7 +46,7 @@ const workloads = {
     repeat: 5,
     run: () => {
       const program = everyStdProgram();
-      const checker = checkProgram(program);
+      const checker = checkerOf(program);
       for (const [id, module] of program.modules) {
         if (module.isStd) {
           checker.diagnosticsOf(id);

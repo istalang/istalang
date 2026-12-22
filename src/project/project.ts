@@ -59,8 +59,12 @@ export interface ProjectOptions {
    * as an editor does to place its open documents; read from `files` by default.
    */
   readonly packages?: PackageLayout;
-  /** What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`). */
-  readonly sideRunner?: SideProgramRunner | undefined;
+  /**
+   * What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`): each
+   * caller's to say, so none reports a constant's call as unrun by forgetting it; undefined where
+   * nothing it reads of the program needs a constant's value.
+   */
+  readonly sideRunner: SideProgramRunner | undefined;
 }
 
 /**
@@ -81,7 +85,7 @@ export function loadProject(
     buffers = [],
     packages: given,
     sideRunner,
-  }: ProjectOptions = {},
+  }: ProjectOptions,
 ): Project {
   const packageRoot = root ?? packageRootOf(cwd, files);
   const packages = given ?? packageLayoutOf(packageRoot, files);

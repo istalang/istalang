@@ -49,7 +49,7 @@ function rangeIn(source: SourceText, span: Span) {
 }
 
 /** The std modules every program loads, parsed once for every project loaded after. */
-const stdLoaded = loadProject(conformanceDirectory, []).program;
+const stdLoaded = loadProject(conformanceDirectory, [], { sideRunner: testSideRunner }).program;
 
 /**
  * The program `ista check` makes of the project at `root`: its std trees are parsed alike whenever

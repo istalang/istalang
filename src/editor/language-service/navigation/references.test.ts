@@ -8,12 +8,13 @@ import { conformanceDirectory } from '../../../../test/conformance/harness/tree.
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { isWrittenName } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { loadProject } from '../../../project/project.ts';
 import { findProjectSources } from '../../../project/sources.ts';
+import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { isSamePlace, type NamePlace, nameAt, spanOfUse, spelledName } from './declarations.ts';
 import { isAliasUse, navigable, placeOf } from './navigation.test-kit.ts';
 import { namesDenoting, referencesAt } from './references.ts';
@@ -111,7 +112,7 @@ describe('the references of a declaration', () => {
  * chooses what binding leaves open, such as `it` in a block (`entityInBody`).
  */
 function namesByEntity(program: Program): ReadonlyMap<Entity | undefined, readonly NamePlace[]> {
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const names = [...program.modules].flatMap(([module, { tree }]) =>
     nodesUnder(tree, tree.root).flatMap((name) =>
       name.kind === 'Identifier' && isWrittenName(name) ? [{ module, name }] : [],
@@ -151,7 +152,11 @@ describe('the names denoting a declaration across the corpus', () => {
   it("include every use the binder resolves to the declaration's entity", {
     timeout: longTestTimeout,
   }, () => {
-    const { program } = loadProject(conformanceDirectory, findProjectSources(conformanceDirectory));
+    const { program } = loadProject(
+      conformanceDirectory,
+      findProjectSources(conformanceDirectory),
+      { sideRunner: testSideRunner },
+    );
     const byEntity = namesByEntity(program);
     const missed = [...byEntity.values()]
       .flat()

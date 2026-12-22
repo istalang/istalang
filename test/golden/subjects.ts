@@ -29,6 +29,7 @@ import type { Files } from '../../src/compiler/program/program.test-kit.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
+import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { combinedGenerations } from '../conformance/combinations/programs.ts';
 import {
   chapterOf,
@@ -179,6 +180,7 @@ function checksAlone(code: string): boolean {
   const id = projectModuleId('example');
   const { program } = loadProject(conformanceDirectory, [], {
     buffers: [{ id, label: 'example.ista', read: () => code }],
+    sideRunner: testSideRunner,
   });
   return ![...diagnose(program).values()].some(({ diagnostics }) => diagnostics.some(isError));
 }

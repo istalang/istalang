@@ -48,7 +48,14 @@ export const defineFmtCommand: CommandDefinition = (cli, { environment, exitWith
 function fmt(files: readonly string[], check: boolean, environment: CliEnvironment): ExitCode {
   const { cwd } = environment;
   const named = files.length > 0 ? files : findProjectSources(cwd);
-  const { program, named: modules, unloadable } = loadProject(cwd, named);
+  // Formatting reads what names and calls resolve to, no constant's value.
+  const {
+    program,
+    named: modules,
+    unloadable,
+  } = loadProject(cwd, named, {
+    sideRunner: undefined,
+  });
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;

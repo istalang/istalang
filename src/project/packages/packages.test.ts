@@ -14,6 +14,7 @@ import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { moduleIdOfFile } from '../file-loader.ts';
 import { rootManifest } from '../package-root.ts';
 import { tempProject } from '../project.test-kit.ts';
@@ -38,7 +39,9 @@ describe('a dependency', () => {
       app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"),
       dependencies,
     );
-    const { program } = loadProject(root, [join(root, 'main.ista')]);
+    const { program } = loadProject(root, [join(root, 'main.ista')], {
+      sideRunner: testSideRunner,
+    });
     expect([...program.modules.keys()]).toEqual(
       expect.arrayContaining([
         '/lib/d/api',
@@ -113,6 +116,7 @@ describe('an internal module', () => {
     const { program } = loadProject(
       root,
       ['main.ista', 'direct.ista', 'direct.test.ista'].map((file) => join(root, file)),
+      { sideRunner: testSideRunner },
     );
     const internal = (id: string) =>
       diagnose(program)
@@ -134,7 +138,9 @@ describe('an internal module', () => {
       },
       dependencies,
     );
-    const { program } = loadProject(root, [join(root, 'api.test.ista')]);
+    const { program } = loadProject(root, [join(root, 'api.test.ista')], {
+      sideRunner: testSideRunner,
+    });
     expect(diagnose(program).get('/pkg/api.test' as ModuleId)?.diagnostics.length).toBeGreaterThan(
       0,
     );
@@ -142,7 +148,9 @@ describe('an internal module', () => {
 
   it("of the std is refused to a user's import, and the std's own accepted", () => {
     const root = tempProject({ 'main.ista': "from '/std/_endings' import resultOfEnding\n" });
-    const { program } = loadProject(root, [join(root, 'main.ista')]);
+    const { program } = loadProject(root, [join(root, 'main.ista')], {
+      sideRunner: testSideRunner,
+    });
     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
       diagnostics.map(({ code }) => [id, code]),
     );
@@ -180,7 +188,9 @@ describe('the lock', () => {
       dependencies,
       dependencies.filter(({ copy }) => copy !== '/lib/forms'),
     );
-    const { program } = loadProject(root, [join(root, 'main.ista')]);
+    const { program } = loadProject(root, [join(root, 'main.ista')], {
+      sideRunner: testSideRunner,
+    });
     const manifest = diagnose(program).get(rootManifest);
     const stale = manifest?.diagnostics.find(
       ({ code }) => code === packageDiagnostics.staleLock.code,

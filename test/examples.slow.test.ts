@@ -31,6 +31,7 @@ import { holdsManifestIn } from '../src/project/package-root.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
 import { diskFiles } from '../src/project/project-files.ts';
 import { findProjectSources, findSources } from '../src/project/sources.ts';
+import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
 import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { longTestTimeout } from './timeouts.ts';
 
@@ -83,7 +84,9 @@ const loaded = new Map<string, Project>();
 
 /** The example package in `folder` as `ista check` run in it loads it. */
 function examplePackage(folder: string): Project {
-  return memo(loaded, folder, () => loadProject(folder, findProjectSources(folder)));
+  return memo(loaded, folder, () =>
+    loadProject(folder, findProjectSources(folder), { sideRunner: testSideRunner }),
+  );
 }
 
 /** What the example package in `folder` couldn't load, and the errors it reports. */

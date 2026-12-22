@@ -43,7 +43,7 @@ export interface ServedProjects {
  */
 export function servedProjects(
   root: string,
-  sideRunner?: ProjectOptions['sideRunner'],
+  sideRunner: ProjectOptions['sideRunner'],
 ): ServedProjects {
   const byRoot = new Map<string, ServedProject>();
   const projectAt = (packageRoot: string) =>
