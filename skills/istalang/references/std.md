@@ -709,9 +709,15 @@ ista async fn purchase(card: String) -> String:
   const paid = await runtime.delegate charge(card, 900)
   if paid: "paid" else: "declined"
 
+ista const running = purchase("4242")
+ista async fn outcome() -> String: await running
+
 live async fn main() -> String:
-  await runtime.run("order-17") purchase("4242")
+  await runtime.run("order-17") outcome()
 ```
+
+An `ista const` is made once in a workflow, so a program started again carries on the purchase it
+began. `runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
 
 `ista` code is saved at every `await` and can't call the outside world itself: it hands that to
 `delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
@@ -741,13 +747,13 @@ shared struct Runtime:
 struct Call<R>:
   result: Future<Result<R>, Live>
   type Mode = Live
-# Runs `f` in the workflow named `key`, made if there is none: `await rt.call("order-17") purchase(card)`.
+# Runs `f` in the workflow named `key`, made if there is none: `await rt.call("order-17") cancel("too late")`.
 live fn call<R: Sendable>(
   self: Runtime
   key: String
   f: sendable ista async fn() -> R
 ) -> Call<R>
-# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") purchase(card)`.
+# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") outcome()`.
 live async fn run<R: Sendable>(
   key: String
   f: sendable ista async fn() -> R

@@ -60,7 +60,7 @@ fn sortedCopy(mut xs: Array<Int>) -> Array<Int>:     # `mut`: its own, which it 
 ## Generics, traits and shapes
 
 ```ista
-trait Shape:
+trait Figure:
   fn area(self: Self) -> Float
   fn Self.unit() -> Self                              # a static function
 
@@ -68,8 +68,8 @@ struct Square { side: Float }
 fn area(self: Square) -> Float: self.side * self.side
 fn Square.unit() -> Square: Square{side: 1.0}
 
-fn covered<T: Shape>(shapes: Array<T>) -> Float: shapes.reduce(0.0) fn(sum, one): sum + one.area()
-fn twice<T: Shape & Sendable>() -> Float: 2 * T.unit().area()
+fn covered<T: Figure>(shapes: Array<T>) -> Float: shapes.reduce(0.0) fn(sum, one): sum + one.area()
+fn twice<T: Figure & Sendable>() -> Float: 2 * T.unit().area()
 
 trait Drawn { fn draw(self: Self) -> String }
 fn draw(self: Square) -> String: "square"

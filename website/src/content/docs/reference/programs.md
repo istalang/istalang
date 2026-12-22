@@ -9,7 +9,10 @@ from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
 live async fn main() -> String:
-  await runtime.run("orders") processAll(["lamp", "desk"])
+  await runtime.run("orders") outcome()
+
+ista const processing = processAll(["lamp", "desk"])   # begun once, however often the program starts
+ista async fn outcome() -> String: await processing
 
 ista async fn processAll(items: Array<String>) -> String:
   for item in items:
@@ -56,7 +59,8 @@ live async fn main():
 ```
 
 - Several calls can run in one context at once, side by side. They see the same [`ista const`](/reference/variables-and-constants/#one-value-per-context) values, which is how one call sends another a message.
-- Each call starts the function anew, also when you run the program a second time. Letting go of a call doesn't stop it.
+- **Each call starts the function anew,** also when you run the program a second time. `runtime.run("orders") processAll(…)` would send every order again. Work to do once goes in an `ista const`, and the function you call awaits it, as `outcome` does above.
+- Letting go of a call doesn't stop it.
 - **The work runs only while you hold the `Runtime`.** When it is let go, the instances stop where they are saved. The next `open` carries on.
 - What `rt.call` gives is an `Err` if the context panics.
 - A name can't contain `/`.

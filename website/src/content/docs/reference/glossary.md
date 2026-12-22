@@ -9,7 +9,10 @@ from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
 live async fn main() -> String:                # live code: runs in this process
-  await runtime.run("order-7") order("lamp")   # a context named order-7
+  await runtime.run("order-7") outcome()       # a context named order-7
+
+ista const sending = order("lamp")             # one value per context, begun once
+ista async fn outcome() -> String: await sending
 
 ista async fn order(item: String) -> String:   # durable code: runs in an instance
   log.info("packing " + item)                  # one segment…

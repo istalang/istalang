@@ -69,6 +69,41 @@ need no import; `idle` and `reaches` do, from `/std/testing`.
 - `await run.reaches("approval")` waits until it stands at `@Waypoint{"approval"}`; `run.waitingAt()` lists where it waits.
 - `spawnCrashingEveryAwait(fn(): work())` runs every step twice, as after a crash: it finds outside calls that aren't safe to repeat.
 
+## An answer that comes in through an inbox
+
+The inbox is an `ista const`, so a call kept in the test and the function that fills it share it. A spawned instance has an inbox of
+its own, which the test can't reach.
+
+```ista title="tasting.test.ista"
+from '/std/inbox' import Inbox
+from '/std/runtime' import * as runtime
+from '/std/testing' import *
+from '/std/time' import * as time
+
+ista const menus = Inbox.create<String>()
+ista fn menuPicked(menu: String): menus.send(menu)         # what the host calls
+
+ista async fn menuFor(couple: String) -> String:
+  await select:
+    case menus.receive() as menu: `${couple}: ${menu}`
+    case time.delay(14d): `${couple}: the chef's choice`
+
+@Suite{"a tasting"}
+ista fn tasting() -> Array<Test>: [
+  test("takes the menu they pick", async fn(): {
+    const waiting = menuFor("Ada and Max")
+    menuPicked("spring")
+    assertEq(await waiting, "Ada and Max: spring")
+  })
+  test("leaves it to the chef after two weeks", withClock, async fn(clock): {
+    const waiting = menuFor("Ada and Max")
+    await runtime.commit()                                 # its timer is set
+    clock.advance(14d)
+    assertEq(await waiting, "Ada and Max: the chef's choice")
+  })
+]
+```
+
 ## Setups
 
 ```ista title="setups.test.ista"
