@@ -111,7 +111,7 @@ A top-level constant may call an unmarked function, generic ones included:
   holds across consecutive builds in one environment: zone data and `runtime.version` are allowed.
 - **Non-termination is §14 fuel** **(D9)**: the side program runs under a `Budget` (host/binding.ts),
   the counter hosts already set per step at run time. One default per evaluation
-  (`defaultSideFuel`, definition/runs/side-programs.ts), which every compiling command's
+  (`defaultSideFuel`, definition/run/side-programs.ts), which every compiling command's
   `--constant-fuel` raises alike, so a program `build` accepts `run`, `check`, `test` and the
   editor accept with the same option.
 - **A constant's call is read as a value**: its side call says so (`SideCall.reads`), so its start
@@ -140,9 +140,9 @@ later compile-time features (macros) its next. No second way to run code at buil
   `startLiveNow`); `SideProgramRunner.run` returns its ends, no promise.
 - **Ownership** (as built in P2, moved in P3b; the compiler can't import the runtime, so the seam
   sits in `definition/`, which both import):
-  - `definition/runs/side-programs.ts`: `SideProgram` (a side Definition and its start keys, one per
+  - `definition/run/side-programs.ts`: `SideProgram` (a side Definition and its start keys, one per
     call) and `SideProgramRunner` (runs each start on its own, giving each its `LiveEnd`, §4,
-    unchanged: no second failure shape). `definition/runs/live-ends.ts`: `LiveEnd`.
+    unchanged: no second failure shape). `definition/run/live-ends.ts`: `LiveEnd`.
   - `compiler/lowering/synthesized/side-programs/`: the request (`side-calls.ts`: `SideRequest` of
     `SideCall`s, a closed call and its arguments as forms with their types, each lowered as a start
     of its own, `listSideCalls`), its lowering (`side-lowering.ts` `lowerSideProgram`, over
@@ -177,7 +177,7 @@ type RunFailure =
   | { kind: 'refused'; capability: 'clock' | 'random' | 'log' | 'host'; trace: string }
   | { kind: 'outOfFuel'; trace: string };
 
-// definition/runs/live-ends.ts (P2; the runtime's start produces it, the compiler's seam names it).
+// definition/run/live-ends.ts (P2; the runtime's start produces it, the compiler's seam names it).
 // `finished` keeps `outcome`/`text` for the JSON readers (live/program.ts, goldens) and adds the
 // run's `value`; fuel and refusal are no longer panic messages.
 type LiveEnd =
