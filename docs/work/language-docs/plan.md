@@ -18,10 +18,10 @@ The final state is `design.md`; the docs' page list is `outline.md`. What the sk
 **What everything shares is built first, then the benchmark before the skill, and the skill before the
 human docs.** Every skill edit is measured, and the mistakes models make tell the docs which rules need explaining.
 
-- **Order:** P1 → {P2 → P3, beside P4} → {P5a, P5b, P5c} → P6.
+- **Order:** P1 → {P1b, P2, P4} → P3 (after P1b and P2) → {P5a, P5b, P5c} → P6. At most three run at once.
 - **Examiners:** a reviewer on every phase. QA on P1 (wrong examples must be refused), P2 (grading must be
   right), P4 (in a browser), and P5a and P5c (a cold reader follows pages literally). P3's QA is the benchmark's held-out
-  tasks. P5b skips QA: its examples are compiled, and its reviewer checks the rules against the spec.
+  tasks. P1b and P5b skip QA: P1b changes only text, and P5b's examples are compiled and its reviewer checks the rules against the spec.
 - **After the last phase**, the lead builds the site, checks its links, runs `verify`, and has a cold reader follow
   the quickstart on the built site. Then the merge review, over the whole branch.
 - **Spending:** DeepSeek through OpenRouter, under $2 for the whole task, enforced in code. Claude runs
@@ -35,12 +35,26 @@ human docs.** Every skill edit is measured, and the mistakes models make tell th
 highlighting text, and describing a module's public declarations. `test/spec-examples.ts` reads through it.
 
 **Accepted when:**
-1. A misspelled name inside a `statements` example of a page is refused, as is an `error` example that checks clean.
-2. A fence in another language is skipped, and a title on an `ista` fence is read.
+1. A misspelled name inside a `statements` example of a page is refused, as is an `error` example that checks clean or fails with another code than the one it names.
+2. A fence in another language is skipped, and a title on an `ista` fence is read. `statements` calling plain, `ista` and
+   `live` functions are each accepted under the rule in `design.md`.
 3. The spec's examples are read as before: no test over them changes its result.
 4. For every example of the spec, `highlight` gives the same spans as `semanticTokensOf`.
-5. `describeModule` lists every public declaration of every public std module, with its head and comment, and
-   groups those of a built-in type by that type.
+5. `describeModule` lists every public declaration of every public std module, with its head and documentation, groups
+   those of a built-in type by that type, and gives the module's own docstring.
+6. `scripts/rewrite` rewrites the examples of a page and its setup file.
+
+## P1b · Std docstrings
+
+The std says what it offers, in its own source, for the site, the skill's `references/std.md` and the editor's hover alike.
+Today no std module has a docstring, and many functions say nothing.
+
+**Accepted when:**
+1. Every public module opens with a docstring for its users: what it is for, and a small example. Its banner comment stays the maintainers'.
+2. Every public declaration says what it does, and what surprises: a panic, a cost, an edge. Operators and aliases need nothing
+   unless they surprise. A test lists what is missing.
+3. That text names no spec section, no toolchain file and no native.
+4. No behaviour changes: the std's tests and the goldens pass unedited.
 
 ## P2 · Benchmark
 
@@ -64,7 +78,7 @@ highlighting text, and describing a module's public declarations. `test/spec-exa
 - Leads with the forms apps like leave use; the rest of the language follows, shorter.
 - Tunes on the tuning tasks only. The held-out tasks run once, at the end.
 
-**Accepted when** (3 samples per task):
+**Accepted when** (3 samples per task; the lead confirms criterion 2's margin once P2 reports the baselines):
 1. The root is at most 6,000 tokens by the `o200k_base` tokenizer.
 2. Over all 14 tasks, each model's final pass rate with `root` is at least 20 points above `none` and no lower than `guide`.
 3. On the held-out tasks, each model with `root` does no worse than with `guide`. If it does, the lead decides, and
@@ -85,7 +99,7 @@ highlighting text, and describing a module's public declarations. `test/spec-exa
 
 **Accepted when:**
 1. `npm run build --workspace website` gives a static `dist/` that Cloudflare serves with no server code.
-2. The build fails on an example that doesn't check, a broken internal link, and a page the outline doesn't list.
+2. The build fails on an example that doesn't check, a broken internal link, and a page missing from the site's page list.
 3. Examples are coloured by `highlight`, and an `error` example shows the compiler's own message.
 4. No page mentions Wise Ventures, or shows code the compiler refuses unless as an error.
 5. Landing and docs work at 375 px and 1440 px, by keyboard, and with reduced motion; Lighthouse accessibility is at least 95.
@@ -101,7 +115,7 @@ The outline's Learn half: Start, Tutorials, Concepts and Coming from.
 
 ## P5b · Docs: reference
 
-The outline's reference pages and the glossary, and better banner comments where a std page opens weakly.
+The outline's reference pages and the glossary.
 
 **Accepted when:**
 1. Every rule a developer can meet in the spec sections the outline gives a page is on that page, or listed in the
@@ -115,6 +129,7 @@ The outline's reference pages and the glossary, and better banner comments where
 1. Every page of it answers its question, and none is a stub.
 2. A cold agent follows `node-host`, `deliver-events` and `fix-frozen` literally, and each works.
 3. Every example checks, and the tools pages cover every command and every export the outline lists.
+4. Every rule a host's author can meet in 17.3 is on one of its pages or on `reference/externs`, or listed as internal, with why.
 
 ## P6 · README and the guide's end
 

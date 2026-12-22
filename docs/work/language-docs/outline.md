@@ -52,7 +52,7 @@ tags: [docs, outline]
 | `host` | The host | How does a program reach databases, APIs and people? |
 | `versions` | Versions and deploys | What happens to running work when I deploy? |
 | `types` | How types fit together | How do unions, structural traits and inference work as one? |
-| `processes-and-views` | Processes and views | How do I split an app into a durable process and the screens people see? |
+| `processes-and-views` | Processes and views | How do I split an app into a durable process and the screens people see, and who checks who may do what? |
 | `reactive-state` | Reactive state | How do states and computed values keep a screen current? |
 
 ## Coming from: `coming-from/`
@@ -70,9 +70,9 @@ coverage check: every section of chapters 2 to 19 appears.
 | `files-and-names` | Files, names, comments and docstrings | 2.1, 2.2, 2.3, 5.1 |
 | `literals` | Literals and numbers | 3.1, 3.4 |
 | `indented-values` | Indented values and brackets | 3.2, 3.3 |
-| `built-in-types` | Built-in types and conversions | 4.1, 19.3 |
+| `built-in-types` | Built-in types and conversions: what they are, linking to their functions under `std/` | 4.1, 19.3 |
 | `unions-and-optionals` | Unions, optionals and literal types | 4.2, 4.3, 10.4 |
-| `annotations-and-aliases` | Type annotations and aliases | 4.4, 4.6 |
+| `type-aliases` | Written types and aliases | 4.4, 4.6 |
 | `structs-and-tuples` | Structs, anonymous structs and tuples | 4.5, 5.2 |
 | `enums` | Enums | 5.3 |
 | `shared-structs` | Shared structs | 5.4, 7.2 |
@@ -104,17 +104,17 @@ coverage check: every section of chapters 2 to 19 appears.
 | `modules` | Modules and imports | 13.1 |
 | `packages` | Packages | 13.2 |
 | `programs` | Programs and instances | 17.1 |
-| `externs` | Externs and values at the boundary | 17.2, 17.4 |
+| `externs` | Externs, their keys, and values at the boundary | 17.2, 17.3 (keys), 17.4 |
 | `testing` | Testing | 18 |
 | `glossary` | Glossary: instance, segment, commit, mark, handle, waypoint, host… | all |
 
-17.3 (the host interface) is covered by the JavaScript API pages below. Chapters 1, 20 and 21 hold no rules.
+The rest of 17.3 (the host interface) is on the tools and hosting pages below. Chapters 1, 20 and 21 hold no rules.
 
 ## Standard library: `std/` (generated, P4)
 
 Readers look up the type they hold, so built-in types come first, each gathering its functions from whichever
-module declares them; then a page per public module. A page's opening is the module's own banner comment;
-P5b improves a weak one in the `.ista` source, never on the page.
+module declares them; then a page per public module. All text comes from the sources'
+docstrings and comments (P1b). Each function is shown once, on its type's page if it has one; its module's page links there.
 
 - **Types:** String, Array, Map, Range, Int and Float, Optional, Result and Error, Future, Slot, `Shared` and `WeakRef`, Instance.
 - **Modules** (19.1, 19.2): prelude, collections, crypto, decimal, fanout, futures, inbox, json, lifetimes, log, math,
@@ -134,6 +134,7 @@ P5b improves a weak one in the `.ista` source, never on the page.
 | `cancel` | How do I cancel work and clean up? |
 | `idempotent-calls` | How do I make an external call safe to repeat? |
 | `schedule` | How do I run something every day or year? |
+| `call-an-api` | How do I call an HTTP API or an AI model? |
 | `json` | How do I read and write JSON? |
 | `validate` | How do I refuse bad input with a useful error? |
 | `money` | How do I calculate with money? |

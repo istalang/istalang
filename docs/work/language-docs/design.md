@@ -39,13 +39,15 @@ A new top layer beside `editor/`, which it may import, along with `stdlib` and w
 - `examplesOf(document)`: its `ista` fences, each with form, title, place and code. Other languages are skipped.
 - `checkExample(example, setup)`: its diagnostics, really checked.
 - `highlight(text)`: spans and their kinds, from `semanticTokensOf`. It needs only a parse.
-- `describeModule(module)`: its public declarations, each with its printed head, its comment and the type it belongs to.
+- `describeModule(module)`: its public declarations, each with its printed head, its documentation and the type it belongs to; and the
+  module's own docstring. Banner comments are for maintainers and are never shown.
 
-**A fence says what it is:** a whole module (no word), `statements`, `fragment`, or `error` with either of the first two, for
-code that must be refused. `title="…"` names a file. `fragment` and `…` placeholders stay the spec's own: elsewhere they are errors,
+**A fence says what it is:** a whole module (no word), `statements`, `fragment`, or `error <code>` with either of the first two, for
+code that must be refused with that diagnostic code, so a typo can't pass for the lesson. `title="…"` names a file. `fragment` and `…` placeholders stay the spec's own: elsewhere they are errors,
 since nothing checks them.
 
-**`statements` are checked inside a function,** beside a setup: declarations the page uses without showing. It is the
+**`statements` are checked inside an `ista async fn`,** where plain and durable code are both allowed; `statements live` puts them
+in a `live async fn`. They sit beside a setup: declarations the page uses without showing. It is the
 file `<document>.setup.ista` beside the document, one mechanism for pages, skill and README alike. The npm package leaves the
 skill's out.
 
@@ -156,7 +158,8 @@ the compiler gives for it.
 *Rejected: the VS Code grammar in Starlight's own highlighter.* It is incomplete (human, 2026-12-22), and it guesses from
 patterns what the compiler knows.
 
-**The sidebar comes from the folders,** in `outline.md`'s order; P4 owns its config, and the docs phases only fill pages.
+**The sidebar comes from the folders,** and the site's own config holds the page list and its order, which
+the build checks. P4 writes it from `outline.md`, which is history once the task ends.
 
 **Look:** the design's dark palette, type and spacing as CSS variables over Starlight's. The icon
 and wordmark are Istalang's own. Nothing refers to Wise Ventures.
@@ -197,6 +200,9 @@ any editor, and names the extension once the human has published it.
 
 A folder outside `src`, `test`, `scripts` and `examples` is checked by nothing until it is listed. P4 lists `website/` in
 the root's workspaces, `vitest.config.ts`, the `typecheck`, `lint` and `cohesion` scripts, `knip.jsonc`, `.dependency-cruiser.mjs` and `tsm.json`.
+**The rewrite tool** (`scripts/rewrite`) updates our Istalang sources after a language change, so it must find every new one: P1 adds the
+documents' second list and the setup files, P2 the benchmark's packages, P4 `website/programs/`.
+
 P1 lists `src/documentation` in `dependency-layers.mjs`, `tsdown.config.ts` and the package's exports.
 
 **Shared while phases run in parallel:** `package.json` and its lock. P2 adds a tokenizer, P4 its workspace; the later merge rebases.

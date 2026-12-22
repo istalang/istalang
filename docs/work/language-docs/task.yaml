@@ -1,12 +1,16 @@
 phases:
   - id: p1
     title: Examples and declarations
+  - id: p1b
+    title: Std docstrings
+    needs: [p1]
+    worktree: own
   - id: p2
     title: Benchmark
     needs: [p1]
   - id: p3
     title: Agent skill
-    needs: [p2]
+    needs: [p1b, p2]
   - id: p4
     title: Website
     needs: [p1]
