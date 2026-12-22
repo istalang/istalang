@@ -1,5 +1,5 @@
 /**
- * The live docs (the spec, the guide, `docs/arch/`, `docs/reuse/`) hold no spelling or word
+ * The live docs (the spec, the documents Istalang is learned from, `docs/arch/`, `docs/reuse/`) hold no spelling or word
  * proposal 22 removed, nor does what a user reads from the toolchain (the diagnostic catalogs and
  * the editor's code, whose messages are written beside it).
  *
@@ -13,8 +13,10 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogPaths } from './diagnostic-catalogs.ts';
+import { documentsIn } from './documents.ts';
 import { documentPaths } from './spec-examples.ts';
 
 const root = new URL('../', import.meta.url);
@@ -32,6 +34,7 @@ function markdownUnder(folder: string): readonly string[] {
 
 const liveDocuments = [
   ...documentPaths,
+  ...documentsIn(fileURLToPath(root)),
   ...markdownUnder('docs/arch/'),
   ...markdownUnder('docs/reuse/'),
 ];

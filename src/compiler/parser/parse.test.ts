@@ -11,12 +11,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../test/broken.ts';
-import {
-  isPlaceholder,
-  isSpecDocument,
-  type SpecExample,
-  specExamples,
-} from '../../../test/spec-examples.ts';
+import { isPlaceholder, type SpecExample, specExamples } from '../../../test/spec-examples.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { dump, errorNodes, spanViolations, strayBodies } from '../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from './diagnostics.ts';
@@ -57,9 +52,7 @@ describe('spec examples', () => {
   );
 
   it('count every §20 example as a whole module without placeholders', () => {
-    const sectionTwelve = specExamples.filter(
-      (example) => isSpecDocument(example.document) && example.section.startsWith('20.'),
-    );
+    const sectionTwelve = specExamples.filter((example) => example.section.startsWith('20.'));
     expect(sectionTwelve.length).toBeGreaterThan(0);
     expect(sectionTwelve.filter((example) => example.form !== 'module' || example.elided)).toEqual(
       [],

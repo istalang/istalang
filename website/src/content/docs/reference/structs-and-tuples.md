@@ -45,7 +45,7 @@ const empty = Nothing                    # no fields: no braces
 ```
 
 - Every field without a default must be given. Order doesn't matter.
-- The spread comes first, once.
+- The spread comes first, once. It adds no fields: for a struct of `r`'s fields and one more, write `struct{b: 2, for name, value in ...r: [name]: value}`. See [Computed types](/reference/computed-types/).
 - `UserId{name}` always means a field called `name`. To pass a variable to a one-field struct, write `UserId{value: name}` or `UserId{(name)}`.
 - `struct{x: 1, y: 2}` takes its type from where it goes.
 - A long value reads better as an [indented value](/reference/indented-values/).

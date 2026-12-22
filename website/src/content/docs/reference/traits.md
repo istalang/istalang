@@ -36,7 +36,7 @@ There is no `impl`. `Email` meets `Notifier` because a fitting `send` exists. To
 ## What a trait can ask for
 
 ```ista
-trait Shape:
+trait Figure:
   fn area(self: Self) -> Float           # a function
   fn get label(self: Self) -> String     # a value read with a dot
   fn Self.unit() -> Self                 # a static function

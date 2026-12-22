@@ -31,9 +31,9 @@ const listed = [
   '',
 ].join('\n');
 
-/** The one example `contents` holds, as the guide; throws unless it holds one. */
+/** The one example `contents` holds; throws unless it holds one. */
 function soleExampleOf(contents: string): Embedding {
-  const [embedding, ...others] = embedMarkdown('docs/guide.md', contents).embeddings;
+  const [embedding, ...others] = embedMarkdown('docs/spec/one.md', contents).embeddings;
   if (embedding === undefined || others.length > 0) {
     throw new Error('The text holds no one example.');
   }

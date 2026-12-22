@@ -24,7 +24,7 @@ const code = /^[A-Z]{2}\d+$/i
 
 **Escapes:** `\n` `\t` `\r` `\0` `\\` `\"` `\'` `` \` `` `\$` `\xNN` and `\u{…}`. Any other is an error. `\0` can't stand before a digit: write `\x00`.
 
-**A value in a template** is written with its `toString`. Numbers, booleans, text and optionals of them have one. An array or a struct doesn't until you [declare it](/reference/built-in-traits/#text), and until then it can't go in a template.
+**A value in a template** is written with its `toString`. Numbers, booleans, text and optionals of them have one. A missing value reads `none`; write `${note ?? ""}` for nothing at all. An array or a struct doesn't until you [declare it](/reference/built-in-traits/#text), and until then it can't go in a template.
 
 **Text over several lines** drops the first line break, the last one, and the indentation all lines share:
 

@@ -1,9 +1,9 @@
 /**
- * The fenced code examples of the spec's chapters (docs/spec/) and docs/guide.md, read when tests load
- * by the reader every document's examples go through (src/documentation/).
+ * The fenced code examples of the spec's chapters (docs/spec/), read when tests load by the reader
+ * every document's examples go through (src/documentation/).
  *
- * The spec and guide are the only homes of their examples. Tests derive them on every run instead
- * of keeping copies, which would drift with the next doc edit.
+ * The spec is the only home of its examples. Tests derive them on every run instead of keeping
+ * copies, which would drift with the next doc edit.
  *
  * Some examples use `…` to mark omitted code, so they aren't valid source as written. `elided` is
  * derived from the text, never kept in a hand-maintained list, so a new elided example needs no
@@ -23,19 +23,12 @@ const repositoryRoot = new URL('../', import.meta.url);
 /** The spec's folder, one folder per chapter and one file per section, relative to the repository's root. */
 const specFolder = 'docs/spec/';
 
-/** Whether `document` is one of the spec's chapters, rather than the guide. */
-export function isSpecDocument(document: string): boolean {
-  return document.startsWith(specFolder);
-}
-
-/** The documents holding examples in the repository at `root`, the spec's in reading order. */
+/** The spec's chapters in the repository at `root`, in reading order. */
 export function specDocumentsIn(root: string): readonly string[] {
-  return [`${specFolder}**/*.md`, 'docs/guide.md'].flatMap((pattern) =>
-    globSync(pattern, { cwd: root }).sort(),
-  );
+  return globSync(`${specFolder}**/*.md`, { cwd: root }).sort();
 }
 
-/** The documents holding examples, relative to the repository's root. */
+/** The spec's chapters, relative to the repository's root. */
 export const documentPaths = specDocumentsIn(fileURLToPath(repositoryRoot));
 
 export interface SpecExample extends Example {
@@ -71,10 +64,7 @@ export function specCode(
   wanted: (code: string) => boolean = () => true,
 ): string[] {
   const found = specExamples
-    .filter(
-      (example) =>
-        isSpecDocument(example.document) && example.section === section && wanted(example.code),
-    )
+    .filter((example) => example.section === section && wanted(example.code))
     .map(({ code }) => code);
   if (found.length === 0) {
     throw new Error(`No example in "${section}" is the one wanted.`);

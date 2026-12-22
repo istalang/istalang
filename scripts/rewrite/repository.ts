@@ -5,7 +5,7 @@
  * - `.ista` modules under `src/`, `test/`, `examples/`, `website/programs/` and the skill benchmark's
  *   packages; a generated `*.gen.ista` is its generator's output, rewritten by running the generator
  *   again. The setups beside documents too, and the examples in a module's docstrings.
- * - The fenced examples of the spec and the guide, and of every document whose examples are checked.
+ * - The fenced examples of the spec, and of every document whose examples are checked.
  * - The literals of the TypeScript tests and test kits under `src/` and `test/`, and of the cyclic
  *   programs `test/` shares.
  */
