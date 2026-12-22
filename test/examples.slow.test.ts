@@ -2,14 +2,15 @@
  * The example projects (examples/) check with no error and every test module of theirs passes under
  * `ista test`, each run in its package as its author runs it (a project of several packages, such as
  * hosted-app, checks and tests each package where it stands), one module a test so that no test
- * compiles a whole project's suites, each project holding one at least: they show the language as it stands, so a change to it
- * that breaks one fails here rather than leaving the example to rot. FormBuilder's forms also run
- * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
- * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
- * stripping, the built formatter), gives the generated modules checked in, so they never drift
- * from it, and its schema's types pass the type tests beside them; the rest of the examples'
- * TypeScript is the root `typecheck`'s (examples/tsconfig.json). The examples are those
- * examples/examples.ts finds, as their hosting serves them.
+ * compiles a whole project's suites, each project holding one at least: they show the language as it
+ * stands, so a change to it that breaks one fails here rather than leaving the example to rot. A
+ * test module declaring no suite only helps those importing it (§18), so it is run through them.
+ * FormBuilder's forms also run through their live functions as their hosts start them (`ista run
+ * --host`): a suite's tests are ista code, which calls nothing live. Its generator, run as its
+ * users run it (Node's type stripping, the built formatter), gives the generated modules checked
+ * in, so they never drift from it, and its schema's types pass the type tests beside them; the rest
+ * of the examples' TypeScript is the root `typecheck`'s (examples/tsconfig.json). The examples are
+ * those examples/examples.ts finds, as their hosting serves them.
  *
  * Each package is loaded once for the file.
  */
@@ -22,9 +23,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { exampleFolders } from '../examples/examples.ts';
 import { ista } from '../src/cli/cli.test-kit.ts';
-import { diagnose } from '../src/compiler/compile.ts';
+import { checkProgram } from '../src/compiler/checker/check.ts';
+import { diagnose, suitesOf } from '../src/compiler/compile.ts';
+import { projectModuleId } from '../src/compiler/program/module-ids.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
+import { sourceExtension } from '../src/foundation/language/names/source-files.ts';
 import { testModuleSuffix } from '../src/foundation/language/well-known/testing.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
 import { holdsManifestIn } from '../src/project/package-root.ts';
@@ -70,16 +74,6 @@ function packagesOf(name: string): readonly ExamplePackage[] {
   return folders.map((folder) => ({ project: name, folder }));
 }
 
-/** The test modules of example project `name`, each in its package. */
-const suitesOf = (name: string): readonly ExampleSuite[] =>
-  packagesOf(name).flatMap(({ project, folder }) =>
-    findSources(folder, testModuleSuffix).map((module) => ({
-      project,
-      folder,
-      module: relative(folder, module),
-    })),
-  );
-
 const loaded = new Map<string, Project>();
 
 /** The example package in `folder` as `ista check` run in it loads it. */
@@ -87,6 +81,21 @@ function examplePackage(folder: string): Project {
   return memo(loaded, folder, () =>
     loadProject(folder, findProjectSources(folder), { sideRunner: testSideRunner }),
   );
+}
+
+/** The test modules of example project `name` declaring a suite, each in its package. */
+function suiteModulesOf(name: string): readonly ExampleSuite[] {
+  return packagesOf(name).flatMap(({ project, folder }) => {
+    const { program } = examplePackage(folder);
+    const checker = checkProgram(program);
+    const declaring = new Set(
+      suitesOf(program, checker).map(({ declaration }) => checker.moduleOf(declaration)),
+    );
+    return findSources(folder, testModuleSuffix)
+      .map((file) => relative(folder, file))
+      .filter((module) => declaring.has(projectModuleId(module.slice(0, -sourceExtension.length))))
+      .map((module) => ({ project, folder, module }));
+  });
 }
 
 /** What the example package in `folder` couldn't load, and the errors it reports. */
@@ -114,11 +123,11 @@ describe('the examples', () => {
     },
   );
 
-  it.each(projects)('%s holds test modules', (name) => {
-    expect(suitesOf(name)).not.toEqual([]);
+  it.each(projects)('%s holds suites', (name) => {
+    expect(suiteModulesOf(name)).not.toEqual([]);
   });
 
-  it.each(projects.flatMap(suitesOf))(
+  it.each(projects.flatMap(suiteModulesOf))(
     '$project passes $module',
     {
       timeout: longTestTimeout,

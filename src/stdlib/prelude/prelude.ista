@@ -1245,9 +1245,9 @@ struct Waypoint { label: String }
 # arguments, per field loop pass and instantiation, so each body's call of itself is that value,
 # read where it is named as a value. A type no declaration makes has none. A `TypeName` asked of a
 # declared struct or enum is its name.
-fn annotation<A: { [_]: _ }, S: { [_]: _ }, K in keyof(S)>() -> A?: annotation<A, S, K>()
+fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?: annotation<A, S, K>()
 
-fn annotation<A: { [_]: _ }, S>() -> A?: annotation<A, S>()
+fn annotation<A: {}, S>() -> A?: annotation<A, S>()
 
 # The name a struct or an enum is declared with, no module and no type arguments, which
 # `annotation` answers for every declared struct and enum and no declaration writes (§5.5).

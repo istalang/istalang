@@ -26,7 +26,7 @@ function names(...lines: readonly string[]): readonly string[] {
 
 describe('completion in an annotation', () => {
   it("offers a declaration's or a field's every struct, and the namespaces reaching more", () => {
-    for (const offered of [names('@‸', 'fn g(): 1'), names('struct S:', '  a: Int @‸')]) {
+    for (const offered of [names('@‸', 'fn g(): 1'), names('struct S:', '  @‸', '  a: Int')]) {
       expect(offered).toEqual(expect.arrayContaining(['Pair', 'Waypoint', 'json']));
       for (const other of ['Lease', 'Color', 'plus', 'let']) {
         expect(offered).not.toContain(other);
@@ -40,7 +40,6 @@ describe('completion in an annotation', () => {
 
   it("offers `Waypoint` alone on a statement that waits, and a local function's structs", () => {
     expect(names('ista async fn t():', '  @‸', '  await t()')).toEqual(['Waypoint']);
-    expect(names('ista async fn t():', '  await t() @‸')).toEqual(['Waypoint']);
     expect(names('fn t():', '  @‸', '  fn local(): 1', '  0')).toContain('Pair');
     expect(names('fn t():', '  @‸', '  let x = 1', '  0')).toEqual([]);
   });
@@ -50,6 +49,13 @@ describe('completion in an annotation', () => {
       [],
     );
     expect(names('ista async fn t():', '  return @‸')).toEqual([]);
+  });
+
+  it('offers nothing after an item on its line, where an annotation is an error (§5.5)', () => {
+    expect(names('struct S:', '  a: Int @‸')).toEqual([]);
+    expect(names('struct S:', '  a: Int @Pair{1, 2} @‸')).toEqual([]);
+    expect(names('ista async fn t():', '  await t() @‸')).toEqual([]);
+    expect(names('fn g(): 1 @‸')).toEqual([]);
   });
 
   it('offers nothing where the `@` stands for a value or a type still missing', () => {

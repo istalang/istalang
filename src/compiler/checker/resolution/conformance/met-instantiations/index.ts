@@ -70,7 +70,7 @@ import type { TypeRules } from '../../../types/type/type-rules.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { signatureOf } from '../../choosing/choice.ts';
 import { fieldGetterCandidates } from '../../choosing/static-candidates.ts';
-import { fieldGetterSignature } from '../witnesses/declared-witness.ts';
+import { fieldGetterSignature } from '../witnesses/required-signature.ts';
 import { meetsTraitAt } from '../witnesses/root-goals.ts';
 import { selfDefaultOf } from '../witnesses/self-defaults.ts';
 import {

@@ -26,8 +26,8 @@ const scenarios: readonly Scenario[] = [
   {
     id: 'AN-02',
     place: 'annotation',
-    title: 'Annotation after a field',
-    src: ['struct S:\n  a: Int @‸'],
+    title: 'Annotation before a field',
+    src: ['struct S:\n  @‸\n  a: Int', 'struct S:\n  @‸ a: Int'],
     trigger: '@',
     where: 'top',
     expect: { has: ['Pair', 'Waypoint'], lacks: ['plus', 'let'] },

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 tags: [language, spec]
 ---
 
@@ -58,8 +58,8 @@ extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
 ista async fn result<T: Sendable>(self: Instance<T>) -> Result<T>   # its first end (§17.1)
 extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>   # a new instance running f (§17.1)
 fn clone<T>(value: T) -> T
-fn annotation<A: { [_]: _ }, S: { [_]: _ }, K in keyof(S)>() -> A?   # a field's annotation, decided at compile time (§5.5)
-fn annotation<A: { [_]: _ }, S>() -> A?                                # the declaration's, a struct's or an enum's
+fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?   # a field's annotation, decided at compile time (§5.5)
+fn annotation<A: {}, S>() -> A?                                # the declaration's, a struct's or an enum's
 extern fn panic(message: String) -> Never
 ```
 
