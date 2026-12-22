@@ -9,7 +9,7 @@
  */
 
 import { directCallArities } from '../../../codegen/calling-convention.ts';
-import { frameOf, ownedParametersOf } from '../../../definition/tables/run-tables.ts';
+import { frameOf, ownedParametersOf } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Run } from '../run.ts';
 

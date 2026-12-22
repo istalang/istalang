@@ -33,7 +33,7 @@
 
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { Label } from '../../../definition/operands.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
 import { locationText } from '../../../foundation/text/locations.ts';

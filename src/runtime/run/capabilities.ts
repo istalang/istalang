@@ -17,7 +17,7 @@
  *   test world's, which keeps none (§18).
  */
 
-import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
+import { frameOf, type RunTables } from '../../definition/run/run-tables.ts';
 import { outcomeEncoderOf } from '../../definition/tables/type-facts.ts';
 import { closureValue, externValue } from '../../definition/values/builders.ts';
 import { instanceHandle } from '../../definition/values/instance-handles.ts';

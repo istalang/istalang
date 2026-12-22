@@ -10,7 +10,7 @@
 
 import { randomBytes } from 'node:crypto';
 import type { DescribedBuild } from '../compiler/compile.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { realTime } from '../runtime/clock.ts';
 import { seedBytes } from '../runtime/random-draws.ts';
 

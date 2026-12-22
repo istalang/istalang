@@ -13,11 +13,12 @@
  *   trace.
  */
 
-import type { KeyedTables } from '../definition/tables/run-tables.ts';
+import type { KeyedTables } from '../definition/run/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
 import { deployed } from './host/entries/programs.ts';
+import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
@@ -82,7 +83,7 @@ export async function startLive(
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },
-    () => (readBack === undefined ? program : { ...program, code: readBack() }),
+    onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
   const started = deployed(hosting, program);
   const { state, logs: own } = await started.start(instance, {

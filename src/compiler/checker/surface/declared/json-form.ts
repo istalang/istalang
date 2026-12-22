@@ -126,7 +126,7 @@ export interface JsonFormQueries {
    * finds, does nothing but call the json module's `decodeText`, as `Decimal.fromJson` does.
    */
   readonly crossesAsText: (type: Type) => boolean;
-  /** The fields entry that evaluates omitted initializers, specialized for the decoded type. */
+  /** The fields entry of `type`'s row, `variant`'s of an enum, which evaluates omitted initializers. */
   readonly fieldsCall: (type: NominalType, variant?: string) => FunctionCall;
   /** The call to the json module's helper `name` with `typeArguments`. */
   readonly callOf: (name: CodecHelper, typeArguments: readonly Type[]) => FunctionCall;

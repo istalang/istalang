@@ -10,8 +10,14 @@
 
 import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import {
+  type FunctionInstance,
+  substitutionOf,
+} from '../../checker/surface/calls/witness-closing/index.ts';
+import { markOfFunction } from '../../checker/types/marks/function-marks.ts';
 import { concreteModeOf } from '../../checker/types/type/functions/code-marks.ts';
 import type { Type } from '../../checker/types/type/index.ts';
+import type { Lowering } from '../context.ts';
 
 /** The mode of an entry whose body may wait when `isAsync`, of a function of mark `mark`. */
 export function entryModeOf(isAsync: boolean, mark: Type): CodeMode {
@@ -20,4 +26,12 @@ export function entryModeOf(isAsync: boolean, mark: Type): CodeMode {
   }
   const mode = concreteModeOf(mark) ?? unreachable('A mark variable is left in an instance.');
   return mode === 'simple' ? 'live' : mode;
+}
+
+/** The kind of `instance`'s code: its function's, as the instance's type arguments make it. */
+export function instanceKind({ checker, tables }: Lowering, instance: FunctionInstance): Type {
+  return tables.declared.concreteIn(
+    substitutionOf(instance),
+    markOfFunction(checker, instance.declaration),
+  );
 }

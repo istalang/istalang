@@ -38,7 +38,7 @@ Scope: design §1. Lift `#codeOf` into `normalizedCode(tree, node): NormalizedCo
 ordinal (P2 replaces its body). The one checker-owned
 key-spelling module (§6.1's rule, ties a parameter: callers none, entries ordinal), merging
 `CallerKeys.#typeKey` and `tableKey` into one type walk; lowering reads it through a widened
-`CallerKeyQueries`. Types and dictionaries numbered by key digest; `typeKeys` and
+`CallerKeyQueries`. Types and dictionaries numbered by key (by its spelling since P4); `typeKeys` and
 `dictionaryKeys` beside `functionKeys` in the Definition and run tables; variant fields in name
 order.
 
@@ -47,8 +47,8 @@ Acceptance:
   overload or lambda leaves its entry key unchanged (property test over generated edits).
 - `test/golden/caller-keys.test.ts` is regenerated, and its only changes are module and name kept
   apart.
-- Every persisted function, type and dictionary index equals the rank of its key's digest; the
-  validator refuses otherwise.
+- Every persisted function, type and dictionary index equals the rank of its key (of its digest in
+  P1; of its spelling since P4, which a validator can't see: it refuses two keys alike).
 - No offset (`EntryKeys.node`) and no overload position spelled anywhere; one type walk serves
   caller and table keys. Top-level overloads tied on declared parameter types take the tie
   ordinal, and the report names each such case found.
@@ -90,10 +90,10 @@ Acceptance:
 
 Scope: design §4 and §5. Capture names in function entries; the `istalang-legend` format; the
 store keeps a legend per program hash at every deploy, both kinds; every restore through
-`translated`, with refusals and the key-rewrite seam; a built (browser) module's size: P1's keys grew it 62% (release-size budget
+`translated`, with refusals (the key-rewrite seam dropped: design §5); a built (browser) module's size: P1's keys grew it 62% (release-size budget
 raised to 578,000 raw / 87,000 brotli); P4 carries only what a built module's deploy needs (its
 legend, or keys a deploy derives it from) and brings the budget back down, the program hash still
-covering what was left out; keeps compared by type key too; P3's leftover banner comments in `fingerprinted-code.ts` (over-long lines, the requirement-caller clause); `docs/arch/runtime.md` and `definition.md`
+covering what was left out; keep types by key in the fingerprint; P3's leftover banner comments in `fingerprinted-code.ts` (over-long lines, the requirement-caller clause); `docs/arch/runtime.md` and `definition.md`
 updated.
 
 Acceptance:

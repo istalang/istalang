@@ -1,6 +1,6 @@
 /**
  * The module `ista build` writes: the runtime library's `program` over the tables its run reads, as
- * definition/tables/run-tables.ts embeds them, and the program's code as a function of the module,
+ * definition/run/run-tables.ts embeds them, and the program's code as a function of the module,
  * which the run instantiates (runtime/run/compiled/instantiation.ts). Both are code, not text:
  * parsed with the module, so a start runs no decoder of its own, and a page whose policy forbids
  * evaluating text runs it.
@@ -15,8 +15,9 @@
  */
 
 import { minifySync } from '@swc/core';
+import { keyedTablesOf } from '../../definition/run/program-identity.ts';
+import { type EmbeddedTables, runTablesFormat } from '../../definition/run/run-tables.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { embeddedOf, runTablesOf } from '../../definition/tables/run-tables.ts';
 import { emitProgram } from '../emit.ts';
 import { literal } from '../literal.ts';
 
@@ -45,6 +46,12 @@ function instantiator(body: string): string {
 }
 
 function moduleOf(definition: Definition, code: string): string {
-  const tables = literal(embeddedOf(runTablesOf(definition)));
+  const tables = literal(embeddedOf(definition));
   return `import { program } from "istalang/live";\n\nexport default program(${tables}, ${code});\n`;
+}
+
+/** What a built module embeds of `definition`. */
+export function embeddedOf(definition: Definition): EmbeddedTables {
+  const { name, version } = runTablesFormat;
+  return { format: name, version, ...keyedTablesOf({ definition }) };
 }

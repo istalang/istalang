@@ -13,6 +13,7 @@ import { formatting } from './checks/formatting.ts';
 import { golden } from './checks/golden.ts';
 import { numbering } from './checks/numbering.ts';
 import { optimizing } from './checks/optimizing.ts';
+import { otherBuild } from './checks/other-build.ts';
 import { ownership } from './checks/ownership.ts';
 import { parkKeys } from './checks/park-keys.ts';
 import { realTimeRun } from './checks/real-time.ts';
@@ -37,6 +38,7 @@ type CheckKind =
   | 'optimizing'
   | 'parkKeys'
   | 'fingerprints'
+  | 'otherBuild'
   | 'acceptedLowers';
 
 export const checks = {
@@ -55,5 +57,6 @@ export const checks = {
   optimizing,
   parkKeys,
   fingerprints,
+  otherBuild,
   acceptedLowers,
 } satisfies Record<CheckKind, Check>;

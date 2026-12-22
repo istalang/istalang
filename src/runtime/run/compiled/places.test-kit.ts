@@ -29,7 +29,7 @@ export function placesOver(root: Value, copiesEveryWrite = false): PlacesOverCel
     copiesEveryWrite,
     copied: (node) => copied.push(node),
   });
-  const cell = new Cell(1, lifetimes.adopt(root), { valueCounted: true, counted: false });
+  const cell = new Cell(1, lifetimes.adopt(root), []);
   return { places: new Places(lifetimes, values), lifetimes, cell, copied };
 }
 

@@ -187,12 +187,12 @@ describe('keys', () => {
     })),
   });
 
-  it('passes each table keyed ascending, a key per entry', () => {
+  it('passes each table keyed apart, a key per entry', () => {
     expect(validationIssues(twoTypes)).toEqual([]);
   });
 
   it.each<[string, Partial<Definition>, string]>([
-    ['types keyed out of order', { typeKeys: [1n, 0n] }, "type key 1 isn't above the one before"],
+    ['types keyed alike', { typeKeys: [1n, 1n] }, 'two types are keyed 1'],
     ['a type with no key', { typeKeys: [0n] }, '1 keys for 2 type entries'],
     ['a dictionary with no key', { dictionaryKeys: [0n] }, '1 keys for 0 dictionary entries'],
     ['functions keyed alike', { functionKeys: [0n, 0n] }, '2 keys for 1 function entries'],

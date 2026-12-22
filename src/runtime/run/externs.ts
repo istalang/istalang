@@ -17,13 +17,13 @@
  *   extern as it loads, and calls few of them.
  */
 
+import type { RunTables } from '../../definition/run/run-tables.ts';
 import {
   type ExternSignature,
   externSignatureOf,
   type SharedSignature,
 } from '../../definition/tables/extern-signature.ts';
 import { rebindsFunctions } from '../../definition/tables/index.ts';
-import type { RunTables } from '../../definition/tables/run-tables.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { ClosureOf, CompositeValue, Value } from '../../definition/values/values.ts';
@@ -57,7 +57,7 @@ export interface RunSeams {
   /** The instances beside it. */
   readonly world: World;
   readonly log: (record: LogRecord) => void;
-  /** The program's version, its identity, its run tables' hash, which `runtime.version()` gives (§17.1). */
+  /** The program's version, its identity, which `runtime.version()` gives (§17.1). */
   readonly version: string;
   /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
   readonly fuel?: number | undefined;

@@ -116,6 +116,8 @@ export type InstanceOperand = z.output<typeof instanceOperand>;
 export const dictionary = z.strictObject({
   function: functionId,
   items: z.array(dictionaryItem),
+  /** The types its instance captures (functions.ts `captures`); absent where it captures nothing. */
+  captures: z.array(typeReference).min(1).optional(),
   /** Its instance's, where it runs as ista code. */
   fingerprint: fingerprint.optional(),
 });
