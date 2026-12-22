@@ -1,0 +1,8 @@
+from '/lib/contract/tables' import Table
+
+enum Role { Desk, Staff }
+
+# `holder` names who has it, empty for nobody.
+struct Device { name: String, holder: String = "" }
+
+const devices = Table<Device>{key: "devices"}

@@ -1,0 +1,22 @@
+from '/std/runtime' import * as runtime
+
+struct Invoice { id: String, approver: String, amount: Int }
+
+enum Decision { Approved, Rejected(reason: String) }
+
+enum Outcome:
+  Paid(receipt: String)
+  Failed(message: String)
+  Rejected(reason: String)
+  Expired
+
+extern live async fn hostDecision(id: String) -> Decision
+
+# The approver's decision on the invoice `id`, once there is one.
+ista async fn decisionOn(id: String) -> Decision: await runtime.delegate hostDecision(id)
+
+# Sends `text` to `person`.
+extern fn remind(person: String, text: String)
+
+# Pays `amount` for the invoice `id`: the receipt, or why it failed.
+extern fn pay(id: String, amount: Int) -> Result<String>

@@ -1,0 +1,70 @@
+from '/lib/appkit/inbox/inbox' import ask, Audience, follow, Remind
+from '/lib/appkit/tables/tables' import * as tables, eq, patch, set
+from '/lib/appkit/views/show' import next, update
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import actions, button, ButtonVariant, card, responds, text, textArea
+from '/std/reactives' import computed, state
+from './loan' import Loan, LoanStatus, Role
+from './stock' import stock
+
+enum _Did:
+  Lend(comment: String)
+  Refuse(comment: String)
+  Withdraw
+  Done
+
+struct _Asked { loan: Loan }
+struct _Followed { loan: Loan, status: LoanStatus }
+
+ista async fn borrow(viewer: Viewer, loan: Loan) -> LoanStatus:
+  const mine = follow(
+    viewer
+    `Loan of ${loan.item}`
+    _followed
+    _Followed{loan, status: LoanStatus.Waiting}
+  )
+  const did = await select:
+    case ask(
+      to: Audience.AnyOf(Role.Keepers)
+      title: `${viewer.person.name} asks for ${loan.quantity} × ${loan.item}`
+      view: _asked
+      props: _Asked{loan}
+      remind: Remind{after: 2d, every: 1d}
+    ) as acted:
+      acted.value
+    case mine.next() as acted: acted.value
+  const status = match did:
+    case Lend(comment): await _lent(loan, comment)
+    case Refuse(comment): LoanStatus.Refused(comment)
+    case _: LoanStatus.Withdrawn
+  mine.update(_Followed{loan, status})
+  _ = await mine.next()
+  status
+
+ista async fn _lent(loan: Loan, comment: String) -> LoanStatus:
+  match await tables.first(stock.eq("item", loan.item)):
+    case row if row != none and row.data.left >= loan.quantity:
+      _ = await tables.update(stock.patch(row.id).set("left", row.data.left - loan.quantity))
+      LoanStatus.Lent(comment)
+    case row: LoanStatus.Refused(`Only ${row?.data.left ?? 0} left`)
+
+fn _asked(p: _Asked):
+  const comment = state("")
+  card(`${p.loan.quantity} × ${p.loan.item}`) {[
+    textArea("Comment", comment)
+    actions {[
+      button("Refuse", responds(computed { _Did.Refuse(comment()) }), variant: ButtonVariant.Danger)
+      button("Lend", responds(computed { _Did.Lend(comment()) }), variant: ButtonVariant.Primary)
+    ]}
+  ]}
+
+fn _followed(p: _Followed):
+  card(`${p.loan.quantity} × ${p.loan.item}`) {[
+    match p.status:
+      case Waiting: [text("Waiting")]
+      case Lent(comment): [text("Lent"), text(comment)]
+      case Refused(comment): [text("Refused"), text(comment)]
+      case Withdrawn: [text("Withdrawn")]
+    if p.status == LoanStatus.Waiting: button("Withdraw", responds(_Did.Withdraw))
+    else: button("Done", responds(_Did.Done))
+  ]}

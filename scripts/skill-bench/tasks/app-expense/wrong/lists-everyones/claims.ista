@@ -1,0 +1,84 @@
+from '/lib/appkit/inbox/inbox' import ask, Audience
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/tables/tables' import * as tables, patch, query as rowsOf, set
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import holds, Viewer
+from '/lib/contract/tables' import RowId
+from '/lib/uikit/uikit' import (
+  actions, button, ButtonVariant, calls, card, numberInput, page
+  query, responds, stack, table, TableColumn, tableRow, text
+  textInput
+)
+from '/std/reactives' import computed, state
+from './expenses' import Claim, Expense, expenses, Role, Status
+
+ista async fn sendClaim(viewer: Viewer, claim: Claim) -> Result<RowId, String>:
+  if claim.what.trim() == "": return Err("Say what it was for.")
+  if claim.euros < 1: return Err("The amount must be 1 EUR or more.")
+  const expense = Expense{owner: viewer.person.id, what: claim.what, euros: claim.euros}
+  const id = await tables.insert(expenses, expense)
+  const name = viewer.person.name
+  _ = spawn settleClaim(id, name, claim)
+  Ok(id)
+
+ista async fn settleClaim(id: RowId, name: String, claim: Claim):
+  const acted = await ask(
+    to: Audience.AnyOf(Role.Approvers)
+    title: `${name} spent ${claim.euros} EUR`
+    view: _decision
+    props: claim
+  )
+  _ = await tables.update(expenses.patch(id).set("status", acted.value))
+
+fn _decision(claim: Claim):
+  card(`${claim.euros} EUR`) {[
+    text(claim.what)
+    actions {[
+      button("Refuse", responds(Status.Refused), variant: ButtonVariant.Danger)
+      button("Pay", responds(Status.Paid), variant: ButtonVariant.Primary)
+    ]}
+  ]}
+
+ista async fn _claimsOf(viewer: Viewer, _: Unit) -> Array<Expense>:
+  const rows = await tables.find(expenses.rowsOf(), limit: 1000)
+  let mine = [for row in rows: clone(row.data)]
+  mine.reverse()
+  mine
+
+ista async fn expensesPage(viewer: Viewer):
+  if not holds(viewer.person.id, Role.Staff): return
+  await pages.page(viewer, _expensesView, serves: [serve(_claimsOf), serve(sendClaim)])
+
+fn _expensesView():
+  const claim = state(Claim{})
+  const mine = query(_claimsOf, ())
+  page() {[
+    card("New claim") {[
+      textInput("What for", claim.field("what"))
+      numberInput("Amount", claim.field("euros"), min: 0)
+      button("Send", calls(sendClaim, claim), variant: ButtonVariant.Primary)
+    ]}
+    computed {
+      match mine():
+        case Loading: text("Loading…")
+        case Failed(message): text(message)
+        case Ready(rows): stack {[_claimTable(rows), text(`Paid so far: ${_paid(rows)} EUR`)]}
+    }
+  ]}
+
+fn _claimTable(rows: Array<Expense>):
+  table([TableColumn{header: "What for"}, TableColumn{header: "Amount"}, TableColumn{header: "Status"}]) {[
+    for row in rows: tableRow(row.what) {[
+      text(row.what)
+      text(`${row.euros} EUR`)
+      text(
+        match row.status:
+          case Waiting: "Waiting"
+          case Paid: "Paid"
+          case Refused: "Refused"
+      )
+    ]}
+  ]}
+
+fn _paid(rows: Array<Expense>) -> Int:
+  [for row in rows if row.status == Status.Paid: row.euros].reduce(0) fn(sum, euros): sum + euros

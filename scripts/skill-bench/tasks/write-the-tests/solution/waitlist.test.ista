@@ -1,0 +1,62 @@
+from '/std/runtime' import * as runtime
+from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
+from './waitlist' import join, leave, offer, replyOf, tell, Waitlist
+
+@Suite{"a waitlist"}
+ista fn waitlistSuite() -> Array<Test>: [
+  test("gives each their place, refusing a second time and a fourth person", joins)
+  test("takes a person off", leaves)
+  test("offers the seat in order until someone accepts", withClock, offersInOrder)
+  test("passes over who stays silent for two hours", withClock, passesOver)
+  test("gives none when nobody accepts", withClock, findsNobody)
+]
+
+fn joins():
+  let list = Waitlist{}
+  assertEq(join(&list, "ada"), Ok(1))
+  assertEq(join(&list, "bob"), Ok(2))
+  assertEq(join(&list, "ada"), Err("already listed"))
+  assertEq(join(&list, "cy"), Ok(3))
+  assertEq(join(&list, "dee"), Err("full"))
+  assertEq(list.people, ["ada", "bob", "cy"])
+
+fn leaves():
+  let list = Waitlist{people: ["ada", "bob", "cy"]}
+  assertEq(leave(&list, "bob"), true)
+  assertEq(leave(&list, "bob"), false)
+  assertEq(list.people, ["ada", "cy"])
+
+const three = Waitlist{people: ["ada", "bob", "cy"]}
+
+ista async fn settled():
+  for _ in 0..6: await runtime.commit()
+
+ista async fn offersInOrder(clock: FakeClock):
+  const told = mock(tell, fn(person: String, text: String): ())
+  const replies = mock(replyOf, async fn(person: String, seat: String): person == "bob")
+  assertEq(await offer(three, "4A"), "bob")
+  assertEq(told.calls(), [("ada", "Seat 4A is free"), ("bob", "Seat 4A is free")])
+
+ista async fn passesOver(clock: FakeClock):
+  const told = mock(tell, fn(person: String, text: String): ())
+  const silent = Slot.create<Bool>()
+  const replies = mock(
+    replyOf
+    async fn(person: String, seat: String): if person == "cy": true else: await silent.read()
+  )
+  const taker = offer(three, "4A")
+  await settled()
+  clock.advance(119m)
+  await settled()
+  assertEq(told.calls().length(), 1)
+  clock.advance(1m)
+  await settled()
+  assertEq(told.calls().length(), 2)
+  clock.advance(2h)
+  assertEq(await taker, "cy")
+
+ista async fn findsNobody(clock: FakeClock):
+  const told = mock(tell, fn(person: String, text: String): ())
+  const replies = mock(replyOf, async fn(person: String, seat: String): false)
+  assertEq(await offer(three, "4A"), none)
+  assertEq(told.calls().length(), 3)

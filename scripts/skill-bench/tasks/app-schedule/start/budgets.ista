@@ -1,0 +1,13 @@
+from '/lib/contract/people' import PersonId
+from '/lib/contract/tables' import Table
+
+enum Role { Staff, Guests }
+
+# One row per person who ever had a budget.
+struct Budget { person: PersonId, left: Int }
+
+const budgets = Table<Budget>{key: "budgets"}
+
+# What each person gets a year, and how much of what is left they may take into the next one, in euros.
+const yearly = 1000
+const carried = 200

@@ -1,0 +1,62 @@
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from '/pkg/orders' import importAll, Line, Order, readOrder, Refusal, totalCents
+
+@Suite{"taking orders in"}
+fn ordersSuite() -> Array<Test>: [
+  test("reads an order", readsAnOrder)
+  test("takes an order without a coupon", takesNoCoupon)
+  test("refuses what isn't an order", refusesMalformed)
+  test("refuses an order with no lines", refusesEmpty)
+  test("names the first bad line", namesTheBadLine)
+  test("knows its coupons however they are typed", knowsCoupons)
+  test("adds up an order", addsUp)
+  test("imports the good, listing the refused", imports)
+]
+
+fn textOf(lines: String, coupon: String = "null") -> String:
+  `{"id": "o1", "customer": "Ada", "lines": [${lines}], "coupon": ${coupon}}`
+
+const good = `{"sku": "a", "quantity": 2, "cents": 150}`
+
+fn orderOf(coupon: String?, lines: Array<Line> = [Line{sku: "a", quantity: 2, cents: 150}]) -> Order:
+  Order{id: "o1", customer: "Ada", lines: clone(lines), coupon}
+
+fn readsAnOrder(): assertEq(readOrder(textOf(good, `"TEN"`)), Ok(orderOf("TEN")))
+
+fn takesNoCoupon():
+  assertEq(readOrder(textOf(good)), Ok(orderOf(none)))
+  assertEq(readOrder(`{"id": "o1", "customer": "Ada", "lines": [${good}]}`), Ok(orderOf(none)))
+
+fn refusesMalformed():
+  for text in [
+    "not json"
+    `{"id": "o1", "lines": []}`
+    textOf(`{"sku": "a", "quantity": "2", "cents": 150}`)
+    "[]"
+  ]:
+    match readOrder(text):
+      case Err(Malformed(message)): assert(message != "", "a malformed order says why")
+      case other: assertEq(other, Err(Refusal.Malformed("…")))
+
+fn refusesEmpty(): assertEq(readOrder(textOf("", `"nope"`)), Err(Refusal.Empty))
+
+fn namesTheBadLine():
+  const nothing = `{"sku": "b", "quantity": 0, "cents": -1}`
+  const negative = `{"sku": "c", "quantity": 1, "cents": -1}`
+  assertEq(readOrder(textOf(`${good}, ${nothing}, ${negative}`)), Err(Refusal.BadLine(1, "quantity")))
+  assertEq(readOrder(textOf(`${good}, ${negative}`, `"nope"`)), Err(Refusal.BadLine(1, "price")))
+
+fn knowsCoupons():
+  assertEq(readOrder(textOf(good, `" half "`)), Ok(orderOf("HALF")))
+  assertEq(readOrder(textOf(good, `" nope"`)), Err(Refusal.UnknownCoupon(" nope")))
+
+fn addsUp():
+  const lines = [Line{sku: "a", quantity: 2, cents: 150}, Line{sku: "b", quantity: 1, cents: 33}]
+  assertEq(totalCents(orderOf(none, lines)), 333)
+  assertEq(totalCents(orderOf("TEN", lines)), 299)
+  assertEq(totalCents(orderOf("HALF", lines)), 166)
+
+fn imports():
+  const imported = importAll([textOf(""), textOf(good), textOf(good, `"x"`), textOf(good, `"TEN"`)])
+  assertEq(imported.orders, [orderOf(none), orderOf("TEN")])
+  assertEq(imported.refused, [(0, Refusal.Empty), (2, Refusal.UnknownCoupon("x"))])

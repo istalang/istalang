@@ -1,0 +1,92 @@
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from '/pkg/devices' import Device, devices, Role
+from '/pkg/devices-page' import devicesPage, listDevices, takeBack
+from './platform.test' import (
+  fill, monday, open, press, settle, shows, shownTo, viewer
+  withPlatform
+)
+from './tables.test' import rowsOf, withTable
+
+@Suite{"the devices page"}
+ista fn devicesSuite() -> Array<Test>: [
+  test("lists by name what a search finds", lists)
+  test("takes a device back", takesBack)
+  test("does nothing for someone without the role", refuses)
+  test("shows what is held and by whom", showsThem)
+  test("filters as one types", filters)
+  test("shows a device taken back in stock", showsTakenBack)
+  test("shows nothing to someone without the role", showsNothing)
+]
+
+const members = [(Role.Desk, ["dan"]), (Role.Staff, ["sue"])]
+const kept = [
+  Device{name: "Tablet", holder: "Ada"}
+  Device{name: "Camera"}
+  Device{name: "Phone", holder: "Bob"}
+]
+
+ista async fn lists(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(devices, kept, async fn(stored): {
+    const all = await listDevices(viewer("dan"), " ")
+    assertEq([for row in all: row.data.name], ["Camera", "Phone", "Tablet"])
+    const byName = await listDevices(viewer("dan"), " PHO")
+    assertEq([for row in byName: row.id], ["r3"])
+    const byHolder = await listDevices(viewer("dan"), "ada")
+    assertEq([for row in byHolder: row.data.name], ["Tablet"])
+  })
+})
+
+const freed = [Device{name: "Tablet"}, Device{name: "Camera"}, Device{name: "Phone", holder: "Bob"}]
+
+ista async fn takesBack(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(devices, kept, async fn(stored): {
+    await takeBack(viewer("dan"), "r1")
+    assertEq(rowsOf(stored, devices), freed)
+  })
+})
+
+ista async fn refuses(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(devices, kept, async fn(stored): {
+    assertEq((await listDevices(viewer("sue"), "")).length(), 0)
+    await takeBack(viewer("sue"), "r1")
+    assertEq(rowsOf(stored, devices), kept)
+  })
+})
+
+ista async fn showsThem(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(devices, kept, async fn(stored): {
+    const page = devicesPage(viewer("dan"))
+    const view = await platform.open("dan")
+    for shown in ["3 found", "Tablet", "Ada", "Camera", "In stock", "Phone", "Bob"]:
+      assert(view.shows(shown), `the page shows ${shown}`)
+  })
+})
+
+ista async fn filters(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(devices, kept, async fn(stored): {
+    const page = devicesPage(viewer("dan"))
+    const view = await platform.open("dan")
+    await platform.fill(view, "Search", "tab")
+    assert(view.shows("1 found") and view.shows("Tablet"), "the tablet is found")
+    assert(not view.shows("Camera"), "the camera isn't")
+    await platform.fill(view, "Search", "zzz")
+    assert(view.shows("Nothing found"), "nothing is")
+  })
+})
+
+ista async fn showsTakenBack(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(devices, kept, async fn(stored): {
+    const page = devicesPage(viewer("dan"))
+    const view = await platform.open("dan")
+    await platform.press(view, "Take back", within: "Tablet")
+    assertEq(rowsOf(stored, devices), freed)
+    assert(not view.shows("Ada"), "nobody holds the tablet now")
+    assert(view.shows("Bob"), "the phone is still held")
+  })
+})
+
+ista async fn showsNothing(): await withPlatform(members, monday(), async fn(platform): {
+  const page = devicesPage(viewer("sue"))
+  await platform.settle()
+  assertEq(platform.shownTo("sue").length(), 0)
+})

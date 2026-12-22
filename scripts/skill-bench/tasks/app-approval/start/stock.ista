@@ -1,0 +1,6 @@
+from '/lib/contract/tables' import Table
+
+# One row per kind of item.
+struct Stock { item: String, left: Int }
+
+const stock = Table<Stock>{key: "stock"}
