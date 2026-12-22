@@ -106,9 +106,15 @@ function summaryTable(groups: Groups): string {
       mean(attempts, ({ repairs }) => repairs).toFixed(1),
       mean(attempts, ({ inputTokens }) => inputTokens).toFixed(0),
       mean(attempts, ({ outputTokens }) => outputTokens).toFixed(0),
-      dollarsOf(sum(attempts, ({ cost }) => cost)),
+      costOf(attempts),
     ]),
   );
+}
+
+/** What a group cost; nothing for a model paid by subscription. */
+function costOf(attempts: readonly Attempt[]): string {
+  const cost = sum(attempts, (attempt) => attempt.cost);
+  return cost === 0 ? '—' : dollarsOf(cost);
 }
 
 function taskTable(attempts: readonly Attempt[], groups: Groups): string {
