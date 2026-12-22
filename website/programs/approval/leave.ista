@@ -1,5 +1,4 @@
-# A leave request its manager answers: daily reminders, and five days to answer. The approval tutorial
-# builds it part by part, and the landing shows the part named leave.
+# A leave request: its manager is reminded every day, and has five days to answer.
 
 # part: runtime
 from '/std/runtime' import * as runtime

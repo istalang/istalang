@@ -12,7 +12,7 @@
  * - A hover is a glance at one's own code: its annotations show, and past `glancedMembers` members a
  *   comment says how many more there are. Documentation is a type's public face, whole: every public
  *   member under the comments documenting it, and only a comment for the private ones, whose names a
- *   user can't write. Its annotations, which talk to the compiler, are left out, as a signature's are.
+ *   user can't write; a default naming one is elided, as a signature's defaults are. Its annotations, which talk to the compiler, are left out, as a signature's are.
  * - `…`, which stands for elided text (a default value), is no syntax: it is formatted as a name
  *   absent from the code and put back after.
  * Code the formatter refuses, as where a type reads in a form no source writes, shows as built.
@@ -112,10 +112,28 @@ function documented(tree: SyntaxTree, members: readonly ShownMember[]): readonly
   return [
     ...shown.flatMap(({ node, text }) => {
       const comments = commentsAbove(tree, node)?.split('\n') ?? [];
-      return [...comments.map((line) => `# ${line}`.trimEnd()), text];
+      return [
+        ...comments.map((line) => `# ${line}`.trimEnd()),
+        withoutPrivateDefault(tree, node) ?? text,
+      ];
     }),
     ...(shown.length < members.length ? [`# ${elided} private`] : []),
   ];
+}
+
+const names = /[A-Za-z_]\w*/gu;
+
+/** A field's text with `…` for a default naming what is private; undefined for any other member. */
+function withoutPrivateDefault(tree: SyntaxTree, node: ShownMember['node']): string | undefined {
+  if (node.kind !== 'DeclaredField' || node.defaultValue === undefined) {
+    return undefined;
+  }
+  const written = writtenText(tree, node.defaultValue);
+  if (!written.match(names)?.some(isPrivate)) {
+    return undefined;
+  }
+  const { start } = extentIn(tree, node);
+  return `${textAt(tree, { start, end: extentIn(tree, node.defaultValue).start })}${elided}`;
 }
 
 function isPrivateMember(node: ShownMember['node']): boolean {

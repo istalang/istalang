@@ -33,6 +33,14 @@ describe('an example', () => {
     expect(() => read(page, 'fn limit(): 3\n')).toThrow(misspelled);
   });
 
+  it.each([
+    ['a note', `:::caution[Watch out]\n${fence('ista statements', 'limt()')}\n:::`],
+    ['a list', '- One:\n\n  ```ista statements\n  limt()\n  ```'],
+    ['tildes', '~~~ista statements\nlimt()\n~~~'],
+  ])('is checked inside %s too', (_, page) => {
+    expect(() => read(page)).toThrow('limt');
+  });
+
   it('stops the build when it should be refused and is not', () => {
     expect(() => read(fence('ista error 4000', 'fn f(): 1'))).toThrow('error 4000');
   });
