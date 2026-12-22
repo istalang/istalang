@@ -14,7 +14,16 @@ const int = { kind: 'primitive', name: 'Int' } as const;
 /** The lines of an entry on its frame record of `registers` registers, parking `parks` times. */
 function parkingLines(registers: number, parks: number): readonly string[] {
   const instructions: Instruction[] = [
-    ...Array.from({ length: parks }, (): Instruction => ({ kind: 'park', dst: 0, stop: parks })),
+    ...Array.from(
+      { length: parks },
+      (_, at): Instruction => ({
+        kind: 'park',
+        dst: 0,
+        stop: parks,
+        site: `@${String(at)}`,
+        keeps: [],
+      }),
+    ),
     { kind: 'return', value: 0, releasing: [] },
   ];
   const entry = codeEntry(

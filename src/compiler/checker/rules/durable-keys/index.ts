@@ -13,7 +13,7 @@
  * - **A nested function**, a lambda or a local function (§6.4), is keyed from its parent, the
  *   innermost function or annotation holding it, recursively. Among its siblings, the nested
  *   functions with that parent, it is its parent's key and its type, where no sibling has the same
- *   type; else and its normalized code (../../../syntax/tree/normalized-code.ts), where no sibling
+ *   type; else and its normalized code (formatter/normalized-code.ts), where no sibling
  *   has the same type and code.
  * - **An annotation** (§5.5) is keyed from what it annotates, the innermost function, constant,
  *   field or named type holding it, else its module, and its normalized code: a lambda it holds is
@@ -34,6 +34,7 @@
  * test/golden/caller-keys.test.ts holds how callers' keys are spelled.
  */
 
+import { normalizedCode } from '../../../../formatter/normalized-code.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
@@ -44,10 +45,14 @@ import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts
 import type { Annotation } from '../../../syntax/items.ts';
 import { isNode, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { normalizedCode } from '../../../syntax/tree/normalized-code.ts';
 import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { DurableKeyQueries, KeyedDeclaration } from '../../surface/durable-keys.ts';
+import { originOf } from '../../contexts/synthesized.ts';
+import type {
+  DurableKeyQueries,
+  KeyedDeclaration,
+  WrittenCode,
+} from '../../surface/durable-keys.ts';
 import {
   declaredKeyOf,
   declaredNameOf,
@@ -57,6 +62,7 @@ import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import type { IdentitySpelling } from '../../types/identity/type-keys/structure.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyHolding } from './checked-bodies.ts';
+import { FingerprintedCode, type FingerprintingChecker } from './fingerprinted-code.ts';
 import {
   type AnnotationHolder,
   fieldPlaceAmong,
@@ -82,7 +88,8 @@ export type KeyingChecker = Pick<
   | 'overloadsOf'
   | 'annotations'
   | 'contextConstants'
->;
+> &
+  FingerprintingChecker;
 
 /** What a nested function is keyed from: a caller, or the annotation holding it. */
 type Parent = Keyed | Annotation;
@@ -99,7 +106,10 @@ export class DurableKeys implements DurableKeyQueries {
   readonly #fieldLoops = new WeakMap<SyntaxNode, readonly FieldLoopHeader[]>();
   readonly #tableKeys = new Map<string, string>();
   readonly identities: IdentitySpelling;
+
+  readonly written = writtenFor;
   readonly #open: IdentitySpelling;
+  readonly #fingerprinted: FingerprintedCode;
 
   constructor(checker: KeyingChecker) {
     this.#checker = checker;
@@ -107,6 +117,15 @@ export class DurableKeys implements DurableKeyQueries {
       unreachable(`A ${type.kind} type has no table key.`),
     );
     this.#open = qualifiedIdentities(checker, () => '?');
+    this.#fingerprinted = new FingerprintedCode(checker, {
+      declaration: (declaration) => this.declaration(declaration),
+      written: writtenFor,
+      type: (type) => this.#callerType(type),
+    });
+  }
+
+  fingerprinted(code: WrittenCode): readonly string[] {
+    return this.#fingerprinted.partsOf(code);
   }
 
   callerAt(module: ModuleId, site: NodeOf<string>): string | undefined {
@@ -336,4 +355,13 @@ export class DurableKeys implements DurableKeyQueries {
   #tree(module: ModuleId): SyntaxTree {
     return this.#checker.inputs.treeOf(module);
   }
+}
+
+/** The written node `node` stands for, and its part in its sugar (`DurableKeyQueries.written`). */
+function writtenFor(node: NodeOf<string>): ReturnType<DurableKeyQueries['written']> {
+  const origin = originOf(node);
+  if (origin === undefined) {
+    return { at: node, part: undefined };
+  }
+  return { at: origin.standsFor ?? origin.sugar, part: `${origin.role}.${node.kind}` };
 }

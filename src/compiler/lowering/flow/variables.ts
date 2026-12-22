@@ -30,6 +30,7 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
 import type { CodeWriter } from '../functions/code/code-writer.ts';
+import { declareRegister } from './value-keys.ts';
 
 /**
  * The passes a variable is made anew in, of the field loops declaring it, spelled as a key: none
@@ -54,10 +55,13 @@ export class VariableRegisters {
     this.#typeKey = typeKey;
   }
 
-  declare(declaring: Identifier, at: VariableAt, register: Register): void {
+  /** Makes `register` `declaring`'s at `at`; how many registers `declaring` had before. */
+  declare(declaring: Identifier, at: VariableAt, register: Register): number {
     const byKey = this.#registers.get(declaring) ?? new Map<string, Register>();
+    const before = byKey.size;
     this.#registers.set(declaring, byKey.set(this.#keyOf(at), register));
     this.#variables.add(register);
+    return before;
   }
 
   /** Whether a variable lives in `register`. */
@@ -105,10 +109,11 @@ export function variableRegister(context: FunctionContext, variable: ScopedVaria
     return known;
   }
   const { value, type } = variable;
-  const { checker, tables, code, variables } = context;
+  const { checker, tables, code } = context;
   const stored = value.inCell ? checker.cellOf(type) : type;
   const register = code.allocate(tables.types.reference(stored));
-  variables.declare(value.entity.name, variable, register);
+  const { name, owner } = value.entity;
+  declareRegister(context, { name, at: variable, declaredBy: owner }, register);
   return register;
 }
 

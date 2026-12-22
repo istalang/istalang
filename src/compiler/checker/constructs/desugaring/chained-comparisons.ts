@@ -89,9 +89,10 @@ function held(operand: Expression, origin: Origin): HeldOperand {
 
 /** A copy of `literal`, a negated one's operand copied too, so no node is read twice. */
 function copied(literal: Expression, origin: Origin): Expression {
+  const standing = { ...origin, standsFor: literal };
   return literal.kind === 'Unary'
-    ? synthesized(origin, { ...literal, operand: copied(literal.operand, origin) })
-    : synthesized(origin, { ...literal });
+    ? synthesized(standing, { ...literal, operand: copied(literal.operand, origin) })
+    : synthesized(standing, { ...literal });
 }
 
 /** `value` computed after `constants`, in a block from the first of them to `chain`'s end. */

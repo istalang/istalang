@@ -3,7 +3,8 @@
  * instructions, the labels its jumps name, and where it ends.
  *
  * - **Every register is typed when allocated,** owning or borrowed, and never reused, so a
- *   register's meaning never changes within an entry and a snapshot reads back plainly.
+ *   register's meaning never changes within the code lowering writes. What a register holds is
+ *   named once (`keys`, register-keys.ts), spelled only for a register a park keeps.
  * - **One way out.** A `return` moves its value into the entry's result register and jumps to the
  *   epilogue, which lets go of everything still owned and returns it; a stopped execution's `park`
  *   lands on the stop epilogue, which lets go of everything and stops. Both are written once, at
@@ -38,6 +39,7 @@ import type { Span } from '../../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../../syntax/tree/positions.ts';
 import type { TypeTable } from '../../tables/type-table/index.ts';
 import { LastUseMoves } from './last-use-moves.ts';
+import { type LazyKey, RegisterKeys } from './register-keys.ts';
 import {
   type CodeRange,
   DroppedCode,
@@ -55,6 +57,8 @@ export const boolType: TypeReference = { kind: 'primitive', name: 'Bool' };
 /** A code entry's code as written, with the source each instruction stands for. */
 interface WrittenCode {
   readonly registers: RegisterEntry[];
+  /** What each register holds, as `keys` named it. */
+  readonly keys: readonly (LazyKey | undefined)[];
   readonly instructions: Instruction[];
   readonly spans: Span[];
   readonly items: DictionaryItem[] | undefined;
@@ -63,6 +67,8 @@ interface WrittenCode {
 export class CodeWriter {
   readonly #code: Written[] = [];
   readonly #registers: RegisterEntry[] = [];
+  /** What each register holds, named for a park keeping it. */
+  readonly keys = new RegisterKeys();
   #labels = 0;
   readonly #pinned = new Set<Register>();
   readonly #taken = new Set<Register>();
@@ -77,7 +83,7 @@ export class CodeWriter {
   readonly #epilogue: Label;
   readonly #stopEpilogue: Label;
   #returns: boolean;
-  #parks: boolean;
+  #parks = 0;
 
   /** A writer of an entry giving values of `result`, `types` saying its types' lifetime classes. */
   constructor(result: TypeReference, types: Pick<TypeTable, 'lifetimeOf'>) {
@@ -86,7 +92,6 @@ export class CodeWriter {
     this.#epilogue = this.newLabel();
     this.#stopEpilogue = this.newLabel();
     this.#returns = false;
-    this.#parks = false;
   }
 
   /** A fresh register owning values of `type`. */
@@ -99,6 +104,11 @@ export class CodeWriter {
   borrow(type: TypeReference): Register {
     this.#registers.push({ type, borrowed: true });
     return this.#registers.length - 1;
+  }
+
+  /** How many `park`s it wrote so far, which tells synthesized code's sites apart (keep-keys.ts). */
+  get parks(): number {
+    return this.#parks;
   }
 
   /** How many registers are allocated so far. */
@@ -339,7 +349,8 @@ export class CodeWriter {
    */
   transient(dst: Register, target: Label, span: AnchoredSpan): void {
     this.#transients.add(dst);
-    this.#emitJumping({ kind: 'transient', span, dst, target: 0 }, target);
+    // Its key is its variable's, which finishing the entry spells (code-entry.ts).
+    this.#emitJumping({ kind: 'transient', span, dst, target: 0, key: '' }, target);
   }
 
   /**
@@ -386,19 +397,16 @@ export class CodeWriter {
   }
 
   /**
-   * Parks the running execution (§14); the position the wait was decided for, once unparked. A stop
-   * lands on the stop epilogue.
+   * Parks the running execution at `site` (§14), keeping what finishing finds its code needs
+   * (code-entry.ts); the position the wait was decided for, once unparked. A stop lands on the stop
+   * epilogue.
    */
-  park(waypoint: string | undefined, span: AnchoredSpan): Register {
-    this.#parks = true;
+  park({ site, waypoint }: { site: string; waypoint: string | undefined }, span: AnchoredSpan) {
+    this.#parks += 1;
     const dst = this.allocate(intType);
-    this.emit({
-      kind: 'park',
-      span,
-      dst,
-      stop: this.#stopEpilogue.id,
-      ...(waypoint === undefined ? {} : { waypoint }),
-    });
+    const stop = this.#stopEpilogue.id;
+    const named = waypoint === undefined ? {} : { waypoint };
+    this.emit({ kind: 'park', span, dst, stop, ...named, site, keeps: [] });
     return dst;
   }
 
@@ -428,7 +436,7 @@ export class CodeWriter {
         releasing: this.#owningOf(owning()),
       });
     }
-    if (this.#parks) {
+    if (this.#parks > 0) {
       this.place(this.#stopEpilogue);
       this.letGo(this.#result === undefined ? owning() : [...owning(), this.#result], span);
       this.emit({ kind: 'stopped', span });
@@ -438,6 +446,7 @@ export class CodeWriter {
     const spans = written.map(({ span: at }) => spanIn(tree, at));
     return {
       registers: left,
+      keys: this.keys.of(this.#dropped.registersLeft([...this.#registers.keys()]).left),
       instructions,
       spans,
       items: this.#items.length === 0 ? undefined : this.#items,

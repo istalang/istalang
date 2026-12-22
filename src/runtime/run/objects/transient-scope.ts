@@ -1,20 +1,22 @@
 /**
  * The transients' cells code running in one execution sees (§7.1; executions/transients.ts): the
- * shares of each transient, by its function's instance and register, innermost last, starting
+ * shares of each transient, by its function's instance and key, innermost last, starting
  * from what its execution kept.
  */
 
-import type { Register } from '../../../definition/operands.ts';
 import {
   type InstanceReference,
   instanceKey,
 } from '../../../definition/tables/instance-reference.ts';
 import type { Cell } from './cell.ts';
 
-/** A transient: the register of an instance holding its cell, so each instance has its own (§7.1). */
+/**
+ * A transient: an instance, and the key its entry's code shares it by (definition/instructions/
+ * places.ts `transient`), so each instance has its own (§7.1).
+ */
 export interface Transient {
   readonly instance: InstanceReference;
-  readonly register: Register;
+  readonly key: string;
 }
 
 /** A transient's cell an execution keeps, visible where it started. */
@@ -84,8 +86,8 @@ export class TransientScope {
   }
 }
 
-function keyOf({ instance, register }: Transient): string {
-  return `${instanceKey(instance)}:${register}`;
+function keyOf({ instance, key }: Transient): string {
+  return JSON.stringify([instanceKey(instance), key]);
 }
 
 function isCounted(cell: Cell): boolean {

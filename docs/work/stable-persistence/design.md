@@ -50,8 +50,7 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
     no program or persisted state relies on any key yet.
 - **Instances.** A folded or unfolded generic instance is named by its member key: its entry key
   and its type arguments' table keys. A shared (folded) entry's own key is never persisted.
-- **Types.** The table key, computed today and dropped, is kept. The type entry's `name` label
-  derives from it.
+- **Types.** The table key, computed today and dropped, is kept.
 - **Variants.** By name. A union's or `any`'s variant name is already its member's table key.
 - **One ordering rule.** Functions, types and dictionaries are each numbered by the 64-bit digest of
   their key (`spellingDigest`), and their digest arrays (`functionKeys`, `typeKeys`,
@@ -62,7 +61,8 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
 ## 2. Source identity: fingerprints and sites
 
 Both are spelled from **normalized code**: the formatter's canonical output at unbounded width,
-comments dropped (`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`,
+comments dropped, living beside the formatter (the checker's durable keys import it, a layer
+edge `dependency-layers.mjs` allows) (`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`,
 an inner node's span in that text, which the printer maps). The formatter is already the one
 home of "what is layout", so reformatting, comments and every layout the formatter rewrites
 (line breaks as `,`, a body on its header's line, clarifying parentheses, brace or indented
@@ -71,16 +71,26 @@ Rejected: flat source text with whitespace collapsed (it makes different code al
 fingerprint would miss a real change), and a second canonical rendering from the tree (a second
 home of layout rules, tied to the tree's shape).
 
-- A function's **fingerprint** (a `fingerprint` field on each function entry) hashes:
+- An ista instance's **fingerprint** (a `fingerprint` on its entry, or on its dictionary where
+  instances share the entry) covers its text and what each place in that text resolves to. No other
+  instance has one: simple code and externs have no frame, and a live run persists none. It hashes:
   - its declaration's normalized code (nested functions included);
-  - the types it mentions, **transitively** through field and variant types, each as its durable
-    key (§1) and its declaration's normalized code;
-  - the functions it calls statically, each as its durable key (§1) and the normalized code of its
-    signature (the declaration without its body). A call through a closure or a trait's
+  - each place's type, by its position, never the set of types mentioned: two inferred results
+    swapping their types leave that set, and the text, alone;
+  - the types so reached and its type arguments, **transitively** through field and variant types,
+    each as its durable key (§1), its declaration's normalized code, its parts' keys in order, and
+    whether it may reach a disposable and the `dispose` taking it, declared apart from it;
+  - for a nested function, each capture's type and whether it is a cell, which its outer function
+    decides;
+  - each function it calls statically, at its place, as its durable key (§1), the normalized
+    code of its signature (the declaration without its body) and the context it needs, which its
+    body decides (§6.1). A call through a closure or a trait's
     dictionary covers only the static signature it calls through (the function type, the trait
     method); the callee is code of its own, judged by its own fingerprint where it is paused, and
     simply runs as the newer program's where it is called later.
 - Identity is never spelled a second way: keys come from §1's module, code from normalized code.
+- Code lowering builds with no body (a conversion's wrapper, a host extern's) has no text: its
+  fingerprint is of its lowered code, every reference by key.
 - Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
   toolchain upgrade changes a fingerprint only where std's source or the formatter's canonical
   output changed; either refuses a restore, never misleads one.
@@ -120,8 +130,8 @@ A program's **legend** says what each of its persisted indexes means. It derives
 tables (memoized by their hash) and is written in its own small format, `istalang-legend`, through
 `formats/format.ts`:
 
-- functions: key, fingerprint, capture names (lowering keeps them in function entries, in capture
-  order), and per park its label, site and keep keys;
+- functions: key, an ista instance's fingerprint (any other is mapped by its key alone), capture names (lowering keeps them in function entries, in capture
+  order), and per park its label, site and keeps, each a key and its register's type key;
 - dictionaries: member keys;
 - types: key, kind, and fields and variants by name, each field's type by key;
 - the program's release version, when proposal 10 gives it one.
@@ -141,8 +151,10 @@ name: their program's hash.
   snapshots take the same path and every restore test exercises it. `translated` builds one plan
   per pair of legends (memoized) and walks the snapshot once:
   - functions, dictionaries and types by key, through `definition/references.ts` `renumbered`;
-  - a frame: its function by key with an equal fingerprint, its park by site, its registers by keep
-    key;
+  - a frame: its function by key with an equal fingerprint (a shared entry's frame by its
+    member's key: the shared entry's own key moves as members join), its park by site, its registers by keep
+    key, refused where a keep's type key differs (a check on the frame's layout itself, whatever
+    the fingerprint's list of facts may miss);
   - a closure's captures by name;
   - variants by name;
   - a struct or variant whose key matches but whose shape differs: a field in both recurses, a

@@ -93,10 +93,16 @@ export function setsApartAnnotatedField(previous: SyntaxNode, item: SyntaxNode):
   return previous.kind === 'DeclaredField' && isAnnotatedField(item);
 }
 
-/** Whether the source has a blank line between two items, their comments included. */
+/**
+ * Whether the source has a blank line between two items, their comments included, where the
+ * printed text keeps the written lines (`Printer.keepsWrittenLines`).
+ */
 export function blankBetween(printer: Printer, first: SyntaxNode, second: SyntaxNode): boolean {
   const { text } = printer.tree.source;
-  return hasBlankLine(text, printer.extentOf(first).end, printer.extentOf(second).start);
+  return (
+    printer.keepsWrittenLines &&
+    hasBlankLine(text, printer.extentOf(first).end, printer.extentOf(second).start)
+  );
 }
 
 /** Whether comments are printed before or after `node`, which a run around it must keep apart. */

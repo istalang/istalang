@@ -19,7 +19,7 @@ import type {
 } from '../../compiler/syntax/expressions/indented-values/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import type { Printer, Printers } from '../printer.ts';
-import { entryRows, lineOf } from './entry-rows.ts';
+import { entryRows, startsOnLineOf } from './entry-rows.ts';
 import { structValueForms } from './struct-values.ts';
 
 const { align, hardline, indent } = builders;
@@ -38,7 +38,7 @@ function keyedOnItemLine(
   if (value.kind !== 'IndentedValue' || value.type !== undefined) {
     return false;
   }
-  return lineOf(printer, item, 'start') === lineOf(printer, value, 'start');
+  return startsOnLineOf(printer, value, item, 'start');
 }
 
 /** Whether `value` is a block on the lines below its opening, with no type before it. */

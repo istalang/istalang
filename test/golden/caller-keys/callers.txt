@@ -6,6 +6,6 @@
 ["/pkg/main","generic"]('T)
 ["/pkg/main","held"]/fn<Never,Never>()->|<#/std/prelude.Caller<>,None>
 ["/pkg/main","lambdas"]()/fn<Never,Never>()->|<#/std/prelude.Caller<>,None>
-["/pkg/main","lambdas"]()/fn<Never,Never>(Int)->|<#/std/prelude.Caller<>,None>/fn(n:Int)->Caller?:if n>0:remember()else:none
-["/pkg/main","lambdas"]()/fn<Never,Never>(Int)->|<#/std/prelude.Caller<>,None>/fn(n:Int)->Caller?:if n<0:remember()else:none
+["/pkg/main","lambdas"]()/fn<Never,Never>(Int)->|<#/std/prelude.Caller<>,None>/fn(n: Int) -> Caller?: if n > 0: remember() else: none
+["/pkg/main","lambdas"]()/fn<Never,Never>(Int)->|<#/std/prelude.Caller<>,None>/fn(n: Int) -> Caller?: if n < 0: remember() else: none
 ["/pkg/main","lambdas"]()/fn<Never,Never>(Int,String)->|<#/std/prelude.Caller<>,None>/fn<Never,Never>()->|<#/std/prelude.Caller<>,None>

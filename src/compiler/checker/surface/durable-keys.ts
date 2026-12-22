@@ -18,6 +18,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
 import type { Type } from '../types/type/index.ts';
+import type { CheckedBody } from './body/checked-body.ts';
 
 /** A declaration an entry's key names. */
 export type KeyedDeclaration =
@@ -26,7 +27,22 @@ export type KeyedDeclaration =
   | ExternConstantDeclaration
   | ContextConstantDeclaration;
 
+/** A function's written code, as one of its instances runs it. */
+export interface WrittenCode {
+  readonly module: ModuleId;
+  /** What it runs: a function, a lambda, or a context constant, whose initializer it is. */
+  readonly node: FunctionDeclaration | Lambda | ContextConstantDeclaration;
+  /** The bodies its code was checked in, as the instance reads them: its own, and its defaults'. */
+  readonly bodies: readonly CheckedBody[];
+  readonly typeArguments: readonly Type[];
+}
+
 export interface DurableKeyQueries {
+  /**
+   * What `code`'s fingerprint covers, spelled part by part: its own code, the types it reaches and
+   * the functions it calls (rules/durable-keys/fingerprinted-code.ts). Equal for unchanged code.
+   */
+  readonly fingerprinted: (code: WrittenCode) => readonly string[];
   /**
    * The key, spelled, of the caller a call at `site` of `module` passes, the function holding it;
    * none where nothing keys that caller, as where siblings tie (§6.1).
@@ -49,6 +65,15 @@ export interface DurableKeyQueries {
    * whose body holds it, in source order.
    */
   readonly fieldLoop: (module: ModuleId, owner: SyntaxNode, header: FieldLoopHeader) => number;
+  /**
+   * The written node `node` stands for, which a position is spelled from: itself where written, or,
+   * for a node a desugaring built, the written node with its span under its sugar, else the sugar,
+   * and its part in the sugar's core and kind, which tell apart nodes built for one written node.
+   */
+  readonly written: (node: NodeOf<string>) => {
+    readonly at: NodeOf<string>;
+    readonly part: string | undefined;
+  };
   /** A closed type's table key: its structure, each identity spelled by `identities`. */
   readonly type: (type: Type) => string;
   /** How a table key spells each identity, none still open: a declared type by its qualified name. */

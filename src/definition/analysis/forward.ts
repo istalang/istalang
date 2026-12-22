@@ -16,11 +16,7 @@
 
 import { type Instruction, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
-import {
-  type CodeFunction,
-  type RegisterEntry,
-  transientRegistersOf,
-} from '../tables/functions.ts';
+import { type CodeFunction, type RegisterEntry, transientKeysOf } from '../tables/functions.ts';
 import { type Lifetime, lifetimeOf } from '../tables/type-facts.ts';
 import type { RunType, TypeReference } from '../tables/types.ts';
 
@@ -164,7 +160,7 @@ export type RegisterClass = 'owning' | 'borrowed' | 'transient' | 'plain';
 
 /**
  * The class of a register declared as `entry`, `transient` whether it holds a transient's cell
- * (which only code knows, `transientRegistersOf`), `lifetimeClass` its type's
+ * (which only code knows, `transientKeysOf`), `lifetimeClass` its type's
  * (../tables/type-facts.ts `lifetimeOf`). Lowering asks it of code it is writing.
  */
 export function registerClassOf(
@@ -186,7 +182,7 @@ export function registerClassesIn(
   code: CodeFunction,
   types: readonly RunType[],
 ): (register: Register) => RegisterClass | undefined {
-  const transients = new Set<Register>(transientRegistersOf(code));
+  const transients = new Set<Register>(transientKeysOf(code).keys());
   const lifetime = (reference: TypeReference) => lifetimeOf(types, reference);
   return (register) => {
     const entry = code.registers[register];
