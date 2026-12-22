@@ -39,7 +39,8 @@ export function CapabilityTabs({ race, cleanup, refused }: CapabilityTabsProps) 
   const [isReturned, setReturned] = useState(false);
   const move = (event: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    const next = tabs[(tabs.findIndex(({ id }) => id === open) + (step ?? 0) + tabs.length) % tabs.length];
+    const next =
+      tabs[(tabs.findIndex(({ id }) => id === open) + (step ?? 0) + tabs.length) % tabs.length];
     if (step !== undefined && next !== undefined) {
       setOpen(next.id);
       document.getElementById(`capability-${next.id}`)?.focus();

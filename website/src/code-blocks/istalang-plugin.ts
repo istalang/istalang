@@ -7,8 +7,9 @@
  * compiler knows, such as whether `<` compares or opens type arguments.
  */
 
-import { addClassName, definePlugin, InlineStyleAnnotation } from 'astro-expressive-code';
-import { coloredRanges } from './colored-lines.ts';
+import { definePlugin, InlineStyleAnnotation } from 'astro-expressive-code';
+import { addClassName } from 'astro-expressive-code/hast';
+import { coloredRanges } from './colored-ranges.ts';
 
 const refused = /\berror \d+/u;
 

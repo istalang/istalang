@@ -10,7 +10,7 @@
  * - All text is the source's own docstrings and comments. An example there is checked as a page's is.
  */
 
-import { type DescribedModule, describeStd } from 'istalang/documentation';
+import { describeStd } from 'istalang/documentation';
 import type { Section } from '../page-list.ts';
 import { readerText } from '../page-text.ts';
 import { typePages } from './type-pages.ts';
@@ -23,6 +23,7 @@ export interface GeneratedPage {
   readonly body: string;
 }
 
+type DescribedModule = ReturnType<typeof describeStd>[number];
 type Declaration = DescribedModule['declarations'][number];
 
 /** A declaration, and the slug of the one page showing it. */

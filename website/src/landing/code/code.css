@@ -1,0 +1,78 @@
+/* A program's lines, and the choice of what to show. */
+
+.program {
+  margin: 0;
+  padding: 1.1rem 0;
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  line-height: 1.85;
+}
+
+.program code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.program-line {
+  display: flex;
+  gap: 1.1rem;
+  padding: 0 1.1rem 0 0.6rem;
+  border-left: 2px solid transparent;
+}
+
+.program-line[data-tone] {
+  border-color: var(--tone);
+  background: color-mix(in oklch, var(--tone) 12%, transparent);
+}
+
+.program-number {
+  flex: none;
+  width: 1.4rem;
+  text-align: right;
+  color: oklch(0.68 0.015 250);
+  user-select: none;
+}
+
+.program-text {
+  white-space: pre;
+  color: var(--code-punctuation);
+}
+
+
+.choice {
+  display: flex;
+  gap: 0.25rem;
+  width: fit-content;
+  min-width: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.65rem;
+  background: var(--raised);
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+}
+
+.choice span {
+  display: block;
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.45rem;
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+.choice span:hover {
+  color: var(--ink);
+}
+
+.choice input:checked + span {
+  background: var(--ice);
+  color: var(--ground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .program-line {
+    transition: background 0.25s;
+  }
+}

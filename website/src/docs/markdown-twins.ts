@@ -4,11 +4,20 @@
  * (page-text.ts).
  */
 
-import type { CollectionEntry } from 'astro:content';
 import { site } from '../site.ts';
-import { type Section, slugsOf } from './sections.ts';
+import type { Section } from './page-list.ts';
+import { slugsOf } from './sections.ts';
 
-type Page = CollectionEntry<'docs'>;
+/** What an entry of the docs' collection holds that these need. */
+export interface Page {
+  readonly id: string;
+  readonly body?: string | undefined;
+  readonly data: {
+    readonly title: string;
+    readonly description: string;
+    readonly stub: boolean;
+  };
+}
 
 /** Where the page at `slug` is as Markdown. */
 export const markdownPath = (slug: string) => `/${slug}.md`;

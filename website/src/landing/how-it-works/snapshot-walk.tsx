@@ -3,7 +3,7 @@
  * snapshot, and carries on days later on another machine.
  */
 
-import { CodeLines, lineWith, type Lines, type Tone } from '../code/code-lines.tsx';
+import { CodeLines, type Lines, lineWith, type Tone } from '../code/code-lines.tsx';
 import { day, hour, weekTime } from '../motion/calendar.ts';
 import { PauseButton } from '../motion/pause-button.tsx';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
@@ -144,7 +144,9 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
                 >
                   <span
                     data-mode={each.mode}
-                    style={{ width: `${position < index ? 100 : position === index ? into * 100 : 0}%` }}
+                    style={{
+                      width: `${position < index ? 100 : position === index ? into * 100 : 0}%`,
+                    }}
                   />
                 </button>
               </li>

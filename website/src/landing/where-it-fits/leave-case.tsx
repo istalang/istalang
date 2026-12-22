@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'preact/hooks';
-import { CodeLines, lineWith, type Lines } from '../code/code-lines.tsx';
+import { CodeLines, type Lines, lineWith } from '../code/code-lines.tsx';
 import { day, hour, weekTime } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
@@ -33,7 +33,9 @@ export function LeaveCase({ lines }: { readonly lines: Lines }) {
   const own = given !== undefined && timeline.time >= given.at ? given : undefined;
   const passed = progress(timeline.time, 0, waitLength) * answeredAfter;
   const hers: Answer | undefined =
-    passed >= answeredAfter ? { isApproved: true, after: answeredAfter, at: waitLength } : undefined;
+    passed >= answeredAfter
+      ? { isApproved: true, after: answeredAfter, at: waitLength }
+      : undefined;
   const answer = own ?? hers;
   const after = answer?.after ?? passed;
   const reminders = Math.floor(after);
@@ -42,7 +44,11 @@ export function LeaveCase({ lines }: { readonly lines: Lines }) {
     setGiven({ isApproved, after: passed, at: timeline.time });
 
   const marked =
-    answer !== undefined ? 'as answer: answer' : isReminding ? 'remind(req.manager' : 'await select';
+    answer === undefined
+      ? isReminding
+        ? 'remind(req.manager'
+        : 'await select'
+      : 'as answer: answer';
   const outcome = answer?.isApproved === false ? 'Declined' : 'Approved';
   return (
     <>
@@ -76,7 +82,9 @@ export function LeaveCase({ lines }: { readonly lines: Lines }) {
               <p class="small-label">Dana’s screen</p>
               <p class="screen-title">Sam asks for three days</p>
               <p class="screen-line">
-                {reminders === 0 ? 'New today' : `Reminded ${reminders === 1 ? 'once' : `${reminders} times`}`}
+                {reminders === 0
+                  ? 'New today'
+                  : `Reminded ${reminders === 1 ? 'once' : `${reminders} times`}`}
               </p>
               {answer === undefined ? (
                 <p class="screen-actions">

@@ -1,6 +1,6 @@
 /** A program's lines, numbered, with the one the page is talking about marked. */
 
-import type { ColoredPiece } from '../../code-blocks/colored-lines.ts';
+import type { ColoredPiece } from './colored-lines.ts';
 
 export type Lines = readonly (readonly ColoredPiece[])[];
 
@@ -18,15 +18,15 @@ export function CodeLines({ lines, marked, tone = 'ice' }: CodeLinesProps) {
   return (
     // Code wider than its box scrolls, so the keyboard must reach it.
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs focus.
-    <pre class="code" tabIndex={0}>
+    <pre class="program" tabIndex={0}>
       <code>
         {lines.map((pieces, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a program's lines never move.
-          <span key={index} class="code-line" data-tone={index === marked ? tone : undefined}>
-            <span class="code-number" aria-hidden="true">
+          <span key={index} class="program-line" data-tone={index === marked ? tone : undefined}>
+            <span class="program-number" aria-hidden="true">
               {index + 1}
             </span>
-            <span class="code-text">
+            <span class="program-text">
               {pieces.map(({ text, color }, column) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: nor do a line's pieces.
                 <span key={column} style={color === undefined ? undefined : { color }}>

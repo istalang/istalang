@@ -4,7 +4,7 @@
  */
 
 import { checkExample, examplesOf, reportOf } from 'istalang/documentation';
-import { coloredLines } from '../code-blocks/colored-lines.ts';
+import { coloredLines } from './code/colored-lines.ts';
 import { programPart } from '../docs/program-parts.ts';
 import refusedText from './capabilities/refused.md?raw';
 import type { Lines } from './code/code-lines.tsx';

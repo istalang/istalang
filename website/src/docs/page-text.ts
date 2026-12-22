@@ -34,7 +34,9 @@ export function readerText(written: string, sources: PageSources): string {
     .flatMap((line, index) => {
       const report = reports.get(index);
       const shown = quoted(line, sources);
-      return report === undefined ? [shown] : [shown, '', fenced('text wrap', 'ista check', report)];
+      return report === undefined
+        ? [shown]
+        : [shown, '', fenced('text wrap', 'ista check', report)];
     })
     .join('\n');
 }

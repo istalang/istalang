@@ -11,7 +11,12 @@ import { existsSync, globSync } from 'node:fs';
 import { join } from 'node:path';
 import { setupPathOf } from '../src/documentation/index.ts';
 
-const documentPatterns = ['README.md', 'skills/**/*.md', 'website/src/content/docs/**/*.{md,mdx}'];
+const documentPatterns = [
+  'README.md',
+  'skills/**/*.md',
+  // The docs' pages, and the text whose program the landing shows being refused.
+  'website/src/**/*.md',
+];
 
 /** The documents of the repository at `root`, relative to it. */
 export function documentsIn(root: string): readonly string[] {

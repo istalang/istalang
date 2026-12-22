@@ -1,0 +1,41 @@
+/* The reasons, in a grid drawn by its gaps. */
+
+.reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1px;
+  margin-top: 3.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--line);
+  overflow: hidden;
+  counter-reset: reason;
+}
+
+.reasons li {
+  padding: 1.6rem 1.5rem;
+  background: var(--ground);
+}
+
+.reasons li::before {
+  counter-increment: reason;
+  content: counter(reason);
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--ice);
+}
+
+.reasons h3 {
+  margin: 0.6rem 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.reasons p {
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--soft);
+  text-wrap: pretty;
+}

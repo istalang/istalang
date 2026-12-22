@@ -5,7 +5,9 @@
   "description": "istalang.com: the landing page and the docs, built to static files (README.md)",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "programs": "for package in programs/*/; do (cd $package && ista check) || exit 1; done",
+    "links": "linkinator dist --recurse --check-fragments --skip 'istalang\\.com|github\\.com' --verbosity error",
+    "build": "npm run programs && astro check && astro build && npm run links",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -17,5 +19,10 @@
     "astro-expressive-code": "0.44.4",
     "istalang": "file:..",
     "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "linkinator": "^8.1.0",
+    "typescript": "^6.0.3"
   }
 }

@@ -1,6 +1,6 @@
 /** An agent's work as it happens: short calls, and long waits for a tool and for a person. */
 
-import { CodeLines, lineWith, type Lines } from '../code/code-lines.tsx';
+import { CodeLines, type Lines, lineWith } from '../code/code-lines.tsx';
 import { duration, hour } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';

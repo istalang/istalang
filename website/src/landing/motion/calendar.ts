@@ -19,7 +19,5 @@ export function duration(seconds: number): string {
   if (days >= 1) {
     return `${Math.floor(days)}d ${Math.floor(hours)}h`;
   }
-  return hours >= 1
-    ? `${Math.floor(hours)}h ${twoDigits(minutes)}m`
-    : `${Math.floor(minutes)}m`;
+  return hours >= 1 ? `${Math.floor(hours)}h ${twoDigits(minutes)}m` : `${Math.floor(minutes)}m`;
 }

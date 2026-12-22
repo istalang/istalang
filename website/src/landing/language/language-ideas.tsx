@@ -46,7 +46,7 @@ export function LanguageIdeas({ ideas }: LanguageIdeasProps) {
               {glyph}
             </span>
             <h3>{title}</h3>
-            <p>{body}</p>
+            <p class="idea-body">{body}</p>
             <CodeLines lines={lines} />
             <p class="idea-from">
               <span class="tag">{tag}</span>

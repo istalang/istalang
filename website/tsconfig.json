@@ -10,6 +10,6 @@
     "jsxImportSource": "preact",
     "types": ["node", "astro/client"]
   },
-  "include": ["**/*.ts", "**/*.tsx", ".astro/types.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["**/node_modules", "dist"]
 }

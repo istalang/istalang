@@ -1,6 +1,6 @@
 /** An order whose courier can't be booked: each step done is undone, the newest first. */
 
-import { CodeLines, lineWith, type Lines, type Tone } from '../code/code-lines.tsx';
+import { CodeLines, type Lines, lineWith, type Tone } from '../code/code-lines.tsx';
 import { duration, hour } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
@@ -20,8 +20,22 @@ const packingTime = 52 * hour;
 const forward: readonly Stage[] = [
   { name: 'reserve stock', from: 0, to: 1, line: 'reserveStock(', done: 'held' },
   { name: 'charge card', from: 1, to: 2, line: 'chargeCard(', done: '$129' },
-  { name: 'warehouse packs', from: 2, to: 4.4, line: 'await packed', done: 'packed', mode: 'waits' },
-  { name: 'book courier', from: 4.4, to: 5.4, line: 'bookCourier(', done: 'no courier', mode: 'fails' },
+  {
+    name: 'warehouse packs',
+    from: 2,
+    to: 4.4,
+    line: 'await packed',
+    done: 'packed',
+    mode: 'waits',
+  },
+  {
+    name: 'book courier',
+    from: 4.4,
+    to: 5.4,
+    line: 'bookCourier(',
+    done: 'no courier',
+    mode: 'fails',
+  },
 ];
 const failedAt = 5.4;
 const undoing: readonly Stage[] = [
@@ -71,10 +85,18 @@ function standing(time: number, current: Stage | undefined): Standing {
     };
   }
   if (time >= failedAt) {
-    return { status: 'undoing', tone: 'error', summary: 'No courier: every step done so far is undone.' };
+    return {
+      status: 'undoing',
+      tone: 'error',
+      summary: 'No courier: every step done so far is undone.',
+    };
   }
   return current?.mode === 'waits'
-    ? { status: 'waiting', tone: 'ice', summary: 'Saved, and nothing runs while the warehouse packs.' }
+    ? {
+        status: 'waiting',
+        tone: 'ice',
+        summary: 'Saved, and nothing runs while the warehouse packs.',
+      }
     : { status: 'running', tone: 'amber', summary: 'Each step is kept with how to undo it.' };
 }
 
@@ -92,7 +114,13 @@ function Stages({ stages, time }: { readonly stages: readonly Stage[]; readonly 
               <span style={{ width: `${passed * 100}%` }} />
             </span>
             <span class="stage-note">
-              {isDone ? done : isOn && mode === 'waits' ? duration(passed * packingTime) : isOn ? 'now' : '–'}
+              {isDone
+                ? done
+                : isOn && mode === 'waits'
+                  ? duration(passed * packingTime)
+                  : isOn
+                    ? 'now'
+                    : '–'}
             </span>
           </li>
         );

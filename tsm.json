@@ -26,6 +26,8 @@
     "root": [
       // The apps: each command wires compiler, runtime, store, clock and host for its subcommand.
       "src/cli/commands/*.ts",
+      // The site's addresses: Astro serves each file here at its path, which wires a feature's pieces.
+      "website/src/pages/**/*.ts",
       // The language server composes one provider per request.
       "src/editor/lsp/providers/**/*.ts",
       // Binds each module, wiring every construct's binder.
@@ -76,8 +78,6 @@
       "src/foundation/language/**",
       "src/foundation/structures/**",
       "src/foundation/text/**",
-      // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
-      "src/foundation/diagnostics/render.ts",
       // The contexts every check runs in.
       "src/compiler/checker/contexts/**",
       // Checked models and type-model files later phases read, listed here only where the scan
