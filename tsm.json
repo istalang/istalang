@@ -160,13 +160,9 @@
       // Where a vendored copy lies and whether it holds what the lock recorded (proposal 18): one
       // home for the loader and the package manager, though only the manager asks for the hash.
       "src/project/vendor/vendored.ts",
-      // The loading core's entry and its one seam (ModuleLoader).
-      "src/compiler/program/program.ts",
       // What a module asks of its host, read from its tree: apps reach trees only through the
       // program layer (depcruise), so the package manager's reading lives here.
       "src/compiler/program/extern-heads.ts",
-      // A module's identity.
-      "src/compiler/program/module-ids.ts",
       // What a Program answers of a module: roles and privacy (§13.1).
       "src/compiler/program/modules.ts",
       // Bind's phase contract: the bindings its constructors build.
@@ -236,8 +232,6 @@
       "src/runtime/instance-state.ts",
       // The runtime's live start, through which live/ and the goldens start a program.
       "src/runtime/program.ts",
-      // The std's ModuleLoader, through which project/ and the server load the std.
-      "src/stdlib/stdlib-loader.ts",
       // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
       // through the import their actions make (cli.ts), which the scan doesn't count.
       "src/stdlib/natives.ts",
@@ -572,8 +566,9 @@
       "src/compiler/checker/types=13",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
-      // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18).
-      "src=12",
+      // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18);
+      // documentation/ stands above the editor's features, which it reads as the server does.
+      "src=13",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
       // A body's analysis: its record, its context's contract, its operation table, its captures and

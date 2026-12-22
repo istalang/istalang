@@ -1,0 +1,113 @@
+/**
+ * What a module offers its users, and how each kind of declaration reads; that every std module's is
+ * whole is a sweep's to check (declarations.sweep.test.ts).
+ */
+
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describeModule, publicStdModules } from './index.ts';
+
+describe('the std', () => {
+  it('has its public modules, the prelude included, and none internal', () => {
+    expect(publicStdModules).toContain('/std/prelude');
+    expect(publicStdModules).toContain('/std/time');
+    expect(publicStdModules.filter((path) => path.includes('_'))).toEqual([]);
+  });
+
+  it('gives a type its functions, by its receiver, its owner or its operands', () => {
+    const ofType = (path: string, type: string) =>
+      describeModule(path)
+        .declarations.filter(({ belongsTo }) => belongsTo === type)
+        .map(({ name }) => name);
+    expect(ofType('/std/prelude', 'Array')).toEqual(
+      expect.arrayContaining(['push', 'map', 'op_index', 'Array.default']),
+    );
+    expect(ofType('/std/prelude', 'String')).toContain('includes');
+    expect(ofType('/std/time', 'Duration')).toEqual(
+      expect.arrayContaining(['Duration.parse', 'op_multiply', 'toString']),
+    );
+    // `2 * 1h` is a Duration's too, never listed under a type the module doesn't declare.
+    expect(ofType('/std/time', 'Int')).toEqual([]);
+  });
+
+  it("lists what the prelude takes from other modules, an internal one's too", () => {
+    const names = describeModule('/std/prelude').declarations.map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining(['Int', 'String', 'try', 'catch', 'onExit']));
+  });
+});
+
+const module = `# A banner, for maintainers.
+"""
+Prices orders.
+"""
+
+# What a customer pays for.
+@Unknown
+struct Order:
+  # Shown on the invoice.
+  id: String
+  _cache: Int = 0
+
+enum State { Draft, _Hidden }
+
+type Orders = Array<Order>
+
+const limit = 5
+
+# Its price.
+fn total(self: Order, tax: Float = 0.2) -> Float:
+  """Rounded down."""
+  1.0
+
+fn _helper(): 1
+
+struct _Internal { a: Int }
+
+fn read(self: _Internal) -> Int: self.a
+`;
+
+describe('a module of a package', () => {
+  let directory = '';
+
+  beforeAll(() => {
+    directory = mkdtempSync(join(tmpdir(), 'ista-describe-'));
+    writeFileSync(join(directory, 'orders.ista'), module);
+  });
+
+  afterAll(() => {
+    rmSync(directory, { recursive: true });
+  });
+
+  it('reads as its users need it, without what is private or for the compiler', () => {
+    const { doc, declarations } = describeModule('/pkg/orders', directory);
+    expect(doc?.trim()).toBe('Prices orders.');
+    const plain = { doc: undefined, belongsTo: undefined, aliasFor: undefined };
+    expect(declarations).toEqual([
+      {
+        ...plain,
+        kind: 'type',
+        name: 'Order',
+        head: 'struct Order:\n  # Shown on the invoice.\n  id: String\n  # … private',
+        doc: 'What a customer pays for.',
+      },
+      { ...plain, kind: 'type', name: 'State', head: 'enum State:\n  Draft\n  # … private' },
+      { ...plain, kind: 'type', name: 'Orders', head: 'type Orders = Array<Order>' },
+      { ...plain, kind: 'constant', name: 'limit', head: 'const limit: 5' },
+      {
+        kind: 'function',
+        name: 'total',
+        head: 'fn total(self: Order, tax: Float = …) -> Float',
+        doc: 'Its price.\n\nRounded down.',
+        belongsTo: 'Order',
+        aliasFor: undefined,
+      },
+    ]);
+  });
+
+  it('is refused by name when there is none', () => {
+    expect(() => describeModule('/pkg/missing', directory)).toThrow("'/pkg/missing'");
+    expect(() => describeModule('/std/missing')).toThrow("'/std/missing'");
+  });
+});

@@ -68,7 +68,7 @@ function commentsAboveDeclaration(checker: Checker, declared: Declared): string 
 const commentMark = /^# ?/u;
 
 /** The comments of `tree` right above `node` (banner), one line each. */
-function commentsAbove(tree: SyntaxTree, node: SyntaxNode): string | undefined {
+export function commentsAbove(tree: SyntaxTree, node: SyntaxNode): string | undefined {
   const { source } = tree;
   const lines = lineMapOf(source);
   const ownLine = (offset: number) => {

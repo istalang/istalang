@@ -70,7 +70,6 @@ describe('embedMarkdown', () => {
 
   it('reads the text it is given, whatever the document on disk holds', () => {
     expect(soleExampleOf(listed).text).toBe('defer fn(): log("exited")\n\nx = 1');
-    expect(embedMarkdown('README.md', listed).embeddings).toEqual([]);
   });
 
   it("indents a line an edit adds as its example's fence", () => {

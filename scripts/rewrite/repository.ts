@@ -3,15 +3,16 @@
  * kind, and how a file of the kind holds its sources. A new kind of file is one entry here.
  *
  * - `.ista` modules under `src/`, `test/` and `examples/`; a generated `*.gen.ista` is its
- *   generator's output, rewritten by running the generator again.
- * - The fenced examples of the documents the spec-example tests read, and FormBuilder's guides.
+ *   generator's output, rewritten by running the generator again. The setups beside documents too.
+ * - The fenced examples of the spec and the guide, and of every document whose examples are checked.
  * - The literals of the TypeScript tests and test kits under `src/` and `test/`, and of the cyclic
  *   programs `test/` shares.
  */
 
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { documentPaths } from '../../test/spec-examples.ts';
+import { documentsIn, setupsIn } from '../../test/documents.ts';
+import { specDocumentsIn } from '../../test/spec-examples.ts';
 import type { Embed } from './embedding.ts';
 import { type FileRewrite, rewriteFile } from './engine.ts';
 import type { Pass } from './pass.ts';
@@ -29,14 +30,16 @@ const generated = '.gen.ista';
 
 const sourceKinds = {
   ista: {
-    filesIn: (root) =>
-      globSync('{src,test,examples}/**/*.ista', { cwd: root }).filter(
+    filesIn: (root) => [
+      ...globSync('{src,test,examples}/**/*.ista', { cwd: root }).filter(
         (path) => !path.endsWith(generated),
       ),
+      ...setupsIn(root),
+    ],
     embed: embedIsta,
   },
   markdown: {
-    filesIn: (root) => [...documentPaths, ...globSync('examples/FormBuilder/*.md', { cwd: root })],
+    filesIn: (root) => [...specDocumentsIn(root), ...documentsIn(root)],
     embed: embedMarkdown,
   },
   typescript: {

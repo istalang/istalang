@@ -60,6 +60,7 @@ Top-level folders are toolchain features. Their layers and contracts are in `doc
   - `language-service/`: what an editor asks of a project, with no protocol and no I/O: the workspace (open texts and the program they make, `workspace.ts`), one module or folder per feature, and what features read of a module at a spot (`reading/`).
   - `lsp/`: the language server over vscode-languageserver; `server.ts` composes it, `providers/` holds one provider per request (the navigation ones in `providers/navigation/`, the outline ones in `providers/outline/`, the ones that edit text, quick fixes and formatting, in `providers/edits/`), and `ista lsp` runs it.
   - `vscode-client/`: the VS Code extension's client of `ista lsp`: `extension.ts` activates it and serves the `std:` documents, `server-command.ts` picks the `ista lsp` process a workspace runs. It imports of the server only `editor/lsp/client-protocol.ts`.
+- `documentation/`: Istalang code in documentation (`istalang/documentation`): a document's examples read and really checked, code highlighted as an editor shows it, a module described from its own source. `test/documents.ts` lists the documents it checks.
 - `cli/`: the `ista` app. `cli.ts` is its composition root, `compile-entry.ts` compiles the program `run` and `build` take, `host-module.ts` loads the host externs of `run --host`, `report.ts` renders diagnostics, and `commands/` holds one module per subcommand.
 
 Use a phase or feature folder only through its entry module. Upward imports and import cycles fail lint. Layers are an allow-list in `dependency-layers.mjs`, which `.dependency-cruiser.mjs` builds its rules from: a new folder can import nothing until you list it there.
@@ -79,6 +80,7 @@ Use a phase or feature folder only through its entry module. Upward imports and 
 - `docs/reuse/values-and-equality.md`: building, narrowing or reading language `Value`s, structs, variants, closures, maps or JSON from TypeScript, or comparing values with `==`.
 - `docs/reuse/stdlib-and-natives.md`: adding or editing a std module, native function, sequence index/slice/range helper, text parser/formatter, or `.ista` test helper.
 - `docs/reuse/runtime-and-persistence.md`: changing persisted formats, canonical JSON codecs, snapshots, heap objects, disposal, scheduler wakes, or the host API.
+- `docs/reuse/documentation.md`: reading or checking `ista` examples in Markdown, highlighting code, printing a declaration, or describing a module's public declarations.
 - `docs/reuse/testing.md`: writing or editing `*.test.ts` or `*.test-kit.ts` files, conformance tests (`test/conformance/`, `batchOf`, markers), fast-check arbitraries, spec-example tests, or Definition fixtures.
 
 Reviews: a reviewer's first focus must be DRY violations, double standards (two ways to solve one problem, two shapes for one concept) and cohesion by feature. Developer or viewer, you need to have clean-dev in your context or instructions. If you don't then read it:

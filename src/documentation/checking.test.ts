@@ -1,0 +1,123 @@
+/**
+ * An example does what its fence says, or is refused with why: each form against the code it may
+ * hold, on a setup and without one, and an `error` example against the one mistake it promises.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
+import { parserDiagnostics } from '../compiler/parser/diagnostics.ts';
+import { checkExample, examplesOf } from './index.ts';
+
+const functions = `fn plain() -> Int: 1
+ista async fn durable() -> Int: 2
+live async fn streamed() -> Int: 3
+live fn tick(): ()
+`;
+
+const { kindsMeet, letNeverReassigned, noFunctionNamed } = checkerDiagnostics;
+
+/** The one example of a page whose fence reads `words`, checked on `setup`. */
+function checked(words: string, code: string, setup = '') {
+  const [example, ...others] = examplesOf(`\`\`\`ista${words}\n${code}\n\`\`\``);
+  if (example === undefined || others.length > 0) {
+    throw new Error('The page holds no one example.');
+  }
+  const { diagnostics, refusal } = checkExample(example, setup);
+  return {
+    isRefused: refusal !== undefined,
+    reported: diagnostics.map((each) => [each.code, code.slice(each.span.start, each.span.end)]),
+  };
+}
+
+const clean = { isRefused: false, reported: [] };
+
+describe('statements', () => {
+  it('may call plain and ista functions, and live ones where they are live', () => {
+    const durable = 'const a = plain()\nconst b = await durable()\n\na + b';
+    const live = 'plain() + (await streamed())';
+    expect(checked(' statements', durable, functions)).toEqual(clean);
+    expect(checked(' statements live', live, functions)).toEqual(clean);
+    expect(checked(' statements', live, functions)).toEqual({
+      isRefused: true,
+      reported: expect.arrayContaining([[kindsMeet.code, 'streamed()']]),
+    });
+    expect(checked(' statements live', durable, functions)).toEqual({
+      isRefused: true,
+      reported: expect.arrayContaining([[kindsMeet.code, 'durable()']]),
+    });
+  });
+
+  it('are refused for a misspelled name, reported where it stands in them', () => {
+    const code = 'const a = plain()\nif a > 0:\n  a + plian()';
+    expect(checked(' statements', code, functions)).toEqual({
+      isRefused: true,
+      reported: [[noFunctionNamed.code, 'plian()']],
+    });
+  });
+
+  it('are refused for a warning, which a reader copying them would meet', () => {
+    expect(checked(' statements', 'let a = 1\na')).toEqual({
+      isRefused: true,
+      reported: [[letNeverReassigned.code, 'a']],
+    });
+  });
+});
+
+describe('an error example', () => {
+  it('is accepted when its every problem is the one it names', () => {
+    expect(checked(` statements error ${noFunctionNamed.code}`, 'plian()', functions)).toEqual({
+      isRefused: false,
+      reported: [[noFunctionNamed.code, 'plian()']],
+    });
+  });
+
+  it.each([
+    ['checks clean', kindsMeet, 'plain()'],
+    ['fails with another code alone', kindsMeet, 'plian()'],
+    ['fails with another code beside its own', kindsMeet, 'tick()\nplian()'],
+    ['is only warned of', letNeverReassigned, 'let a = 1\na'],
+  ])('is refused when it %s', (_, { code }, statements) => {
+    expect(checked(` statements error ${code}`, statements, functions).isRefused).toBe(true);
+    expect(checked(` statements error ${kindsMeet.code}`, 'tick()', functions).isRefused).toBe(
+      false,
+    );
+  });
+
+  it('may be a whole module, broken in its syntax too', () => {
+    const { code } = parserDiagnostics.topLevelStatement;
+    expect(checked(` error ${code}`, 'log("hi")').isRefused).toBe(false);
+  });
+});
+
+describe('a whole module', () => {
+  const setup = `from '/std/time' import * as time
+
+struct Order { id: String }
+
+fn total(order: Order) -> Int: order.id.length()
+`;
+
+  it('sees its setup, imports included', () => {
+    expect(checked('', 'fn due(order: Order): (total(order), time.now())', setup)).toEqual(clean);
+  });
+
+  it('takes the place of what it declares or imports itself in its setup', () => {
+    const code = `from '/std/time' import * as time
+
+struct Order { id: String, placed: time.Time }
+
+fn age(order: Order): time.now() - order.placed`;
+    expect(checked('', code, setup)).toEqual(clean);
+  });
+
+  it("is refused for its setup's problem, named by its line", () => {
+    const example = { form: 'module', code: 'fn f(): 1', error: undefined } as const;
+    const { refusal } = checkExample(example, 'fn g(): 1\nfn h(): missing()\n');
+    expect(refusal).toContain(`line 2, error ${noFunctionNamed.code}`);
+  });
+});
+
+it('refuses a fragment and omitted code, which nothing checks', () => {
+  expect(checked(' fragment', 'x').isRefused).toBe(true);
+  expect(checked(' statements', 'const a = …').isRefused).toBe(true);
+});

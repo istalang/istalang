@@ -269,7 +269,8 @@ leaves' program stands.
 
 `istalang/runtime` (the host API), `istalang/stdlib` (the std natives), `istalang/live` (a built
 program's start, over the std's natives, with no Node built-in so it bundles for a browser),
-`istalang/store` (the instance store seam and a store in memory), `istalang/clock` (real time and a manual clock)
+`istalang/store` (the instance store seam and a store in memory), `istalang/clock` (real time and a manual clock),
+`istalang/documentation` (examples checked, code highlighted and modules described, for a site or a skill)
 and `istalang/formatter` are subpath exports, each a tsdown entry. Their declarations come from TypeScript itself (`tsconfig.declarations.json`):
 tsdown's declaration plugin needs TypeScript's JS API, which TypeScript 7 lacks, or isolated
 declarations, which the definition layer's schemas aren't.

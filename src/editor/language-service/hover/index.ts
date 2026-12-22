@@ -15,10 +15,10 @@
  * signature, which spells its type with its parameters' names, and so does a variant with fields,
  * its constructor's (§5.3), before its enum; a struct, an enum or a trait shows its declaration,
  * then how the type reads where it is named, unless the declaration's header reads so
- * (hover-code.ts lays both out). A call pattern's argument written by position shows the field it
- * gives, as checking recorded it and as a named one's name does, before what its own text shows;
- * inside a pattern taking a value apart, itself included, only that pattern's parts show what they
- * give.
+ * (../signatures/declaration-code.ts lays both out). A call pattern's argument written by position
+ * shows the field it gives, as checking recorded it and as a named one's name does, before what its
+ * own text shows; inside a pattern taking a value apart, itself included, only that pattern's parts
+ * show what they give.
  */
 
 import { declarationOrigins } from '../../../compiler/binder/function-names.ts';
@@ -44,7 +44,7 @@ import { type CheckedModule, checkedModule } from '../reading/checked-module.ts'
 import { documentationOf } from '../reading/documentation.ts';
 import { identifierAt } from '../reading/identifier-at.ts';
 import { importedModule } from '../reading/namespaces.ts';
-import { signatureCode, typeDeclarationCode } from './hover-code.ts';
+import { signatureCode, typeDeclarationCode } from '../signatures/declaration-code.ts';
 import { type TypeLink, typeLinks } from './type-links.ts';
 import { writtenAndNamedText } from './written-and-named.ts';
 
