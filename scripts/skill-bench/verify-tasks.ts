@@ -25,7 +25,7 @@ export async function problemsOf(task: Task, grader: Grader): Promise<readonly s
 }
 
 /** Why `task`'s reference solution isn't one: a warning is a reason too, since it shows how to write. */
-export async function solutionProblems(task: Task, grader: Grader): Promise<readonly string[]> {
+async function solutionProblems(task: Task, grader: Grader): Promise<readonly string[]> {
   const judgement = await judged(task, task.solution, nameFor(task), grader);
   const reasons = judgement.kind === 'failed' ? judgement.reasons : [];
   return judgement.kind === 'passed' && judgement.output === ''

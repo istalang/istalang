@@ -1,4 +1,4 @@
-from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 
 struct Invoice { id: String, approver: String, amount: Int }
 
@@ -10,11 +10,11 @@ enum Outcome:
   Rejected(reason: String)
   Expired
 
-extern live async fn hostDecision(id: String) -> Decision
+# Where the approver's decision comes in; each invoice is approved in a workflow of its own.
+ista const decisions = Inbox.create<Decision>()
 
-# The approver's decision on the invoice `id`, once there is one.
-ista async fn decisionOn(id: String) -> Decision:
-  await runtime.delegate hostDecision(id)
+# The host calls it in the invoice's workflow, once its approver has decided.
+ista fn decide(decision: Decision): decisions.send(decision)
 
 # Sends `text` to `person`.
 extern fn remind(person: String, text: String)

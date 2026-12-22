@@ -58,16 +58,16 @@
   "waits-one-hour": {
     "waitlist.ista": [
       {
-        "replace": "      case time.delay(2h): false\n",
-        "with": "      case time.delay(1h): false\n"
+        "replace": "  const turn = time.delay(2h)\n",
+        "with": "  const turn = time.delay(1h)\n"
       }
     ]
   },
   "waits-three-hours": {
     "waitlist.ista": [
       {
-        "replace": "      case time.delay(2h): false\n",
-        "with": "      case time.delay(3h): false\n"
+        "replace": "  const turn = time.delay(2h)\n",
+        "with": "  const turn = time.delay(3h)\n"
       }
     ]
   }

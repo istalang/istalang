@@ -10,5 +10,5 @@ The tests must pass on the module as it is, and fail on a module that breaks any
    gives the first who accepts, or none when nobody does. Who refuses is passed over at once.
 4. Each has 2 hours to reply; then the next one's turn comes.
 
-They run with no host, so replace what the host would do (`tell`, `replyOf`), and with a fake clock, so no test
-waits for real time.
+They run with no host, so replace what it would do (`tell`), reply as it would (`replied`), and use a fake clock,
+so no test waits for real time.

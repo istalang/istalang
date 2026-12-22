@@ -1,7 +1,7 @@
 /**
  * A task asking for tests is passed by a suite that passes the right module and fails each broken one. A
- * grading that counted every mutant as caught would pass any suite, which the reference solutions, passing
- * either way, can't show.
+ * grading that counted every mutant as caught would pass any suite, which `verify` on the reference solutions,
+ * passing either way, can't show.
  */
 
 import { afterAll, expect, it } from 'vitest';

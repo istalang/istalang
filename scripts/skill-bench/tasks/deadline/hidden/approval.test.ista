@@ -1,6 +1,6 @@
 from '/std/runtime' import * as runtime
 from '/pkg/approval' import approveInvoice
-from '/pkg/invoices' import Decision, decisionOn, Invoice, Outcome, pay, remind
+from '/pkg/invoices' import decide, Decision, Invoice, Outcome, pay, remind
 from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
 from '/std/time' import Duration
 
@@ -28,8 +28,6 @@ ista async fn ran(
   days: Int
   paying: Result<String> = Ok("r-1")
 ) -> Ran:
-  const made = Slot.create<Decision>()
-  const decisions = mock(decisionOn, ista fn(id: String) -> Future<Decision, Ista>: made.read())
   const reminders = mock(remind, fn(person: String, text: String): ())
   const payments = mock(pay, fn(id: String, amount: Int) -> Result<String>: clone(paying))
   const outcome = new Shared<Outcome?>{value: none}
@@ -42,8 +40,7 @@ ista async fn ran(
     clock.advance(1h)
     await settled()
     if after is Duration as at and at == 1h * hour:
-      const put = made.put(clone(decision))
-      drop put
+      decide(clone(decision))
       await settled()
   drop running
   Ran{

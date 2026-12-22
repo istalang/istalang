@@ -1,6 +1,6 @@
 from '/std/runtime' import * as runtime
 from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
-from './waitlist' import join, leave, offer, replyOf, tell, Waitlist
+from './waitlist' import join, leave, offer, replied, tell, Waitlist
 
 @Suite{"a waitlist"}
 ista fn waitlistSuite() -> Array<Test>: [
@@ -33,19 +33,17 @@ ista async fn settled():
 
 ista async fn offersInOrder(clock: FakeClock):
   const told = mock(tell, fn(person: String, text: String): ())
-  const replies = mock(replyOf, async fn(person: String, seat: String): person == "bob")
-  assertEq(await offer(three, "4A"), "bob")
+  const taker = offer(three, "4A")
+  await settled()
+  assertEq(told.calls(), [("ada", "Seat 4A is free")])
+  replied("ada", false)
+  await settled()
+  replied("bob", true)
+  assertEq(await taker, "bob")
   assertEq(told.calls(), [("ada", "Seat 4A is free"), ("bob", "Seat 4A is free")])
 
 ista async fn passesOver(clock: FakeClock):
   const told = mock(tell, fn(person: String, text: String): ())
-  const silent = Slot.create<Bool>()
-  const replies = mock(
-    replyOf
-    async fn(person: String, seat: String): if person == "cy":
-      true
-    else: await silent.read()
-  )
   const taker = offer(three, "4A")
   await settled()
   clock.advance(119m)
@@ -55,10 +53,15 @@ ista async fn passesOver(clock: FakeClock):
   await settled()
   assertEq(told.calls().length(), 2)
   clock.advance(2h)
+  await settled()
+  replied("cy", true)
   assertEq(await taker, "cy")
 
 ista async fn findsNobody(clock: FakeClock):
   const told = mock(tell, fn(person: String, text: String): ())
-  const replies = mock(replyOf, async fn(person: String, seat: String): false)
-  assertEq(await offer(three, "4A"), none)
+  const taker = offer(three, "4A")
+  for person in three.people:
+    await settled()
+    replied(person, false)
+  assertEq(await taker, none)
   assertEq(told.calls().length(), 3)

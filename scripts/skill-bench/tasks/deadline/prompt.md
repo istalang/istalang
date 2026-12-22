@@ -3,7 +3,8 @@ provides. Write `approval.ista`, exporting:
 
 `approveInvoice(invoice: Invoice) -> Outcome`, an async function of durable (`ista`) code. It:
 
-1. waits for the decision on the invoice (`decisionOn`), for at most 5 days from its start;
+1. waits for the decision on the invoice, which comes into the inbox `decisions`, for at most 5 days from its
+   start;
 2. while it waits, reminds the approver (`remind(invoice.approver, …)`) every day: the first reminder
    one day after the start, then one each day. None is sent on day 5, when the deadline passes. The text
    is `Invoice <id>: <n> days left`, with `n` the whole days left until the deadline (4, 3, 2, 1);

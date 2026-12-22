@@ -12,7 +12,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it when a `tsm` is on `PATH`. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
 - `npm run citations`: `tsm mentions --stale docs/reuse`, failing on a citation whose path or symbol no longer exists; verify runs it when a `tsm` is on `PATH`.
 - `npm run skill-std`: writes the skill's `references/std.md` from the std's docstrings; run it after changing one.
-- `npm run skill-bench -- verify | run | report`: how well models write Istalang taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; only its tasks' reference solutions run in the slow tier. DeepSeek costs money, up to the cap it holds itself to.
+- `npm run skill-bench -- verify | run | report`: how well models write Istalang taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; no test checks its tasks, so `verify` them after a language change and before a run whose results you quote. DeepSeek costs money, up to the cap it holds itself to.
 
 ## Where to look
 

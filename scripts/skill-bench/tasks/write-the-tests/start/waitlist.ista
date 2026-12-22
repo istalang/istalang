@@ -1,4 +1,4 @@
-from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 from '/std/time' import * as time
 
 struct Waitlist { people: Array<String> = [] }
@@ -8,11 +8,13 @@ const _capacity = 3
 # Sends `text` to `person`.
 extern fn tell(person: String, text: String)
 
-extern live async fn hostReply(person: String, seat: String) -> Bool
+struct Response { person: String, takes: Bool }
 
-# Whether `person` takes `seat`, once they reply.
-ista async fn replyOf(person: String, seat: String) -> Bool:
-  await runtime.delegate hostReply(person, seat)
+ista const _replies = Inbox.create<Response>()
+
+# The host calls it when `person` replies to the offer they were told of.
+ista fn replied(person: String, takes: Bool):
+  _replies.send(Response{person, takes})
 
 fn join(list: &Waitlist, person: String) -> Result<Int, String>:
   if list.people.includes(person): return Err("already listed")
@@ -28,8 +30,15 @@ fn leave(list: &Waitlist, person: String) -> Bool:
 ista async fn offer(list: Waitlist, seat: String) -> String?:
   for person in list.people:
     tell(person, `Seat ${seat} is free`)
-    const taken = await select:
-      case replyOf(person, seat) as reply: reply
-      case time.delay(2h): false
+    const taken = await _takes(person)
     if taken: return person
   none
+
+# Whether `person` takes the seat while it is their turn. A reply of anyone else is passed over.
+ista async fn _takes(person: String) -> Bool:
+  const turn = time.delay(2h)
+  while true:
+    await select:
+      case _replies.receive() as reply:
+        if reply.person == person: return reply.takes
+      case turn: return false
