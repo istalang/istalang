@@ -18,3 +18,7 @@ phases:
     title: ReactiveScope, View alias, FormBuilder on /std/reactives
     needs: [p4]
     worktree: own
+  - id: p7
+    title: One context rule for functions and lambdas
+    needs: [p5, p6]
+    worktree: own
