@@ -43,3 +43,16 @@ DEFERRED: none.
 
 DEBT FILED: one, by the reviewer (`debts.md`): spec 10.5 implies a filter over a struct's fields, which the compiler refuses (2037).
 It is the spec's, so the lead decides.
+
+QA: skipped: every example is compiled by the suite, and the reviewer checked the rules against the spec (plan.md).
+
+REVIEW: approve, at 1ef130c4e. "Every must-fix from my first round is resolved, and each listed missing rule is now on a page. The
+report is committed. The repeated rules now have one home, with links. Checked again: 97/97 document checks pass; the `example()`
+results still match (one still waits an hour). I ran most of the new or reworded claims [...] All hold. Not run by me: `npm run site`.
+[...] For the lead, still open: spec 10.5 against 2037 (debts.md)". One sentence of `externs.md`, on a host function that throws, was
+committed after it, and rechecked.
+
+RISK:
+- The checks prove the examples, not the sentences. Every wrong sentence found was one with "always", "never" or "only"; those that remain
+  were read against the spec, and most, not all, were run.
+- `npm run site` passes on this branch. Not run: `verify`.
