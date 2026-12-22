@@ -256,6 +256,8 @@ export default {
     { from: { path: '^website/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
     // Astro's own modules, which it provides as it builds.
     { from: { path: '^website/' }, to: { couldNotResolve: true, path: '^astro:' } },
+    // A program a page starts is built beside it, by the reader or by its test.
+    { from: { path: '^website/programs/' }, to: { couldNotResolve: true, path: '^\\./builds/' } },
     // A program an example's preparation builds (`ista build`, into its gitignored build/), which
     // nothing resolves before it runs.
     { from: { path: '^examples/' }, to: { couldNotResolve: true, path: '/build/[^/]+\\.js$' } },
