@@ -10,8 +10,8 @@
 from '/std/json' import * as json, Decodable, Encodable
 from '/lib/contract/people' import Viewer
 from '/std/reactives' import (
-  Computed, computed, Graph, Reactive, ReactiveRunner, Scope
-  Source, valueOf
+  Computed, computed, eval, Graph, Reactive, ReactiveRunner
+  ReactiveScope, Source, Thunk, valueOf
 )
 from './wire-key' import wireKey
 
@@ -32,20 +32,20 @@ shared struct Queries:
   # The queries asked since the last `reask`: the others are asked (again).
   asked: Map<String, Bool> = [:]
   # Each query, asked what it needs now.
-  asks: Array<inert fn() using ReactiveRunner -> (String, Ask)?> = []
+  asks: Array<Thunk<(String, Ask)?>> = []
 
 # Where a view is set up: its states and computeds in its scope, its queries beside them.
-shape ViewSetup { view: Scope, asking: Queries }
+shape ViewSetup { view: ReactiveScope, asking: Queries }
 
 # A first mount's queries, in `scope`'s graph.
-fn queries(scope: Scope) -> Queries:
+fn queries(scope: ReactiveScope) -> Queries:
   new Queries{
     graph: scope->graph
     answers: scope->graph.source([:])
   }
 
 # The queries of a remount into `scope` after `self`'s: each starting at its last answer.
-fn next(self: Queries, scope: Scope) -> Queries:
+fn next(self: Queries, scope: ReactiveScope) -> Queries:
   new Queries{
     graph: scope->graph
     answers: scope->graph.source(self.answered())
@@ -85,10 +85,10 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
 fn toAsk(self: Queries) -> Map<String, Ask>:
   self->graph.tracked { self._unasked() }
 
-fn _unasked(self: Queries) using ReactiveRunner -> Map<String, Ask>:
+fn _unasked(self: Queries) -> Map<String, Ask>:
   let out: Map<String, Ask> = [:]
   for q in clone(self->asks):
-    match q():
+    match q.eval():
       case None: ()
       case (key, ask):
         self->asked[clone(key)] = true

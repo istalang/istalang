@@ -4,7 +4,7 @@
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/appkit/views/show' import serve
 from '/lib/contract/people' import holds, Viewer
-from '/lib/uikit/uikit' import card, Node, ViewSetup
+from '/lib/uikit/uikit' import card, Node, View
 from '/std/reactives' import state
 from '../balances/balances' import DaysLeft, daysLeftOf
 from '../roles' import Role
@@ -13,10 +13,7 @@ from './process' import sendRequest
 from './request' import Request
 
 # A request's process: `view` shown to an employee, over their days left, sending what they ask for.
-ista async fn requestPage(
-  viewer: Viewer
-  view: sendable fn(DaysLeft) using ViewSetup -> Node<Never>
-):
+ista async fn requestPage(viewer: Viewer, view: View<DaysLeft, Never>):
   if not holds(viewer.person.id, Role.Employees): return
   ista async fn load(): await daysLeftOf(viewer.person.id)
 

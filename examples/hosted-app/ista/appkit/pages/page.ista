@@ -4,13 +4,13 @@
 # service's, when a service runs it), so a page's title is written once.
 
 from '/lib/contract/people' import Viewer
-from '/lib/uikit/uikit' import Node, ViewSetup
+from '/lib/uikit/uikit' import View, ViewWithoutProps
 from '/std/json' import Decodable, Encodable
 from '../views/show' import keep, listedTitle, Served, show
 
 ista async fn page<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
   viewer: Viewer
-  view: sendable fn(P) using ViewSetup -> Node<E>
+  view: View<P, E>
   load: inert ista async fn() -> P
   serves: Array<Served> = []
 ):
@@ -20,7 +20,7 @@ ista async fn page<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
 # declares an empty struct for them.
 ista async fn page<E: Inert & Encodable = Never>(
   viewer: Viewer
-  view: sendable fn() using ViewSetup -> Node<E>
+  view: ViewWithoutProps<E>
   serves: Array<Served> = []
 ):
   ista async fn loadsNothing() -> Unit: ()

@@ -1,0 +1,30 @@
+#@ known-bug: B918
+# A value read out of a handle's state is a second holder of it however it is returned (§7.2): a
+# function calling, inside a closure of its own, the function it was given returns what that function
+# read, as one calling it directly does.
+
+struct Order { lines: Array<Int> }
+
+shared struct Box { order: Order }
+
+fn direct<T>(body: fn() -> T) -> T: body()
+
+fn nested<T>(body: fn() -> T) -> T:
+  const run = fn(): body()
+  run()
+
+fn directly(b: Box) -> Order: direct(fn(): b->order)
+
+fn throughAClosure(b: Box) -> Order: nested(fn(): b->order)
+
+fn heldFromADirectCall(b: Box) -> Int:
+  const o = directly(b)
+  #~^ 5230 `directly(b)`
+  b->order.lines.push(3)
+  o.lines.length()
+
+fn heldFromAClosureCall(b: Box) -> Int:
+  const o = throughAClosure(b)
+  #~?^ 5230 `throughAClosure(b)`
+  b->order.lines.push(3)
+  o.lines.length()

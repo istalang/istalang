@@ -1,8 +1,8 @@
 # A variant's view: a picker writing its tag, and the active case's view, each case declared with
 # its own scope.
 
+from '/std/reactives' import eval, Thunk
 from './_drawing' import bindDerivation, derivation, fieldErrors, hidden, shownErrors
-from '../computed/computed' import Thunk
 from './checks' import Check
 from './model' import Entry, Field, FormNode, Shown, Variant
 from './place' import Drawn, Expr, Place, toValue, View, ViewNode
@@ -37,31 +37,30 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
   const computedTag = self.tag
   const tag = self.variant.tag
   bindDerivation(tag, derivation(computedTag, self.default))
-  fn active() -> String?: tag.seen()
+  # The id of the case shown, if any.
+  const active: Thunk<String?> = fn(): tag.seen()
   let cases: Array<_CaseBuilt> = []
   let ids: Array<(String, keyof(C))> = []
-  for k, c in ...self.cases: {
+  for k, c in ...self.cases:
     const id: String = k
     ids.push((id, k))
     cases.push(
       _CaseBuilt{
         id
         label: c.label
-        view: c.body.build(here.within(fn(): active() == id, none))
+        view: c.body.build(here.within(fn(): active.eval() == id, none))
       }
     )
-  }
   fn draw() -> Drawn:
     if not here.visible.read(): return hidden
-    const current = active()
+    const current = active.eval()
     let body: Node? = none
     let valid = true
     for c in cases:
-      if c.id == current: {
+      if c.id == current:
         const drawn = c.view.drawn.read()
         body = drawn.nodes.at(0)
         valid = drawn.valid
-      }
     const entry = tag.entry.read()
     const errors = fieldErrors(tag, checks, tag.seen())
     Drawn{
@@ -87,26 +86,24 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
 
   fn route(event: FormEvent) -> Bool:
     match event:
-      case Set(eventKey, value) if eventKey == key: {
+      case Set(eventKey, value) if eventKey == key:
         if here.visible.read() and computedTag == none:
           _pick(tag, ids, value)
         true
-      }
       case _:
-        cases.some(fn c: c.id == active() and c.view.route(event))
+        cases.some(fn c: c.id == active.eval() and c.view.route.eval(event))
 
   View{drawn: here.graph.computed(draw), route}
 
 # What a variant's picker writes, its case id JSON-encoded, into the tag.
 fn _pick<K: Inert>(tag: Field<K>, ids: Array<(String, K)>, value: String):
   for (id, k) in ids:
-    if value == `"${id}"` or value == id: {
+    if value == `"${id}"` or value == id:
       tag.entry.set(Entry{value: k, edited: true, touched: true})
       return
-    }
   tag.entry.set(
     Entry{
-      value: tag.entry.read().value
+      value: tag.entry.current().value
       edited: true
       touched: true
       parseError: "Invalid option"

@@ -23,9 +23,6 @@
 #   state the new mount draws.
 # - Every value here is inert (proposal 14), so the graph may hold cycles: a computed's closures,
 #   its value and what it reads may all reach the computed again.
-#
-# FormBuilder keeps a copy of the graph of its own (form-builder/computed), reading through a
-# transient instead.
 
 from '/std/json' import * as json, Decodable, Encodable
 
@@ -40,7 +37,7 @@ shared struct _Dependency:
   reads: Array<_Dependency> = []
   active: Bool = false
   # Evaluates, keeps an unequal result, and says whether it kept one.
-  refresh: inert fn() using ReactiveRunner -> Bool
+  refresh: Thunk<Bool>
 
 # A value only the driver sets, between views.
 struct Source<T: Inert> { _dep: _Dependency, _cell: Shared<T> }
@@ -63,16 +60,30 @@ enum _Tracking { Tracked(view: _View), Untracked }
 # Where states and computeds are read: a computed's evaluation, a drawing, a handler.
 shape ReactiveRunner { view: _Tracking }
 
+# What a computed evaluates, or a view stores to read later: a closure whose reads are recorded.
+type Thunk<T> = inert fn() using ReactiveRunner -> T
+
+# Its value now, its reads recorded in the caller's view. A call through a stored closure brings
+# no context in (§6.1); this one's is written, so a function reading a thunk through it infers its
+# own.
+fn eval<T>(self: Thunk<T>) using ReactiveRunner -> T: self()
+
+# Its value at `at`, as `eval()` gives a thunk's: a closure of one argument that reads.
+fn eval<A, T>(self: inert fn(A) using ReactiveRunner -> T, at: A) using ReactiveRunner -> T:
+  self(at)
+
 # `body` read in one view over `self`, starting now: a drawing's, every read in it sharing one tick.
-fn tracked<T>(self: Graph, body: inert fn() using ReactiveRunner -> T) -> T:
+# A body here and below runs at once and nothing keeps it, so unlike a computed's it need not be
+# inert.
+fn tracked<T>(self: Graph, body: fn() using ReactiveRunner -> T) -> T:
   Using{view: _Tracking.Tracked(self._view())} { body() }
 
 # `body` read in no view: each read it makes starts one of its own, so it holds no graph.
-fn untracked<T>(body: inert fn() using ReactiveRunner -> T) -> T:
+fn untracked<T>(body: fn() using ReactiveRunner -> T) -> T:
   Using{view: _Tracking.Untracked} { body() }
 
 # `untracked` for a handler, which awaits across drawings and remounts.
-ista async fn untrackedTask(body: inert ista async fn() using ReactiveRunner -> Unit):
+ista async fn untrackedTask(body: ista async fn() using ReactiveRunner -> Unit):
   await Using{view: _Tracking.Untracked} { await body() }
 
 # An outermost view over `self`, starting now.
@@ -85,8 +96,24 @@ fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
     _cell: new Shared<T>{value}
   }
 
-fn computed<T: Inert>(self: Graph, esc eval: inert fn() using ReactiveRunner -> T) -> Computed<T>:
-  const cell = new Shared<_Evaluated<T>?>{value: none}
+fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>) -> Computed<T>:
+  self._computed(eval, none)
+
+# A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
+# before: a fold's seed.
+fn computed<T: Inert>(
+  self: Graph
+  esc eval: Thunk<T>
+  initial: T
+) -> Computed<T>:
+  self._computed(eval, _Evaluated{value: initial})
+
+fn _computed<T: Inert>(
+  self: Graph
+  esc eval: Thunk<T>
+  before: _Evaluated<T>?
+) -> Computed<T>:
+  const cell = new Shared<_Evaluated<T>?>{value: before}
   fn refresh() using ReactiveRunner -> Bool:
     const next = _Evaluated{value: eval()}
     if cell->value == next: return false
@@ -177,24 +204,25 @@ enum EditTarget { Whole, At(field: String) }
 # instance's life, re-pointed by each remount.
 shared struct _Held:
   set: inert fn(EditTarget, json.Json) -> Bool
-  value: inert fn() using ReactiveRunner -> json.Json
+  value: Thunk<json.Json>
 
 # A mount's states, in its graph.
-shared struct Scope:
+shared struct ReactiveScope:
   graph: Graph
   # The states of the mount before, by key: each taken on by the state its setup makes again.
   kept: Map<String, _Held>
   states: Map<String, _Held> = [:]
 
 # Where states and computeds are made: a setup, in its mount's scope.
-shape ReactiveSetup { view: Scope }
+shape ReactiveSetup { view: ReactiveScope }
 
 # A first mount's scope.
-fn scope() -> Scope: new Scope{graph: new Graph{}, kept: [:]}
+fn scope() -> ReactiveScope:
+  new ReactiveScope{graph: new Graph{}, kept: [:]}
 
 # The scope of a remount after `self`'s: each of its states kept.
-fn next(self: Scope) -> Scope:
-  new Scope{graph: new Graph{}, kept: clone(self->states)}
+fn next(self: ReactiveScope) -> ReactiveScope:
+  new ReactiveScope{graph: new Graph{}, kept: clone(self->states)}
 
 struct State<T: Inert>:
   key: String
@@ -265,7 +293,7 @@ fn set<T: Inert & Encodable>(self: State<T>, value: T):
 struct Field<T: Inert>:
   key: String
   name: String
-  _value: inert fn() using ReactiveRunner -> T
+  _value: Thunk<T>
 
 # `field` is checked against the struct's keys.
 fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
@@ -288,7 +316,7 @@ fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
     case Err(e): panic(e.message)
 
 # Sets a state, or a field of it; false when the value doesn't fit the state's type.
-fn edit(self: Scope, key: String, target: EditTarget, value: json.Json) -> Bool:
+fn edit(self: ReactiveScope, key: String, target: EditTarget, value: json.Json) -> Bool:
   match self->states.get(key):
     case None: false
     case held: (held->set)(target, value)
@@ -297,7 +325,7 @@ fn edit(self: Scope, key: String, target: EditTarget, value: json.Json) -> Bool:
 
 # What reads states: evaluated when read and out of date, so only what an edit reaches.
 fn computed<T: Inert>(
-  esc eval: inert fn() using ReactiveRunner -> T
+  esc eval: Thunk<T>
 ) using ReactiveSetup as setup -> Computed<T>:
   setup.view->graph.computed(eval)
 

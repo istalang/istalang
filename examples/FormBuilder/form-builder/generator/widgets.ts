@@ -64,10 +64,10 @@ export const ENUM_PROPS: Record<string, string> = {
   gap: 'Gap',
 };
 
-// The runtime's modules, by their paths in this library, each with the names a generated module may
-// import from it, in the order it imports them.
+// The runtime's modules, each with the names a generated module may import from it, in the order it
+// imports them: the std's reactives first, then this library's modules, by their paths in it.
+export const REACTIVES = { module: '/std/reactives', names: ['eval', 'Graph', 'Thunk'] };
 export const RUNTIME = [
-  { path: 'computed/computed', names: ['Graph'] },
   {
     path: 'forms/model',
     names: [

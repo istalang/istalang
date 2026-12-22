@@ -7,7 +7,7 @@ import { camel, declType, indent, istaString, pascal } from './istalang-text.ts'
 import { catalogAlias, catalogPath, collect, Unit } from './model.ts';
 import { ModelTypes } from './model-types.ts';
 import { ViewGen } from './view-gen.ts';
-import { RUNTIME } from './widgets.ts';
+import { REACTIVES, RUNTIME } from './widgets.ts';
 
 /**
  * The module generated from `doc`, read from the file `sourceName`. `library` is this library's
@@ -26,15 +26,14 @@ export function generate(doc: ValidatedForm, sourceName: string, library: string
   const sections = units.map((u) => unitSection(u, doc, uses));
   sections.push(entries(main));
 
-  const runtime = ({ path, names }: { path: string; names: string[] }) => {
+  const imported = (module: string, names: string[]) => {
     const used = names.filter((n) => uses.names.has(n));
-    return used.length ? [`from '${library}/${path}' import ${used.join(', ')}`] : [];
+    return used.length ? [`from '${module}' import ${used.join(', ')}`] : [];
   };
-  const [computed, ...forms] = RUNTIME;
   const imports = [
-    ...runtime(computed!),
+    ...imported(REACTIVES.module, REACTIVES.names),
     ...(uses.checks ? [`from '${library}/forms/checks' import * as checks`] : []),
-    ...forms.flatMap(runtime),
+    ...RUNTIME.flatMap(({ path, names }) => imported(`${library}/${path}`, names)),
     ...Object.entries(doc.imports ?? {}).map(
       ([alias, path]) => `from '${path}' import * as ${alias}`,
     ),
@@ -77,11 +76,12 @@ function unitSection(u: Unit, doc: ValidatedForm, uses: Uses): string {
     ([k, f]) => `  ${k}: ${types.modelType(f, `data.${k}`, aliases)}`,
   );
   const params = Object.entries<any>(u.def.params ?? {}).map(([k, t]) => `  ${k}: ${declType(t)}`);
+  if (!u.isForm) for (const name of ['Thunk', 'eval']) uses.name(name);
   const ctx = u.isForm
     ? `struct ${P}Ctx:\n  params: ${P}Params\n  user: User`
-    : `struct ${P}Ctx:\n  user: User\n  paramsFrom: inert fn() -> ${P}Params\n\n` +
+    : `struct ${P}Ctx:\n  user: User\n  paramsFrom: Thunk<${P}Params>\n\n` +
       `# Its params as its mount gives them, read when an expression reads them.\n` +
-      `fn get params(self: ${P}Ctx) -> ${P}Params: (self.paramsFrom)()`;
+      `fn get params(self: ${P}Ctx) -> ${P}Params: self.paramsFrom.eval()`;
   const body = new ViewGen(u, doc, uses, types).view(
     u.def.root,
     { lazy: new Map() },
@@ -118,7 +118,7 @@ function entries(main: Unit): string {
     c = camel(main.name);
   return [
     '# ═══════════ The entry points its hosts start ═══════════',
-    `# The browser's: serves the form until a valid submit, and gives the value to submit.\nlive async fn ${c}Form(esc params: ${P}Params, user: User) -> Group<${P}Model>.Seen:\n  await open${P}(params, user).serve()`,
+    `# The browser's: serves the form until a valid submit, and gives the value to submit.\nlive async fn ${c}Form(params: ${P}Params, user: User) -> Group<${P}Model>.Seen:\n  await open${P}(params, user).serve()`,
     `# The backend's: validates a whole value.\nlive fn validate${P}(esc params: ${P}Params, user: User, esc value: Group<${P}Model>.Seen) -> Result<Group<${P}Model>.Data, Problems>:\n  open${P}(params, user).validate(value)`,
   ].join('\n\n');
 }

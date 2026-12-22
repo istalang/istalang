@@ -164,12 +164,12 @@ function's, a constant's initializer, a context constant's, a function's default
 ## hosted-app
 - `Setup` becomes `ReactiveSetup` and `Reading` becomes `ReactiveRunner`.
 - The kit's `computed.ista` and `state.ista` become the std module `/std/reactives`
-  (`src/stdlib/reactives/`): the graph, `State`, `Field`, `Editable`/`Reactive`, `EditTarget`, `Scope`,
+  (`src/stdlib/reactives/`): the graph, `State`, `Field`, `Editable`/`Reactive`, `EditTarget`, `ReactiveScope`,
   `ReactiveSetup` and `ReactiveRunner`. The query side stays in the kit, built on it.
-- The query side leaves `Scope`: std's `Scope` holds the graph and the states alone. The kit's
+- The query side leaves `ReactiveScope`: std's `ReactiveScope` holds the graph and the states alone. The kit's
   `queries.ista` holds a mount's `Queries` (answers, what was asked, each query's ask) in the scope's
   graph, made beside it (`queries(scope)`, `next(scope)` on a remount). A view's setup provides both
-  as two context names, `view` and `asking`: the kit's shape `ViewSetup { view: Scope, asking:
+  as two context names, `view` and `asking`: the kit's shape `ViewSetup { view: ReactiveScope, asking:
   Queries }`, which `mount` provides and every view-taking type writes. `query` takes `ViewSetup`;
   `state` and `computed` take `ReactiveSetup`, which a `ViewSetup` provides. A view function writing
   no clause takes `asking` from its `query` calls only.
@@ -181,14 +181,14 @@ function's, a constant's initializer, a context constant's, a function's default
     `Component.handle`;
   - the function types the kit takes (computed's `eval`, `runs`' handler, `Action.act`, `echo`'s
     value, `mount`'s view).
-- Two kinds of function keep a written clause, because inference can't see their need (found in
-  P3):
-  - a function calling a function value, since a value call brings nothing in (§6.1 *Inferring*):
-    `Action`'s `handle`, appkit's `perform`, and the kit's `_unasked`;
-  - a function named inside a function with a written clause, or inside a setup, whose reads need
-    another `view` than its encloser's: `query`'s `keyed` and `unanswered`, and a handler named in a
-    setup (showcase's `submit`). Left to inference, its reads join its encloser's needs: a
-    conflict (5558) in a setup, a wrong provider (5554) under a written clause.
+- A closure that reads is stored as a `Thunk<T>` (/std/reactives) and read through `eval()`, whose
+  clause is written, so its caller infers; a call through the value brings nothing in (§6.1
+  *Inferring*). `Action`'s `handle`, appkit's `perform` and the kit's `_unasked` write none.
+- A function named inside a function with a written clause, and called there directly, keeps a
+  written clause when its reads need another `view` than its encloser's: `query`'s `keyed` and
+  `unanswered`. Left to inference, its reads join its encloser's needs, a wrong provider (5554)
+  under a written clause. One only passed as a value infers like a lambda (P5): showcase's
+  `submit`.
 - A trait implementation writes no clause: the generated components' `toJson` and `handle`, and the
   kit's `drawn`s.
 - The compile-error tests in `phases.test.ts` still hold.

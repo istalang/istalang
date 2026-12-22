@@ -5,14 +5,14 @@
 from '/std/json' import * as json
 from '/std/testing' import assertEq, Suite, Test, test
 from '/std/reactives' import (
-  computed, Editable, EditTarget, Graph, Reactive, Scope, scope
-  State, state, untracked, valueOf
+  computed, Editable, EditTarget, Graph, Reactive, ReactiveScope
+  scope, State, state, untracked, valueOf
 )
 
 struct Pair { left: Int, right: Int }
 
 # A setup making two states, a pair and a count, in `scope`.
-fn madeIn(scope: Scope) -> (State<Pair>, State<Int>):
+fn madeIn(scope: ReactiveScope) -> (State<Pair>, State<Int>):
   Using{view: scope} {
     (state(Pair{left: 1, right: 2}), state(0))
   }
