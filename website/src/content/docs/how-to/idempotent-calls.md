@@ -50,14 +50,14 @@ A second payment you *want* needs another key. Otherwise the service takes it fo
 An `extern fn` that durable code calls directly comes with a key. The host finds it in the last argument, as `effect`:
 
 ```js
-'/pkg/orders.sendInvoice(/pkg/orders.Order)': (order, { effect }) => {
-  outbox.insertOnce(effect, `Please pay ${order.euros} euros.`);
+'/pkg/orders.sendInvoice(/pkg/orders.Order)': ({ id, euros }, { effect }) => {
+  outbox.insertOnce(`invoice ${effect} ${id} ${euros}`, `Please pay ${euros} euros.`);
 },
 ```
 
-The key is the same when the stretch of code runs again. Keep it next to what you did: a table with the key as its primary key, and an insert that skips one that is there. [The shop's host](/how-to/node-host/) does this.
+`effect` names the place of the call in the workflow, such as `order-7#0`. It is the same when that stretch of code runs again. Keep it next to what you did: a table with the key as its primary key, and an insert that skips one that is there. [The shop's host](/how-to/node-host/) does this.
 
-Store it together with the function's name if several functions share a table.
+**Put the function's name and its arguments into the key as well.** Something outside may give another answer the second time, and then the program may take another path. The call it makes in that place is then a different one, and must not be skipped.
 
 ## When the service takes no key
 

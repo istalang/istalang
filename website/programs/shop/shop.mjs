@@ -20,7 +20,7 @@ export function shopExterns(database) {
       update.run(id, status);
     },
     '/pkg/orders.sendInvoice(/pkg/orders.Order)': ({ id, euros }, { effect }) => {
-      post.run(effect, `Order ${id}: please pay ${euros} euros.`);
+      post.run(`invoice ${effect} ${id} ${euros}`, `Order ${id}: please pay ${euros} euros.`);
     },
     '/pkg/orders.shelfOf(String)': (item) => shelf.get(item)?.shelf,
     '/pkg/orders.ship(String, String)': async (id, from) => {

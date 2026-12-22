@@ -1,3 +1,1 @@
-from '/std/inbox' import Inbox
-
-ista const payments = Inbox.create<Int>()
+ista const received = new Shared<Array<String>>{value: []}

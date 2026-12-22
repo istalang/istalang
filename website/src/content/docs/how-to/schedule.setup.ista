@@ -4,3 +4,4 @@ from '/std/time' import * as time
 extern fn mail(report: String)
 ista async fn sendReport(day: String): mail(day)
 ista async fn everyMorning(zone: time.Zone): await time.at(time.now())
+fn sevenOn(day: time.DateTime) -> time.DateTime: day

@@ -48,10 +48,23 @@ export default {
 
 - **The secret stays here.** The program never sees it.
 - **Give the request a limit.** Without one, a service that never answers keeps the job waiting.
-- **Return an `Err` for what can go wrong.** If the promise rejects instead, the job counts as not done, and runs again and again.
+- **Return an `Err` for what can go wrong.** If the promise rejects instead, `ista run` stops with a panic. Your own host counts the job as not done, and runs it again each time it wakes the instance.
 - **Give back what the type says.** Pick the fields the program needs. An answer of another shape is refused when it arrives.
 
-Try it with `ista run --host host.mjs`, or put it in [your own host](/how-to/node-host/).
+To try it, add a `main` that asks:
+
+```ista title="weather.ista"
+live async fn main() -> String:
+  match await runtime.run("weather") weatherIn("Bern"):
+    case Ok(weather): `${weather.celsius} °C in ${weather.city}`
+    case Err(error): error.message
+```
+
+```sh
+npx ista run weather.ista --host host.mjs
+```
+
+For production, put the function in [your own host](/how-to/node-host/).
 
 :::caution[Watch out]
 After a crash the request can be sent again. For one that only reads, that is harmless. For one that pays, orders or sends, pass an id of your own: see [Make an external call safe to repeat](/how-to/idempotent-calls/).

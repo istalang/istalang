@@ -30,7 +30,7 @@ RULES OF 17.3, and where they are:
   kept, effect keys, resolvers, what may be started, refusals, timers waiting for jobs. `reference/externs`: keys, JSON.
 - `tools/cli`: `ista run` with `--store` and `--host`, `ista build` with each option, the interface's parts.
 - `how-to/node-host`, `fix-frozen`, `limit-code`, `own-store`, `deploy`: the same rules at work.
-- Left out as internal: how a build settles a generic start's omitted mark or default; how a function in an annotation or a constant is
+- Left out as internal: how a key spells a function type, since no function a host starts or provides takes one; how a build settles a generic start's omitted mark or default; how a function in an annotation or a constant is
   kept as a start, and which parts of a constant can't be exported (the build's error says so); the interface's `held` parts, and in
   which direction each named type is described, which its readers see in the file.
 
@@ -46,4 +46,5 @@ REVIEW: pending.
 
 RISK:
 - Not run: the PostgreSQL code of `own-store`, and the Neovim and Helix settings of `tools/editors`: none of the three is on this machine.
+- `npm run cohesion` fails on `src/documentation/index.ts` (11 exports, 10 allowed), as it does on the task branch since `summarized` was added there: not this phase's.
 - Not run: `verify`, the whole quick and slow tiers.

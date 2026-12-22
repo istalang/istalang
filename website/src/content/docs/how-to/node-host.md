@@ -50,7 +50,7 @@ Each is found by its key: the module, the name, and the types of its parameters.
 
 ::program{file="shop/shop.mjs"}
 
-- **`sendInvoice` is called directly,** so it comes with a key in `effect`. A repeat has the same key, and `insert or ignore` skips it.
+- **`sendInvoice` is called directly,** so it comes with a key in `effect`. A repeat has the same one, and `insert or ignore` skips it. [Make an external call safe to repeat](/how-to/idempotent-calls/) says why the order is in the key too.
 - **`ship` is a job,** which has no such key. The order's id takes its place.
 - An `extern fn` that gives nothing back can return nothing.
 
@@ -112,7 +112,7 @@ curl localhost:3000/outbox
 ```
 
 ```json
-[{"key":"order-7#0","text":"Order 7: please pay 40 euros."}]
+[{"key":"invoice order-7#0 7 40","text":"Order 7: please pay 40 euros."}]
 ```
 
 Now stop the server with Ctrl+C and start it again. The order is still there, waiting. Pay it:

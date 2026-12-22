@@ -66,7 +66,7 @@ null
 {"id":"9","status":"shipped as C2-9"}
 ```
 
-A retry runs the stretch that failed again, from the last save, with the call that started it. Here that is the payment of 25 euros, which you didn't have to send again. If the cause is still there, the instance freezes again and nothing is lost.
+A retry runs the stretch that failed again, from the last save, with the call that started it. Here that is the payment of 25 euros, which you didn't have to send again. It also runs at the time it first had: `time.now()` gives the moment it failed, so no deadline passes because you took a day to look. If the cause is still there, the instance freezes again and nothing is lost.
 
 In the host, a retry is one call to the runtime. The host then runs the instance on, for the jobs it asked for:
 

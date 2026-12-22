@@ -49,7 +49,7 @@ An instance reads a setting once and keeps it, so it doesn't change under a runn
 
 Values cross as JSON, and are checked against their types on the way in. A wrong answer from the host is reported where it was asked for. It never travels on into your program as a value of the wrong type.
 
-If a promise is rejected, the job that waited for it isn't done, and is run again, for as long as it takes. So return what you expect to go wrong, such as a declined card, as an `Err`, as `charge` does above.
+If a promise is rejected, your program doesn't hear of it. `ista run` stops there, and a host of your own runs the job again. So return what you expect to go wrong, such as a declined card, as an `Err`, as `charge` does above.
 
 - A struct is an object. An enum is an object whose `_type` names the form.
 - `none` is `null`.

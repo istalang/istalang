@@ -4,12 +4,15 @@ description: Write a loop that waits until the next time. One instance with a fi
 ---
 
 ```ista
+fn sevenOn(day: time.DateTime) -> time.DateTime:
+  time.DateTime{year: day.year, month: day.month, day: day.day, hour: 7}
+
 ista async fn everyMorning(zone: time.Zone):
-  let day = time.now().inZone(zone)
+  let next = sevenOn(time.now().inZone(zone))
   while true:
-    day = time.DateTime{...day.addDays(1), hour: 7, minute: 0, second: 0}
-    await time.at(time.Time.of(day, zone))
-    const date = day.toString()
+    next = next.addDays(1)
+    await time.at(time.Time.of(next, zone))
+    const date = next.toString()
     spawn sendReport(date)
 ```
 
@@ -45,17 +48,18 @@ fn nextMonth(day: time.DateTime) -> time.DateTime:
 
 ## After a long stop
 
-If the process was down for three days, the loop above sends three reports in a row, since each planned time has passed. To send only the newest, skip what is over:
+If the process was down for three days, the loop above sends three reports in a row, since each planned time has passed. To send only the newest, look at the clock after each wait:
 
 ```ista
+# The last seven o'clock that has passed.
+fn lastMorning(zone: time.Zone) -> time.DateTime:
+  const today = sevenOn(time.now().inZone(zone))
+  if time.Time.of(today, zone) > time.now(): today.addDays(-1) else: today
+
 ista async fn everyMorningOnce(zone: time.Zone):
   while true:
-    const today = time.now().inZone(zone)
-    const morning = time.DateTime{...today, hour: 7, minute: 0, second: 0}
-    const passed = time.Time.of(morning, zone) <= time.now()
-    const next = if passed: morning.addDays(1) else: morning
-    await time.at(time.Time.of(next, zone))
-    const date = next.toString()
+    await time.at(time.Time.of(lastMorning(zone).addDays(1), zone))
+    const date = lastMorning(zone).toString()
     spawn sendReport(date)
 ```
 

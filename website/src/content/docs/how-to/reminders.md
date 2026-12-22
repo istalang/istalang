@@ -43,9 +43,15 @@ When the list is used up, the function ends and nobody is bothered any more.
 
 ```ista
 ista async fn remindMornings(person: String, id: String, zone: time.Zone):
-  let day = time.now().inZone(zone)
+  const today = time.now().inZone(zone)
+  let day = time.DateTime{
+    year: today.year
+    month: today.month
+    day: today.day
+    hour: 9
+  }
   while true:
-    day = time.DateTime{...day.addDays(1), hour: 9, minute: 0, second: 0}
+    day = day.addDays(1)
     await time.at(time.Time.of(day, zone))
     remind(person, id)
 ```

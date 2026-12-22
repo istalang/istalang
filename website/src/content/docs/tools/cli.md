@@ -16,7 +16,7 @@ Run it anywhere inside a package. It finds the `package.ista` above the folder y
 | [`ista add`, `remove`, `update`, `vendor`, `verify`](#packages) | manage dependencies |
 | [`ista lsp`](#lsp) | serves your editor |
 
-Every command ends with **0** when all is well, **1** when it found problems in your code, and **2** when it couldn't run as asked, such as for a file that isn't there. So each can stand in a CI script as it is.
+Every command ends with **0** when all is well. It ends with **1** when it found problems, in your code or your packages, and with **2** when it couldn't start, such as for a file that isn't there or an option it doesn't know. So each can stand in a CI script as it is.
 
 ## init
 
@@ -79,7 +79,9 @@ Runs a program's `live async fn main()` and prints what it returns, as JSON. Wit
 | `--store <dir>` | keeps instances in this folder, so the next run carries on. Without it, they end with the process |
 | `--host <module>` | a JavaScript module whose default export provides the `extern` functions, by key |
 
-What the program logs goes to the error stream, one line of JSON each, so the output holds only the outcome. The command ends with 1 if `main` panics, or an instance does and nobody waited for its end.
+What the program logs goes to the error stream, one line of JSON each, so the output holds only the outcome. The command ends with 1 if `main` panics, or an instance does and nobody waited for its end. It also ends with 1 when `main` waits for something that can't come any more: no timer is left, and no promise of your host's. Then it says where the instances wait.
+
+With `--store`, the run prints its own name, which is what `runtime.id()` gives in `main`. Each saved instance goes on with [the version it started with](/concepts/versions/), also after you changed the program.
 
 It is meant for development. For production, [write a host](/how-to/node-host/).
 

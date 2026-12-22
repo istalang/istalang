@@ -25,7 +25,7 @@ The instance's name must lead you to it. The shop names an order's instance afte
 
 ::program{file="shop/server.mjs" part="routes"}
 
-`host.call` runs `paid` in the instance named `order-7`. The key, `/pkg/orders.paid(String, Int)`, is the module, the function's name and the types of its parameters. `ista build --interface orders.json` lists the keys of all your functions.
+`host.call` runs `paid` in the instance named `order-7`. The key, `/pkg/orders.paid(String, Int)`, is the module, the function's name and the types of its parameters. `npx ista build orders.ista --out orders.mjs --interface orders.json` lists the keys of all your functions.
 
 ## Try it
 
@@ -72,10 +72,10 @@ In a host like this one, don't wait for an event with a job that takes days, suc
 A called function can give something back. What it returns is the call's answer:
 
 ```ista
-ista fn paidSoFar() -> Int: payments.pending().length()
+ista fn paymentsSeen() -> Int: received->value.length()
 ```
 
-`await host.call('order-7', '/pkg/orders.paidSoFar()')` gives `{ kind: 'returned', value: 1n, … }`. An `Int` arrives as a `bigint`.
+`await host.call('order-7', '/pkg/orders.paymentsSeen()')` gives `{ kind: 'returned', value: 1n, … }` after one payment. An `Int` arrives as a `bigint`.
 
 ## Without a host of your own
 

@@ -36,6 +36,9 @@ export class Host {
     const program = this.has(name) ? this.#runtime.programOf(name) : this.#newest;
     const ran = await program.activate(name, { externs: this.#externs, call });
     this.#report.logs(ran.logs);
+    for (const each of ran.ended) {
+      this.#reportFrozen(each);
+    }
     for (const each of [name, ...ran.spawned]) {
       this.#planWake(each);
     }
@@ -68,10 +71,7 @@ export class Host {
   #planWake(name) {
     this.#timers.get(name)?.abort();
     this.#awaited.delete(name);
-    const { state } = this.#runtime.inspect(name);
-    if (state.kind === 'panicked') {
-      this.#report.frozen(name, state);
-    }
+    const { state } = this.where(name);
     if (state.kind === 'waiting') {
       this.#awaited.set(name, state.watching);
       if (state.watching.some((other) => this.#hasEnded(other))) {
@@ -104,9 +104,10 @@ export class Host {
   // end
 
   // part: resume
-  /** Wakes everything the store left waiting, when the process starts. */
+  /** Wakes what the store left waiting, when the process starts, and tells of what is frozen. */
   resume() {
     for (const name of this.#store.instances()) {
+      this.#reportFrozen(name);
       if (this.where(name).waitingAt.length > 0) {
         this.#wake(name);
       }
@@ -141,6 +142,13 @@ export class Host {
   // part: look
   where(name) {
     return this.#runtime.inspect(name);
+  }
+
+  #reportFrozen(name) {
+    const { state } = this.where(name);
+    if (state.kind === 'panicked') {
+      this.#report.frozen(name, state);
+    }
   }
 
   frozen() {

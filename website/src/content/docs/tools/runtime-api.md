@@ -115,6 +115,7 @@ Runs a `live` or plain function, `main` unless you name another as `function`. I
 - A function at the top level of a file, a static function, or a function that a top-level constant holds, such as `/pkg/app.page.open(Int)`.
 - Its parameters must be readable from JSON, and none may be a `&` reference. If it takes something with `using`, that must be optional, since no host can provide it.
 - `ista` functions are called in an instance, with `activate`. `live` and plain ones run with `start`.
+- A generic function, for certain types: `/pkg/views.wrap<Int>(Int)`. The build must keep it, with [`--start 'wrap<Int>'`](/tools/cli/#build).
 - What you pass is checked first. If it doesn't fit, the request is refused and nothing runs.
 
 ## States
@@ -139,14 +140,14 @@ const externs = {
 };
 ```
 
-Each takes the arguments as JSON values and gives a JSON value back. A constant is a function without arguments. An `Int` arrives as a `bigint`, and you may give a `bigint` or a whole number. `undefined` counts as `null`. [Values as JSON](/reference/externs/#values-as-json) has every type.
+Each takes the arguments as JSON values and gives a JSON value back. A constant is a function without arguments. An `Int` arrives as a `bigint`, and you may give a `bigint` or a whole number. Nothing, or `undefined`, counts as `null`. Inside an object, a field that is `undefined` is a missing one, so it takes its default. [Values as JSON](/reference/externs/#values-as-json) has every type.
 
 After the arguments comes one more, about the call:
 
 | | |
 | --- | --- |
 | `instance` | who calls: the instance's name |
-| `effect` | a key that is the same when the call is repeated. Only for a direct call from durable code: see [Make an external call safe to repeat](/how-to/idempotent-calls/) |
+| `effect` | a key that is the same when the call is repeated. Use it together with the function and its arguments. Only for a direct call from durable code: see [Make an external call safe to repeat](/how-to/idempotent-calls/) |
 | `program` | the hash of the program that calls |
 | `resolver()` | see below |
 
