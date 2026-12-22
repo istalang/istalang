@@ -169,6 +169,7 @@ and wordmark are Istalang's own. Nothing refers to Wise Ventures.
 It keeps the design's sections and interactions; each claim and program is rewritten against today's language.
 
 - Hero: durable workflows as ordinary code, the tangle of services beside one function, `npm i -D istalang`.
+- Why Istalang: the reasons below, one line each, linking to `start/why-istalang`.
 - How it works: the snapshot animation on a real program.
 - The language: a few ideas with a "coming from" switch.
 - Capabilities: `select`, cleanup with `hold`, and errors at compile time, with real compiler output.
@@ -177,6 +178,33 @@ It keeps the design's sections and interactions; each claim and program is rewri
 - Docs and the skill for agents.
 
 **Left out:** the design's Playground page and its links. Nobody has shown the compiler running in a browser.
+
+### Why Istalang
+
+One argument, told at three lengths: a line each on the landing page, a short list in the README, and in full on
+`start/why-istalang` (human, 2026-12-22). `start/what-is-istalang` links to it and doesn't repeat it. Each reason names the pain
+in a general-purpose language, shows the answer in code, and states its limit.
+
+1. **Waiting is part of the program.** A function waits days for a person or a timer, in the middle of a loop or a `match`, and
+   carries on after a restart or a crash. No state table, queue or cron. It resumes from a saved snapshot and doesn't replay its history, so there
+   is no rule against reading the clock or a random number. *Limit:* an outside call can run again after a crash; an effect key makes that safe.
+2. **The app and its workflow are one program.** Screens, state and the long process share types and functions, so a view shows what
+   the process really waits for, and an app isn't confined to the forms a BPM suite offers. *Limit:* the host draws the screen.
+3. **Code reaches only what you give it.** The language has no files, network or environment variables: every
+   outside call is an `extern` the host chose to supply. The host can also bound each step's work (fuel) and the size of what
+   it saves, so generated or customer-written code can't stall it. *Limit:* it's a boundary of the language, not an operating-system sandbox; budgets
+   are off until the host sets them, and memory within a step is the host's to limit.
+4. **Mistakes show before anything runs.** Static types, exhaustive `match`, errors as values, and marks that keep in-memory
+   data out of saved state. For a coding agent that is a fast loop: write, `ista check`, fix. *Limit:* a type can't tell that a rule is the wrong rule.
+5. **Weeks are tested in milliseconds.** A fake clock, replaced externs and a crash at every `await`, in ordinary tests.
+6. **What waits is cleaned up.** A timer, request or message that loses a race is withdrawn when its block ends, with nothing to remember.
+7. **Deploys don't break running work.** An instance finishes on the version it started with; a panic freezes it at its last
+   commit, to be inspected, retried or ended.
+8. **It lives in your stack.** One npm package that compiles to JavaScript, runs in Node or a browser and keeps
+   instances in a store you choose. A waiting instance costs only its snapshot.
+
+**When not to use it** is on the same page: heavy computation, a service that never waits, a need for a large library ecosystem inside the program, or
+a team that can't take on a young language. The writer checks each reason against the spec, and cuts or narrows one that doesn't hold.
 
 ### For agents
 
