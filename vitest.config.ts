@@ -25,6 +25,10 @@
  * and the long one, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
  * nearing its limit.
  *
+ * A run is held to a share of the machine, since several worktrees run their suites side by side: at
+ * most `maxWorkers` files at once, where vitest would take all cores but one, and killed past
+ * `runLimit` (test/run-limits.ts). A run alone on the machine may ask for more (`--maxWorkers 8`).
+ *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
  * the current code; `quick` builds nothing, and a quick test asking for the build fails, naming the
@@ -39,7 +43,8 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
 import { LimitReporter } from './test/limit-reporter.ts';
-import { testTimeout } from './test/timeouts.ts';
+import { runLimitsPlugin } from './test/run-limits.ts';
+import { runLimit, testTimeout } from './test/timeouts.ts';
 
 const tests = [
   'src/**/*.test.ts',
@@ -65,11 +70,12 @@ const slowTests = [
 ];
 
 export default defineConfig({
-  plugins: [istaTextPlugin()],
+  plugins: [istaTextPlugin(), runLimitsPlugin(runLimit)],
   test: {
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
     isolate: false,
+    maxWorkers: 4,
     setupFiles: ['test/teardowns-setup.ts'],
     // A sweep's test titled by a file names it whole, as `-t` must match it.
     taskTitleValueFormatTruncate: 0,
