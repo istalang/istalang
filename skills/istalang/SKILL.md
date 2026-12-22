@@ -161,7 +161,6 @@ ista async fn trial(user: String) -> String:                     # `ista async f
         sent += 1
         next = time.delay(7d)                                    # a timer fires once: make the next one
       case end: return "left"
-  panic("unreachable")                                           # a `while` gives no value
 
 ista async fn _opened(user: String, seats: Int) -> Result<String>:
   await runtime.delegate openAccount(user, seats)                # how ista code calls a `live` function: as a job
@@ -258,6 +257,8 @@ fn weekly():
   report(Filter.Only(Color.Red), struct{title: "Red ones"}, every: 7d)     # a named argument; `struct{…}` is unnamed data
   report(Filter.First<Color>(3), struct{title: "Top"})                     # a type argument nothing else gives
 
+fn boxed<E: Inert = Never>(title: String, child: E?): ()        # a type parameter's condition, and its default
+
 struct Counter { count: State<Int>, label: Computed<String> }
 fn counter(start: Int) using ReactiveSetup -> Counter:          # needs a caller that provides the setup
   const count = state(start)
@@ -276,6 +277,7 @@ ista async fn each(ids: Array<String>, load: ista async fn(String) -> Int) -> In
 - **`T has no method 'f'`** means `f` isn't imported. A method declared in its type's own module comes with the type; one from
   another module is imported by its name, beside the namespace: `from './names' import * as names, shortened`, then `user.name.shortened()`.
 - `inert fn(…)`: holds plain data only. `sendable fn(…)`: may move to another process; it captures no `let`.
+- `package.ista` mounts a dependency by `links:`, `"/lib/forms": Source.Path(dir: "../forms")`; import it from `/lib/forms/…`.
 - `@Waypoint{"approval"}` on the line above an `await` names that wait for tests and operators.
 
 ## Tests
@@ -284,7 +286,7 @@ A file `<name>.test.ista`; only there may you import `/std/testing`.
 
 ```ista title="invite.test.ista"
 from '/std/testing' import assertEq, FakeClock, idle, mock, Suite, Test, test, withClock     # `idle` too: a method
-# and what it tests: from './invite' import invite, deliver, replied
+# and what it tests: from './invite' import answer, deliver, invite
 
 @Suite{"inviting"}
 ista fn invitingSuite() -> Array<Test>: [
@@ -294,15 +296,14 @@ ista fn invitingSuite() -> Array<Test>: [
 
 ista async fn saysYes():
   const sent = mock(deliver, fn(person, text): ())           # held by a variable, or the mock ends at once
-  const replies = mock(replied, async fn(person): person == "ada")
-  assertEq(await invite("ada"), "coming")
+  const outcome = invite("ada")                              # called without `await`, it runs alongside
+  answer(true)                                               # as the host would: it fills the inbox that invite waits on
+  assertEq(await outcome, "coming")
   assertEq(sent.calls(), [("ada", "Will you come?")])
 
 ista async fn staysSilent(clock: FakeClock):
   const sent = mock(deliver, fn(person, text): ())
-  const never = Slot.create<Bool>()
-  const replies = mock(replied, async fn(person): await never.read())
-  const run = spawn invite("bob")
+  const run = spawn invite("bob")                            # a workflow of its own, with an inbox of its own
   await run.idle()                                           # let it reach its wait before the clock moves
   clock.advance(3d)
   assertEq(await run.result(), Ok("silent"))

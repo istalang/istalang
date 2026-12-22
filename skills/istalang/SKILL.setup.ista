@@ -1,8 +1,8 @@
 # What the skill's root uses without showing. The components and `show` stand for the libraries a project has: their
 # declarations are of the shape an app meets, their bodies the least that checks.
 
+from '/std/inbox' import Inbox
 from '/std/reactives' import Computed, Editable, Reactive, ReactiveRunner, ReactiveSetup, valueOf
-from '/std/runtime' import * as runtime
 
 struct User { name: String, email: String? = none, age: Int = 0 }
 
@@ -41,12 +41,11 @@ ista async fn next<P, E>(self: Shown<P, E>) -> E: await self->answers.take()
 ista fn update<P, E>(self: Shown<P, E>, esc props: P): self->props = props
 
 extern fn deliver(person: String, text: String)
-extern live async fn replyOf(person: String) -> Bool
-ista async fn replied(person: String) -> Bool: await runtime.delegate replyOf(person)
+ista const _answers = Inbox.create<Bool>()
+ista fn answer(coming: Bool): _answers.send(coming)
 
 ista async fn invite(person: String) -> String:
-  const reply = replied(person)
   deliver(person, "Will you come?")
   await select:
-    case reply as yes: if yes: "coming" else: "not coming"
+    case _answers.receive() as yes: if yes: "coming" else: "not coming"
     case time.delay(3d): "silent"
