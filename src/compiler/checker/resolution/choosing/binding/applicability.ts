@@ -26,7 +26,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { writtenTypeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { ContextReading } from '../../../contexts/body/context-records.ts';
+import type { ContextReading } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';

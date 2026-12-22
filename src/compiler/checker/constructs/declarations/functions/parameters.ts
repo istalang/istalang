@@ -38,7 +38,7 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
-import type { ContextReading, ContextRecords } from '../../../contexts/body/context-records.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';

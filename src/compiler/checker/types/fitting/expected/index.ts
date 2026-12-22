@@ -18,81 +18,38 @@
  *   expected type is, a tuple's element types, a collection's item or entry types, a function's
  *   parameters.
  * - A bare variant may be of an enum among the expected union's members: the checker chooses
- *   among them, and completion offers them (../written/names/named-types.ts `enumsExpected`).
+ *   among them, and completion offers them (../../written/names/named-types.ts `enumsExpected`).
  * - A value named without type arguments, a fieldless generic struct or a bare variant, takes them
  *   from the expected type, else from its declaration's defaults (`expectedNominal`).
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { optionalInner } from '../identity/identity.ts';
-import type { Futures } from '../type/functions/futures.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { optionalInner } from '../../identity/identity.ts';
+import type { Futures } from '../../type/functions/futures.ts';
 import {
   type FunctionType,
   type NominalEntity,
   type NominalType,
   nominalType,
   type Type,
-} from '../type/index.ts';
-import { errorType, expectsError } from '../type/primitives.ts';
-import { unfolded } from '../type/recursive-types.ts';
-import { arrayElement, wellKnownArguments } from '../type/well-known.ts';
-import { candidatesOf } from '../written/names/named-types.ts';
-import { constrainArguments, typeArgumentsFor } from '../written/type-arguments.ts';
+} from '../../type/index.ts';
+import { errorType, expectsError } from '../../type/primitives.ts';
+import { unfolded } from '../../type/recursive-types.ts';
+import { arrayElement, wellKnownArguments } from '../../type/well-known.ts';
+import { candidatesOf } from '../../written/names/named-types.ts';
+import { constrainArguments, typeArgumentsFor } from '../../written/type-arguments.ts';
 
 /**
  * What taking an expected type apart needs of the program: its well-known types, and its rules,
  * by which a recursive type is taken apart as what it unfolds to (§4.6).
  */
 type Expecting = Pick<CheckerContext, 'wellKnownType' | 'typeRules'>;
-
-/**
- * `admits`, taking as well a type whose value it is built as (constructs/expressions/postponed.ts):
- * what a recursive type unfolds to, and a union of whose members it takes one, at any depth, as the
- * value is then built as that member: `[1, [2]]` takes `Json`, and `((1, none), 2)` takes `((Int,
- * Int?) | String, Int)`. Unfolding ends, since a guarded alias reaches itself only inside another
- * type (§4.6).
- */
-export function takingUnfolded(accepts: Admits): Admits {
-  const taking: Admits = (expected, isOpen) => {
-    if (accepts(expected, isOpen)) {
-      return true;
-    }
-    const target = unfolded(expected);
-    return target.kind === 'union'
-      ? target.members.some((member) => taking(member, isOpen))
-      : target !== expected && taking(target, isOpen);
-  };
-  return taking;
-}
-
-/**
- * The member of `expected`, a union, a value `admits` says it can be is built as (§4.2): the one
- * member `admits` takes, a part being found taking nothing, at any depth, so a lambda against an
- * optional function is the function, and one against `T | Thunk<T>` the `Thunk<T>`; `prefer` picks
- * among several. `expected` itself where none or several are taken, which fitting then judges.
- */
-export function memberTaken(
-  expected: Type,
-  admits: Admits,
-  prefer: (taking: readonly Type[]) => readonly Type[] = (taking) => taking,
-): Type {
-  const union = unfolded(expected);
-  if (union.kind !== 'union') {
-    return expected;
-  }
-  const taking = union.members.filter((member) => admits(member, () => false));
-  const preferred = taking.length > 1 ? prefer(taking) : taking;
-  const [only] = preferred;
-  return preferred.length === 1 && only !== undefined
-    ? memberTaken(only, admits, prefer)
-    : expected;
-}
 
 /**
  * The type a value built where `expected` is expected takes its type from (§4.2): past `None`, and
@@ -223,9 +180,3 @@ export function writtenNominal(
   constrainArguments(checker, module, { ...list, types: typeArguments });
   return nominalType(entity, typeArguments);
 }
-
-/**
- * Whether a placeholder's expression can be a value of `bound` (i2-scope.md §3), where a part
- * `isOpen` says mentions a variable can be anything.
- */
-export type Admits = (bound: Type, isOpen: (part: Type) => boolean) => boolean;

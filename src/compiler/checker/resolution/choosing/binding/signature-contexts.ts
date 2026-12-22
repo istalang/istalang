@@ -7,7 +7,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { ContextReading } from '../../../contexts/body/context-records.ts';
+import type { ContextReading } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { DeclaredContext } from '../../../surface/declared/parameters.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';

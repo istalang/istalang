@@ -40,7 +40,7 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
-import type { Admits } from '../fitting/expected.ts';
+import type { Admits } from '../fitting/expected/member-taken.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { WrittenProducer } from '../fitting/producer.ts';
 import { literalTypeWhileInferring } from '../parts/literal-types.ts';

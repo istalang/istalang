@@ -29,7 +29,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { readingOf } from '../../../contexts/body/context-records.ts';
+import { readingOf } from '../../../contexts/body/pass-records.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';

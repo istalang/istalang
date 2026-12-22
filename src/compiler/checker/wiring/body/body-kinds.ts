@@ -9,7 +9,7 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
-import type { ContextReading } from '../../contexts/body/context-records.ts';
+import type { ContextReading } from '../../contexts/body/pass-records.ts';
 import { type FunctionMarkLookup, markOfFunction } from '../../types/marks/function-marks.ts';
 import { kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';

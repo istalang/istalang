@@ -25,7 +25,7 @@ import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../../check.ts';
-import type { ContextReading } from '../../../contexts/body/context-records.ts';
+import type { ContextReading } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { computeConstant, computedValues } from '../../../rules/computation/index.ts';

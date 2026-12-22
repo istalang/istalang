@@ -25,7 +25,7 @@
 
 import { declaredFunctionName } from '../../../../../syntax/declarations/field-defaults.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
-import { readingOf } from '../../../../contexts/body/context-records.ts';
+import { readingOf } from '../../../../contexts/body/pass-records.ts';
 import { searchSite, type UseSite } from '../../../../contexts/use-site.ts';
 import { markMaking } from '../../../../resolution/applying/call-marks.ts';
 import type { CallArgument } from '../../../../resolution/choosing/binding/call-arguments.ts';
@@ -35,8 +35,8 @@ import { type Application, chooseAsValue } from '../../../../resolution/choosing
 import { functionValueType } from '../../../../resolution/choosing/function-values.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
-import type { Admits } from '../../../../types/fitting/expected.ts';
-import { expectedFunction } from '../../../../types/fitting/expected.ts';
+import { expectedFunction } from '../../../../types/fitting/expected/index.ts';
+import type { Admits } from '../../../../types/fitting/expected/member-taken.ts';
 import { substitute } from '../../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { resolvedInto } from '../../../../types/type/functions/futures.ts';

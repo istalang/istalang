@@ -16,12 +16,12 @@
 
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import type { Entries, EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import type { FrameRecords } from '../../contexts/body/context-records.ts';
 import {
   type ContextReading,
   type ContextRecords,
-  type FrameRecords,
   noRecords,
-} from '../../contexts/body/context-records.ts';
+} from '../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';

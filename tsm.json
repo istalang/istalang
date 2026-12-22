@@ -119,7 +119,7 @@
       // The types a type is built from, which lowering's tripwire walks for a shared instance's stand-in.
       "src/compiler/checker/types/parts/type-parts.ts",
       // The selected child conversions and selectors that lowering uses to rebuild values.
-      "src/compiler/checker/types/fitting/expected.ts",
+      "src/compiler/checker/types/fitting/expected/index.ts",
       "src/compiler/checker/types/fitting/unwrapped.ts",
       // The algebra's surface: lowering asks whether a type may be `none`, and strips its differences.
       "src/compiler/checker/types/algebra/index.ts",

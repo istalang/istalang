@@ -21,12 +21,12 @@ import type { ContextTaker } from '../../../syntax/expressions/closures/unwritte
 import type { BindFieldPattern } from '../../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
 import {
   type ContextReading,
   type ContextRecorder,
   readingOf,
-} from '../../contexts/body/context-records.ts';
-import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
+} from '../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { ContextParameter } from '../../surface/declared/parameters.ts';
 import {

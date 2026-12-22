@@ -22,7 +22,7 @@
 
 import { RevisionMemo } from '../../../../../foundation/structures/memo/revision-memo.ts';
 import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
-import type { Admits } from '../../fitting/expected.ts';
+import type { Admits } from '../../fitting/expected/member-taken.ts';
 import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';
 import { joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';

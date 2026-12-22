@@ -35,13 +35,9 @@ import { calleeNameOf } from '../../../syntax/expressions/calls/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import {
-  type ContextEdge,
-  type ContextRecorder,
-  type FrameRecorder,
-  readingOf,
-} from '../../contexts/body/context-records.ts';
+import type { ContextEdge, FrameRecorder } from '../../contexts/body/context-records.ts';
 import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
+import { type ContextRecorder, readingOf } from '../../contexts/body/pass-records.ts';
 import type { ContextNaming } from '../../diagnostics/closures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';

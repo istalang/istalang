@@ -21,7 +21,7 @@ import type {
 } from '../../../../syntax/expressions/collections.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { collectionTarget } from '../../../types/fitting/expected.ts';
+import { collectionTarget } from '../../../types/fitting/expected/index.ts';
 import { isExact, misfitOf } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';

@@ -15,7 +15,7 @@ import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { ReadBody } from '../../constructs/declarations/body-passes.ts';
 import type { DefaultsBody } from '../../constructs/declarations/functions/parameters.ts';
 import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
-import type { ContextReading, ContextRecords } from '../../contexts/body/context-records.ts';
+import type { ContextReading, ContextRecords } from '../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
