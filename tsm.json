@@ -97,8 +97,6 @@
       "src/compiler/checker/surface/declared/constants/constant-form.ts",
       "src/compiler/checker/surface/denotation.ts",
       "src/compiler/checker/surface/declared/host-externs.ts",
-      // The calls a wait is written through at its case's types, which lowering makes and reach counts.
-      "src/compiler/checker/surface/calls/wait-calls.ts",
       // Models later phases read, split from the surface files above by subject.
       "src/compiler/checker/surface/patterns/checked-tests.ts",
       "src/compiler/checker/surface/declared/constants/literal-forms.ts",
@@ -194,9 +192,9 @@
       "src/definition/keys/key-numbers.ts",
       // The Definition's tables, their keys among them, which lowering numbers and every phase reads.
       "src/definition/tables/index.ts",
-      // Source identity across builds: durable keys now, a function's fingerprint and the positions
-      // in it next (docs/work/stable-persistence/design.md §2).
-      "src/compiler/syntax/tree/normalized-code.ts",
+      // Source identity across builds, the formatter's canonical text of a node: durable keys and a
+      // park's keys now, a function's fingerprint next (docs/work/stable-persistence/design.md §2).
+      "src/formatter/normalized-code.ts",
       // The parser's entry; the formatter's lists follow its leading-comma rule.
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.
@@ -250,9 +248,6 @@
       // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
       // reads where a named read ends, the rules also what a release and a frame's end let go of.
       "src/compiler/checker/surface/flow/releases.ts",
-      // What lowering hands folding, kept whole: a code entry's narrowing stays beside the schema it
-      // narrows, though only the entry builders in lowering/functions/ name it.
-      "src/compiler/lowering/tables/folding/unfolded.ts",
       // Design decision 9 (docs/work/done/ir-first/design.md): derived codecs are one module's, so
       // how a derived codec instance is recognized, and which way it goes, stays beside the codec
       // calls rather than in own-entries.ts, its one asker.
@@ -547,6 +542,9 @@
       "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
+      // The formatter's entry and printer seam, one printer module per family of constructs, its layout
+      // and comment folders, and normalized code, the canonical text source identity is spelled from.
+      "src/formatter=11",
       // A folder per kind of declaration, beside the dispatcher, the module's checks and the two
       // passes every kind of body is checked in (body-passes.ts), read by functions and constants.
       "src/compiler/checker/constructs/declarations=11",
@@ -594,8 +592,9 @@
       // (operations, calls, exits, variables, life ends, its end), and the starts a call's writing
       // lists (key-of-starts.ts, whose one caller is call-operations.ts), the annotation a call of
       // `annotation` reads (annotation-values.ts, whose one caller is operations.ts), beside a
-      // folder per family of places, waits and field loops.
-      "src/compiler/lowering/flow=13"
+      // folder per family of places, waits and field loops, and what a park keeping a value's
+      // register names it by (value-keys.ts).
+      "src/compiler/lowering/flow=14"
     ],
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.

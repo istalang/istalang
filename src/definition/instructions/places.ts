@@ -84,9 +84,10 @@ const endLend = defineInstruction('endLend', { reference: register });
  * `dst`, a cell register of a transient (§7.1), borrows the cell of the nearest call this one is
  * nested in that runs the same function and has made one, and jumps to `target`; where none has,
  * on to the initializer, which makes it with `newCell` into `dst`, shared from then on with the
- * calls nested in this one until it returns.
+ * calls nested in this one until it returns. Calls share it by its `key`, what the variable is
+ * (compiler/lowering/functions/code/keep-keys.ts), so a snapshot names it alike in every build.
  */
-const transient = defineInstruction('transient', { dst: register, target: label });
+const transient = defineInstruction('transient', { dst: register, target: label, key: z.string() });
 
 /**
  * `dst` another holder of the instance's value of the context constant `name`, its qualified name

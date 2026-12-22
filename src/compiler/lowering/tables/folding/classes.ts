@@ -8,8 +8,9 @@
  * - **A shape** (`shapeOf`) is code alike up to representation: each register by its
  *   representation and whether it borrows, each instruction with its foldable operands blanked, so
  *   a fold never changes how a value is held. A field loop's passes are alike by it too
- *   (flow/field-loops/aligned.ts). An entry's class reads it beside the rest of the entry, its name
- *   and `body` left out, and its own items by their count, each member's going to its dictionary.
+ *   (flow/field-loops/aligned.ts). An entry's class reads it beside the rest of the entry, its name,
+ *   `body` and fingerprint left out, and its own items by their count, each member's going to its
+ *   dictionary.
  * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
  *   instruction never splits a class. An integer and a float print alike, which only annotations
  *   hold as values, the same in every instance of a declaration.
@@ -81,7 +82,15 @@ function classOf(tables: FoldTables, entry: UnfoldedFunction, index: FunctionId)
   if (tables.unshared.has(index) || entry.instructions.some(({ kind }) => kind === 'rebound')) {
     return `${index}`;
   }
-  const { name: _, body: __, registers: ___, instructions, items, ...rest } = entry;
+  const {
+    name: _,
+    body: __,
+    fingerprint: ___,
+    registers: ____,
+    instructions,
+    items,
+    ...rest
+  } = entry;
   const scope = { entry, types: tables.types };
   return `${family}:${encodeJson([rest, items?.length ?? 0])}${shapeOf(scope, instructions)}`;
 }

@@ -27,7 +27,7 @@ const instructionIn = (length: number): fc.Arbitrary<Instruction> => {
         whenFalse,
       }),
     ),
-    label.map((stop): Instruction => ({ kind: 'park', dst: 0, stop })),
+    label.map((stop): Instruction => ({ kind: 'park', dst: 0, stop, site: '', keeps: [] })),
     fc.constant<Instruction>({ kind: 'letGo', registers: [0] }),
     fc.constant<Instruction>({ kind: 'stopped' }),
   );

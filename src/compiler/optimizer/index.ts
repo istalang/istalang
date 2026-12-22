@@ -1,8 +1,9 @@
 /**
  * The optimizer: a Definition as lowering wrote it to one doing the same with less code
  * (docs/arch/optimizer.md), run on every Definition the compiler gives, before it is
- * hashed, so a debug and a release build are one program and a snapshot only ever names its
- * registers and labels.
+ * hashed, so a debug and a release build are one program. A park's site and the keys of what it
+ * keeps are operands every pass carries as it renames registers (docs/arch/definition.md, Frames),
+ * so code optimized or not keeps the same keys.
  *
  * - **This module alone knows the order** of the transformations: each edits one code entry through
  *   definition/tables/code-edits.ts, reading what entry-facts.ts derives of the entry as it stands, and

@@ -31,6 +31,12 @@
  * 52,977 brotli bytes, from 505,682 and 52,791. A defaulted `mut` or `esc` parameter owning what
  * its call hands over, its prologue moving that in where it copied (kit-checker-gaps p2f), with the
  * task's other phases: 506,497 raw and 53,061 brotli bytes, from 506,534 and 52,854.
+ * Every function, type and dictionary numbered by its durable key (stable-persistence P1): 577,103
+ * raw and 86,957 brotli bytes, from 514,337 and 53,695. The 3,127 keys the tables embed, for a later
+ * program to read a snapshot by, are 25,016 bytes of digests, which barely compress: 24,197 of the
+ * brotli bytes. Packed as base64 the module was 548,158 raw but 87,709 brotli bytes, so they stay the
+ * numbers a Definition holds. The other 9,065 came with types and dictionaries in their keys' order,
+ * which parts alike entries.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -40,7 +46,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 508_000, brotli: 53_100 };
+const limits = { raw: 578_000, brotli: 87_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,

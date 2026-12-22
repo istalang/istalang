@@ -194,7 +194,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 }
 
 /** The run tables' format version, bumped with every change to their shape. */
-const runTablesVersion = 8;
+const runTablesVersion = 9;
 
 const runTablesFormat = defineFormat('istalang-run-tables', runTablesVersion, runTables);
 

@@ -56,7 +56,11 @@ export function itemLoop(
   builder.scopes.releaseMade(header, iterable);
   loop(builder, scope, (top) => {
     const { type } = builder.valueOf(cursor);
-    const step = builder.temporary(node, type?.kind === 'function' ? type.result : undefined);
+    const step = builder.temporary(
+      node,
+      type?.kind === 'function' ? type.result : undefined,
+      'step',
+    );
     const call = {
       op: 'callValue',
       into: step,
@@ -143,11 +147,13 @@ export function fieldLoop(
 function fieldsBinding(builder: FlowBuilder, header: FieldHeader): (pass: FieldPass) => void {
   const subject = builder.expression(header.subject);
   return (each) => {
-    const key = builder.compute(builder.temporary(header, each.key), header, { kind: 'typeValue' });
-    const value = builder.temporary(header, each.value);
+    const key = builder.compute(builder.temporary(header, each.key, 'key'), header, {
+      kind: 'typeValue',
+    });
+    const value = builder.temporary(header, each.value, 'value');
     const part = { kind: 'keyed', key } as const;
     builder.emit({ op: 'read', site: header, into: value, from: subject, part });
-    const field = builder.temporary(header, tupleType([each.key, each.value]));
+    const field = builder.temporary(header, tupleType([each.key, each.value]), 'field');
     const made = { kind: 'tuple' } as const;
     builder.emit({ op: 'make', site: header, into: field, made, parts: [key, value] });
     bindTargets(builder, header, field);

@@ -66,7 +66,9 @@ export const literalPrinters: Printers<LiteralNode | TemplateLiteral> = {
   TemplateText: asWritten,
   Docstring: printText,
   TemplateLiteral: (printer, node) =>
-    isMultiLine(printer.tree, node) ? copied(printer.tree, node) : oneLineTemplate(printer, node),
+    printer.keepsWrittenLines && isMultiLine(printer.tree, node)
+      ? copied(printer.tree, node)
+      : oneLineTemplate(printer, node),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
@@ -77,7 +79,7 @@ function printText(printer: Printer, node: CopiedLiteral): builders.Doc {
 
 function oneLineTemplate(printer: Printer, node: TemplateLiteral): builders.Doc {
   const values = node.values.map((value) => printer.print(value));
-  if (values.some((value) => utils.willBreak(value))) {
+  if (printer.keepsWrittenLines && values.some((value) => utils.willBreak(value))) {
     return asWritten(printer, node);
   }
   const parts = node.texts.map((text, index) => {

@@ -57,6 +57,8 @@ export class FlowBuilder {
     madeSince: (first) => this.#madeSince(first),
   });
   readonly #values: FlowValue[] = [];
+  /** How many temporaries each site made so far, which tells apart those a role doesn't. */
+  readonly #temporaries = new Map<NodeOf<string>, number>();
   readonly #blocks: OpenBlock[] = [];
   readonly #variables = new Map<VariableEntity, ValueId>();
   readonly #globals = new Map<VariableEntity, ValueId>();
@@ -209,9 +211,21 @@ export class FlowBuilder {
     return this.temporary(node, this.#body.chainOf(node)?.carried ?? this.#body.typeOf(node));
   }
 
-  /** A temporary computed at `site`, of `type`, undefined where checking recorded none. */
-  temporary(site: NodeOf<string>, type: Type | undefined): ValueId {
-    return this.#value({ kind: 'temporary', site, type });
+  /**
+   * A temporary computed at `site`, of `type`, undefined where checking recorded none. `role` tells
+   * it apart where `site` makes several (a loop's `step`); a further one with none is told apart by
+   * its order among `site`'s, which the flow, built from the checked tree alone, fixes.
+   */
+  temporary(site: NodeOf<string>, type: Type | undefined, role?: string): ValueId {
+    const made = this.#temporaries.get(site) ?? 0;
+    this.#temporaries.set(site, made + 1);
+    const told = role ?? (made === 0 ? undefined : String(made));
+    return this.#value({
+      kind: 'temporary',
+      site,
+      type,
+      ...(told === undefined ? {} : { role: told }),
+    });
   }
 
   /** `computation` of `operands`, computed at `site` into `into`, which it gives. */

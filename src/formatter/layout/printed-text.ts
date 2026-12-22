@@ -1,12 +1,16 @@
-/** Ambiguous delimiters depend on the tokens the printer actually emits. Comments and whitespace
- * can precede or follow an operand without changing those tokens. */
+/**
+ * Ambiguous delimiters depend on the tokens the printer actually emits. Comments and whitespace
+ * can precede or follow an operand without changing those tokens, nor can the marks normalized code
+ * prints between nodes (../normalized-code.ts), private-use characters the source doesn't hold.
+ */
 import { type builders, utils } from 'prettier/doc';
+import { privateUse } from './compact.ts';
 
 function codeText(doc: builders.Doc): string | undefined {
   if (typeof doc !== 'string') {
     return undefined;
   }
-  const text = doc.trim();
+  const text = doc.replaceAll(privateUse, '').trim();
   return text === '' || text.startsWith('#') ? undefined : text;
 }
 

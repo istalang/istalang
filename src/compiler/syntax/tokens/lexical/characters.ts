@@ -34,7 +34,7 @@ export function isIdentifierStart(char: string | undefined): boolean {
   return char === '_' || isAsciiLetter(char);
 }
 
-export function isIdentifierPart(char: string | undefined): boolean {
+function isIdentifierPart(char: string | undefined): boolean {
   return isIdentifierStart(char) || isDecimalDigit(char);
 }
 

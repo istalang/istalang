@@ -80,15 +80,34 @@ export function bracedOrIndented({ before, braced, header, rows }: BracedOrInden
 const firstPrivateUse = 0xe0_00;
 const lastPrivateUse = 0xf8_ff;
 
+/** Any of the private-use characters placeholders and marks are taken from: never code. */
+export const privateUse = new RegExp(
+  `[${String.fromCodePoint(firstPrivateUse)}-${String.fromCodePoint(lastPrivateUse)}]`,
+  'gu',
+);
+
 /** A character `text` doesn't hold, to reserve width with. */
 export function placeholderFor(text: string): string {
-  for (let code = firstPrivateUse; code <= lastPrivateUse; code += 1) {
+  const [placeholder = ''] = placeholdersFor(text, 1);
+  return placeholder;
+}
+
+/**
+ * `count` private-use characters `text` doesn't hold, the first in order: what the formatter
+ * marks its output with and then drops, removing nothing written.
+ */
+export function placeholdersFor(text: string, count: number): readonly string[] {
+  const found: string[] = [];
+  for (let code = firstPrivateUse; code <= lastPrivateUse && found.length < count; code += 1) {
     const candidate = String.fromCodePoint(code);
     if (!text.includes(candidate)) {
-      return candidate;
+      found.push(candidate);
     }
   }
-  throw new Error('The source holds every private-use character, so none can reserve width.');
+  if (found.length < count) {
+    throw new Error('The source holds too many private-use characters to mark the printed text.');
+  }
+  return found;
 }
 
 /** `printed` without the reserves `withCompactWidths` added. */

@@ -10,6 +10,7 @@ import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
 import { contentHash, defineBinaryFormat } from '../../../../definition/formats/binary-format.ts';
 import { FormatError } from '../../../../definition/formats/format.ts';
+import { parkAt } from '../../../../definition/tables/functions.ts';
 import { tables } from '../../../../definition/tables/index.ts';
 import { Refusal } from '../../../refusal.ts';
 import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
@@ -70,6 +71,23 @@ describe('reading an instance back', () => {
     expect(first.store.readSnapshot('p/1')).toContain('"encoded"');
     const second = testRuntime({ store: first.store, clock: first.clock });
     expect((await second.wake('p/1')).state).toMatchObject({ kind: 'finished' });
+  });
+
+  it("writes what its frame's park keeps, in its order, and no other register", async () => {
+    const executions: PersistedExecution[] = [];
+    await readingBack((snapshot) => {
+      executions.push(
+        ...snapshot.objects.filter((each): each is PersistedExecution => each.kind === 'execution'),
+      );
+      return written(snapshot);
+    });
+    expect(executions.length).toBeGreaterThan(0);
+    for (const { function: index, parkedAt, registers } of executions) {
+      const entry = waitingProgram.definition.functions[index];
+      const park = entry?.kind === 'code' ? parkAt(entry, parkedAt) : undefined;
+      expect(registers).toHaveLength(park?.keeps.length ?? -1);
+      expect(registers.length).toBeLessThan(entry?.kind === 'code' ? entry.registers.length : 0);
+    }
   });
 
   it('refuses a snapshot of a format version it does not know, saying so', async () => {

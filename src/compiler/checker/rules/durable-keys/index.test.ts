@@ -19,8 +19,8 @@ import { DurableKeys } from './index.ts';
 const ordinal = /\/\d+$/u;
 const firstTied = /\/0$/u;
 const secondTied = /\/1$/u;
-const keepsItself = /\/fn\(n:Int\)->Int:n$/u;
-const negates = /\/fn\(n:Int\)->Int:-n$/u;
+const keepsItself = /\/fn\(n: Int\) -> Int: n$/u;
+const negates = /\/fn\(n: Int\) -> Int: -n$/u;
 const outsideItsSet = /outside its own overload set/u;
 
 /** A program whose `main` is `text`, checked, and `main`'s nodes of `kind` in source order. */

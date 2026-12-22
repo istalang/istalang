@@ -6,8 +6,10 @@
  * resolution unparks with the winning case's position (ir-first design, decisions 3 and 6).
  *
  * - `park` suspends the running execution, a live or ista entry's, its frame kept as data:
- *   `(function, parkedAt, registers)`, the label of the `park` it stands at and every register the
- *   code hasn't emptied, so each backend maps the label to its own resume point. In ista code it commits
+ *   `(function, parkedAt, registers)`, the label of the `park` it stands at and its registers, so
+ *   each backend maps the label to its own resume point.
+ * - Its `site` and `keeps` say, by meaning, where it stands and what its code goes on to need
+ *   (../analysis/kept.ts): a snapshot writes those registers alone, and reads them by key. In ista code it commits
  *   the segment first, so a frame in a snapshot always stands at a `park` (§14).
  * - Unparked, `dst` gets the position the wait was decided for, an `Int`.
  * - A call stopped while parked (§16: its future disposed), or reaching a `park` once stopping,
@@ -24,6 +26,8 @@ const park = defineInstruction('park', {
   dst: register,
   stop: label,
   waypoint: z.string().optional(),
+  site: z.string(),
+  keeps: z.array(z.object({ register, key: z.string() })),
 });
 
 /** Ends a stopped execution, at the end of its stop landing. */

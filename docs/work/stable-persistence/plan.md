@@ -57,6 +57,7 @@ Acceptance:
 
 Scope: design §3 and §2's normalized code and positions. `normalizedCode` becomes the
 formatter's canonical output at unbounded width, comments dropped, the printer mapping `spanOf`;
+it moves beside the formatter, and the checker → formatter edge is allowed;
 QA's formatter property test (P1 commit 97432e3c2, `src/formatter/normalized-code.test.ts`) moves
 here. Positions as spans in normalized code; `park` `site` and
 `keeps`, the keeps being reads of the park; roles on the flow IR's shared-site temporaries; the
@@ -73,19 +74,26 @@ Acceptance:
 
 ## P3 · Fingerprints
 
-Scope: design §2's fingerprints: a `fingerprint` on each function entry, spelled from normalized
-code and P1's keys only.
+Scope: design §2's fingerprints: a `fingerprint` on each ista instance (its entry, or its
+dictionary where instances share the entry), spelled from normalized code and P1's keys only, or, for
+code lowering built with no body, from its lowered code.
 
 Acceptance:
 - Reformatting, comments, and optimization on and off leave every fingerprint unchanged.
 - Editing a body, a type it reaches (through fields and variants too), or a static callee's
-  signature changes the fingerprint; editing a callee's body does not.
+  signature changes the fingerprint; editing a callee's body does not,
+  unless it changes the context the callee needs.
+- While a key and its fingerprint hold across an edit, every park keeps the same keys, of the same
+  types.
 
 ## P4 · Legend and translation
 
 Scope: design §4 and §5. Capture names in function entries; the `istalang-legend` format; the
 store keeps a legend per program hash at every deploy, both kinds; every restore through
-`translated`, with refusals and the key-rewrite seam; `docs/arch/runtime.md` and `definition.md`
+`translated`, with refusals and the key-rewrite seam; a built (browser) module's size: P1's keys grew it 62% (release-size budget
+raised to 578,000 raw / 87,000 brotli); P4 carries only what a built module's deploy needs (its
+legend, or keys a deploy derives it from) and brings the budget back down, the program hash still
+covering what was left out; keeps compared by type key too; P3's leftover banner comments in `fingerprinted-code.ts` (over-long lines, the requirement-caller clause); `docs/arch/runtime.md` and `definition.md`
 updated.
 
 Acceptance:
