@@ -282,7 +282,8 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   draws, spawned count, the outcome's encoder (a closure), options and status (a finished one with its outcome
   and, where encoded, its JSON).
 - `write.ts`: a root walk from what the instance keeps, twice: a first pass tallies how often each
-  node is reached, the second writes. Holders are not written.
+  node is reached, the second writes. Holders are not written. A weak
+  reference whose `disposed()` was asked for is written with its target, though nothing names it.
 - `holdings.ts`: what holds what, the one statement of it, which restoring and the count audit read.
 - `restore.ts`: objects made first, then filled; every holder counted again as the writing run
   counted it (`Lifetimes.adopt`, holdings.ts), so a node shared before a commit is one node
