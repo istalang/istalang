@@ -31,8 +31,6 @@
       // Binds each module, wiring every construct's binder.
       "src/compiler/binder/module/bind-module.ts",
       "src/compiler/binder/link/index.ts",
-      // Assembles a Definition's tables, asking each table's module for its entries.
-      "src/compiler/lowering/tables/tables.ts",
       // The program's checker and the program-wide passes it runs.
       "src/compiler/checker/wiring/program/program-checker.ts",
       "src/compiler/checker/wiring/program/program-type-rules.ts",
