@@ -76,8 +76,7 @@ fn op_negate(value: Duration) -> Duration:
 
 fn op_divide(left: Duration, right: Int) -> Duration:
   """Divides a duration, dropping what is left below a millisecond. Panics when `right` is 0."""
-  # A duration divided by an int stays a duration, truncated toward zero to the millisecond as `div`
-  # truncates, and panics on 0 as `div` does; an Int `/` would give a Float.
+  # An Int `/` would give a Float, so this divides as `div` does.
   Duration{value: div(left.value, right)}
 
 K fn delay<K in Persistence>(duration: Duration) -> Future<Unit, K>:
@@ -239,8 +238,8 @@ fn DateTime.parse(text: String) -> Result<DateTime>:
   Reads a date and a time of day, to the second or finer: `2026-10-25T13:00:00`. A date alone is an
   `Err`, and so is text with an offset or a zone, which `Time.parse` reads.
   """
-  # Reads the text alone, through the reader `Time.parse` uses up to its offset, within the instants
-  # a JavaScript Date holds, which the zone natives' Temporal holds too, so no later reading panics.
+  # Through the reader `Time.parse` uses up to its offset, within the instants a JavaScript Date
+  # holds, which the zone natives' Temporal holds too, so no later reading panics.
   const chars = [for character in text: character]
   match _wallClock(chars):
     case (dateTime, end) if end == chars.length() and _withinDates(dateTime): Ok(dateTime)

@@ -118,8 +118,6 @@ fn encodeText<T: Stringable>(value: T) -> Json:
   Writes a value as a JSON string, the text its `toString` gives. Use it as the `toJson` of a type
   that reads better as text: `fn toJson(self: Sku) -> json.Json: json.encodeText(self)`.
   """
-  # The codecs of a type that crosses as the text its toString writes, read back through its parse,
-  # such as `Time` and `Duration`: a type declares its own as one call to each.
   value.toString()
 
 fn decodeText<T: Parsable>(json: Json, path: String) -> Result<T>:
@@ -202,7 +200,7 @@ fn toJson(self: Never) -> Json:
   Never called, as there is no value of type `Never`. It lets types with a `Never` in them be
   written.
   """
-  # A function giving `Never` gives no value, so its outcome is never written, yet it has a codec.
+  # A function giving `Never` has an outcome's codec too.
   self
 
 fn toJson(self: Caller) -> Json:
@@ -269,8 +267,7 @@ fn Unit.fromJson(json: Json, path: String) -> Result<Unit>:
 
 fn Never.fromJson(json: Json, path: String) -> Result<Never>:
   """Always an `Err`, as there is no value of type `Never`."""
-  # No value is a `Never`, so none reads as one: a modal whose view responds nothing decodes no
-  # response.
+  # A modal whose view responds nothing decodes no response.
   _mismatch(json, path, "no value (Never)")
 
 fn Json.fromJson(json: Json, path: String) -> Result<Json>:

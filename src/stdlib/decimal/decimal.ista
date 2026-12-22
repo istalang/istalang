@@ -141,9 +141,8 @@ fn op_divide(left: Decimal, right: Decimal) -> Decimal:
   Divides, rounded to 34 digits when the result has more. Use `divide` to choose how many digits
   after the point. Panics on division by zero.
   """
-  # `/` rounds half to even to 34 significant digits, as IEEE 754's decimal128 does; `divide` with
-  # `places` rounds the exact quotient to that many digits after the point. There is no infinite
-  # Decimal, so every division by zero panics.
+  # Half to even, to as many digits as IEEE 754's decimal128 keeps. There is no infinite Decimal to
+  # give for a division by zero.
   const dividend, divisor = _ratio(left, right)
   if dividend == 0: return Decimal(0)
   # The quotient lies between 10 ** (magnitude - 1) and 10 ** (magnitude + 1), so moved `shift`

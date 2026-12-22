@@ -424,13 +424,9 @@ K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, esc value: T) -> Bo
 K fn Resolver.of<T, K in Persistence>(esc callback: Fn<(T,), Unit, K>) -> Resolver<T, K>:
   """
   A resolver that calls `callback` with the value, for waiting without an `await`. The callback runs
-  later, as a call of its own, so a `select` may have gone on with another case by then.
+  later, as a call of its own, so a `select` may have gone on with another case by then, and what the
+  callback was to get, such as a slot's value, is lost.
   """
-  # A resolver deciding no wait, calling `callback` with its value instead: code hands one to an
-  # awaitable's `onAwait` to wait on it without `await`. The callback runs as a call of its own once
-  # the value arrives, so in ista code in a segment of its own, and whatever it decides is decided
-  # only then: a `select` case resolving through one decides later than the value arrived, and a
-  # value it took, such as a slot's, is lost when another case wins first.
   K fn later(value: T) -> Bool:
     K fn called(): callback(value)
     _later(called)
@@ -446,9 +442,8 @@ K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int
   A resolver that ends `done` with the value and `position`, for racing several futures through one
   wait. `futures.first` is made this way.
   """
-  # A resolver deciding `done` with `(position, value)` as it is resolved, in the same step: pending
-  # while `done` is, so an awaitable racing several through one each, as `futures.first` does,
-  # decides as a `select` case does and takes nothing once `done` is decided.
+  # Resolved, it decides `done` in the same step, and it is pending while `done` is, so a race through
+  # several decides as a `select` case does.
   K fn decided(esc value: T) -> Bool:
     done.tryResolve((position, value))
 
@@ -461,11 +456,9 @@ K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int
 K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, esc callback: Fn<(), Unit, K>):
   """
   Runs `callback` once the wait goes on without this resolver, because another case won or nobody
-  waits any more. Use it to stop the work the wait started.
+  waits any more, or at once if that has happened. It never runs once this resolver decided the
+  wait. Use it to stop the work the wait started.
   """
-  # Has `callback` called once `self` is cancelled: another case decided its wait, its waiter moved
-  # on without it, or a future it is registered on was disposed. It runs as a `Resolver.of` callback
-  # does, and at once when `self` was cancelled already; never once `self` resolved.
   const resolution = self->resolution
   if resolution->state is Cancelled or resolution->state is Withdrawn:
     _later(callback)
@@ -1328,8 +1321,7 @@ fn sort<T: Comparable>(self: &Array<T>):
   Sorts the array in place, smallest first, giving nothing. Numbers sort as numbers. Equal items
   keep their order.
   """
-  # Sorting is a merge sort, so it is stable: of two items the order puts level, the earlier stays
-  # first.
+  # A merge sort, which is stable.
   self.sort(fn(left, right): op_compare(left, right))
 
 M fn sort<T, M: Persistence>(self: &Array<T>, order: Fn<(T, T), Int, M>):
@@ -1455,7 +1447,6 @@ fn Error.unparsed(text: String, what: String) -> Error:
   The error for text that doesn't read as `what`, for a `parse` of your own:
   `Err(Error.unparsed(text, "an order number"))`. Its code is `parse`.
   """
-  # The error a `parse` gives (§8.4) for `text` that doesn't read as `what`, as `an Int`.
   Error{
     message: "'" + text + "' is not " + what + "."
     code: "parse"
@@ -1463,8 +1454,9 @@ fn Error.unparsed(text: String, what: String) -> Error:
 
 trait Sendable
   """
-  Types whose values can go to another workflow, or out as JSON: plain data, and structs and enums
-  of it. Slots, inboxes, futures and other `shared struct`s aren't. You never declare it.
+  Types whose values can go to another workflow: plain data, structs and enums of it, a `sendable`
+  function, and the `Instance` that `spawn` gives. Slots, inboxes, futures and other `shared
+  struct`s can't. You never declare it. To cross as JSON, a type must be `Encodable` too.
   """
 
 trait Inert
@@ -1623,11 +1615,9 @@ fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?:
   The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
   It is worked out when the program is compiled.
   """
-  # The annotation of type `A` on the field `K` of the struct type `S`, or on the declaration of
-  # `S`, a struct or an enum, or `none` (§5.5): the compiler decides a call's value from its type
-  # arguments, per field loop pass and instantiation, so each body's call of itself is that value,
-  # read where it is named as a value. A type no declaration makes has none. A `TypeName` asked of a
-  # declared struct or enum is its name.
+  # The compiler decides a call's value from its type arguments, per field loop pass and
+  # instantiation (§5.5), so each body's call of itself is that value, read where it is named as a
+  # value.
   annotation<A, S, K>()
 
 fn annotation<A: {}, S>() -> A?:
@@ -1649,7 +1639,7 @@ fn clone<T>(value: T) -> T:
   A second copy of a value you go on using, made in no time. The compiler asks for it where a copy
   would otherwise be made without you seeing it. A `shared struct` inside stays the same one.
   """
-  # A second holder of `value`, sharing it in O(1): the cause of the copy the first write through
-  # either holder pays (proposal 25B). The checker reads this body; the compiler writes its own, one
-  # share a test build records as `clone`'s (lowering's own entries).
+  # The cause of the copy the first write through either holder pays (proposal 25B). The checker reads
+  # this body; the compiler writes its own, one share a test build records as `clone`'s (lowering's
+  # own entries).
   value

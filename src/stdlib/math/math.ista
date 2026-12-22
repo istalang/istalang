@@ -239,17 +239,22 @@ extern fn toString(self: Int) -> String
 
 extern fn toString(self: Float) -> String
   """
-  The number in decimal, always with a point: `3.0`. `Float.parse` reads it back to the same value.
+  The number as text: `3.0`, with a point even when it is whole, or `1e+300` for a very large or
+  small one. `Float.parse` reads it back to the same value.
   """
 
 fn Int.parse(text: String) -> Result<Int>:
   """
-  Reads a whole number such as `-42`. Anything else, a space or a fraction included, is an `Err`.
+  Reads a whole number: digits, with a `+` or `-` before them or not. Anything else is an `Err`, a
+  space, a `_` or a fraction such as `4.0` included.
   """
   _parsed(Int._read(text), text, "an Int")
 
 fn Float.parse(text: String) -> Result<Float>:
-  """Reads a number as `toString` writes one. Anything else is an `Err`."""
+  """
+  Reads a number in digits, with a sign, a point or an exponent or not: `3`, `-0.5`, `1e5`. It also
+  reads `NaN`, `Infinity` and `-Infinity`. Anything else is an `Err`.
+  """
   _parsed(Float._read(text), text, "a Float")
 
 # What `text` reads as, as `toString` writes it: one value, or none.

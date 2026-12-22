@@ -12,12 +12,13 @@ from '/std/package' import Package
 const package = Package:
   name: "github.com/acme/approvals"
   version: "1.0.0"
-  ista: ">=0.1.0"
+  ista: "^0.1"
   license: "MIT"
   programs: ["main": "/pkg/main"]
 ```
 
-`ista add`, `ista remove` and `ista update` edit the manifest and the lockfile for you.
+`ista init` writes a first manifest. `ista add`, `ista remove` and `ista update` edit the
+manifest and the lockfile for you.
 """
 
 struct Package:

@@ -510,9 +510,8 @@ ista fn revertibleSender<R, Q, T, K>(self: FakeReceipts<R>, queues: FakeQueue<Q,
   T
 ) -> R:
   """A replacement for a function that sends into a host's queue and gives a receipt."""
-  # A replacement for a host's revertible send into `queues`, returning a receipt `self.make`
-  # builds. Retracting a message writes its queue's inbox, so the replacement and the receipt's
-  # `dispose` are ista code.
+  # Retracting a message writes its queue's inbox, so the replacement and the receipt's `dispose` are
+  # ista code.
   ista fn sendInto(queue: Q, message: T) -> R:
     const receipt = (self.make)()
     const held = new Shared<Revertible<T>?>:

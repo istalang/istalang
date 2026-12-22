@@ -104,8 +104,7 @@ fn padEnd(self: String, length: Int, fill: String = " ") -> String:
 
 fn repeat(self: String, count: Int) -> String:
   """The string `count` times over. Panics on a negative count."""
-  # `self` written `count` times. What is built doubles, so a count of n takes about twice log n
-  # appends; a negative count is a bug in the program.
+  # What is built doubles, so a count of n takes about twice log n appends.
   if count < 0:
     panic("A string can't be repeated " + count + " times.")
   let repeated = ""
@@ -120,10 +119,8 @@ fn repeat(self: String, count: Int) -> String:
 fn replace(self: String, search: String, replacement: String) -> String:
   """
   The string with the first `search` replaced. `search` is plain text, and `$` means nothing special
-  in `replacement`; for patterns, use a regex.
+  in `replacement`; for patterns, use a regex. An empty `search` puts `replacement` first.
   """
-  # Plain text: `$` in a replacement is just a `$`. Patterns are the regex module's. An empty search
-  # matches before every code point and at the end, so `replace` puts its replacement first.
   const found = self._find(search, 0)
   if found < 0: return self
   const after = found + utf16Length(search)
@@ -132,7 +129,7 @@ fn replace(self: String, search: String, replacement: String) -> String:
 fn replaceAll(self: String, search: String, replacement: String) -> String:
   """
   The string with every `search` replaced. `search` is plain text, and `$` means nothing special in
-  `replacement`.
+  `replacement`. An empty `search` puts it before every code point and at the end.
   """
   if search != "": return self.split(search).join(replacement)
   let replaced = replacement
@@ -148,13 +145,11 @@ extern fn toLowerCase(self: String) -> String
 fn format(self: String, ...values: Array<String>) -> String:
   """
   Fills in a template held in a string: `"{} of {}".format("3", "10")`. `{}` takes the next value,
-  `{0}` the first, and `{{` and `}}` write braces. The values are strings. Panics when a placeholder
-  has no value. For text written in the code itself, use `` `${done} of ${total}` ``.
+  `{0}` the first, and `{{` and `}}` write braces. The values are strings. `{n}` doesn't move what
+  the next `{}` takes, and values no placeholder takes are left out. Panics when a placeholder has
+  no value, and on a `{` or `}` that is neither. For text written in the code itself, use `` `${done} of ${total}` ``.
   """
-  # A template's `{}` takes the next value, `{n}` value `n`, and `{{` and `}}` write a brace. The
-  # template is the program's own text, so a placeholder without a value, or a brace that is
-  # neither, is a bug in it and panics (§12). `{}` counts on from the last `{}` alone, so writing
-  # `{n}` between them doesn't move it; values no placeholder takes are left out.
+  # The template is the program's own text, so what is wrong in it is a bug and panics (§12).
   let written = ""
   let next = 0
   # A brace read and not yet written, with the digits read after an opening one.

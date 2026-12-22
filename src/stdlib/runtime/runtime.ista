@@ -69,14 +69,10 @@ extern fn version() -> String
 fn keyOf<F>(f: F) -> String?:
   """
   The name a host can start the function `f` by, or `none` for a function no host can name: a local
-  one, or one that captured values.
+  one, one that captured values, or one that a build with `--start` left out.
   """
-  # The key a host calls `f` by (§17.3), read off the value itself, so a function kept in a field of
-  # a wider function type keeps it: a top-level function's, or a lambda's a top-level constant
-  # holds, as its whole value or anywhere inside it (`/pkg/app.page.open(Int)`), among the starts
-  # the program was built with, so a build naming its starts (`--start`) gives none for every other;
-  # none for any other function, a lambda capturing values or a local one, and for a value that is
-  # no function. It is generic over the value, never its parameters and result: a call's type
+  # It is read off the value itself, so a function kept in a field of a wider function type keeps its
+  # key (§17.3). It is generic over the value, never its parameters and result: a call's type
   # arguments are its caller's data (§9.1), and a function value is simple data whatever it returns,
   # so ista code takes a live function's key.
   const keys = _keyOf(f)
@@ -95,9 +91,7 @@ ista fn isolate<T: Sendable>(f: sendable ista async fn() -> T) -> Future<Result<
   Runs `f` in an instance of its own, so a panic there becomes an `Err` here instead of freezing
   this workflow. What `f` captures is copied into it, and so is the result back.
   """
-  # Runs `f` as an instance of its own and waits for its end (§17.1): `f`'s result, or its panic as
-  # an `Err`. The panic also terminates that instance at once, disposing what it holds, so no
-  # operator has to.
+  # The panic also terminates that instance at once, disposing what it holds, so no operator has to.
   _isolated(f).result()
 
 # Spawns `f` as an instance a panic terminates at once.

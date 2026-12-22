@@ -313,9 +313,8 @@ fn op_call<T: Inert & Decodable>(self: State<T>) using ReactiveRunner -> T:
   Reads the state: `count()`. Only a computed, a drawing or an event handler can; reading in a setup
   is a compile error.
   """
-  # `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
-  # remount reads what the new mount draws. It goes through the state's handle, as JSON, a decode
-  # per read: a view's own reads are few, and a component library's many (`_read`) skip it.
+  # It goes through the state's handle, as JSON, a decode per read, so it reads the current mount: a
+  # view's own reads are few, and a component library's many (`_read`) skip it.
   match json.decode<T>((self._held->value)()):
     case Ok(value): value
     case Err(e): panic(e.message)

@@ -74,8 +74,7 @@ ista fn dispose<M>(self: Bus<M>):
   Called by the runtime once nothing holds the bus. Subscriptions finish the messages already sent,
   then end; they don't keep the bus alive.
   """
-  # Disposing a bus (§16) lets go of the end of its chain. Declaring `dispose` is what makes a bus
-  # disposable, and so something its subscriptions can watch.
+  # Declaring `dispose` is what makes a bus disposable, and so something its subscriptions can watch.
   ()
 
 # Appends `message` to the stream: the flag that retracts it.
