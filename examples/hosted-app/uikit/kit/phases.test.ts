@@ -142,7 +142,7 @@ fn v() -> Node<Never>:
     body: `fn r(s: State<Int>) -> Node<Never>: text(\`\${s()}\`)
 
 fn w(s: State<Int>) -> Mounted<Never>: mount(r, s)`,
-    codes: [5001],
+    codes: [5560],
   },
 } as const;
 
