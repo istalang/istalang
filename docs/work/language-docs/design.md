@@ -147,8 +147,12 @@ source, and `/skill.md` is the skill.
 ## Install
 
 The docs say `npm i -D istalang`. The package is private and unpublished today; publishing it is the
-human's step, before the site goes live. This task makes the package ready: `skills/` in `files`, a license
-field and a description. Until then the site isn't deployed.
+human's step, before the site goes live. This task makes the package ready: `skills/` in `files` and a description.
+Until then the site isn't deployed.
+
+**License:** Apache-2.0 with Swift's runtime library exception (`LICENSE`), copyright Arash Shakery (human,
+2026-12-22). The compiler puts the runtime and std into users' builds, so they need its patent grant, and
+the exception frees compiled programs from carrying the notice.
 
 ## Shared files
 
