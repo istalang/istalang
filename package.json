@@ -14,7 +14,9 @@
     "website"
   ],
   "files": [
-    "dist"
+    "dist",
+    "skills",
+    "!skills/**/*.setup.ista"
   ],
   "bin": {
     "ista": "dist/cli/main.js"
@@ -78,6 +80,7 @@
     "citations": "if command -v tsm >/dev/null; then stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }; else echo 'citations: skipped, no tsm on PATH'; fi",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
+    "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
     "examples": "npm run dev --workspace examples",
     "site": "npm run build --workspace website"
   },

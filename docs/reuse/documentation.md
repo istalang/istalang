@@ -36,3 +36,10 @@ tags: [reuse, documentation, examples, highlighting]
 1. Write `website/src/content/docs/<section>/<page>.md` (`website/README.md`, "Write a page").
 2. List it in `website/src/docs/page-list.ts`.
 3. `npx vitest run --project quick test/documents.test.ts -t <page>` checks its examples; `npm run site` everything.
+
+### Change the skill
+
+1. Edit `skills/istalang/SKILL.md` or a file of its `references/`; what its examples use without showing is in the `.setup.ista` beside it. The root stays within 6,000 tokens (`tokensOf`, `scripts/skill-bench/tokens.ts`).
+2. `references/std.md` is written from the std's docstrings: `npm run skill-std`, after any change to them.
+3. `npx vitest run test/documents.test.ts scripts/skill-std.test.ts` checks both.
+4. `npm run skill-bench -- run --label <name> --setups root` says whether models write better for it, on the tuning tasks.

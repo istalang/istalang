@@ -1,0 +1,55 @@
+# What the skill's root uses without showing. The components and `show` stand for the libraries a project has: their
+# declarations are of the shape an app meets, their bodies the least that checks.
+
+from '/std/json' import Decodable, Encodable
+from '/std/reactives' import Computed, Editable, Reactive, ReactiveRunner, ReactiveSetup, State, valueOf
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct User { name: String, email: String? = none, age: Int = 0 }
+
+extern fn log(text: String)
+
+trait Component<E> extends Inert { fn press(self: Self) using ReactiveRunner -> E? }
+type Node<E> = any(Component<E>)
+type Children<T: Inert> = None | T | Array<Children<T>>
+
+struct Quiet
+fn press(self: Quiet) using ReactiveRunner -> Never?: none
+
+struct Column<E: Inert> { children: Children<Node<E>> }
+fn press<E: Inert>(self: Column<E>) using ReactiveRunner -> E?: none
+
+struct Button<E: Inert> { value: Reactive<E> }
+fn press<E: Inert>(self: Button<E>) using ReactiveRunner -> E?: valueOf(self.value)
+
+fn press<E: Inert>(self: Computed<Node<E>>) using ReactiveRunner -> E?: none
+
+fn text(value: Reactive<String>) -> Node<Never>: Quiet
+fn input(label: Reactive<String>, value: Editable<String>) -> Node<Never>: Quiet
+fn button<E: Inert>(label: Reactive<String>, sends: Reactive<E>) -> Node<E>: Button{value: sends}
+fn column<E: Inert>(children: fn() -> Children<Node<E>>) -> Node<E>: Column{children: children()}
+
+shared struct Shown<P, E> { props: P, answers: Slot<E> }
+
+ista fn show<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
+  person: String
+  view: sendable fn(P) using ReactiveSetup -> Node<E>
+  props: P
+) -> Shown<P, E>:
+  new Shown{props, answers: Slot.create<E>()}
+
+ista async fn next<P, E>(self: Shown<P, E>) -> E: await self->answers.take()
+ista fn update<P, E>(self: Shown<P, E>, esc props: P): self->props = props
+
+struct Reminder { person: String, every: String }
+extern fn deliver(person: String, text: String)
+extern live async fn replyOf(person: String) -> Bool
+ista async fn replied(person: String) -> Bool: await runtime.delegate replyOf(person)
+
+ista async fn invite(person: String) -> String:
+  const reply = replied(person)
+  deliver(person, "Will you come?")
+  await select:
+    case reply as yes: if yes: "coming" else: "not coming"
+    case time.delay(3d): "silent"
