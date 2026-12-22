@@ -14,10 +14,7 @@ struct Ticket:
   assignee: String? = none
   history: Array<Event> = []
 
-enum Action:
-  Assign(to: String)
-  Close(answer: String)
-  Reopen
+enum Action { Assign(to: String), Close(answer: String), Reopen }
 
 enum Order { ByUrgency, ByOpened }
 
@@ -27,6 +24,10 @@ struct Query:
   order: Order = Order.ByOpened
   page: Int = 1
 
-struct Found { rows: Array<Ticket>, total: Int, page: Int, pages: Int }
+struct Found:
+  rows: Array<Ticket>
+  total: Int
+  page: Int
+  pages: Int
 
 const pageSize = 5

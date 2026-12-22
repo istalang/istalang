@@ -1,5 +1,5 @@
-from '/lib/appkit/schedules/schedules' import At, Month, Schedule, When
 from '/lib/appkit/tables/tables' import * as tables, eq, patch, set
+from '/lib/appkit/schedules/schedules' import At, Month, Schedule, When
 from '/lib/appkit/views/show' import keep, show
 from '/lib/contract/people' import membersOf, notify, PersonId, Viewer
 from '/lib/contract/tables' import Row
@@ -8,7 +8,9 @@ from '/std/reactives' import computed, state
 from '/std/time' import Time
 from './budgets' import Budget, budgets, carried, Role, yearly
 
-const renewal = Schedule{when: When.Yearly(Month.Feb, 1, At{hour: 6}), run: renewBudgets}
+const renewal = Schedule:
+  when: When.Yearly(Month.Feb, 1, At{hour: 6})
+  run: renewBudgets
 
 ista async fn _budgetOf(person: PersonId) -> Row<Budget>?:
   await tables.first(budgets.eq("person", person))
@@ -18,10 +20,14 @@ ista async fn renewBudgets(at: Time):
     const person = viewer.person.id
     const left = match await _budgetOf(person):
       case None:
-        _ = await tables.insert(budgets, Budget{person, left: yearly})
+        _ = await tables.insert(
+          budgets
+          Budget{person, left: yearly}
+        )
         yearly
       case row:
-        const kept = if row.data.left > carried: carried else: row.data.left
+        const kept = if row.data.left > carried: carried
+        else: row.data.left
         _ = await tables.update(budgets.patch(row.id).set("left", yearly + kept))
         yearly + kept
     notify(person, `Your training budget is ${left} EUR.`)
@@ -47,7 +53,8 @@ fn _budgetView(left: Int):
     numberInput("Course costs", cost, min: 0)
     text(
       computed {
-        if cost() > left: `${cost() - left} EUR too much` else: `${left - cost()} EUR would remain`
+        if cost() > left: `${cost() - left} EUR too much`
+        else: `${left - cost()} EUR would remain`
       }
     )
   ]}

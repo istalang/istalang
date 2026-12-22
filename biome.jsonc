@@ -128,6 +128,11 @@
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },
     {
+      // A model provider's JSON names its fields in snake_case.
+      "includes": ["scripts/skill-bench/models/**"],
+      "linter": { "rules": { "style": { "useNamingConvention": "off" } } }
+    },
+    {
       // tsm reads its config as JSONC: each cohesion entry carries its reason as a comment.
       "includes": ["tsm.json"],
       "json": { "parser": { "allowComments": true, "allowTrailingCommas": true } }

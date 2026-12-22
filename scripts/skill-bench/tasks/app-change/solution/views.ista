@@ -21,7 +21,11 @@ fn decision(p: Shown):
     actions {[
       button("Refuse", responds(computed { Did.Refuse(comment()) }), variant: ButtonVariant.Danger)
       button("Hold", responds(computed { Did.Hold(comment()) }))
-      button("Approve", responds(computed { Did.Approve(comment()) }), variant: ButtonVariant.Primary)
+      button(
+        "Approve"
+        responds(computed { Did.Approve(comment()) })
+        variant: ButtonVariant.Primary
+      )
     ]}
   ]}
 
@@ -30,6 +34,7 @@ fn tracking(p: Shown):
   card(`${p.purchase.item}, ${p.purchase.euros} EUR`) {[
     text(statusText(status))
     text(commentOf(status))
-    if undecided(status): button("Withdraw", responds(Did.Withdraw))
+    if undecided(status):
+      button("Withdraw", responds(Did.Withdraw))
     else: button("Done", responds(Did.Done))
   ]}

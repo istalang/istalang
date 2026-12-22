@@ -1,4 +1,4 @@
-/** The rewriter over a repository on disk reaches the examples of its documents, and their setups. */
+/** The rewriter over a repository on disk reaches the examples of its documents, their setups and the benchmark. */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +24,7 @@ afterEach(() => {
   rmSync(root, { recursive: true });
 });
 
-it('rewrites the examples of a page and its setup, and no other text of either', () => {
+it('rewrites a page’s examples and setup, no other text of either, and the benchmark', () => {
   const page = 'website/src/content/docs/start/quickstart.md';
   const files = {
     [page]:
@@ -33,6 +33,7 @@ it('rewrites the examples of a page and its setup, and no other text of either',
     'website/src/content/docs/start/notes.ista': 'const total = 1\n',
     'skills/istalang/SKILL.md': '```ista\nconst total = 1\n```\n',
     'docs/spec/01-a/01-b.md': '```ista fragment\ntotal …\n```\n',
+    'scripts/skill-bench/tasks/a/solution/a.ista': 'const total = 1\n',
   };
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -46,5 +47,6 @@ it('rewrites the examples of a page and its setup, and no other text of either',
     'website/src/content/docs/start/quickstart.setup.ista': 'const price = 1 # total\n',
     'skills/istalang/SKILL.md': '```ista\nconst price = 1\n```\n',
     'docs/spec/01-a/01-b.md': '```ista fragment\nprice …\n```\n',
+    'scripts/skill-bench/tasks/a/solution/a.ista': 'const price = 1\n',
   });
 });

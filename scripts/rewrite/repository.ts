@@ -2,9 +2,9 @@
  * Where the repository's Istalang sources are: each kind of file that holds them, the files of each
  * kind, and how a file of the kind holds its sources. A new kind of file is one entry here.
  *
- * - `.ista` modules under `src/`, `test/`, `examples/` and `website/programs/`; a generated `*.gen.ista` is its
- *   generator's output, rewritten by running the generator again. The setups beside documents too,
- *   and the examples in a module's docstrings.
+ * - `.ista` modules under `src/`, `test/`, `examples/`, `website/programs/` and the skill benchmark's
+ *   packages; a generated `*.gen.ista` is its generator's output, rewritten by running the generator
+ *   again. The setups beside documents too, and the examples in a module's docstrings.
  * - The fenced examples of the spec and the guide, and of every document whose examples are checked.
  * - The literals of the TypeScript tests and test kits under `src/` and `test/`, and of the cyclic
  *   programs `test/` shares.
@@ -32,9 +32,9 @@ const generated = '.gen.ista';
 const sourceKinds = {
   ista: {
     filesIn: (root) => [
-      ...globSync('{src,test,examples,website/programs}/**/*.ista', { cwd: root }).filter(
-        (path) => !path.endsWith(generated),
-      ),
+      ...globSync('{src,test,examples,website/programs,scripts/skill-bench}/**/*.ista', {
+        cwd: root,
+      }).filter((path) => !path.endsWith(generated)),
       ...setupsIn(root),
     ],
     embed: embedIsta,

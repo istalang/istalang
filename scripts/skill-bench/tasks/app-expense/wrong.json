@@ -1,0 +1,22 @@
+{
+  "adds-blank-claims": {
+    "claims.ista": [
+      {
+        "replace": "  if claim.what.trim() == \"\": return Err(\"Say what it was for.\")\n",
+        "with": ""
+      }
+    ]
+  },
+  "lists-everyones": {
+    "claims.ista": [
+      {
+        "replace": "from '/lib/appkit/tables/tables' import * as tables, eq, patch, set\n",
+        "with": "from '/lib/appkit/tables/tables' import * as tables, patch, query as rowsOf, set\n"
+      },
+      {
+        "replace": "  const rows = await tables.find(expenses.eq(\"owner\", viewer.person.id), limit: 1000)\n",
+        "with": "  const rows = await tables.find(expenses.rowsOf(), limit: 1000)\n"
+      }
+    ]
+  }
+}

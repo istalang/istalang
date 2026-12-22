@@ -20,5 +20,5 @@ input or output, exporting:
     alike keep the order they came in;
   - `page` counts from 1, a page holding `pageSize` (5) tickets; a page past the end is the last one, and one
     below 1 the first;
-  - `Found` tells the page's `rows`, the `total` of every match, the `page` given and how many `pages` there
-    are, 1 at least.
+  - `Found` tells the page's `rows`, the `total` of every match, the number of that `page`, and how many `pages`
+    there are, 1 at least.

@@ -1,0 +1,22 @@
+{
+  "keeps-the-form": {
+    "ask-booking.ista": [
+      {
+        "replace": "from '/lib/appkit/views/show' import next, show\n",
+        "with": "from '/lib/appkit/views/show' import keep, next, show\n"
+      },
+      {
+        "replace": "  const form = show(\"Book a room\", _form, (), viewer)\n",
+        "with": "  const form = show(\"Book a room\", _form, (), viewer)\n  keep(form)\n"
+      }
+    ]
+  },
+  "shows-the-first-cost": {
+    "ask-booking.ista": [
+      {
+        "replace": "    text(computed { `Cost: ${_costOf(booking())} EUR` })\n",
+        "with": "    text(`Cost: ${_costOf(Booking{})} EUR`)\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "forgets-the-table": {
+    "purchase.ista": [
+      {
+        "replace": "  _ = await tables.update(purchases.patch(id).set(\"status\", status))\n",
+        "with": "  if status is not OnHold(...):\n    _ = await tables.update(purchases.patch(id).set(\"status\", status))\n"
+      }
+    ]
+  },
+  "never-asks-again": {
+    "purchase.ista": [
+      {
+        "replace": "    if withdrawn: did = Did.Withdraw\n",
+        "with": "    if true: did = Did.Withdraw\n"
+      }
+    ]
+  }
+}

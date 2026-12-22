@@ -16,7 +16,7 @@ tags: [reuse, documentation, examples, highlighting]
 - check every example of a document on the setup beside it → `checkDocument`; one example, as its fence says it must do, on a setup's text, and as a test module where its title ends in `.test.ista` → `checkExample`; the path of that setup → `setupPathOf` (`src/documentation/index.ts`)
 - print what a checked example reports as `ista check` prints it → `reportOf` (`src/documentation/index.ts`)
 - colour code as an editor on `ista lsp` does, from its text alone → `highlight` (`src/documentation/index.ts`); never the VS Code grammar, which guesses
-- describe a module for its users: its docstring, and each public declaration with its head, documentation and the type it belongs to → `describeModule`; every std module at once, checked as one program → `describeStd` (`src/documentation/index.ts`)
+- describe a module for its users: its docstring, and each public declaration with its head, documentation and the type it belongs to → `describeModule`; several checked as one program → `describeModules`; every std module → `describeStd` (`src/documentation/index.ts`)
 - print a function's or a declared type's declaration as code to read, at a glance or whole for documentation → `signatureCode`, `typeDeclarationCode` (`src/editor/language-service/signatures/declaration-code.ts`)
 
 - show a program, or a named part of its file, on a page of the site or the landing → `::program{file="…" part="…"}` in a page (`website/README.md`), `programPart` (`website/src/docs/program-parts.ts`); never a copy of its code

@@ -3,11 +3,11 @@ from '/lib/appkit/tables/tables' import * as tables, patch, query as rowsOf, set
 from '/lib/appkit/views/show' import serve
 from '/lib/contract/people' import holds, Viewer
 from '/lib/contract/tables' import Row, RowId
-from '/lib/uikit/uikit' import (
-  button, calls, page, query, stack, table, TableColumn, tableRow, text
-  textInput
-)
 from '/std/reactives' import computed, state
+from '/lib/uikit/uikit' import (
+  button, calls, page, query, stack, table, TableColumn, tableRow
+  text, textInput
+)
 from './devices' import Device, devices, Role
 
 ista async fn listDevices(viewer: Viewer, search: String) -> Array<Row<Device>>:
@@ -15,11 +15,14 @@ ista async fn listDevices(viewer: Viewer, search: String) -> Array<Row<Device>>:
   const wanted = search.trim().toLowerCase()
   let found = (await tables.find(devices.rowsOf(), limit: 1000)).filter(
     fn row: (
-      row.data.name.toLowerCase().includes(wanted)
-      or row.data.holder.toLowerCase().includes(wanted)
+      row.data.name.toLowerCase().includes(wanted) or row.data.holder.toLowerCase().includes(wanted)
     )
   )
-  found.sort(fn(a, b): if a.data.name < b.data.name: -1 elif a.data.name > b.data.name: 1 else: 0)
+  found.sort(
+    fn(a, b): if a.data.name < b.data.name: -1
+    elif a.data.name > b.data.name: 1
+    else: 0
+  )
   found
 
 ista async fn takeBack(viewer: Viewer, id: RowId):
@@ -33,24 +36,35 @@ ista async fn devicesPage(viewer: Viewer):
 fn _devicesView():
   const search = state("")
   const found = query(listDevices, search)
-  page() {[
+  page {[
     textInput("Search", search, search: true)
     computed {
       match found():
         case Loading: text("Searching…")
         case Failed(message): text(message)
-        case Ready(rows): stack {[
-          text(if rows.length() == 0: "Nothing found" else: `${rows.length()} found`)
-          _deviceTable(rows)
-        ]}
+        case Ready(rows):
+          stack {[
+            text(
+              if rows.length() == 0: "Nothing found"
+              else: `${rows.length()} found`
+            )
+            _deviceTable(rows)
+          ]}
     }
   ]}
 
 fn _deviceTable(rows: Array<Row<Device>>):
-  table([TableColumn{header: "Device"}, TableColumn{header: "Held by"}, TableColumn{header: ""}]) {[
+  table([
+    TableColumn{header: "Device"}
+    TableColumn{header: "Held by"}
+    TableColumn{header: ""}
+  ]) {[
     for row in rows: tableRow(row.id) {[
       text(row.data.name)
-      text(if row.data.holder == "": "In stock" else: row.data.holder)
-      if row.data.holder == "": text("") else: button("Take back", calls(takeBack, row.id))
+      text(
+        if row.data.holder == "": "In stock" else: row.data.holder
+      )
+      if row.data.holder == "": text("")
+      else: button("Take back", calls(takeBack, row.id))
     ]}
   ]}

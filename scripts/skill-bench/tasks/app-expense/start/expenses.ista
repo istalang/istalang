@@ -9,6 +9,10 @@ struct Claim { what: String = "", euros: Int = 0 }
 enum Status { Waiting, Paid, Refused }
 
 # A claim on record, and whose it is.
-struct Expense { owner: PersonId, what: String, euros: Int, status: Status = Status.Waiting }
+struct Expense:
+  owner: PersonId
+  what: String
+  euros: Int
+  status: Status = Status.Waiting
 
 const expenses = Table<Expense>{key: "expenses"}

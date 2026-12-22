@@ -11,7 +11,7 @@
  *   `ista check` does.
  * - `highlight` classifies code from its syntax alone, as an editor on `ista lsp` shows it.
  * - `describeModule` describes any module a package can import, a std one or a dependency's, by the
- *   units a hover uses, and `describeStd` every std module.
+ *   units a hover uses, `describeModules` several as one program, and `describeStd` every std module.
  *
  * What a caller got wrong, a fence's unknown word or a path naming no module, throws.
  */
@@ -26,6 +26,7 @@ import {
 } from '../editor/language-service/semantic-tokens/semantic-tokens.ts';
 import { type Diagnostic, isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../foundation/diagnostics/render.ts';
+import { unreachable } from '../foundation/structures/unreachable.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { loadProject } from '../project/project.ts';
@@ -120,18 +121,26 @@ export function highlight(code: string): readonly ClassifiedSpan[] {
  * `directory` of a package, any module that package may import.
  */
 export function describeModule(path: string, directory?: string): DescribedModule {
-  const importer = importerOf([path]);
+  const [described] = describeModules([path], directory);
+  return described ?? unreachable('A module asked for is described or throws.');
+}
+
+/** `describeModule` of each of `paths`, checked as one program. */
+export function describeModules(
+  paths: readonly string[],
+  directory?: string,
+): readonly DescribedModule[] {
+  const importer = importerOf(paths);
   const program =
     directory === undefined
       ? buildProgram({ roots: [importer], ...stdEnvironment() })
       : loadProject(directory, [], { buffers: [importer] }).program;
-  return describedAt(program, path);
+  return paths.map((path) => describedAt(program, path));
 }
 
 /** What each std module a program may use offers its users, the prelude included. */
 export function describeStd(): readonly DescribedModule[] {
-  const program = buildProgram({ roots: [importerOf(publicStdModules)], ...stdEnvironment() });
-  return publicStdModules.map((path) => describedAt(program, path));
+  return describeModules(publicStdModules);
 }
 
 const importerId = unnamedModuleId('documentation');

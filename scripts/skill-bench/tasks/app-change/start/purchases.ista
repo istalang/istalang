@@ -10,7 +10,11 @@ enum Status:
   Refused(comment: String)
   Withdrawn
 
-struct Purchase { buyer: String, item: String, euros: Int, status: Status = Status.Waiting }
+struct Purchase:
+  buyer: String
+  item: String
+  euros: Int
+  status: Status = Status.Waiting
 
 const purchases = Table<Purchase>{key: "purchases"}
 

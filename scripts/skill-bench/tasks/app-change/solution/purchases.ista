@@ -11,7 +11,11 @@ enum Status:
   Refused(comment: String)
   Withdrawn
 
-struct Purchase { buyer: String, item: String, euros: Int, status: Status = Status.Waiting }
+struct Purchase:
+  buyer: String
+  item: String
+  euros: Int
+  status: Status = Status.Waiting
 
 const purchases = Table<Purchase>{key: "purchases"}
 
@@ -26,7 +30,8 @@ fn statusText(status: Status) -> String:
 # What a manager or the buyer wrote about it, empty for nothing.
 fn commentOf(status: Status) -> String:
   match status:
-    case OnHold(comment) | Approved(comment) | Refused(comment): comment
+    case OnHold(comment) | Approved(comment) | Refused(comment):
+      comment
     case _: ""
 
 # Whether a request in `status` can still be withdrawn: nobody has decided it.

@@ -1,13 +1,13 @@
-from '/std/testing' import assert, assertEq, Suite, Test, test
 from '/lib/contract/mailbox' import Place
 from '/pkg/borrow' import borrow
 from '/pkg/loan' import Loan, LoanStatus, Role
-from '/pkg/stock' import stock, Stock
+from '/pkg/stock' import Stock, stock
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from './tables.test' import rowsOf, withTable
 from './platform.test' import (
-  fill, monday, open, pass, press, settle, shows, shownTo, viewer
+  fill, monday, open, pass, press, settle, shownTo, shows, viewer
   withPlatform
 )
-from './tables.test' import rowsOf, withTable
 
 @Suite{"borrowing equipment"}
 ista fn borrowingSuite() -> Array<Test>: [
@@ -20,83 +20,95 @@ ista fn borrowingSuite() -> Array<Test>: [
 ]
 
 const members = [(Role.Keepers, ["kim", "lou"]), (Role.Staff, ["ada"])]
-const shelf = [Stock{item: "Lamp", left: 9}, Stock{item: "Camera", left: 3}]
+const shelf = [
+  Stock{item: "Lamp", left: 9}
+  Stock{item: "Camera", left: 3}
+]
 const cameras = Loan{item: "Camera", quantity: 2}
 
-ista async fn asks(): await withPlatform(members, monday(), async fn(platform): {
-  const lending = borrow(viewer("ada"), cameras)
-  const mine = await platform.open("ada", "Loan of Camera")
-  assertEq(mine->place, Place.Following)
-  assert(mine.shows("2 × Camera"), "the follower sees what they asked for")
-  assert(mine.shows("Waiting"), "and that it waits")
-  const kims = await platform.open("kim", "Ada asks for 2 × Camera")
-  assertEq(kims->place, Place.Todo())
-  assertEq(platform.shownTo("lou").length(), 1)
-})
-
-ista async fn lends(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(stock, shelf, async fn(stored): {
+ista async fn asks():
+  await withPlatform(members, monday(), async fn platform: {
     const lending = borrow(viewer("ada"), cameras)
-    const mine = await platform.open("ada")
-    const kims = await platform.open("kim")
-    await platform.fill(kims, "Comment", "Bring them back")
-    await platform.press(kims, "Lend")
-    assertEq(platform.shownTo("kim").length() + platform.shownTo("lou").length(), 0)
-    assertEq(rowsOf(stored, stock), [Stock{item: "Lamp", left: 9}, Stock{item: "Camera", left: 1}])
-    assert(mine.shows("Lent"), "the follower sees it was lent")
-    assert(mine.shows("Bring them back"), "with the comment")
-    await platform.press(mine, "Done")
-    assertEq(await lending, LoanStatus.Lent("Bring them back"))
-    await platform.settle()
-    assertEq(platform.shownTo("ada").length(), 0)
+    const mine = await platform.open("ada", "Loan of Camera")
+    assertEq(mine->place, Place.Following)
+    assert(mine.shows("2 × Camera"), "the follower sees what they asked for")
+    assert(mine.shows("Waiting"), "and that it waits")
+    const kims = await platform.open("kim", "Ada asks for 2 × Camera")
+    assertEq(kims->place, Place.Todo())
+    assertEq(platform.shownTo("lou").length(), 1)
   })
-})
 
-ista async fn refuses(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(stock, shelf, async fn(stored): {
-    const lending = borrow(viewer("ada"), cameras)
-    const mine = await platform.open("ada")
-    const lous = await platform.open("lou")
-    await platform.fill(lous, "Comment", "Not today")
-    await platform.press(lous, "Refuse")
-    assert(mine.shows("Refused") and mine.shows("Not today"), "the follower sees why")
-    assertEq(rowsOf(stored, stock), shelf)
-    await platform.press(mine, "Done")
-    assertEq(await lending, LoanStatus.Refused("Not today"))
-  })
-})
-
-ista async fn refusesTooMany(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(stock, shelf, async fn(stored): {
-    for (loan, left) in [
-      (Loan{item: "Camera", quantity: 4}, 3)
-      (Loan{item: "Desk", quantity: 1}, 0)
-    ]:
-      const lending = borrow(viewer("ada"), loan)
-      const mine = await platform.open("ada", loan.item)
-      await platform.press(await platform.open("kim", loan.item), "Lend")
+ista async fn lends():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(stock, shelf, async fn stored: {
+      const lending = borrow(viewer("ada"), cameras)
+      const mine = await platform.open("ada")
+      const kims = await platform.open("kim")
+      await platform.fill(kims, "Comment", "Bring them back")
+      await platform.press(kims, "Lend")
+      assertEq(platform.shownTo("kim").length() + platform.shownTo("lou").length(), 0)
+      assertEq(rowsOf(stored, stock), [
+        Stock{item: "Lamp", left: 9}
+        Stock{item: "Camera", left: 1}
+      ])
+      assert(mine.shows("Lent"), "the follower sees it was lent")
+      assert(mine.shows("Bring them back"), "with the comment")
       await platform.press(mine, "Done")
-      assertEq(await lending, LoanStatus.Refused(`Only ${left} left`))
-    assertEq(rowsOf(stored, stock), shelf)
+      assertEq(await lending, LoanStatus.Lent("Bring them back"))
+      await platform.settle()
+      assertEq(platform.shownTo("ada").length(), 0)
+    })
   })
-})
 
-ista async fn withdraws(): await withPlatform(members, monday(), async fn(platform): {
-  const lending = borrow(viewer("ada"), cameras)
-  const mine = await platform.open("ada")
-  await platform.press(mine, "Withdraw")
-  assertEq(platform.shownTo("kim").length(), 0)
-  assert(mine.shows("Withdrawn"), "the follower sees it ended")
-  await platform.press(mine, "Done")
-  assertEq(await lending, LoanStatus.Withdrawn)
-})
+ista async fn refuses():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(stock, shelf, async fn stored: {
+      const lending = borrow(viewer("ada"), cameras)
+      const mine = await platform.open("ada")
+      const lous = await platform.open("lou")
+      await platform.fill(lous, "Comment", "Not today")
+      await platform.press(lous, "Refuse")
+      assert(mine.shows("Refused") and mine.shows("Not today"), "the follower sees why")
+      assertEq(rowsOf(stored, stock), shelf)
+      await platform.press(mine, "Done")
+      assertEq(await lending, LoanStatus.Refused("Not today"))
+    })
+  })
 
-ista async fn reminds(): await withPlatform(members, monday(), async fn(platform): {
-  const lending = borrow(viewer("ada"), cameras)
-  await platform.pass(47h)
-  assertEq(platform->notices.length(), 0)
-  await platform.pass(2h)
-  assertEq(platform->notices.length(), 2)
-  await platform.pass(1d)
-  assertEq(platform->notices.length(), 4)
-})
+ista async fn refusesTooMany():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(stock, shelf, async fn stored: {
+      for (loan, left) in [
+        (Loan{item: "Camera", quantity: 4}, 3)
+        (Loan{item: "Desk", quantity: 1}, 0)
+      ]:
+        const lending = borrow(viewer("ada"), loan)
+        const mine = await platform.open("ada", loan.item)
+        await platform.press(await platform.open("kim", loan.item), "Lend")
+        await platform.press(mine, "Done")
+        assertEq(await lending, LoanStatus.Refused(`Only ${left} left`))
+      assertEq(rowsOf(stored, stock), shelf)
+    })
+  })
+
+ista async fn withdraws():
+  await withPlatform(members, monday(), async fn platform: {
+    const lending = borrow(viewer("ada"), cameras)
+    const mine = await platform.open("ada")
+    await platform.press(mine, "Withdraw")
+    assertEq(platform.shownTo("kim").length(), 0)
+    assert(mine.shows("Withdrawn"), "the follower sees it ended")
+    await platform.press(mine, "Done")
+    assertEq(await lending, LoanStatus.Withdrawn)
+  })
+
+ista async fn reminds():
+  await withPlatform(members, monday(), async fn platform: {
+    const lending = borrow(viewer("ada"), cameras)
+    await platform.pass(47h)
+    assertEq(platform->notices.length(), 0)
+    await platform.pass(2h)
+    assertEq(platform->notices.length(), 2)
+    await platform.pass(1d)
+    assertEq(platform->notices.length(), 4)
+  })

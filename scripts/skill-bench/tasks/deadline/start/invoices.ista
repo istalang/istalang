@@ -13,7 +13,8 @@ enum Outcome:
 extern live async fn hostDecision(id: String) -> Decision
 
 # The approver's decision on the invoice `id`, once there is one.
-ista async fn decisionOn(id: String) -> Decision: await runtime.delegate hostDecision(id)
+ista async fn decisionOn(id: String) -> Decision:
+  await runtime.delegate hostDecision(id)
 
 # Sends `text` to `person`.
 extern fn remind(person: String, text: String)

@@ -1,0 +1,22 @@
+{
+  "forgets-newcomers": {
+    "training.ista": [
+      {
+        "replace": "      case None:\n        _ = await tables.insert(\n          budgets\n          Budget{person, left: yearly}\n        )\n        yearly\n",
+        "with": "      case None: 0\n"
+      }
+    ]
+  },
+  "keeps-all-that-is-left": {
+    "training.ista": [
+      {
+        "replace": "from './budgets' import Budget, budgets, carried, Role, yearly\n",
+        "with": "from './budgets' import Budget, budgets, Role, yearly\n"
+      },
+      {
+        "replace": "        const kept = if row.data.left > carried: carried\n        else: row.data.left\n",
+        "with": "        const kept = row.data.left\n"
+      }
+    ]
+  }
+}

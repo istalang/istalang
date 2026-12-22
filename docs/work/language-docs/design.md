@@ -63,9 +63,11 @@ In `scripts/`, which every check already covers. Run by hand; only its reference
 change can't silently break a task.
 
 ```
-tasks/<name>/   prompt.md, start/ (a package), hidden/ (*.test.ista), solution/, wrong/
+tasks/<name>/   prompt.md, start/, solution/, hidden/ (*.test.ista), wrong.json: mistakes the tests must catch
+packages/       what a task's files are laid over: plain, or app, which links the kit and holds the fake platform
 models/         one interface, two clients: OpenRouter and the claude CLI
-grading/        writes the answer into a copy of start/, runs `ista check`, then the hidden tests
+grading/        lays the answer over the task's package, runs `ista check`, then the hidden tests, in a
+                process that stays up, so the kit is checked once, and is stopped when an answer never ends
 reports/        committed results, one file per run worth keeping
 .runs/          gitignored: prompts, answers, tool output, the spending ledger
 ```
@@ -89,15 +91,20 @@ measured is the language, not the kit. Its hash goes in the report.
 
 **Models:**
 - `deepseek/deepseek-v4.1-flash-1214`, listed today at $0.034 in and $0.46 out per million tokens. My
-  estimate is about $0.05 for one setup over all 14 tasks, so about $0.60 for all four setups at 3 samples. The dated id keeps runs comparable.
+  estimate is about $0.05 for one setup over all 14 tasks, so about $0.60 for all four setups at 3 samples. The dated id keeps runs comparable. It is asked
+  without reasoning, which even at low effort often passed the reply limit and answered nothing. So it is the weaker
+  writer of the two, at about $0.001 an attempt.
 - Claude through `claude -p --safe-mode --tools "" --no-session-persistence --system-prompt …
-  --output-format json`. A probe with a one-line prompt counted 677 prompt tokens, so little beyond ours is sent.
+  --output-format json`, with no settings either. Beyond ours it is sent some 500 tokens on the machine and the date.
 
 **Spending cap:** each response's reported cost is added to a ledger. A request starts only if the
 ledger, plus that request's worst case (prompt tokens and the output limit), stays under $2.
 
+**A kept attempt is named by the texts it came from,** so a run taken up again asks for what is missing or changed.
+
 **Report, per model and setup:** first-try pass rate, final pass rate, repairs, tokens, cost, and the
-error codes met, by count. That last list drives the skill's edits. Each report records the hashes of the skill
+error codes met, by count. That last list drives the skill's edits, so it and
+the failures leave out the held-out tasks. Each report records the hashes of the skill
 and the tasks, the model id and the sample count: 1 while tuning, 3 for a result we quote.
 
 ### Tasks
@@ -119,8 +126,14 @@ and the tasks, the model id and the sample count: 1 while tuning, 3 for a result
 | held out | fan-out | parallel calls, retries, cleaning up the losers |
 | held out | expression parser | recursive enums, `match`, strings, errors |
 
-P2 confirms how views and processes are tested: views by mounting them as `uikit/kit/mount.test.ista`
-does, processes by mocking externs and time.
+**An app is tested as people use it.** Its process runs in the test, on a fake platform written in Istalang
+(`packages/app/hidden/`) that mocks the kit's externs and time and answers its tables from memory. The kit
+runs the views as it always does; the test reads what each shows, fills an input by its label and presses a button by
+its label. So an answer may name and lay out its views as it likes. A host's constant can't be mocked, so the
+grading process is the host of the one the kit reads, the time zone, and a task's table is a plain constant.
+
+`write the tests` has `mutants.json`, its module broken in one way each, in place of hidden tests. A mistake
+is kept as an edit of the right file, never a copy.
 
 ## Skill (`skills/istalang/`)
 
