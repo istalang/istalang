@@ -1,0 +1,20 @@
+phases:
+  - id: p1
+    title: Benchmark
+  - id: p2
+    title: Agent skill
+    needs: [p1]
+  - id: p3
+    title: Website
+    worktree: own
+  - id: p4a
+    title: "Docs: learn"
+    needs: [p2, p3]
+    worktree: own
+  - id: p4b
+    title: "Docs: look up"
+    needs: [p2, p3]
+    worktree: own
+  - id: p5
+    title: README and the guide's end
+    needs: [p4a, p4b]
