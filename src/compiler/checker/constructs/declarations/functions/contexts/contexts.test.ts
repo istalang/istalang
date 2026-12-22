@@ -108,6 +108,21 @@ it("solves a caller's context again where only its callee's body changed, cut of
   expect(alike.checked.filter(({ name }) => name === 'f')).toEqual([]);
 });
 
+it("solves a local function's callers again where only a callee's body changed", () => {
+  // `h` is solved from records its enclosing body's pass keeps, which the edit leaves unchecked.
+  const head = 'fn reads() using{x: Int} -> Int: x\nfn f() -> Int:\n  fn h() -> Int: g()\n  h()\n';
+  let previous: Program | undefined;
+  for (const [body, names] of [
+    ['1', []],
+    ['reads()', ['x']],
+    ['1', []],
+  ] as const) {
+    const next = revised(`${head}fn g() -> Int: ${body}\n`, previous);
+    expect(solvedNames(next.checker, next.program, 'f')).toEqual(names);
+    previous = next.program;
+  }
+});
+
 it('checks a body again where its provisional pass read an inferred context, apart', () => {
   const main =
     'fn reads() using{x: Int} -> Int: x\nfn f() -> Array<Int>: [1].map(fn(n): reads())\n';

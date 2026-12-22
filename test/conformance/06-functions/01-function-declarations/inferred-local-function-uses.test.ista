@@ -98,6 +98,11 @@ fn generic<T>() -> T:
   fn handler() -> T: ofType<T>()
   handler()
 
+# One cycle through a module's function, which takes what the local one reads.
+fn countedDown(n: Int) -> Int:
+  fn step() -> Int: if n == 0: reads() else: countedDown(n - 1) + 1
+  step()
+
 fn withParameter() -> Int:
   fn handler(x: Int) -> Int: reads() + x
   withStep(handler)
@@ -118,5 +123,6 @@ fn tests() -> Array<Test>: [
   test("a struct spread fills it", fn(): assertEq(spreading(), 7))
   test("inside a constant's lambda", fn(): assertEq(Using{g: 1} { held() }, 5))
   test("inside a generic function", fn(): assertEq(Using{v: "x"} { generic<String>() }, "x"))
+  test("a cycle through a module's function", fn(): assertEq(Using{g: 1} { countedDown(2) }, 3))
   test("with a parameter it fits a type with one", fn(): assertEq(withParameter(), 6))
 ]
