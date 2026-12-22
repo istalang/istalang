@@ -1,6 +1,6 @@
 {
   "name": "istalang",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Toolchain for Istalang, a strongly typed language for durable, long-running workflows",
   "license": "Apache-2.0 WITH Swift-exception",
