@@ -1,0 +1,16 @@
+from '/std/reactives' import (
+  computed, Computed, EditTarget, ReactiveRunner, ReactiveSetup, Scope, scope
+  state, State
+)
+
+struct Cart { price: State<Int>, count: State<Int>, total: Computed<Int>, label: Computed<String> }
+
+fn cart() using ReactiveSetup -> Cart:
+  const price = state(20)
+  const count = state(1)
+  const total = computed { price() * count() }
+  const label = computed { `${count()} for ${total()} euros` }
+  Cart{price, count, total, label}
+
+extern fn show(person: String, text: String)
+extern live async fn nextEdit(person: String) -> (String, String)

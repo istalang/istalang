@@ -1,0 +1,13 @@
+from '/std/inbox' import Inbox
+from '/std/runtime' import * as runtime, Runtime
+from '/std/time' import * as time
+
+extern live async fn claimFromHost() -> String
+
+ista async fn nextClaim() -> String: await runtime.delegate claimFromHost()
+
+ista const answers = Inbox.create<Bool>()
+
+ista fn answer(approved: Bool): answers.send(approved)
+
+ista async fn review(claim: String) -> String: claim

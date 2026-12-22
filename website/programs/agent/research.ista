@@ -1,14 +1,19 @@
-# Where it fits, agents: a model drafts, a slow tool searches, and a person decides when it is good.
+# A research agent: a model drafts, a slow tool searches, and a person decides when it is good.
 
+# part: runtime
 from '/std/runtime' import * as runtime
 
+# end
+# part: externs
 struct Draft { text: String, revision: Int }
 struct Review { approved: Bool, question: String }
 
 extern live async fn callModel(prompt: String, draft: Draft) -> Draft
 extern live async fn searchFilings(question: String) -> String
 extern live async fn askAnalyst(draft: Draft) -> Review
+# end
 
+# part: jobs
 ista async fn write(
   prompt: String
   draft = Draft{text: "", revision: 0}
@@ -20,6 +25,8 @@ ista async fn search(question: String) -> String:
 
 ista async fn reviewOf(draft: Draft) -> Review:
   await runtime.delegate askAnalyst(draft)
+
+# end
 
 # part: research
 ista async fn research(task: String) -> String:

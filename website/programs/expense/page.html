@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Expenses</title>
+  </head>
+  <body>
+    <main></main>
+    <script type="module">
+      const main = document.querySelector('main');
+      const here = location.pathname;
+
+      const tell = (event) =>
+        fetch(`${here}/events`, { method: 'POST', body: JSON.stringify(event) });
+
+      const element = (tag, properties) => Object.assign(document.createElement(tag), properties);
+      const inputNamed = (name) => document.querySelector(`input[name="${name}"]`);
+
+      /** One part of the screen, as the program names it. */
+      function drawn(part) {
+        switch (part._type) {
+          case 'Text':
+            return element('p', { textContent: part.text });
+          case 'Button':
+            return element('button', {
+              textContent: part.label,
+              onclick: () => tell({ _type: 'Pressed', label: part.label }),
+            });
+          default:
+            return drawnInput(part);
+        }
+      }
+
+      /** An input that is being typed in keeps its text: the program hears of it a moment later. */
+      function drawnInput({ label, key, value }) {
+        const input = inputNamed(key) ?? element('input', { name: key });
+        if (input !== document.activeElement) {
+          input.value = value;
+        }
+        input.oninput = () => tell({ _type: 'Typed', key, value: input.value });
+        const line = element('label', { textContent: `${label} ` });
+        line.append(input);
+        return line;
+      }
+
+      new EventSource(`${here}/screen`).onmessage = ({ data }) => {
+        const typing = document.activeElement?.name;
+        main.replaceChildren(...JSON.parse(data).map(drawn));
+        if (typing) {
+          inputNamed(typing)?.focus();
+        }
+      };
+    </script>
+  </body>
+</html>

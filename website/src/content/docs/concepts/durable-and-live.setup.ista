@@ -1,0 +1,7 @@
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern live async fn charge(card: String, amount: Int) -> Bool
+
+ista async fn purchase(card: String) -> String: card
+extern live fn showOnScreen(text: String)

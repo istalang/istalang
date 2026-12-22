@@ -38,3 +38,18 @@ ista fn shipped() -> Array<Test>: [
     assertEq(refund.calls().length(), 0)
   })
 ]
+
+# part: crash
+@Suite{"order, crashing"}
+ista fn crashing() -> Array<Test>: [
+  test("asks for the charge again after a crash", async fn(): {
+    const reserve = mock(reserveStock, fn(id, items): Ok(()))
+    const charge = mock(chargeCard, fn(id, total): Ok(()))
+    const pack = mock(packed, async fn id: ())
+    const courier = mock(bookCourier, fn id: Ok("label-1"))
+    const run = spawnCrashingEveryAwait(async fn(): await fulfil(order))
+    assertEq(await run.result(), Ok(Ok("label-1")))
+    assertEq(charge.calls(), [("o1", 129), ("o1", 129)])
+  })
+]
+# end

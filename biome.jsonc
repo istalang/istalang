@@ -128,6 +128,17 @@
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },
     {
+      // A host a tutorial shows is a program to read whole: it talks through the terminal, takes its
+      // port from the environment, and a named constant per number would hide what it does.
+      "includes": ["website/programs/**/*.mjs"],
+      "linter": {
+        "rules": {
+          "style": { "noMagicNumbers": "off", "noProcessEnv": "off" },
+          "suspicious": { "noConsole": "off" }
+        }
+      }
+    },
+    {
       // A model provider's JSON names its fields in snake_case.
       "includes": ["scripts/skill-bench/models/**"],
       "linter": { "rules": { "style": { "useNamingConvention": "off" } } }

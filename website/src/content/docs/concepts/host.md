@@ -1,5 +1,82 @@
 ---
-title: "The host"
-description: "How does a program reach databases, APIs and people?"
-stub: true
+title: The host
+description: A program has no network, files or database. It declares what it needs with extern, and your application, its host, provides it as JavaScript functions.
 ---
+
+An Istalang program can compute and wait. Everything else, such as sending an email, reading a table or asking a person, is done by the application it runs in. That application is its **host**.
+
+The program says what it needs:
+
+```ista
+struct Order { id: String, total: Int }
+
+extern fn findOrder(id: String) -> Order?
+extern fn sendEmail(to: String, text: String)
+extern live async fn charge(card: String, total: Int) -> Result<String>
+```
+
+The host provides it:
+
+```js
+export default {
+  '/pkg/orders.findOrder(String)': (id) => orders.get(id) ?? null,
+  '/pkg/orders.sendEmail(String, String)': (to, text) => {
+    outbox.push({ to, text });
+    return null;
+  },
+  '/pkg/orders.charge(String, Int)': async (card, total) => {
+    const receipt = await payments.charge(card, total);
+    return { _type: 'Ok', value: receipt };
+  },
+};
+```
+
+Each function is found by its key: the module, the name, and the types it takes. So two functions with one name don't get mixed up.
+
+## Which form to use
+
+| The host's function | Declare it | From durable code |
+| --- | --- | --- |
+| answers at once | `extern fn` | call it |
+| takes time, and may give a promise | `extern live async fn` | `await runtime.delegate charge(card, total)` |
+| isn't a function but a setting | `extern limit: Int` | read it |
+
+An instance reads a setting once and keeps it, so it doesn't change under a running workflow.
+
+## What crosses
+
+Values cross as JSON, and are checked against their types on the way in. A wrong answer from the host is reported where it was asked for. It never travels on into your program as a value of the wrong type.
+
+- A struct is an object. An enum is an object whose `_type` names the form.
+- `none` is `null`.
+- An `Int` reaches JavaScript as a `bigint`, since it can be larger than a `number` holds.
+- Functions, inboxes and other handles don't cross.
+
+[Values at the boundary](/reference/externs/) lists all of it.
+
+## Calls can repeat
+
+A crash can make the program run its last stretch again, and then it makes the same calls again. The host is told which calls are repeats: each comes with a key that stays the same. Pass it to your payment provider, or keep it in your table next to the row. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
+
+## What else a host does
+
+It also decides where and when programs run:
+
+- it **starts** a program, or calls a function in one of its instances,
+- it **keeps** what is saved, in a store you write over your database,
+- it **wakes** an instance when its time has come,
+- it **looks at** instances, and retries or ends one that is frozen,
+- it **limits** how much work a step may do and how much an instance may save.
+
+You don't need any of it to begin. `ista run` is a host for development: `--host` takes the module with your functions, and `--store` a folder to save in.
+
+## Why it is built this way
+
+Since a program reaches only what its host gives it, you can read its `extern` lines and know everything it can do. A test replaces those functions and needs no network. And one program runs in Node.js and in a browser, with a different host in each.
+
+## See also
+
+- [Write a host in Node.js](/how-to/node-host/) and [in the browser](/how-to/browser/).
+- [Keep instances in your own database](/how-to/own-store/).
+- [Limit what code can do](/how-to/limit-code/).
+- [JavaScript API](/tools/runtime-api/).
