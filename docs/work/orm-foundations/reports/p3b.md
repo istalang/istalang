@@ -91,6 +91,17 @@ REOPEN 3 (slow tier on the merged branch), 59d27fc1a and the commit after its re
 - Checking the examples is no slower than main. CPU time, main vs here: showcase 52.5s vs 53.1s, views-test-app 48.1s vs 47.1s, no constant's call run in either. The full slow run's timeouts were machine load.
 - `hosted-app passes kit/drawing-nodes.test.ista` ("no test found") is not P3b's: the module holds helpers only, unchanged from main.
 
+REOPEN 4 (merge review r19, zenuda), one commit per item:
+- d30d1e19d: main merged. The Definition is format 28 and the run tables 9, each past both sides' numbers, since the merged shape is neither side's.
+- eccf53917: a rest leaves what it took out of a struct keyed by a key set. `withoutKeys` is `differenceOf` and nothing else. Conformance: `rest-patterns.test.ista`, `invalid-rest.ista` (§11.3).
+- ec0c17ab1, found by that case, from P1: `[for k, _ in ...r: k]` over `Pick<R, K>` crashed lowering ("A parameter type can't reach lowering"). A collected key over a key set now widens to String, as one over `R` does. Conformance: `key-sets.test.ista`.
+- a20a4a0ba: lowering alone decides whether a constant's call runs. It names each function whose body it reads, and `checked-clean.ts` checks that function's whole item before answering. The checker's walk and its table are gone. The tests that leaned on the fake evaluator run on the real runner and assert that nothing ran.
+  - One answer differs: with no evaluator, a call reaching a mistake or its own constant is 5974 at the call, not 5027 or silence, since nothing walks its reach.
+- 3d58d57e4: `Program.dataModules` says which modules an app reads as data. This also fixed `declaredManifest` and `declaredLock`, which gave no check and so reported a manifest's call as 5974, not 5975.
+- 67952fb03: 5971 and 5972 use the names and the out-of-fuel sentence of `failure-messages.ts`.
+- Not P3b's, on main too: `run-path.test.ts` fails on `fingerprints.test.ts` and `keep-keys.test.ts`, which import `/std/runtime` outside the main-runs kit (stable-persistence's).
+- Checked: conformance, checker, lowering, definition, CLI, project, live, goldens and the editor's diagnostics, 15325 passed. Three failed: `run-path` (above), `never.ista` (in todo.md) and `constraint-scope/index.test.ts`, which timed out under load and passes alone (53s here, 103s on main, of its 120s). Typecheck, lint and build are clean; cohesion has main's three hits only. The sweeps and slow tiers were not run, but for `check-totality`.
+
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
 RISK:
