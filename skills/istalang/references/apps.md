@@ -121,4 +121,5 @@ fn site():
   app.title
 ```
 
-Functions are passed by name, without `()`. Where the item's type has a parameter nothing fixes, name it: `Page<Role>{…}`.
+Functions are passed by name, without `()`. Where nothing says an item's type
+argument, write it: `Filter.First<Color>(3)`, `Stack<Int>{}`.
