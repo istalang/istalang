@@ -33,6 +33,8 @@ The functions above answer at once, without a promise. A database across a netwo
 
 ::program{file="shop/remote.mjs" part="remote"}
 
+The program may ask about an instance that wasn't read yet, such as one it started last week. Then that one is read, and the activation runs again from the start. Nothing of the first try was saved, so this is like a crash: calls to the outside can repeat, [which they must allow anyway](/how-to/idempotent-calls/).
+
 A new runtime for each activation is cheap, since the program is already compiled. Nothing stays in memory, so this also suits a serverless function.
 
 With PostgreSQL and the `postgres` package, `rows` is a transaction:

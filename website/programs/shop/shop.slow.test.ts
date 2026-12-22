@@ -316,4 +316,30 @@ describe('one activation over rows', () => {
     await activateFrom(rows, 'w', options);
     expect(said).toEqual(['step 1', 'step 2', 'watched']);
   });
+
+  it('loads an instance its code asks about for the first time', async () => {
+    const { activateFrom } = await module<RemoteModule>('remote.mjs');
+    const { saved, rows } = table();
+    const { said, externs } = familyHost(0);
+    const options = { programs: [await built(programs.family)], externs };
+    const call = { id: 'a', start: '/pkg/main.late()', arguments: [], create: true };
+    await activateFrom(rows, 'l', { ...options, call });
+    await delay(30);
+    await activateFrom(rows, 'l', options); // asks for its child's result
+    expect(saved.get('l')?.wake).toBeTypeOf('bigint');
+    await activateFrom(rows, 'l/1', options);
+    await delay(30);
+    await activateFrom(rows, 'l/1', options);
+    await activateFrom(rows, 'l', options);
+    expect(said).toEqual(['step 1', 'step 2', 'late']);
+  });
+
+  it('refuses an instance the table lacks', async () => {
+    const { activateFrom } = await module<RemoteModule>('remote.mjs');
+    const { externs } = familyHost(0);
+    const options = { programs: [await built(programs.family)], externs };
+    await expect(activateFrom(table().rows, 'none', options)).rejects.toMatchObject({
+      reason: 'unknownInstance',
+    });
+  });
 });

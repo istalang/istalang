@@ -14,12 +14,14 @@ import { memoryStore } from 'istalang/store';
 export async function activateFrom(rows, name, { programs, externs, call }) {
   const held = memoryStore();
   const changed = new Set();
+  const loaded = new Set();
+  const missing = new Set();
   const load = async (each) => {
+    loaded.add(each);
     const saved = await rows.read(each);
     if (saved !== undefined) {
       held.writeSnapshots(new Map([[each, saved]]));
     }
-    return saved !== undefined;
   };
   const runtime = createRuntime({
     natives: stdNatives,
@@ -27,6 +29,12 @@ export async function activateFrom(rows, name, { programs, externs, call }) {
     seed: randomBytes(32),
     store: {
       ...held,
+      readSnapshot: (each) => {
+        if (!loaded.has(each)) {
+          missing.add(each);
+        }
+        return held.readSnapshot(each);
+      },
       writeSnapshots: (snapshots) => {
         held.writeSnapshots(snapshots);
         for (const each of snapshots.keys()) {
@@ -35,14 +43,31 @@ export async function activateFrom(rows, name, { programs, externs, call }) {
       },
     },
   });
-  let program = programs.map((each) => runtime.deploy(each.compiled)).at(-1);
-  if (await load(name)) {
-    program = runtime.programOf(name);
+  const newest = programs.map((each) => runtime.deploy(each.compiled)).at(-1);
+  await load(name);
+  const isNew = held.readSnapshot(name) === undefined;
+  const program = isNew ? newest : runtime.programOf(name);
+  if (!isNew) {
     // It reads how the instances it waits for ended, and never changes them.
-    const { state } = runtime.inspect(name);
-    await Promise.all((state.watching ?? []).map(load));
+    await Promise.all((runtime.inspect(name).state.watching ?? []).map(load));
   }
-  const ran = await program.activate(name, { externs, call });
+
+  /** Activates it, again if it asked for an instance not loaded yet: nothing of that try is kept. */
+  async function activated() {
+    try {
+      return await program.activate(name, { externs, call });
+    } catch (error) {
+      if (missing.size === 0) {
+        throw error;
+      }
+      const wanted = [...missing];
+      missing.clear();
+      await Promise.all(wanted.map(load));
+      return activated();
+    }
+  }
+
+  const ran = await activated();
   await rows.write(
     [...changed].map((each) => ({
       name: each,
