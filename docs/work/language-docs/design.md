@@ -91,8 +91,9 @@ measured is the language, not the kit. Its hash goes in the report.
 
 **Models:**
 - `deepseek/deepseek-v4.1-flash-1214`, listed today at $0.034 in and $0.46 out per million tokens. My
-  estimate is about $0.05 for one setup over all 14 tasks, so about $0.60 for all four setups at 3 samples. The dated id keeps runs comparable. It reasons
-  at low effort: by default some replies cost a cent each, too much of the cap to compare setups by.
+  estimate is about $0.05 for one setup over all 14 tasks, so about $0.60 for all four setups at 3 samples. The dated id keeps runs comparable. It is asked
+  without reasoning, which even at low effort often passed the reply limit and answered nothing. So it is the weaker
+  writer of the two, at about $0.001 an attempt.
 - Claude through `claude -p --safe-mode --tools "" --no-session-persistence --system-prompt …
   --output-format json`, with no settings either. Beyond ours it is sent some 500 tokens on the machine and the date.
 

@@ -4,8 +4,9 @@
  * - **A dated model id,** so runs weeks apart ask the same model.
  * - **`max_price` holds the provider OpenRouter picks to the listed price,** which makes a request's worst
  *   case a bound: its prompt at one token a byte, which no tokenizer exceeds, and its whole output limit.
- * - **Low reasoning effort,** in every setup alike: by default some replies reason for 20,000 tokens and cost
- *   a cent, which would leave the cap too few of them to compare setups by.
+ * - **No reasoning,** in every setup alike. Reasoning, even at low effort, it passed the most a reply may hold
+ *   in half its first replies, answering nothing, which measured the limit. Without, it is the weaker
+ *   writer beside Claude, whose mistakes show what a text fails to teach, at a tenth of a cent an attempt.
  * - **A refused request is asked again,** a few times, since a busy provider is no answer. One the network
  *   lost may have been answered and paid for, so it stays booked in full.
  */
@@ -98,7 +99,7 @@ function bodyOf({ system, messages }: Conversation): string {
       ...messages.map(({ role, text }) => ({ role, content: text })),
     ],
     max_tokens: outputLimit,
-    reasoning: { effort: 'low' },
+    reasoning: { enabled: false },
     provider: { max_price: price },
     usage: { include: true },
   });
