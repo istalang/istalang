@@ -1,0 +1,24 @@
+# A tea timer that runs in the page: it counts down until it is stopped or done.
+
+# part: timer
+from '/std/time' import * as time
+
+extern fn show(text: String)
+extern live async fn pressed(button: String)
+
+live async fn main():
+  while true:
+    show("Ready.")
+    await pressed("start")
+    await brew(seconds: 180)
+
+live async fn brew(seconds: Int):
+  const stopped = pressed("stop")
+  for left in seconds..0 by -1:
+    show(`${left} seconds left`)
+    await select:
+      case time.delay(1s): ()
+      case stopped: return
+  show("Your tea is ready.")
+  await time.delay(5s)
+# end

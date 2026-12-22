@@ -58,6 +58,8 @@ A program worth running lives in `programs/<name>/`, a package with its own test
 
 `part` names lines between `# part: decide` and `# end` in the file, and a part may hold others (`//` in JavaScript). Without it the whole file is shown.
 
+A program that its page builds goes to `builds/` in its folder. Git ignores it, and the program's test makes it.
+
 ## The rest
 
 - `src/docs/`: how a page becomes what its readers get (`page-text.ts`), the std's pages (`std/`), the Markdown twins, and Starlight's replaced components.

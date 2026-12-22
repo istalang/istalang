@@ -1,0 +1,10 @@
+from '/std/futures' import * as futures
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern live async fn charge(card: String, key: String) -> Result<String>
+
+ista async fn charged(card: String) -> Result<String>:
+  const key = runtime.id()
+  await runtime.delegate charge(card, key)

@@ -69,8 +69,11 @@ A host finds each function by its key: the file's path, the name, and the types 
 | `fn Money.zero()`, a static function | `/pkg/money.Money.zero()` |
 | a parameter of your own type | `/pkg/orders.save(/pkg/orders.Order)` |
 | an optional parameter | `/pkg/orders.find(/std/prelude.Optional<String>)` |
-| a generic function, for one type | `/pkg/views.wrap<Int>(Int)` |
-| a function in a constant's field | `/pkg/app.page.open(Int)` |
+| a parameter of a type from the standard library | `/pkg/orders.at(/std/time.Time)` |
+| `extern fn save<T: Encodable>(item: T)`, for every type | `/pkg/app.save(T)` |
+| a generic function you start, for one type | `/pkg/views.wrap<Int>(Int)` |
+| one that is generic over its mark, started by a host | `/pkg/app.pause</std/prelude.Live>()` |
+| a function in a constant's field, array or map | `/pkg/app.page.open(Int)`, `/pkg/app.routes[0](Int)`, `/pkg/app.byName["home"](Int)` |
 
 `ista build --interface` lists them all. [Write a host in Node.js](/how-to/node-host/) shows the other side.
 

@@ -1,0 +1,10 @@
+from '/std/testing' import *
+from './prices' import withTax
+
+@Suite{"prices"}
+ista fn suite() -> Array<Test>: [
+  test("rounds to the nearest cent", async fn(): {
+    assertEq(withTax(100), 119)
+    assertEq(withTax(5), 6)
+  })
+]

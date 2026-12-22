@@ -1,7 +1,7 @@
 /**
  * Every program the site shows is right: each package here checks, is in canonical format and passes
- * its own tests, run as users run them. What a page says of running one, stopping it and running it
- * again is so.
+ * the tests it has, run as users run them. What a page says of running one, stopping it and running
+ * it again is so.
  */
 
 import { execFile, spawn } from 'node:child_process';
@@ -31,7 +31,8 @@ describe.each(packages)('%s', (name) => {
     await expect(inPackage('fmt', '--check')).resolves.toMatchObject({ stdout: '' });
   });
 
-  it('passes its tests', { timeout: longTestTimeout }, async () => {
+  const tested = globSync('**/*.test.ista', { cwd: join(programs, name) }).length > 0;
+  it('passes the tests it has', { timeout: longTestTimeout, skip: !tested }, async () => {
     const { stdout } = await inPackage('test');
     expect(stdout).toContain(', 0 failed, 0 skipped.');
   });

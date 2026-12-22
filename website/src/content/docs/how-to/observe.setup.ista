@@ -1,0 +1,4 @@
+from '/std/inbox' import Inbox
+
+ista const answers = Inbox.create<Bool>()
+ista const payments = Inbox.create<Int>()

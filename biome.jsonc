@@ -105,6 +105,12 @@
       }
     },
     {
+      // biome's resolver doesn't know Node's `node:sqlite`, and a program's build isn't there before
+      // its test builds it.
+      "includes": ["website/programs/shop/store.mjs", "website/programs/timer/page.mjs"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
       // avsc's package.json gives `main` as a directory (./lib), which biome's resolver doesn't
       // resolve; TypeScript and Node do, with its types. Only the Avro folder imports it.
       "includes": ["src/definition/formats/avro/**"],

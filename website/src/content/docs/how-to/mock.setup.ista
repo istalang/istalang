@@ -1,0 +1,25 @@
+from '/std/inbox' import Inbox
+from '/std/decimal' import Decimal
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern fn printReceipt(order: String, euros: Int)
+fn settle(order: String, euros: Int): printReceipt(order, euros)
+
+extern live async fn fetchRate(currency: String) -> Decimal
+ista async fn rateOf(currency: String) -> Decimal: await runtime.delegate fetchRate(currency)
+ista async fn inDollars(euros: Int) -> Decimal: await rateOf("USD") * euros
+
+extern live async fn deliver(text: String) -> Result<Unit>
+ista async fn send(text: String) -> Result<Unit>: await runtime.delegate deliver(text)
+ista async fn sendTwice(text: String) -> Bool:
+  if await send(text) is Ok(_): return true
+  await time.delay(1m)
+  return await send(text) is Ok(_)
+
+ista const answers = Inbox.create<Bool>()
+ista async fn answerFrom(person: String) -> Bool: await answers.receive()
+ista async fn ask(person: String) -> String:
+  await select:
+    case answerFrom(person) as approved: if approved: "approved" else: "rejected"
+    case time.delay(5d): "expired"
