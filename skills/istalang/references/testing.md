@@ -63,7 +63,8 @@ make yourself changes nothing until its `now` and `at` are mocked in, so use `wi
 
 Before you advance, let the code reach its wait: `const run = spawn work()`, then `await run.idle()`, then `clock.advance(…)`, then
 `await run.idle()` or `await run.result()` (`Ok(value)`, or `Err` after a panic). For a call kept in the test itself,
-`const waiting = work()`, a few `await runtime.commit()` let it go on.
+`const waiting = work()`, a few `await runtime.commit()` (`from '/std/runtime' import * as runtime`) let it go on. `Slot` and `spawn`
+need no import; `idle` and `reaches` do, from `/std/testing`.
 
 - `await run.reaches("approval")` waits until it stands at `@Waypoint{"approval"}`; `run.waitingAt()` lists where it waits.
 - `spawnCrashingEveryAwait(fn(): work())` runs every step twice, as after a crash: it finds outside calls that aren't safe to repeat.

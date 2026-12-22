@@ -133,39 +133,44 @@ changed, the compiler asks for `clone(x)`. State that several holders share is a
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
-enum Verdict { Approved, Rejected(why: String) }
+enum Plan { Basic, Team(seats: Int) }
 
 extern fn sendEmail(to: String, text: String)                    # the host's: the only way to the outside
-extern fn charge(id: String, cents: Int) -> Result<String>
-extern live async fn verdictOn(id: String) -> Verdict            # answers later
+extern fn openAccount(user: String, seats: Int) -> Result<String>
+extern live async fn planChosenBy(user: String) -> Plan          # answers later
 
-ista async fn review(id: String, cents: Int) -> String:          # `ista async fn`, never a plain `async fn`
-  const deadline = time.delay(5d)                                # runs from here; durations: 30s 15m 2h 5d
-  const verdict = runtime.delegate verdictOn(id)                 # how ista code calls a `live` one
-  let nudge = time.delay(1d)
+const _tips = ["Invite a colleague.", "Try the calendar."]
+
+ista async fn trial(user: String) -> String:                     # `ista async fn`, never a plain `async fn`
+  const end = time.delay(30d)                                    # runs from here; durations: 30s 15m 2h 5d
+  const choice = runtime.delegate planChosenBy(user)             # how ista code calls a `live` one
+  let next = time.delay(7d)
+  let sent = 0
   while true:
     await select:                                                # the first ready case wins
-      case verdict as given:
-        return match given:
-          case Approved: match charge(id, cents):
-            case Ok(receipt): `paid ${receipt}`
+      case choice as plan:
+        return match plan:
+          case Basic: "basic"
+          case Team(seats): match openAccount(user, seats):
+            case Ok(account): `team ${account}`
             case Err(error): `failed: ${error.message}`
-          case Rejected(why): why
-      case nudge:
-        sendEmail("boss", `${id} waits`)
-        nudge = time.delay(1d)
-      case deadline: return "expired"
+      case next:
+        if sent < _tips.length(): sendEmail(user, _tips[sent])
+        sent += 1
+        next = time.delay(7d)                                    # a timer fires once: make the next one
+      case end: return "left"
   panic("unreachable")                                           # a `while` gives no value
 
 ista async fn both(a: String, b: String) -> Array<String>:
-  const first = review(a, 100)                                   # called without `await`, it runs alongside
-  const second = review(b, 200)
-  _ = spawn review("later", 5)                                   # a program of its own, outliving this one
+  const first = trial(a)                                         # called without `await`, it runs alongside
+  const second = trial(b)
+  _ = spawn trial("later")                                       # a program of its own, outliving this one
   [await first, await second]
 ```
 
-- **What waits is held by a variable.** Made before a loop, a timer or call survives each round; made in a `case`, it is
-  cancelled when another case wins. When its block ends, it is cancelled, with no cleanup code.
+- **What waits is held by a variable.** Made before a loop, a timer or call survives each round. A question that must go away
+  when something else wins is made in the `case` itself, `case ask(…) as answer:`, never in a variable before the `select`.
+  When a block ends, what only it holds is cancelled, with no cleanup code.
 - Between two `await`s everything is saved together or, after a crash, runs again: an `extern` may be called twice.
 - `select` gives a value, as `match` does: `const did = await select:`.
 - There is no `sleep`, `timeout` or `Promise.race`: `await time.delay(1h)`, and `select`.
@@ -221,6 +226,7 @@ fn _tracking(p: Tracked):
 
 - **Checks belong to the process,** never to a view: who may act, what is still allowed, what a table holds.
 - A view gets its data as one argument, a struct of plain data. A new one arrives by `update`, and states keep their values.
+- A `computed` in a view gives one component, never a list: put several in one, `computed { column {[ … ]} }`.
 - One field of a struct state goes to an input as `form.field("email")`; `form().email` reads it.
 - What decides a button's answer when pressed goes in a `computed`; a fixed answer needs none.
 - The view's own lines run once, before anything is typed: they make states and `computed`s, and reading `note()` there is an
@@ -270,7 +276,7 @@ ista async fn each(ids: Array<String>, load: ista async fn(String) -> Int) -> In
 A file `<name>.test.ista`; only there may you import `/std/testing`.
 
 ```ista title="invite.test.ista"
-from '/std/testing' import assertEq, FakeClock, idle, mock, Suite, Test, test, withClock
+from '/std/testing' import assertEq, FakeClock, idle, mock, Suite, Test, test, withClock     # `idle` too: a method
 # and what it tests: from './invite' import invite, deliver, replied
 
 @Suite{"inviting"}

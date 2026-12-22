@@ -28,8 +28,8 @@ else you say is ignored. There is no other way to act: you can't run a command o
 likeliest form: if the compiler refuses your files, you are shown what it says and may answer again.`;
 
 /** How a model is told to ask for a reference, where there are some. */
-export const readFormat = `Instead of files, you may answer with one line, \`READ references/<name>.md\`, to be sent that
-reference and asked again.`;
+export const readFormat = `Only where the text above lacks something the task needs, answer first with one line instead of files,
+\`READ references/<name>.md\`: you are sent that reference and asked again.`;
 
 const file =
   /^FILE:[ \t]*`?(?<path>[^\s`]+)`?[ \t]*\n+(?<fence>`{3,})[^\n]*\n(?<text>[\s\S]*?)^\k<fence>[ \t]*$/gmu;
