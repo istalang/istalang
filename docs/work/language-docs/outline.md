@@ -38,7 +38,7 @@ tags: [docs, outline]
 | `approval` | An approval workflow | How do I wait days for a person, with reminders and a deadline? |
 | `payment` | A payment that undoes itself | How do I undo finished steps when a later one fails? |
 | `agent` | An AI agent that waits for people | How do I call slow tools and pause for a review? |
-| `interactive-form` | A form that drives a workflow | How do a durable process and a live screen work together? A tiny view on `/std/reactives` and a tiny host, both written on the page. |
+| `interactive-form` | A form that drives a workflow | How do a durable process and the screen people see work together? A tiny view on `/std/reactives` and a tiny host, both written on the page. |
 
 ## Concepts: `concepts/`
 
