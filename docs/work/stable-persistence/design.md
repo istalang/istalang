@@ -180,6 +180,8 @@ name: their program's hash.
     program: one whose last use was that field isn't, declared or not, and the snapshot is refused.
   - a type that comes to reach a disposable, or no longer does, is as any other: a snapshot says
     nothing of how holders are counted, which the running program's types decide as it is read back.
+    A function whose key spells the type is keyed by its disposability too, so a closure of a lambda
+    capturing it has no counterpart then, and the snapshot is refused.
   - Objects keep their ids, so sharing, cells and handles keep their identity.
 - **Which program is running:** its own while the store can run it; else the one the host activates
   or starts, or, for `retry`, `terminate` and `inspect`, which name none, the one deployed last.
