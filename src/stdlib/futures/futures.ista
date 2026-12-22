@@ -39,7 +39,6 @@ from '/std/time' import * as time
 
 # The first of `futures` at `positions` to arrive once it is awaited: its position and value.
 # Awaited with no positions, it panics.
-
 struct First<T, K in Persistence>:
   """What `first` gives. Await it, or use it as a case of a `select`."""
   futures: Array<Future<T, K>>

@@ -61,7 +61,6 @@ fn abs(self: Float) -> Float:
 # A float rounds in its own binary value, and keeps the sign of a zero it rounds to, as IEEE 754's
 # roundToIntegral does (`round(-0.4)` is `-0.0`). A float's fraction, `x - floor(x)`, is exact, so a
 # tie is found exactly.
-
 extern fn floor(self: Float) -> Float
   """Rounds down to a whole number, still a `Float`: write `Int(x.floor())` for an `Int`."""
 
@@ -124,7 +123,6 @@ fn clamp<T: Comparable>(self: T, low: T, high: T) -> T:
 
 # Integer division and remainder (§10.2). div and % truncate toward zero. Moving an inexact
 # negative quotient down one gives the floor; its remainder then has the divisor's sign.
-
 extern fn div(a: Int, b: Int) -> Int
   """Divides whole numbers and cuts off the fraction: `div(-7, 2)` is `-3`. Panics when `b` is 0."""
 
@@ -144,7 +142,6 @@ fn mod(a: Int, b: Int) -> Int:
 # declaring them here lets an operator resolve like any other call. Mixed operands are overloads,
 # as a program's own are, written over those: mixing int and float converts the int and gives a
 # float, and `/` always gives a float.
-
 extern fn op_add(left: Int, right: Int) -> Int
   """Adds two whole numbers, exact at any size."""
 
@@ -202,7 +199,6 @@ fn op_power(base: Float, exponent: Int) -> Float:
 
 # The bitwise operators work on an int's two's complement of unbounded width, as Python's do, so
 # `~x` is `-x - 1` and `>>` rounds toward negative infinity; a negative shift count panics.
-
 extern fn op_bitAnd(left: Int, right: Int) -> Int
   """The bits set in both numbers."""
 

@@ -38,7 +38,6 @@ own only to be written differently.
 type Json = None | Bool | Int | Float | String | Array<Json> | Map<String, Json>
 
 # Each implies Sendable (§8.4): a value read from JSON is a copy, so it may go anywhere.
-
 trait Encodable:
   """
   Types that can be written as JSON. Every struct, enum and tuple of such types is one without
@@ -56,7 +55,6 @@ trait Decodable:
 
 # Annotations on fields (§5.5): the name a field has in JSON, a field left out of it, and an int
 # written as a string of its digits, for readers that would round a large number.
-
 struct JsonName:
   """On a field, the name it has in JSON: `@JsonName{"user_id"}`."""
   name: String
@@ -165,7 +163,6 @@ extern fn _read(text: String) -> (Array<Json>, String)
 
 # Writing. A float JSON can't hold, NaN or an infinity, is written as null, as JavaScript does; an
 # object's keys are sorted when it is written, so equal values give the same JSON.
-
 fn toJson(self: Int) -> Json:
   """The number itself."""
   self
@@ -233,7 +230,6 @@ fn _encodeBigInt(value: Int) -> Json: String(value)
 extern fn _encodeHandle<T>(value: T) -> Json
 
 # Reading. Each takes the path of the JSON it reads, which a failure names: `$.items[2].amount`.
-
 fn Int.fromJson(json: Json, path: String) -> Result<Int>:
   """Reads a whole number. `3.0` is one; `3.5` is an `Err`."""
   match json:

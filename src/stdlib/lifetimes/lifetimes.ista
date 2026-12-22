@@ -33,7 +33,6 @@ annotations here describe the standard library to the compiler; a program has no
 
 # On an extern struct: a value of it holds what a value of `T` holds, a tuple listing several types
 # and `()` none. Without it, a value holds its type arguments.
-
 struct Holds<T>
   """For the standard library: what a value of the annotated type keeps alive."""
 
@@ -41,7 +40,6 @@ struct Holds<T>
 # Without it, a parameter taken by `&` keeps every other one, and nothing else is kept. On one with a
 # body, it stands for the body, which calls code the analysis can't follow (the prelude's resolvers,
 # deciding through the closures they hold): callers read the function as a native.
-
 struct Keeps:
   """For the standard library: which arguments the annotated function keeps alive, and in which."""
   into: Map<String, Array<String>>
@@ -49,14 +47,12 @@ struct Keeps:
 # On an extern value struct: its natives change its values in place, and a value's width has no
 # bound (`Array`, `Map`), so a write through a value shared with another holder copies unboundedly
 # (proposal 25B, Rule 1).
-
 struct UnboundedSize
   """For the standard library: marks a container that is changed in place."""
 
 # On a function: it hands its caller a value it removed from an argument, which then no longer holds
 # it (proposal 25B, Rule 5): a native, which has no body, or one whose hand-out runs through a
 # `WeakRef` the analysis can't follow (`Slot.take`).
-
 struct Takes
   """
   For the standard library: marks a function that hands out a value it removed from its argument.
@@ -65,7 +61,6 @@ struct Takes
 # On a function: it sends each function it is given plainly to another instance, copied with what it
 # captured (§17.1), so neither it nor what it gives holds any of the caller's (`spawn`, a context's
 # call): a native's claim, which no body shows.
-
 struct Sends
   """
   For the standard library: marks a function that sends the functions it is given to another
@@ -97,7 +92,6 @@ M fn op_call<T, M: Persistence>(self: Holder<M>, make: Fn<(), T, M>):
   })
 
 # Disposal runs the saved function in its own mark, which reads what it names when it runs (§6.5).
-
 shared struct Deferred<M: Persistence>:
   """What `onExit` gives. Its function runs once, when nothing holds it any more."""
   _run: Fn<(), Unit, M>

@@ -58,7 +58,6 @@ extern struct Never
 
 # An array's items and a map's values are covariant (§8.1): an `Array<Int>` is an `Array<Int?>`,
 # rebuilt where its layout changes. A map's keys are invariant: widening them would rehash each.
-
 @UnboundedSize
 extern struct Array<gives T>
   """
@@ -77,7 +76,6 @@ extern struct Map<K, gives V>
   """
 
 # A weak reference holds nothing of its referent, which `deref` gives back.
-
 @Holds<()>
 extern shared struct WeakRef<T: Disposable>
   """
@@ -89,7 +87,6 @@ extern shared struct WeakRef<T: Disposable>
 # 23): `live` code waits in memory and never commits, `ista` code commits at every wait, and
 # unmarked code handles neither, `Never`. `Persistence` is the two kinds, a mark is within it and
 # holds one at most, and a future is of the mark of the code waiting on it, its `Mode`.
-
 extern struct Live
   """
   The mark of `live` code and data: it runs in memory, can call the outside world, and is lost when
@@ -106,7 +103,6 @@ type Persistence = Live | Ista
 # once. What waits on it is the prelude's (`_Waiters`), which the run calls as it settles or is
 # disposed first. It holds its value and what waits on it, as a callback's chain is held from its
 # futures up (spec §16); a call's future also holds its call, which belongs to the language.
-
 @Holds<(T, _Waiters<T, K>, Fn<(esc T,), Unit, K>, Fn<(), Unit, K>)>
 extern shared struct Future<T, K in Persistence>:
   """
@@ -122,7 +118,6 @@ extern shared struct Future<T, K in Persistence>:
 # a resolver for that one wait, and calls `x.onAwait(done)`, which can't itself wait; the waiting
 # code resumes with what `done` is resolved with, waiting in `Mode`, its code's mark. A type meets it
 # with a `Mode` of its own, so its work starts only once it is awaited.
-
 trait Awaitable<T>:
   """
   Types that `await` and `select` can wait on. A future is one; declare `onAwait` to make your own,
@@ -312,7 +307,6 @@ K fn _awaitedNow<T, K in Persistence>(future: Future<T, K>):
 # cancelled as its waiter goes on with that case, even resolved to no effect. It is what it decides
 # with a value, `decide`, and the rest of it, which takes no value (`_Resolution`), so only what
 # passes the value on is compiled per type of value.
-
 shared struct Resolver<T, K in Persistence>:
   """
   Ends one wait by giving it its value. The language makes one for each `await` and each case of a
@@ -680,7 +674,6 @@ extern fn _stayRunning(call: _Call)
 # `Tethered` for what never leaves the instance that made it, `Disposing` for what may reach a
 # disposable. A sendable function's `Send` is `Never`, an inert one's `Tethered`, a plain one's
 # `Captures`.
-
 extern struct Tethered
   """For the types of function values: marks one that can't leave the instance that made it."""
 
@@ -712,7 +705,6 @@ extern struct Fn<
 
 # What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.
 # `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.
-
 @Holds<()>
 extern sendable struct Instance<T>
   """
@@ -738,7 +730,6 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
 # the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
-
 @Sends
 extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
   """
@@ -752,7 +743,6 @@ extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
 # compiler spells for the calling function, as 16 hex digits of its name's digest, the same in
 # every build of the source. The runtime holds the text, so no code builds one in a form of its own,
 # and `==` and map keys compare callers.
-
 extern struct Caller
   """
   Which function made a call, for a library that tells its callers apart: reading `__caller` in a
@@ -781,7 +771,6 @@ extern fn Caller._read(text: String) -> Array<Caller>
 # it is awaited, even on a full slot, so a take a `select` evaluates but loses consumes nothing
 # (§15.4). Its operations declare what they keep: serving reads the queue's futures back through
 # weak references, which the analysis of lifetimes can't follow (§16).
-
 shared struct Slot<T>:
   """
   A place that holds one value or none, for calls of one workflow to hand things to each other.
@@ -835,7 +824,6 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
 # lifetimes can't follow. Taking only once awaited, never as it is called, is what lets a take that
 # loses a `select` consume nothing (§15.4): the case awaited first decides the wait before a later
 # case's take is served, which the slot then passes over as given up on.
-
 @Keeps{[:]}
 @Takes
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
@@ -958,7 +946,6 @@ extern shared struct _Call
 
 # A Shared value (§19.1) is a shared struct of any one value (§5.4): `new Shared{value: v}` makes
 # one, and `x->value` reads and writes it, for every copy.
-
 shared struct Shared<T>:
   """
   One value that several places can change: `const count = new Shared{value: 0}`, then `count->value
@@ -975,7 +962,6 @@ extern shared struct _Cell<T>
 # so a slot is ista data, which only ista code handles (proposal 8, Rule 6); a slot dies along with
 # the values in it, so its disposal lets go of its contents, disposed in the slot's own round before
 # anything created before them.
-
 extern K fn dispose<T, K in Persistence>(self: Future<T, K>)
   """
   Called by the runtime once nothing holds the future: an async call stops where it waits, and a
@@ -1009,7 +995,6 @@ enum Result<T, E = Error>:
 # What a cursor gives each time it is called (§8.4): the next item, or that there are no more. An
 # enum of its own, never `T?`, since an item may itself be `none` and `T??` is `T?`, so a stored
 # `none` would read as the end.
-
 enum Step<T>:
   """What a cursor gives at each step of a `for`: the next item, or that there are no more."""
   Next(value: T)
@@ -1079,7 +1064,6 @@ fn todo() -> Never:
 # Collections (§19.2, §10.2, §8.4). Indexing panics outside the bounds, while `at` and `get` return an
 # optional. Every sequence position counts a negative index from the end. A string
 # counts code points. Methods taking a function are code, below, since only code calls one.
-
 extern fn length<T>(self: Array<T>) -> Int
   """How many items the array has."""
 
@@ -1131,7 +1115,6 @@ extern fn Array.default<T>() -> Array<T>
 # starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
 # `self[0..from]` applies, clamped to the array's ends, as strings' searches do; a last search from
 # before the start finds nothing.
-
 fn indexOf<T>(self: Array<T>, item: T, from: Int = 0) -> Int:
   """Where `item` first stands at or after `from`, or `-1`."""
   for position in self[0..from].length()..self.length():
@@ -1255,7 +1238,6 @@ extern fn _positionOf(index: Int, length: Int) -> Int
 
 # Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
 # order, a search only until it finds one.
-
 M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
   """
   A new array of what `f` gives for each item, in order. `f` can't wait: to call an async function
@@ -1376,7 +1358,6 @@ M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T
 # changing the original meanwhile changes nothing, and it persists as any closure does: a range's
 # holds its progress, never its items. An item shares its node with what the collection still
 # holds, so a loop writing its variable asks for a `clone` there (proposal 25B, rule 2).
-
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
   """
   Goes over the items. `for item in items` calls this. Changing the array inside the loop doesn't

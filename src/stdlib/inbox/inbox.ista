@@ -62,7 +62,6 @@ shared struct Inbox<T>:
 
 # A revertible message's holder: disposing it calls `retract`, which the queue that made it
 # supplies, so every queue, the host's included (§17.2), hands out this one type.
-
 shared struct Revertible<T>:
   """
   Holds a message that can still be taken back. When nothing holds this any more, the message is

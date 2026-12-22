@@ -332,7 +332,6 @@ fn set<T: Inert & Encodable>(self: State<T>, value: T):
 # read the field from the state, decoded from the state's JSON as an edit is written into it. It
 # reads through the state's handle, as `s()` does, so a handler waiting across a remount reads what
 # the new mount draws.
-
 struct Field<T: Inert>:
   """One field of a struct state, for an input to edit. Get one with `field`."""
   key: String

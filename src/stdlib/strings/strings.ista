@@ -27,7 +27,6 @@ extern struct String
 # search starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
 # `self[0..from]` applies, clamped to the string's ends; a last search from before the start finds
 # nothing, as an Array's does.
-
 fn indexOf(self: String, search: String, from: Int = 0) -> Int:
   """Where `search` first stands at or after `from`, or `-1`."""
   const found = self._find(search, utf16Length(self[0..from]))

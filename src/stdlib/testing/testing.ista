@@ -56,7 +56,6 @@ struct Suite:
 
 # A test, or a group of tests, as the library builds them (§18), with the marks `skip`, `only` and
 # `failing` give it, which a group's reach every test of.
-
 enum Test:
   """A test, or a group of them. Make one with `test` or `group`."""
   Case(title: String, body: ista async fn() -> Unit, marks: Marks = Marks{})
@@ -64,7 +63,6 @@ enum Test:
 
 # A test's or a group's marks: whether `skip` or `only` marks it, and why `failing` expects it to
 # fail, none for a test expected to pass.
-
 struct Marks:
   """What `skip`, `only` and `failing` say about a test."""
   skipping: Bool = false
@@ -147,7 +145,6 @@ extern fn _unbind(binding: Int)
 # It keeps neither: the run's binding holds the replacement until the mock is let go of. The calls
 # the replacement records are kept apart from both, so they hold what they recorded with no cycle
 # through them, which the analysis of lifetimes can't tell from its body (§16).
-
 @Keeps{[:]}
 fn mock<...A, R, M: Persistence = Never>(
   target: Fn<A, R, M>
@@ -342,7 +339,6 @@ ista async fn _panicOf<R: Sendable>(instance: Instance<R>) -> String:
 
 # A clock standing still at `start` until `advance` moves it (§18): `now` and `at` replace
 # `time.now` and `time.at`.
-
 struct FakeClock:
   """
   A clock that stands still until `advance` moves it. Its `now` and `at` are to replace those of
@@ -421,7 +417,6 @@ ista fn _splitDue(deadlines: Array<_Deadline>, time: Time) -> (Array<_Deadline>,
 # program's own ista read of one, since the host's is live and ista code reaches it only through a
 # job. Which queue a key opened is simple data, so `open` fakes a simple extern; a queue's inbox is
 # ista data, made the first time ista code reaches it (proposal 8, Rule 2).
-
 struct FakeQueue<Q, T, K = String>:
   """
   Stands in for queues a host provides, one for each key: `FakeQueue<Queue<Order>, Order>{make:
@@ -491,7 +486,6 @@ ista fn _inboxOf<Q, T, K>(inboxes: _Inboxes<Q, T>, opened: _Opened<Q, K>, esc qu
 # The receipts of a host's revertible sends, of extern type `R` (§17.2, §18): `revertibleSender(queues)`
 # replaces a revertible send into `queues`, and `dispose` replaces `R`'s `dispose`, retracting the
 # message the receipt stood for.
-
 struct FakeReceipts<R>:
   """
   Stands in for what a host gives when a message can still be taken back. Mock the sending function

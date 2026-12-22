@@ -106,7 +106,6 @@ fn op_compare(left: Duration, right: Duration) -> Int:
 #   `Z` and a time without milliseconds; a duration may also count days, read as 24 hours each.
 #   Calendar units (years, months, weeks) have no fixed length, and anything finer than a
 #   millisecond can't be held, so both are refused rather than rounded.
-
 fn toString(self: Time) -> String:
   """
   The time in UTC as ISO 8601, with milliseconds: `2026-10-25T12:00:00.000Z`. Use `format` for
@@ -180,7 +179,6 @@ fn Duration.fromJson(value: json.Json, path: String) -> Result<Duration>:
 # zone rules are the host's time-zone data, so two hosts with different data can disagree. A Zone
 # is a type the runtime implements, holding its zone's canonical id, so no code can build one in a
 # form of its own, and `==` and map keys compare zones.
-
 extern struct Zone
   """
   A time zone by its IANA name, such as `Europe/Berlin`. Get one from `Zone.parse` or `utc()`. Its

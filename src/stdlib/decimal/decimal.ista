@@ -59,7 +59,6 @@ fn Float.from(value: Decimal) -> Float:
 
 # The text of a value has no exponent, no zeros ending its fraction and no `-0`: `-12.5`. `parse`
 # reads an optional `-`, digits and an optional fraction, so a text's length bounds its value's.
-
 fn toString(self: Decimal) -> String:
   """The number in digits, with no exponent and no zeros at the end: `-12.5`."""
   const units, scale = self._parts()
@@ -199,7 +198,6 @@ fn divide(
   divide(Decimal(left), right, places, mode)
 
 # Integer quotients and remainders on aligned units inherit the Int operations’ sign rules.
-
 fn div(a: Decimal, b: Decimal) -> Decimal:
   """Divides and cuts off the fraction, to a whole `Decimal`. Panics on division by zero."""
   const (x, y), _ = _aligned(a, b)
