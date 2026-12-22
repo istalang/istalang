@@ -14,6 +14,8 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import type { Register } from '../../../../definition/operands.ts';
+import { frameOf } from '../../../../definition/tables/run-tables.ts';
 import { handleTo } from '../../../../definition/values/builders.ts';
 import { tooDeepToPersist } from '../../../../definition/values/depth.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
@@ -28,14 +30,20 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
 import type { Instance } from '../../../run/instances/instances.ts';
 import { Cell } from '../../../run/objects/cell.ts';
-import { Execution } from '../../../run/objects/execution.ts';
+import { Execution, type Frame } from '../../../run/objects/execution.ts';
 import { Future } from '../../../run/objects/future.ts';
 import { Reference } from '../../../run/objects/reference.ts';
 import { Resource } from '../../../run/objects/resource.ts';
 import { RunObject } from '../../../run/objects/run-object.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
-import type { PersistedObject, PersistedRegister, PersistedStatus, Snapshot } from './format.ts';
+import {
+  keepsAt,
+  type PersistedObject,
+  type PersistedRegister,
+  type PersistedStatus,
+  type Snapshot,
+} from './format.ts';
 
 /**
  * What an instance can't persist (§14): a value nesting too deep, or a snapshot larger than its
@@ -210,8 +218,9 @@ function writtenWith(
       bound: persisted(bound),
     })),
   };
+  const naming = { named, persisted, kept: keptIn(run) };
   for (let object = pending.pop(); object !== undefined; object = pending.pop()) {
-    objects.set(object.object, objectOf(object, { named, persisted }));
+    objects.set(object.object, objectOf(object, naming));
   }
   return {
     snapshot: {
@@ -221,6 +230,15 @@ function writtenWith(
         .toSorted((first, second) => first.id - second.id),
     },
     objects: wrote,
+  };
+}
+
+/** The registers a frame of `run` parked keeps (format.ts `keepsAt`). */
+function keptIn(run: Run): (frame: Frame) => readonly Register[] {
+  return (frame) => {
+    const entry = frameOf(run.tables, frame.function);
+    const kept = entry && frame.parkedAt !== undefined ? keepsAt(entry, frame.parkedAt) : undefined;
+    return kept ?? unreachable('A frame a snapshot keeps stands at a park.');
   };
 }
 
@@ -240,6 +258,8 @@ function statusOf(status: PersistedStatus, persisted: Naming['persisted']): Pers
 interface Naming {
   readonly named: (object: RunObject) => number;
   readonly persisted: (value: Value) => Value;
+  /** The registers a parked frame keeps: its `park`'s `keeps`, which a snapshot writes alone. */
+  readonly kept: (frame: Frame) => readonly Register[];
 }
 
 /** `object` as a snapshot writes it. */
@@ -248,7 +268,8 @@ function objectOf(object: RunObject, naming: Naming): PersistedObject {
 }
 
 /** What `object` states as its kind's. */
-function fieldsOf(object: RunObject, { named, persisted }: Naming): PersistedObject {
+function fieldsOf(object: RunObject, naming: Naming): PersistedObject {
+  const { named, persisted } = naming;
   const id = object.object;
   if (object instanceof Cell) {
     return {
@@ -264,7 +285,7 @@ function fieldsOf(object: RunObject, { named, persisted }: Naming): PersistedObj
     return futureOf(object, persisted);
   }
   if (object instanceof Execution) {
-    return executionOf(object, { named, persisted });
+    return executionOf(object, naming);
   }
   if (object instanceof WeakReference) {
     return {
@@ -310,33 +331,40 @@ function futureOf(future: Future, persisted: Naming['persisted']): PersistedObje
  * `execution` as a snapshot writes it: its frame record, what it was given and what it keeps; a
  * call that ended by its future alone, its frame gone with it.
  */
-function executionOf(execution: Execution, { named, persisted }: Naming): PersistedObject {
+function executionOf(execution: Execution, naming: Naming): PersistedObject {
+  const { named, persisted } = naming;
   if (execution.ended) {
     return { kind: 'endedCall', id: execution.object, future: named(execution.future) };
   }
   const { frame } = execution;
-  const { kept } = execution.transients;
+  const transients = execution.transients.kept;
   return {
     kind: 'execution',
     id: execution.object,
     future: named(execution.future),
     function: frame.function,
     parkedAt: frame.parkedAt ?? unreachable('A frame a snapshot keeps stands at a park.'),
-    registers: frame.registers.map((register) => registerOf(register, { named, persisted })),
+    registers: naming.kept(frame).map((register) => registerOf(frame.registers[register], naming)),
     ...(frame.closure === undefined ? {} : { closure: persisted(frame.closure) }),
     parked: execution.parked,
-    given: execution.given.map((given) => registerOf(given, { named, persisted })),
+    given: execution.given.map((given) => registerOf(given, naming)),
     awaiting: execution.awaiting.map(persisted),
-    ...(kept.length === 0
+    ...(transients.length === 0
       ? {}
       : {
-          transients: kept.map(({ cell, ...transient }) => ({ ...transient, cell: named(cell) })),
+          transients: transients.map(({ cell, ...transient }) => ({
+            ...transient,
+            cell: named(cell),
+          })),
         }),
   };
 }
 
 /** What a frame's register holds, as a snapshot writes it. */
-function registerOf(register: unknown, { named, persisted }: Naming): PersistedRegister {
+function registerOf(
+  register: unknown,
+  { named, persisted }: Pick<Naming, 'named' | 'persisted'>,
+): PersistedRegister {
   if (register === undefined) {
     return null;
   }

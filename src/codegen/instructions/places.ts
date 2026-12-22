@@ -14,9 +14,8 @@
 
 import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
-import type { Register } from '../../definition/operands.ts';
 import { isSlot } from '../../definition/tables/dictionaries.ts';
-import { builtTypeOf, transientRegistersOf } from '../../definition/tables/functions.ts';
+import { builtTypeOf, transientKeysOf } from '../../definition/tables/functions.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import type { Handlers } from '../../foundation/structures/kind-table.ts';
 import { type Edges, when } from '../control/edges.ts';
@@ -33,12 +32,12 @@ export const placeEmitters = {
     // A shared struct's cell holds a counted struct, though its handle may be plain.
     const valueCounted = holdsCounted(scope, i.value);
     const counted = holdsCounted(scope, i.dst);
-    const shared = transientRegistersOf(scope.entry).includes(i.dst);
+    const shared = transientKeysOf(scope.entry).get(i.dst);
     const dispose = disposing(scope, i);
     const made_ = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
-    return shared
-      ? `${made_} shareTransient(${transient(scope, i.dst)}, ${scope.nameOf(i.dst)});`
-      : made_;
+    return shared === undefined
+      ? made_
+      : `${made_} shareTransient(${transient(scope, shared)}, ${scope.nameOf(i.dst)});`;
   },
   load: (scope, i) => {
     const borrowed = scope.entry.registers[i.dst]?.borrowed === true;
@@ -67,7 +66,7 @@ export const placeEmitters = {
     `endLend(${scope.nameOf(i.reference)});${emptiedAfter(scope, [i.reference], at)}`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i, _, edges) =>
-    `${scope.nameOf(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, edges.to(i.target))}`,
+    `${scope.nameOf(i.dst)} = sharedTransient(${transient(scope, i.key)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, edges.to(i.target))}`,
 } satisfies Pick<Handlers<EntryScope, Instruction, [at: number, edges: Edges], string>, PlaceKind>;
 
 /** A place's path as the runtime walks it (runtime/run/objects/reference.ts `Step`). */
@@ -98,11 +97,11 @@ function rootOf(scope: EntryScope, place: Place): string {
 }
 
 /**
- * The transient in `dst` of the running instance, by its entry, its dictionary, where the entry is
- * shared, and its register: each instance of a shared entry has its own.
+ * The transient `key` names of the running instance, by its entry, its dictionary, where the entry
+ * is shared, and its key: each instance of a shared entry has its own.
  */
-function transient(scope: EntryScope, dst: Register): string {
-  return `${scope.index}, cl?.dictionary, ${dst}`;
+function transient(scope: EntryScope, key: string): string {
+  return `${scope.index}, cl?.dictionary, ${JSON.stringify(key)}`;
 }
 
 /**
@@ -122,7 +121,7 @@ function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
 
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */
 export function transientEnds(scope: EntryScope): string {
-  return transientRegistersOf(scope.entry)
-    .map((each) => `unshareTransient(${transient(scope, each)}, ${scope.nameOf(each)}); `)
+  return [...transientKeysOf(scope.entry)]
+    .map(([each, key]) => `unshareTransient(${transient(scope, key)}, ${scope.nameOf(each)}); `)
     .join('');
 }

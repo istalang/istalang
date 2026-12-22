@@ -19,6 +19,7 @@ import type { Checker } from '../../check.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
+import type { MadeCall } from './call-walks.ts';
 import type { FunctionCall, ResolvedCall } from './resolved-call.ts';
 import { callSubstitution } from './witness-closing/index.ts';
 
@@ -64,7 +65,7 @@ export function waitCaseOf(
  * The case the recorded `onAwait` call `call` makes, of the resolver its function's second
  * parameter takes, as the call instantiates it; undefined where that is no resolver.
  */
-export function waitCaseOfCall(
+function waitCaseOfCall(
   checker: Pick<Checker, 'parametersOf' | 'typeRules' | 'wellKnownType'>,
   call: ResolvedCall,
 ): WaitCase | undefined {
@@ -74,8 +75,20 @@ export function waitCaseOfCall(
     : waitCaseOf(checker, substitute(done, callSubstitution(call), checker.typeRules));
 }
 
+/** The calls the wait `made`, an `onAwait` a case makes, is written through; none for another. */
+export function waitCallsMade(
+  checker: Pick<Checker, 'languageFunctions' | 'parametersOf' | 'typeRules' | 'wellKnownType'>,
+  made: MadeCall,
+): readonly FunctionCall[] {
+  if (made.kind !== 'call' || made.role !== 'onAwait') {
+    return [];
+  }
+  const waited = waitCaseOfCall(checker, made.call);
+  return waited === undefined ? [] : waitCalls(checker, waited);
+}
+
 /** Every call a wait makes at `waited`, one of its cases. */
-export function waitCalls(
+function waitCalls(
   checker: Pick<Checker, 'languageFunctions' | 'parametersOf'>,
   waited: WaitCase,
 ): readonly FunctionCall[] {

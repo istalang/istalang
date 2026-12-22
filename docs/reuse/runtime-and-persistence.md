@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -24,6 +24,7 @@ How the run works: docs/arch/runtime.md.
 - bytes as base64 and back, in Node and a browser → `base64Of`, `bytesOfBase64` (`src/foundation/text/base64.ts`)
 - write or read a program's interface (`ista build --interface`) → `interfaceFormat`, `ProgramInterface` (`src/definition/formats/interface.ts`)
 - read or write an instance's snapshot → `snapshotFormat`, `Snapshot` (`src/runtime/host/instances/snapshot/format.ts`); write one from a run → `snapshotOf`, `Unpersistable` (`host/instances/snapshot/write.ts`); read one back into a fresh run → `restore` (`host/instances/snapshot/restore.ts`); build an invocation into an instance, root, a caller's or answering no one → `rootInvocation`, `invocationOf`, `unheardInvocation` (`host/instances/answering.ts`); a host's call, made or read back → `hostInvocation`, `readBackCalls` (`host/instances/host-answers.ts`)
+- what a frame parked at a `park` keeps, the registers its code goes on to need (a let-go of an empty one counting for nothing, so debug and release builds agree) → `keptAt` (`src/definition/analysis/kept.ts`), and the registers a frame standing at a `park` keeps, as a snapshot writes and reads them → `keepsAt` (`src/runtime/host/instances/snapshot/format.ts`); each `park`'s `keeps` must equal it, by keys of their own → `keepIssues` (`src/definition/validation/keeps.ts`); never every register of a frame
 - a run of one instance: calls, starts, parks, the ready queue, settling futures, timers, host fillings, its random draws → `Run` (`src/runtime/run/run.ts`); what a snapshot keeps of it beside its objects → `Run.persisted`, `Run.restored`
 - run an instance a table names (a start's encoder, a type's `dispose` or outcome encoder, a dictionary's item) → `Run.callInstance` (`src/runtime/run/run.ts`), its closure `Instances.of`, one per instance (`src/runtime/run/compiled/instances.ts`); the instance a closure runs as → `instanceRunning` (`src/definition/tables/instance-reference.ts`); the entry an instance runs → `instanceEntry` (`src/definition/tables/dictionaries.ts`); a dictionary's items as compiled code reads them are the code's own (`dictionaryTableLines`, `src/codegen/dictionaries.ts`)
 - act on a run's object from outside it, in whichever run of its instance the turn lands in, the turn kept as an input a segment run again applies again → `Arrivals.arrive`, `Arrivals.succeededBy` (`src/runtime/run/instances/arrivals.ts`), `Run.onArrivalTaken`

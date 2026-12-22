@@ -20,6 +20,11 @@ export interface Effect {
   readonly owned: readonly Register[];
   readonly borrowed: readonly Register[];
   readonly letGo: readonly Register[];
+  /**
+   * What it reads to hold as it stands, a value or none, never to use: a `park`'s keeps, which its
+   * frame saves (../analysis/kept.ts). No verifier asks a kept register to hold a value.
+   */
+  readonly kept: readonly Register[];
   /** Whether its let-go is at its registers' last use (./lifetimes.ts). */
   readonly lastUse: boolean;
   readonly taken: { readonly owned: readonly Register[]; readonly to: number } | undefined;
@@ -91,7 +96,11 @@ const effects: Handlers<CodeFunction, Instruction, [], Row> = {
   given: () => ({ mayPanic: false }),
   rebound: (_, i) => ({ taken: { owned: [i.dst], to: i.landing } }),
   // Saves its frame and returns; resumed, it takes a decision, a value or a stop, never a panic.
-  park: (_, i) => ({ owned: [i.dst], mayPanic: false }),
+  park: (_, i) => ({
+    owned: [i.dst],
+    kept: i.keeps.map(({ register }) => register),
+    mayPanic: false,
+  }),
   stopped: () => ({ mayPanic: false }),
   letGo: (_, i) => ({ letGo: i.registers, lastUse: i.lastUse === true, mayPanic: false }),
 };
@@ -104,6 +113,7 @@ export function effectOf(code: CodeFunction, subject: Instruction): Effect {
     owned: found.owned ?? none,
     borrowed: found.borrowed ?? none,
     letGo: found.letGo ?? none,
+    kept: found.kept ?? none,
     lastUse: found.lastUse ?? false,
     taken: found.taken,
   };

@@ -27,6 +27,7 @@ import type { ClosedCall } from './calls/closed-calls.ts';
 import type { LoweringChecker } from './declared-types.ts';
 import type { VariableRegisters } from './flow/variables.ts';
 import type { CodeWriter } from './functions/code/code-writer.ts';
+import type { KeptMeaning } from './functions/code/keep-keys.ts';
 import type { FieldPassStep } from './tables/instances/index.ts';
 import type { DefinitionTables } from './tables/tables.ts';
 
@@ -37,7 +38,7 @@ import type { DefinitionTables } from './tables/tables.ts';
  */
 export type CodeContext = Pick<
   FunctionContext,
-  'checker' | 'tables' | 'code' | 'constant' | 'waitingMode'
+  'checker' | 'tables' | 'code' | 'constant' | 'waitingMode' | 'keyOf'
 >;
 
 /** A value in a register, with its type, of the kind `Of` narrows it to. */
@@ -60,6 +61,8 @@ export interface FunctionContext {
    * a value the checker found converted is.
    */
   readonly fitted: (value: Register, type: Type, fit: Fit, site: NodeOf<string>) => Register;
+  /** The key a park spells `meaning` by in this entry, the passes it is in included (keep-keys.ts). */
+  readonly keyOf: (meaning: KeptMeaning) => string;
   /**
    * This context inside the field loops' `passes`, outermost first (§11.2): writing the same code, its
    * calls closed with their keys bound and its nested functions keyed there.

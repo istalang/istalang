@@ -522,11 +522,12 @@ Imports point only downward; cycles are forbidden. Both rules are enforced by li
 cli · editor/vscode-client              the apps (composition roots); nothing imports them. vscode-client
                                         imports of the server only editor/lsp/client-protocol.ts, what both sides speak beyond LSP
 editor/lsp                              the language server, a composition root that `ista lsp` runs
-editor/language-service · formatter     tooling; language-service imports no Node built-in
+editor/language-service                 tooling; it imports no Node built-in
 packages                                the package system's pure core (§13.2); imports foundation, syntax, program types, formatter
 project                                 a project on disk: its sources and the loaders reading them
 compiler/compile ─▶ optimizer ─▶ definition
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
+lowering · checker ─▶ formatter ─▶ parser · syntax   normalized code, the canonical text keys are spelled from
 compiler/compile ─▶ alias-rewrites ─▶ checker · program
 codegen ─▶ definition                  a Definition as JavaScript; the run imports codegen, never the reverse
 live ─▶ runtime seams · stdlib          a built program's runtime: live reaches natives, clock, refusals and host/boundary, and the run, the only runtime
@@ -651,7 +652,7 @@ Every analysis result is a memoized function of immutable inputs: text → token
 - **Runtime keeps frames as data.** The Definition is linear register code, so a frame is a function, the label of the `park` it stands at and registers, and any `await` can be persisted (spec §14). Registers are typed, and generics are compiled per instantiation. The chosen and rejected options are in definition.md, Decisions.
 - **Persisted indexes have durable keys; a program's legend gives them meaning** (docs/work/stable-persistence/design.md). Snapshots stay positional; every restore goes through translation between the snapshot's legend and the running program's, the same program being the identity plan.
   - One checker-owned module spells durable keys for functions and types: entry, caller and table keys, ties a parameter (callers none, entries an ordinal). Lowering reads it through the checker's surface, never a copy.
-  - Source identity (fingerprints, sites, positions) is spelled from normalized code (source text without comments and layout) and durable keys, never from the compiler's tree, whose shape may change between toolchains.
+  - Source identity (fingerprints, sites, positions) is spelled from normalized code (the formatter's canonical text of a node at no width limit, without comments or lines kept as written, formatter/normalized-code.ts) and durable keys, never from the compiler's tree, whose shape may change between toolchains.
 - **One description per persisted format.** A zod schema describes it, in a `{format, version, body}` envelope. A snapshot's text is canonical JSON (lossless-json with sorted keys) that the schema validates, decodes and encodes; a Definition's bytes are avsc's, their type derived from the schema, which never runs on one, keyed by their SHA-256 (docs/arch/definition.md). The codecs and envelopes live in `definition/formats/` (`codec.ts`, `format.ts`, `binary-format.ts`, `avro/`), the lowest layer every persisted format already depends on; `runtime/` imports them from there. Values use `bigint` for `Int`.
 - **`Decimal` is Istalang over ints.** The `decimal` module computes on its units and scale with ints and keeps the result in one form, so every backend runs the same code; decimal.js is only the tests' oracle. A `Decimal` is still a value of an extern type, whose payload is that form (`_decimal`, `_parts`): fields can't be private (spec §5.2), so a struct could be built in a second form, and `==` and map keys would compare forms, not numbers. `time.Zone` is an extern type for the same reason, its payload the zone's canonical IANA id.
 - **`regex` runs on re2js,** a pure JavaScript port of RE2: matching is linear in the text, so no pattern can make an instance hang, and RE2's syntax refuses backreferences and lookaround. A regex is its pattern's text, so its compiled program is derived from that text: memoized by it in one bounded, process-wide cache (`lru-cache`).

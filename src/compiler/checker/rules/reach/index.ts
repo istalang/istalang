@@ -33,11 +33,10 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   callsMadeWith,
   instantiatingTypesOf,
-  type MadeCall,
   type ReachedCall,
 } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import { waitCalls, waitCaseOfCall } from '../../surface/calls/wait-calls.ts';
+import { waitCallsMade } from '../../surface/calls/wait-calls.ts';
 import { codeParameters } from '../../surface/declared/parameters.ts';
 import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
@@ -134,18 +133,6 @@ function reachedCalls(
   return [...written, ...entries];
 }
 
-/**
- * The calls the wait `made`, an `onAwait` a case makes, is written through
- * (../../surface/calls/wait-calls.ts).
- */
-function waitCallsOf(checker: ReachSeams, made: MadeCall): readonly ResolvedCall[] {
-  if (made.kind !== 'call' || made.role !== 'onAwait') {
-    return [];
-  }
-  const waited = waitCaseOfCall(checker, made.call);
-  return waited === undefined ? [] : waitCalls(checker, waited);
-}
-
 /** The types `declaration`'s code makes: each expression's its bodies type, and its signature's. */
 function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): readonly MadeType[] {
   return [
@@ -166,7 +153,7 @@ function writtenCallsOf(
   return codeBodiesOf(checker, declaration)
     .flatMap((body) => body.madeCalls())
     .flatMap((recorded) =>
-      [...callsMadeWith(recorded.call), ...waitCallsOf(checker, recorded)].map((call) => ({
+      [...callsMadeWith(recorded.call), ...waitCallsMade(checker, recorded)].map((call) => ({
         site: recorded.site,
         call,
       })),
