@@ -16,7 +16,7 @@ import type { Loader, LoaderContext } from 'astro/loaders';
 import { parseFrontmatter } from 'astro/markdown';
 import { setupPathOf } from 'istalang/documentation';
 import { writtenSections } from './page-list.ts';
-import { readerText } from './page-text.ts';
+import { quotesProgram, readerText } from './page-text.ts';
 import { slugsOf } from './sections.ts';
 import { type GeneratedPage, stdPages } from './std/std-pages.ts';
 
@@ -41,10 +41,14 @@ export function pagesLoader(): Loader {
         ...slugs.map((slug) => loadWritten(slug, folders, context)),
         ...stdPages.map((page) => loadGenerated(page, folders, context)),
       ]);
+      const writtenText = (slug: string) => readFileSync(join(folders.pages, `${slug}.md`), 'utf8');
+      context.watcher?.add(folders.programs);
       context.watcher?.on('change', async (path) => {
-        const changed = slugs.filter(
-          (slug) =>
-            path.startsWith(join(folders.pages, `${slug}.`)) || path.startsWith(folders.programs),
+        const isProgram = path.startsWith(folders.programs);
+        const changed = slugs.filter((slug) =>
+          isProgram
+            ? quotesProgram(writtenText(slug))
+            : path.startsWith(join(folders.pages, `${slug}.`)),
         );
         await Promise.all(changed.map((slug) => loadWritten(slug, folders, context)));
       });

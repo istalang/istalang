@@ -27,6 +27,10 @@ export interface PageSources {
 const programLine = /^::program\{file="(?<file>[^"]+)"(?: part="(?<part>[^"]+)")?\}$/u;
 const misspelledProgram = /^\s*::program/u;
 
+/** Whether a page's written text quotes a program, whose file it then depends on. */
+export const quotesProgram = (written: string) =>
+  written.split('\n').some((line) => programLine.test(line));
+
 export function readerText(written: string, sources: PageSources): string {
   const reports = reportsIn(written, sources);
   return written

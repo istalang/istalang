@@ -19,7 +19,20 @@ tags: [reuse, documentation, examples, highlighting]
 - describe a module for its users: its docstring, and each public declaration with its head, documentation and the type it belongs to → `describeModule`; every std module at once, checked as one program → `describeStd` (`src/documentation/index.ts`)
 - print a function's or a declared type's declaration as code to read, at a glance or whole for documentation → `signatureCode`, `typeDeclarationCode` (`src/editor/language-service/signatures/declaration-code.ts`)
 
+- show a program, or a named part of its file, on a page of the site or the landing → `::program{file="…" part="…"}` in a page (`website/README.md`), `programPart` (`website/src/docs/program-parts.ts`); never a copy of its code
+- draw `ista` code on the site, coloured by the compiler → a fence in a page, `CodeLines` (`website/src/landing/code/code-lines.tsx`) on the landing
+
 ## One-way rules
 
 - Every `ista` example outside the spec and the guide is checked: a document holding examples is matched by `test/documents.ts`, and what its examples use without showing is its `.setup.ista` file, never a comment or an unchecked fence.
 - Code that must be refused says so with `error <code>`, naming the one code it shows.
+- The site's pages are plain Markdown, no MDX, so a page and its Markdown twin say the same (`website/src/docs/page-text.ts`).
+- A colour of the site is a variable of `website/src/styles/theme.css`, for the docs and the landing alike.
+
+## Recipes
+
+### Add a page to the docs
+
+1. Write `website/src/content/docs/<section>/<page>.md` (`website/README.md`, "Write a page").
+2. List it in `website/src/docs/page-list.ts`.
+3. `npx vitest run --project quick test/documents.test.ts -t <page>` checks its examples; `npm run site` everything.

@@ -12,7 +12,7 @@ fn finish(id: String):
 ```
 
 - **The place** is `file:line:column`. Most terminals open it when you click.
-- **The code** never changes, so it is what to search for.
+- **The code** names the kind of problem, so it is what to search for.
 - **The marks** under the line show exactly which part is wrong.
 
 An error stops the program from running. A warning doesn't, and tells you what to write instead.
