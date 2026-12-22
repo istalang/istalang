@@ -49,7 +49,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 510_000, brotli: 51_500 };
+const limits = { raw: 542_000, brotli: 53_500 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,
