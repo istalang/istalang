@@ -5,21 +5,21 @@
   --sl-font-mono: var(--font-code);
 
   --sl-color-white: var(--ink);
-  --sl-color-gray-1: oklch(0.9 0.01 250);
+  --sl-color-gray-1: var(--ink);
   --sl-color-gray-2: var(--text);
   --sl-color-gray-3: var(--quiet);
   --sl-color-gray-4: var(--muted);
   --sl-color-gray-5: var(--line-strong);
   --sl-color-gray-6: var(--raised);
   --sl-color-black: var(--ground);
-  --sl-color-accent-low: oklch(0.28 0.05 220);
+  --sl-color-accent-low: color-mix(in oklch, var(--ice) 22%, var(--ground));
   --sl-color-accent: var(--ice);
-  --sl-color-accent-high: oklch(0.88 0.07 220);
+  --sl-color-accent-high: var(--ice-light);
   --sl-color-text-accent: var(--ice);
   --sl-color-text-invert: var(--ground);
-  --sl-color-bg-nav: oklch(0.17 0.012 250 / 0.85);
+  --sl-color-bg-nav: color-mix(in oklch, var(--ground) 85%, transparent);
   --sl-color-bg-sidebar: var(--ground);
-  --sl-color-bg-inline-code: oklch(0.23 0.014 250);
+  --sl-color-bg-inline-code: var(--inset);
   --sl-color-hairline-light: var(--line);
   --sl-color-hairline: var(--line);
   --sl-color-hairline-shade: var(--line);
@@ -53,7 +53,7 @@
 
 .sidebar-content a[aria-current="page"],
 .sidebar-content a[aria-current="page"]:hover {
-  background: oklch(0.8 0.11 220 / 0.12);
+  background: color-mix(in oklch, var(--ice) 12%, transparent);
   color: var(--ice);
 }
 
@@ -81,7 +81,7 @@
 
 .sl-markdown-content :not(pre) > code {
   border-radius: 0.3rem;
-  color: oklch(0.88 0.04 220);
+  color: var(--ice-light);
 }
 
 /* A tutorial's sections are its steps, so they are numbered. */
@@ -100,9 +100,9 @@
 
 /* Notes: ice for what helps, amber for what bites. */
 .sl-markdown-content .starlight-aside {
-  border: 1px solid oklch(0.8 0.11 220 / 0.3);
+  border: 1px solid color-mix(in oklch, var(--ice) 30%, transparent);
   border-radius: 0.65rem;
-  background: oklch(0.8 0.11 220 / 0.07);
+  background: color-mix(in oklch, var(--ice) 7%, transparent);
 }
 
 .sl-markdown-content .starlight-aside__title {
@@ -111,8 +111,8 @@
 }
 
 .sl-markdown-content :is(.starlight-aside--caution, .starlight-aside--danger) {
-  border-color: oklch(0.8 0.11 70 / 0.3);
-  background: oklch(0.8 0.11 70 / 0.07);
+  border-color: color-mix(in oklch, var(--amber) 30%, transparent);
+  background: color-mix(in oklch, var(--amber) 7%, transparent);
 }
 
 .sl-markdown-content
@@ -123,7 +123,7 @@
 
 /* Code the compiler refuses, with its message right below it. */
 .sl-markdown-content .expressive-code:has(.refused) {
-  --ec-brdCol: oklch(0.72 0.14 25 / 0.5);
+  --ec-brdCol: color-mix(in oklch, var(--error) 50%, transparent);
 }
 
 /* The std's pages are long lists of functions, each a small heading over its declaration. */

@@ -2,10 +2,12 @@
 
 import { describeStd, examplesOf } from 'istalang/documentation';
 import { describe, expect, it } from 'vitest';
-import { slugsOf } from '../sections.ts';
-import { stdPages, stdSections } from './std-pages.ts';
+import { sectionOf, sectionsWith, slugsOf } from '../sections.ts';
+import { stdPages } from './std-pages.ts';
 
-const bodyOf = (slug: string) => stdPages.find((page) => page.slug === slug)?.body ?? '';
+const pages = stdPages();
+
+const bodyOf = (slug: string) => pages.find((page) => page.slug === slug)?.body ?? '';
 
 /** Ends as a sentence does. */
 const sentence = /\.$/u;
@@ -14,7 +16,7 @@ describe('the std’s pages', () => {
   it('show each declaration once, but another name of one, which its page names', () => {
     // Heads one after another share the line break between them, so each is doubled to be counted.
     const doubled = (text: string) => text.replaceAll('\n', '\n\n');
-    const bodies = doubled(stdPages.map(({ body }) => body).join('\n'));
+    const bodies = doubled(pages.map(({ body }) => body).join('\n'));
     const offered = describeStd()
       .flatMap(({ declarations }) => declarations)
       .filter(({ aliasFor }) => aliasFor === undefined);
@@ -36,14 +38,16 @@ describe('the std’s pages', () => {
     expect(bodyOf('std/strings')).not.toContain('# padStart');
   });
 
-  it('each stand in one section', () => {
-    expect(stdSections.flatMap(slugsOf).toSorted()).toEqual(
-      stdPages.map(({ slug }) => slug).toSorted(),
-    );
+  it('each stand in the one section its folder names', () => {
+    const slugs = pages.map(({ slug }) => slug);
+    const std = sectionsWith(slugs).filter(({ kind }) => kind === 'Standard library');
+    expect(std.flatMap(slugsOf)).toEqual(slugs);
+    expect(sectionOf('std/types/array').label).toBe('Built-in types');
+    expect(sectionOf('std/json').label).toBe('Standard modules');
   });
 
   it('are described, and hold no code fence left open', () => {
-    for (const { slug, description, body } of stdPages) {
+    for (const { slug, description, body } of pages) {
       expect(description, slug).toMatch(sentence);
       expect(() => examplesOf(body, slug)).not.toThrow();
     }

@@ -5,7 +5,10 @@ import Section from '../section.astro';
 import { ideas } from './ideas.ts';
 import { LanguageIdeas } from './language-ideas.tsx';
 
-const shown = ideas.map((idea) => ({ ...idea, lines: landingLines('ideas.ista', idea.part) }));
+const shown = ideas.map((idea) => ({
+  ...idea,
+  lines: landingLines('landing/ideas.ista', idea.part),
+}));
 ---
 <Section
   id="language"

@@ -1,7 +1,7 @@
 /** An order whose courier can't be booked: each step done is undone, the newest first. */
 
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith, type Tone } from '../code/lines.ts';
+import { type Lines, marksIn, type Tone } from '../code/lines.ts';
 import { duration, hour } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
@@ -44,19 +44,20 @@ const undoing: readonly Stage[] = [
   { name: 'release stock', from: 7, to: 8, line: 'releaseStock(', done: 'released' },
 ];
 const undoneAt = 8;
+const everyStage = [...forward, ...undoing];
 
 export function OrderCase({ lines }: { readonly lines: Lines }) {
+  const marks = marksIn(
+    lines,
+    everyStage.map(({ line }) => line),
+  );
   const timeline = useTimeline({ length: 11, still: 9 });
   const { time } = timeline;
-  const current = [...forward, ...undoing].find(({ from, to }) => time >= from && time < to);
+  const current = everyStage.find(({ from, to }) => time >= from && time < to);
   const { status, tone, summary } = standing(time, current);
   return (
     <>
-      <CodeLines
-        lines={lines}
-        marked={current === undefined ? undefined : lineWith(lines, current.line)}
-        tone={tone}
-      />
+      <CodeLines lines={lines} marked={marks.get(current?.line ?? '')} tone={tone} />
       <div ref={timeline.ref}>
         <Picture name="order" status={status} tone={tone} timeline={timeline} summary={summary}>
           <p class="small-label">done in order</p>

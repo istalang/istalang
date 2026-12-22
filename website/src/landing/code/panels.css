@@ -11,12 +11,12 @@
 }
 
 .panel-ice {
-  border-color: oklch(0.8 0.11 220 / 0.35);
-  box-shadow: 0 30px 80px -40px oklch(0.8 0.11 220 / 0.35);
+  border-color: color-mix(in oklch, var(--ice) 35%, transparent);
+  box-shadow: 0 30px 80px -40px color-mix(in oklch, var(--ice) 35%, transparent);
 }
 
 .panel[data-lit="true"] {
-  border-color: oklch(0.8 0.11 220 / 0.6);
+  border-color: color-mix(in oklch, var(--ice) 60%, transparent);
 }
 
 .panel-bar {
@@ -74,7 +74,7 @@
 }
 
 .small-button.strong:hover {
-  background: oklch(0.88 0.07 220);
+  background: var(--ice-light);
 }
 
 .track {
@@ -96,8 +96,8 @@
 [data-mode="waiting"] {
   background: repeating-linear-gradient(
     135deg,
-    oklch(0.8 0.11 220 / 0.55) 0 4px,
-    oklch(0.8 0.11 220 / 0.18) 4px 8px
+    color-mix(in oklch, var(--ice) 55%, transparent) 0 4px,
+    color-mix(in oklch, var(--ice) 18%, transparent) 4px 8px
   );
 }
 
@@ -119,7 +119,7 @@
 
 .tag {
   padding: 0.05rem 0.4rem;
-  border: 1px solid oklch(0.8 0.11 70 / 0.4);
+  border: 1px solid color-mix(in oklch, var(--amber) 40%, transparent);
   border-radius: 0.25rem;
   font-family: var(--font-code);
   font-size: 0.68rem;

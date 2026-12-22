@@ -7,9 +7,9 @@
   align-items: center;
   margin-top: 3rem;
   padding: 1.4rem 1.6rem;
-  border: 1px solid oklch(0.8 0.11 220 / 0.4);
+  border: 1px solid color-mix(in oklch, var(--ice) 40%, transparent);
   border-radius: 1rem;
-  background: oklch(0.8 0.11 220 / 0.06);
+  background: color-mix(in oklch, var(--ice) 6%, transparent);
   color: var(--soft);
 }
 

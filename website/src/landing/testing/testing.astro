@@ -13,8 +13,8 @@ import { TestRun } from './test-run.tsx';
 >
   <Fragment slot="heading">Fits your stack. Tests a week <em>in a moment.</em></Fragment>
   <div class="columns host">
-    <Code lang="ista" title="purchase.ista" code={landingProgram('purchase.ista', 'externs')} />
-    <Code lang="js" title="host.mjs" code={landingProgram('host.mjs', 'host')} />
+    <Code lang="ista" title="purchase.ista" code={landingProgram('landing/purchase.ista', 'externs')} />
+    <Code lang="js" title="host.mjs" code={landingProgram('landing/host.mjs', 'host')} />
   </div>
-  <TestRun client:visible lines={landingLines('purchase.test.ista', 'test')} />
+  <TestRun client:visible lines={landingLines('landing/purchase.test.ista', 'test')} />
 </Section>

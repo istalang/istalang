@@ -1,8 +1,8 @@
 /** An agent's work as it happens: short calls, and long waits for a tool and for a person. */
 
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith } from '../code/lines.ts';
-import { duration, hour } from '../motion/calendar.ts';
+import { type Lines, marksIn } from '../code/lines.ts';
+import { duration, hour, minute } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
 
@@ -13,8 +13,6 @@ interface Entry {
   /** A wait, until when, and how long it is in the agent's own time. */
   readonly wait?: { readonly to: number; readonly seconds: number };
 }
-
-const minute = 60;
 
 const entries: readonly Entry[] = [
   { text: 'the model writes a first draft', from: 0, line: 'let draft' },
@@ -42,6 +40,10 @@ const entries: readonly Entry[] = [
 ];
 
 export function ResearchCase({ lines }: { readonly lines: Lines }) {
+  const marks = marksIn(
+    lines,
+    entries.map(({ line }) => line),
+  );
   const timeline = useTimeline({ length: 12.5, still: 11 });
   const { time } = timeline;
   const begun = entries.filter(({ from }) => time >= from);
@@ -54,7 +56,7 @@ export function ResearchCase({ lines }: { readonly lines: Lines }) {
     <>
       <CodeLines
         lines={lines}
-        marked={current === undefined ? undefined : lineWith(lines, current.line)}
+        marked={marks.get(current?.line ?? '')}
         tone={isWaiting ? 'ice' : 'amber'}
       />
       <div ref={timeline.ref}>

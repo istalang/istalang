@@ -53,14 +53,14 @@ What a page's examples use without showing goes in `<page>.setup.ista` beside it
 A program worth running lives in `programs/<name>/`, a package with its own tests, which the suite runs. A page quotes it, never copies it:
 
 ```md
-::program{file="landing/leave.ista" part="leave"}
+::program{file="approval/leave.ista" part="decide"}
 ```
 
-`part` names lines between `# part: leave` and `# end` in the file (`//` in JavaScript). Without it the whole file is shown.
+`part` names lines between `# part: decide` and `# end` in the file, and a part may hold others (`//` in JavaScript). Without it the whole file is shown.
 
 ## The rest
 
 - `src/docs/`: how a page becomes what its readers get (`page-text.ts`), the std's pages (`std/`), the Markdown twins, and Starlight's replaced components.
-- `src/landing/`: the landing, a folder per section with its styles and its moving parts. Its programs are `programs/landing/`; the words an animation points at are looked up in them, so an edited program stops the build rather than mark the wrong line.
+- `src/landing/`: the landing, a folder per section with its styles and its moving parts. Its programs are in `programs/`. A moving part finds every line it will point at before it draws (`marksIn`), so a program edited past its words stops the build.
 - `src/code-blocks/`: `ista` code coloured by the compiler, for both.
 - The std's text is the std's own docstrings. Fix it there.

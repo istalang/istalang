@@ -5,8 +5,8 @@
 
 import { useState } from 'preact/hooks';
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith } from '../code/lines.ts';
-import { day, hour, weekTime } from '../motion/calendar.ts';
+import { type Lines, marksIn } from '../code/lines.ts';
+import { day, hour, weekdays, weekTime } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
 
@@ -17,7 +17,7 @@ const runLength = 11;
 const answeredAfter = 3.07;
 const reminderShownFor = 0.12;
 const sentAt = 9 * hour;
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const workdays = weekdays.slice(0, 5);
 
 interface Answer {
   readonly isApproved: boolean;
@@ -54,14 +54,21 @@ function standing(time: number, given: Answer | undefined): Standing {
 }
 
 /** Words of the line that runs, or is waited at. */
+const words = {
+  answered: 'as answer: answer',
+  reminding: 'remind(req.manager',
+  waiting: 'await select',
+} as const;
+
 function lineOf({ answer, isReminding }: Standing): string {
   if (answer !== undefined) {
-    return 'as answer: answer';
+    return words.answered;
   }
-  return isReminding ? 'remind(req.manager' : 'await select';
+  return isReminding ? words.reminding : words.waiting;
 }
 
 export function LeaveCase({ lines }: { readonly lines: Lines }) {
+  const marks = marksIn(lines, Object.values(words));
   const timeline = useTimeline({ length: runLength, still: 5 });
   const [given, setGiven] = useState<Answer>();
   const now = standing(timeline.time, given);
@@ -70,7 +77,7 @@ export function LeaveCase({ lines }: { readonly lines: Lines }) {
     <>
       <CodeLines
         lines={lines}
-        marked={lineWith(lines, lineOf(now))}
+        marked={marks.get(lineOf(now))}
         tone={isAnswered || now.isReminding ? 'amber' : 'ice'}
       />
       <div ref={timeline.ref}>
@@ -139,13 +146,13 @@ function Screens({ standing: { answer, reminders }, onAnswer }: ScreensProps) {
 }
 
 /** Where `after` days from the request stands in the week, in percent: it was sent at nine. */
-const inWeek = (after: number) => ((after + sentAt / day) / weekdays.length) * 100;
+const inWeek = (after: number) => ((after + sentAt / day) / workdays.length) * 100;
 
 function Week({ after, reminders }: { readonly after: number; readonly reminders: number }) {
   return (
     <div class="week" aria-hidden="true">
       <ol>
-        {weekdays.map((name) => (
+        {workdays.map((name) => (
           <li key={name}>{name}</li>
         ))}
       </ol>

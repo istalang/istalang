@@ -1,10 +1,10 @@
 /** Times as the page shows them: a weekday and a clock, counted in seconds from Monday's midnight. */
 
-const minute = 60;
+export const minute = 60;
 export const hour = 60 * minute;
 export const day = 24 * hour;
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const twoDigits = (value: number) => String(Math.floor(value)).padStart(2, '0');
 
 /** `Thu 10:42`. */

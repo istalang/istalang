@@ -5,7 +5,6 @@ from '/std/testing' import *
 from '/std/runtime' import * as runtime
 from '/std/inbox' import Inbox
 from './cleanup' import * as cleanup
-from './leave' import * as leave, Decision
 from './order' import * as order
 from './research' import * as research
 from './rollout' import * as rollout
@@ -34,24 +33,6 @@ ista fn programs() -> Array<Test>: [
     clock.advance(1d)
     assertEq(await run.result(), Ok("paid"))
     assertEq(paid.calls(), [("r1", 48_000)])
-  })
-  test("a leave request reminds daily and expires", withClock, async fn clock: {
-    const shown = mock(leave.showOnScreen, fn(person, request): ())
-    const reminded = mock(leave.remind, fn(person, id): ())
-    const answer = mock(leave.answerOf, async fn id: await never<Decision>())
-    const request = leave.LeaveRequest:
-      id: "l1"
-      employee: "Sam"
-      manager: "Dana"
-      days: 3
-    const run = spawn leave.decide(request)
-    for day in 1..=3:
-      await run.idle()
-      clock.advance(1d)
-    await run.idle()
-    assertEq(reminded.calls().length(), 3)
-    clock.advance(2d)
-    assertEq(await run.result(), Ok(Decision.Expired))
   })
   test("a failed courier undoes the charge, then the stock", async fn(): {
     const undone = new Shared<Array<String>>{value: []}

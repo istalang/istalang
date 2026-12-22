@@ -8,7 +8,8 @@
  * A page's title is its own front-matter's, never repeated here.
  */
 
-export interface Section {
+/** A section, but for its pages. */
+export interface SectionHead {
   readonly label: string;
   /** Its folder, which its pages' slugs start with. */
   readonly folder: string;
@@ -16,6 +17,9 @@ export interface Section {
   readonly kind: string;
   /** Whether the sidebar shows it closed until a page of it is open: a long list to look things up in. */
   readonly collapsed?: boolean;
+}
+
+export interface Section extends SectionHead {
   readonly pages: readonly string[];
 }
 
@@ -142,3 +146,22 @@ export const writtenSections = [
     pages: ['cli', 'editors', 'runtime-api', 'tooling-api', 'compiler-errors'],
   },
 ] as const satisfies readonly Section[];
+
+/**
+ * The sections whose pages are generated (std/std-pages.ts), which stand after the reference, whose
+ * subjects they hold the functions of. Naming one never describes the std, which takes seconds.
+ */
+export const stdSections = {
+  types: {
+    label: 'Built-in types',
+    folder: 'std/types',
+    kind: 'Standard library',
+    collapsed: true,
+  },
+  modules: {
+    label: 'Standard modules',
+    folder: 'std',
+    kind: 'Standard library',
+    collapsed: true,
+  },
+} as const satisfies Record<string, SectionHead>;

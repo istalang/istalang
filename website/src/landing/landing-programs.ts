@@ -1,41 +1,26 @@
 /**
- * The programs the landing shows, each a part of a file in `programs/landing/`, coloured by the
- * compiler. That package is checked and tested whole, so nothing here can be out of date.
+ * The programs the landing shows, each a part of a file under `programs/`, coloured by the
+ * compiler. Its package is checked and tested whole, so nothing here can be out of date.
  */
 
-import { checkExample, examplesOf, reportOf } from 'istalang/documentation';
 import { programPart } from '../docs/program-parts.ts';
-import refusedText from './capabilities/refused.md?raw';
 import { coloredLines } from './code/colored-lines.ts';
 import type { Lines } from './code/lines.ts';
 
-const files: Readonly<Record<string, string>> = import.meta.glob('../../programs/landing/*', {
+const files: Readonly<Record<string, string>> = import.meta.glob('../../programs/*/*', {
   query: '?raw',
   import: 'default',
   eager: true,
 });
 
-/** The part `name` of the landing package's `file`. */
+/** The part `name` of `file`, a path under `programs/`. */
 export function landingProgram(file: string, name: string): string {
-  const text = files[`../../programs/landing/${file}`];
+  const text = files[`../../programs/${file}`];
   if (text === undefined) {
-    throw new Error(`The landing's package has no ${file}.`);
+    throw new Error(`There is no program ${file}.`);
   }
   return programPart(text, name);
 }
 
 export const landingLines = (file: string, name: string): Lines =>
   coloredLines(landingProgram(file, name));
-
-/** The program the compiler refuses, and what it says of it. */
-export function refusedProgram(): { readonly lines: Lines; readonly report: string } {
-  const [example] = examplesOf(refusedText, 'refused.md');
-  if (example === undefined) {
-    throw new Error('refused.md holds no example.');
-  }
-  const checked = checkExample(example);
-  if (checked.refusal !== undefined) {
-    throw new Error(`refused.md: ${checked.refusal}`);
-  }
-  return { lines: coloredLines(example.code), report: reportOf(checked) };
-}

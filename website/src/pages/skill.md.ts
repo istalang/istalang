@@ -2,6 +2,5 @@
 
 import type { APIRoute } from 'astro';
 import skill from '../../../skills/istalang/SKILL.md?raw';
-import { markdownHeaders } from '../docs/markdown-twins.ts';
 
-export const GET: APIRoute = () => new Response(skill, { headers: markdownHeaders });
+export const GET: APIRoute = () => new Response(skill);

@@ -4,7 +4,7 @@
  */
 
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith, type Tone } from '../code/lines.ts';
+import { type Lines, marksIn, type Tone } from '../code/lines.ts';
 import { day, hour, weekTime } from '../motion/calendar.ts';
 import { PauseButton } from '../motion/pause-button.tsx';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
@@ -111,6 +111,10 @@ const waitingStep = 2;
 const recentEvents = 4;
 
 export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
+  const marks = marksIn(
+    lines,
+    steps.map(({ line }) => line),
+  );
   const timeline = useTimeline({
     length: steps.length * secondsPerStep,
     still: (waitingStep + 1 / 2) * secondsPerStep,
@@ -129,6 +133,7 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
     }
     return position < index ? 1 : 0;
   };
+  const marked = marks.get(step.line) ?? 0;
   const isSaved = step.mode === 'saved' || step.mode === 'waiting';
   return (
     <div ref={timeline.ref} class="columns">
@@ -136,10 +141,10 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
         <div class="panel-bar">
           <span>approve.ista</span>
           <span data-tone={toneOf(step.mode)}>
-            {isSaved ? 'saved at' : 'at'} line {lineWith(lines, step.line) + 1}
+            {isSaved ? 'saved at' : 'at'} line {marked + 1}
           </span>
         </div>
-        <CodeLines lines={lines} marked={lineWith(lines, step.line)} tone={toneOf(step.mode)} />
+        <CodeLines lines={lines} marked={marked} tone={toneOf(step.mode)} />
         <div class="walk-controls">
           <ol class="walk-steps">
             {steps.map((each, position) => (

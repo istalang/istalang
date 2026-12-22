@@ -6,7 +6,7 @@
 
 import { site } from '../site.ts';
 import type { Section } from './page-list.ts';
-import { slugsOf } from './sections.ts';
+import { sectionsWith, slugsOf } from './sections.ts';
 
 /** What an entry of the docs' collection holds that these need. */
 export interface Page {
@@ -22,16 +22,14 @@ export interface Page {
 /** Where the page at `slug` is as Markdown. */
 export const markdownPath = (slug: string) => `/${slug}.md`;
 
-export const markdownHeaders = { 'Content-Type': 'text/markdown; charset=utf-8' };
-
 export function pageMarkdown({ data, body }: Page): string {
   const stub = data.stub ? "\n\nThis page isn't written yet." : '';
   return `# ${data.title}\n\n> ${data.description}${stub}\n\n${body ?? ''}`.trimEnd().concat('\n');
 }
 
 /** `/llms.txt`: what the site is, then each written page with what it answers. */
-export function pageIndex(sections: readonly Section[], pages: readonly Page[]): string {
-  const listed = sections.map(
+export function pageIndex(pages: readonly Page[]): string {
+  const listed = sectionsOf(pages).map(
     (section) =>
       `## ${section.label}\n\n${pagesOf(section, pages)
         .filter(({ data }) => !data.stub)
@@ -45,10 +43,10 @@ export function pageIndex(sections: readonly Section[], pages: readonly Page[]):
 }
 
 /** `/llms-full.txt`: every written page, in the sidebar's order. */
-export function everyPage(sections: readonly Section[], pages: readonly Page[]): string {
+export function everyPage(pages: readonly Page[]): string {
   return [
     introduction,
-    ...sections
+    ...sectionsOf(pages)
       .flatMap((section) => pagesOf(section, pages))
       .filter(({ data }) => !data.stub)
       .map(pageMarkdown),
@@ -61,6 +59,8 @@ const introduction = `# ${site.name}
 
 - [The skill for coding agents](${site.url}/skill.md): what an agent needs to write ${site.name}, in one file.
 - [Every page in one file](${site.url}/llms-full.txt)`;
+
+const sectionsOf = (pages: readonly Page[]) => sectionsWith(pages.map(({ id }) => id));
 
 function pagesOf(section: Section, pages: readonly Page[]): readonly Page[] {
   return slugsOf(section).flatMap((slug) => pages.filter(({ id }) => id === slug));

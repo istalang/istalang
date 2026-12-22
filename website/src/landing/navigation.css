@@ -5,7 +5,7 @@
   z-index: 20;
   top: 0;
   border-bottom: 1px solid var(--line);
-  background: oklch(0.17 0.012 250 / 0.94);
+  background: color-mix(in oklch, var(--ground) 94%, transparent);
 }
 
 .navigation nav {

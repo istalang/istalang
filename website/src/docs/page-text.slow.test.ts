@@ -8,11 +8,14 @@ const programs: Readonly<Record<string, string>> = {
     '# About it.\n# part: answer\nfn answer(): 42\n# end\n\nfn other():\n  # part: inner\n  if true:\n    answer()\n  # end\n',
 };
 
+const nested =
+  '# part: outer\n# part: inner\nfn f(): 1\n# end\nfn g(): 2\n# end\n# part: open\nfn h(): 3\n';
+
 const read = (written: string, setup?: string) =>
   readerText(written, {
     page: 'page.md',
     ...(setup === undefined ? {} : { setup }),
-    readProgram: (file) => programs[file] ?? '',
+    readProgram: (file) => (file === 'app/nested.ista' ? nested : (programs[file] ?? '')),
   });
 
 const misspelled = /^page\.md:4: error \d+: .*limt/u;
@@ -52,6 +55,16 @@ describe('a quoted program', () => {
     expect(read('::program{file="app/main.ista" part="inner"}')).toBe(
       fence('ista title="main.ista"', 'if true:\n  answer()'),
     );
+  });
+
+  it('may hold other parts, whose marks it leaves out', () => {
+    expect(read('::program{file="app/nested.ista" part="outer"}')).toBe(
+      fence('ista title="nested.ista"', 'fn f(): 1\nfn g(): 2'),
+    );
+  });
+
+  it('stops the build when it has no end', () => {
+    expect(() => read('::program{file="app/nested.ista" part="open"}')).toThrow('no end');
   });
 
   it('is the whole file without its marks, when no part is named', () => {

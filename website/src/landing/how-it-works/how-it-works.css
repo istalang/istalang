@@ -83,8 +83,8 @@
 .walk-legend [data-mode="waiting"]::before {
   background: repeating-linear-gradient(
     135deg,
-    oklch(0.8 0.11 220 / 0.55) 0 3px,
-    oklch(0.8 0.11 220 / 0.18) 3px 6px
+    color-mix(in oklch, var(--ice) 55%, transparent) 0 3px,
+    color-mix(in oklch, var(--ice) 18%, transparent) 3px 6px
   );
 }
 

@@ -31,7 +31,7 @@
   flex: none;
   width: 1.4rem;
   text-align: right;
-  color: oklch(0.68 0.015 250);
+  color: var(--quiet);
   user-select: none;
 }
 

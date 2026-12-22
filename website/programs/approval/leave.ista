@@ -1,27 +1,40 @@
-# Where it fits, approvals: a leave request with its manager's screen, daily reminders and a deadline.
+# A leave request its manager answers: daily reminders, and five days to answer. The approval tutorial
+# builds it part by part, and the landing shows the part named leave.
 
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
+# part: request
 struct LeaveRequest:
   id: String
   employee: String
   manager: String
   days: Int
 
+# end
+
+# part: externs
 extern fn showOnScreen(person: String, request: LeaveRequest)
 extern fn remind(person: String, id: String)
 extern live async fn nextAnswer(id: String) -> Decision
+# end
 
+# part: answer
 ista async fn answerOf(id: String) -> Decision:
   await runtime.delegate nextAnswer(id)
 
+# end
+
 # part: leave
+# part: decision
 enum Decision:
   Approved(by: String)
   Rejected(by: String, reason: String)
   Expired
 
+# end
+
+# part: decide
 ista async fn decide(req: LeaveRequest) -> Decision:
   const hold = holder()
   showOnScreen(req.manager, req)
@@ -30,8 +43,12 @@ ista async fn decide(req: LeaveRequest) -> Decision:
     case answerOf(req.id) as answer: answer
     case time.delay(5d): Expired
 
+# end
+
+# part: reminders
 ista async fn remindDaily(req: LeaveRequest):
   while true:
     await time.delay(1d)
     remind(req.manager, req.id)
+# end
 # end

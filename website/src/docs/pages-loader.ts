@@ -39,7 +39,7 @@ export function pagesLoader(): Loader {
       context.store.clear();
       await Promise.all([
         ...slugs.map((slug) => loadWritten(slug, folders, context)),
-        ...stdPages.map((page) => loadGenerated(page, folders, context)),
+        ...stdPages().map((page) => loadGenerated(page, folders, context)),
       ]);
       const writtenText = (slug: string) => readFileSync(join(folders.pages, `${slug}.md`), 'utf8');
       context.watcher?.add(folders.programs);

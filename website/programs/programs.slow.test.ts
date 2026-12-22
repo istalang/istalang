@@ -3,7 +3,8 @@
  * its own tests, run as users run them, and the landing's host answers what its program asks.
  */
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { globSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -30,4 +31,17 @@ describe.each(packages)('%s', (name) => {
     const { stdout } = await inPackage('test');
     expect(stdout).toContain(', 0 failed, 0 skipped.');
   });
+});
+
+it('the landing’s host answers what its program asks', { timeout: longTestTimeout }, async () => {
+  const child = spawn(process.execPath, [ista, 'run', 'main.ista', '--host', 'host.mjs'], {
+    cwd: join(programs, 'landing'),
+  });
+  // Stopped once it has answered: a run stays until its deadline's timer fires (debts.md).
+  const [output] = await Promise.race([
+    once(child.stdout, 'data'),
+    once(child, 'exit').then(() => ['It gave no outcome.']),
+  ]);
+  child.kill();
+  expect(String(output)).toBe('"paid: rcpt_PR-0193"\n');
 });

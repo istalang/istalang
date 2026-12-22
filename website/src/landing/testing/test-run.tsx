@@ -1,13 +1,12 @@
 /** The purchase's test, run: five days pass on a fake clock between two lines. */
 
-import { useEffect, useState } from 'preact/hooks';
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith } from '../code/lines.ts';
-import { prefersStillness } from '../motion/use-timeline.ts';
+import { type Lines, marksIn } from '../code/lines.ts';
+import { useTimeline } from '../motion/use-timeline.ts';
 
 const days = 5;
-const frame = 50;
-const step = 0.03;
+/** In seconds of the page's time. */
+const runLength = 1.7;
 
 /** What the test has done by each point of its run, from 0 to 1. */
 const events = [
@@ -17,35 +16,31 @@ const events = [
 ] as const;
 
 export function TestRun({ lines }: { readonly lines: Lines }) {
-  const [at, setAt] = useState(1);
+  const marks = marksIn(
+    lines,
+    events.map(({ line }) => line),
+  );
+  const { time, replay, ref } = useTimeline({
+    length: runLength,
+    still: runLength,
+    repeats: false,
+    starts: false,
+  });
+  const at = time / runLength;
   const isDone = at >= 1;
-  useEffect(() => {
-    if (isDone) {
-      return;
-    }
-    const timer = setInterval(() => setAt((now) => Math.min(1, now + step)), frame);
-    return () => clearInterval(timer);
-  }, [isDone]);
-  const current = isDone ? undefined : events.find(({ by }) => at < by);
+  const current = events.find(({ by }) => at < by);
   return (
-    <div class="columns">
+    <div ref={ref} class="columns">
       <div class="panel">
         <div class="panel-bar">
           <span>purchase.test.ista</span>
         </div>
-        <CodeLines
-          lines={lines}
-          marked={current === undefined ? undefined : lineWith(lines, current.line)}
-        />
+        <CodeLines lines={lines} marked={marks.get(current?.line ?? '')} />
       </div>
       <div class="panel demo">
         <div class="demo-head">
           <p class="small-label">the test’s own clock</p>
-          <button
-            type="button"
-            class="small-button strong"
-            onClick={() => setAt(prefersStillness() ? 1 : 0)}
-          >
+          <button type="button" class="small-button strong" onClick={replay}>
             ▶ ista test
           </button>
         </div>

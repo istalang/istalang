@@ -1,7 +1,7 @@
 /** A release going out region by region, until one is unhealthy and every one goes back. */
 
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith, type Tone } from '../code/lines.ts';
+import { type Lines, marksIn, type Tone } from '../code/lines.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
 
@@ -74,6 +74,7 @@ const lineOf: Partial<Record<Drawn['state'], string>> = {
 };
 
 export function RolloutCase({ lines }: { readonly lines: Lines }) {
+  const marks = marksIn(lines, Object.values(lineOf));
   const timeline = useTimeline({ length: 11, still: 9 });
   const { time } = timeline;
   const rows = regions.map((region) => ({ name: region.name, ...drawn(region, time) }));
@@ -81,11 +82,7 @@ export function RolloutCase({ lines }: { readonly lines: Lines }) {
   const { status, tone, summary } = standing(time);
   return (
     <>
-      <CodeLines
-        lines={lines}
-        marked={line === undefined ? undefined : lineWith(lines, line)}
-        tone={tone}
-      />
+      <CodeLines lines={lines} marked={marks.get(line ?? '')} tone={tone} />
       <div ref={timeline.ref}>
         <Picture
           name="release v2.4.0"

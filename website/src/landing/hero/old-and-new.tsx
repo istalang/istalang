@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import { Choice } from '../code/choice.tsx';
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith } from '../code/lines.ts';
+import { type Lines, marksIn } from '../code/lines.ts';
 
 /** The parts such a process is usually spread over, placed in percent of the panel. */
 const parts = [
@@ -52,9 +52,13 @@ const views = [
   { value: 'new', label: 'In Istalang' },
 ] as const;
 
+/** The line the panel points at: where the purchase waits for days. */
+const waiting = 'await select';
+
 type View = (typeof views)[number]['value'];
 
 export function OldAndNew({ lines }: { readonly lines: Lines }) {
+  const marks = marksIn(lines, [waiting]);
   const [view, setView] = useState<View>('new');
   return (
     <div class="old-and-new">
@@ -73,7 +77,7 @@ export function OldAndNew({ lines }: { readonly lines: Lines }) {
           <div class="panel-bar">
             <span>purchase.ista</span>
           </div>
-          <CodeLines lines={lines} marked={lineWith(lines, 'await select')} />
+          <CodeLines lines={lines} marked={marks.get(waiting)} />
         </div>
       )}
     </div>

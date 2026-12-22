@@ -1,15 +1,16 @@
 ---
 import './capabilities.css';
-import { landingLines, refusedProgram } from '../landing-programs.ts';
+import { landingLines } from '../landing-programs.ts';
 import Section from '../section.astro';
 import { CapabilityTabs } from './capability-tabs.tsx';
+import { refusedProgram } from './refused-program.ts';
 ---
 <Section id="capabilities" number="04" label="Capabilities">
   <Fragment slot="heading">Orchestration that is <em>just logic.</em></Fragment>
   <CapabilityTabs
     client:visible
-    race={landingLines('purchase.ista', 'race')}
-    cleanup={landingLines('cleanup.ista', 'approve')}
+    race={landingLines('landing/purchase.ista', 'race')}
+    cleanup={landingLines('landing/cleanup.ista', 'approve')}
     refused={refusedProgram()}
   />
 </Section>

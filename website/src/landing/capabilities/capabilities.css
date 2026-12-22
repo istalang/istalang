@@ -23,8 +23,8 @@
 }
 
 .capabilities button[aria-selected="true"] {
-  border-color: oklch(0.8 0.11 220 / 0.55);
-  background: oklch(0.8 0.11 220 / 0.08);
+  border-color: color-mix(in oklch, var(--ice) 55%, transparent);
+  background: color-mix(in oklch, var(--ice) 8%, transparent);
 }
 
 .capability-word {

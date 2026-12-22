@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'preact/hooks';
 import { CodeLines } from '../code/code-lines.tsx';
-import { type Lines, lineWith } from '../code/lines.ts';
+import { type Lines, marksIn } from '../code/lines.ts';
 import { CleanupDemo } from './cleanup-demo.tsx';
 import { RaceDemo } from './race-demo.tsx';
 
@@ -39,9 +39,15 @@ const arrowSteps: ReadonlyMap<string, number> = new Map([
   ['ArrowLeft', -1],
 ]);
 
+/** The lines the programs are pointed at: where one waits, and where the other returns. */
+const waiting = 'await select';
+const answered = 'as answer: answer';
+
 type TabId = (typeof tabs)[number]['id'];
 
 export function CapabilityTabs({ race, cleanup, refused }: CapabilityTabsProps) {
+  const raceMarks = marksIn(race, [waiting]);
+  const cleanupMarks = marksIn(cleanup, [answered]);
   const [open, setOpen] = useState<TabId>('race');
   const [isReturned, setReturned] = useState(false);
   const id = useId();
@@ -86,7 +92,7 @@ export function CapabilityTabs({ race, cleanup, refused }: CapabilityTabsProps) 
         {open === 'race' && (
           <>
             <div class="panel">
-              <CodeLines lines={race} marked={lineWith(race, 'await select')} />
+              <CodeLines lines={race} marked={raceMarks.get(waiting)} />
             </div>
             <RaceDemo />
           </>
@@ -96,7 +102,7 @@ export function CapabilityTabs({ race, cleanup, refused }: CapabilityTabsProps) 
             <div class="panel">
               <CodeLines
                 lines={cleanup}
-                marked={isReturned ? lineWith(cleanup, 'as answer: answer') : undefined}
+                marked={isReturned ? cleanupMarks.get(answered) : undefined}
               />
             </div>
             <CleanupDemo isReturned={isReturned} onChange={setReturned} />

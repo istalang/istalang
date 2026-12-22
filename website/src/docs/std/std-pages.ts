@@ -11,7 +11,7 @@
  */
 
 import { describeStd } from 'istalang/documentation';
-import type { Section } from '../page-list.ts';
+import { stdSections } from '../page-list.ts';
 import { readerText } from '../page-text.ts';
 import { typePages } from './type-pages.ts';
 
@@ -31,11 +31,12 @@ interface Placed extends Declaration {
   readonly page: string;
 }
 
-const modulesFolder = 'std';
-const typesFolder = 'std/types';
+const modulesFolder = stdSections.modules.folder;
+const typesFolder = stdSections.types.folder;
 const operatorPrefix = 'op_';
 
-function generatedPages(): readonly GeneratedPage[] {
+/** Every page of the std: the types', then the modules' by name. It checks the std whole, so it takes seconds. */
+export function stdPages(): readonly GeneratedPage[] {
   const modules = describeStd();
   const placed = placedDeclarations(modules);
   return [
@@ -45,7 +46,9 @@ function generatedPages(): readonly GeneratedPage[] {
       description,
       body: typesText(types, shownOn(`${typesFolder}/${slug}`, placed), true),
     })),
-    ...modules.map((module) => modulePage(module, placed)),
+    ...modules
+      .map((module) => modulePage(module, placed))
+      .toSorted((one, other) => one.slug.localeCompare(other.slug)),
   ];
 }
 
@@ -234,31 +237,3 @@ const docText = (doc: string | undefined, module: string) =>
 const code = (text: string) => `\`\`\`ista\n${text}\n\`\`\``;
 
 const joined = (parts: readonly string[]) => parts.filter((part) => part !== '').join('\n\n');
-
-/** Every page of the std, generated once: describing the std checks it whole. */
-export const stdPages = generatedPages();
-
-/** The sidebar's sections of the std's pages: the types, then the modules by name. */
-export const stdSections: readonly Section[] = [
-  {
-    label: 'Built-in types',
-    folder: typesFolder,
-    kind: 'Standard library',
-    collapsed: true,
-    pages: pagesIn(typesFolder),
-  },
-  {
-    label: 'Standard modules',
-    folder: modulesFolder,
-    kind: 'Standard library',
-    collapsed: true,
-    pages: pagesIn(modulesFolder).toSorted(),
-  },
-];
-
-function pagesIn(folder: string): readonly string[] {
-  return stdPages
-    .map(({ slug }) => slug)
-    .filter((slug) => slug.slice(0, slug.lastIndexOf('/')) === folder)
-    .map((slug) => slug.slice(folder.length + 1));
-}

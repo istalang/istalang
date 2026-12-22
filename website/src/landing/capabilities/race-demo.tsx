@@ -1,7 +1,7 @@
 /** The `select` of `outcome`, raced: one case wins, and the others are let go of. */
 
-import { useEffect, useState } from 'preact/hooks';
-import { prefersStillness } from '../motion/use-timeline.ts';
+import { useState } from 'preact/hooks';
+import { useTimeline } from '../motion/use-timeline.ts';
 
 const lanes = [
   { waits: 'verdictOn(req.id)', outcome: '"answered by cfo"' },
@@ -9,38 +9,22 @@ const lanes = [
   { waits: 'deadline', outcome: '"expired"' },
 ] as const;
 
-const frame = 50;
-const step = 0.018;
-const deadlineLength = 1;
+/** In seconds: the deadline is what it is, and the others take what chance gives them. */
+const deadlineLength = 2.8;
+const drawn = () => [1.3 + Math.random() * 2, 1.7 + Math.random() * 2, deadlineLength];
 
-/** How long each case takes to be ready, by chance; the deadline is what it is. */
-const drawn = () => [0.45 + Math.random() * 0.7, 0.6 + Math.random() * 0.7, deadlineLength];
-
-/** A race the first case has won, which the server draws and a still page shows. */
-const finished = { lengths: [0.7, 1.2, deadlineLength], at: 0.7 };
+/** The race the server draws: the first case wins it. */
+const firstRace = [2, 3.4, deadlineLength];
 
 export function RaceDemo() {
-  const [{ lengths, at }, setRace] = useState(finished);
+  const [lengths, setLengths] = useState(firstRace);
   const end = Math.min(...lengths);
-  const isRunning = at < end;
-  const winner = isRunning ? undefined : lengths.indexOf(end);
-
-  useEffect(() => {
-    if (!prefersStillness()) {
-      setRace({ lengths: drawn(), at: 0 });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isRunning) {
-      return;
-    }
-    const timer = setInterval(
-      () => setRace((race) => ({ ...race, at: Math.min(end, race.at + step) })),
-      frame,
-    );
-    return () => clearInterval(timer);
-  }, [isRunning, end]);
+  const { time, replay, ref } = useTimeline({ length: end, still: end, repeats: false });
+  const winner = time < end ? undefined : lengths.indexOf(end);
+  const raceAgain = () => {
+    setLengths(drawn());
+    replay();
+  };
 
   const status = (index: number) => {
     if (winner === undefined) {
@@ -49,14 +33,10 @@ export function RaceDemo() {
     return index === winner ? 'won' : 'let go of';
   };
   return (
-    <div class="panel demo">
+    <div ref={ref} class="panel demo">
       <div class="demo-head">
         <p class="small-label">the first one ready wins</p>
-        <button
-          type="button"
-          class="small-button strong"
-          onClick={() => setRace({ lengths: drawn(), at: 0 })}
-        >
+        <button type="button" class="small-button strong" onClick={raceAgain}>
           ↻ race again
         </button>
       </div>
@@ -66,7 +46,7 @@ export function RaceDemo() {
             <span>{waits}</span>
             <span class="lane-status">{status(index)}</span>
             <span class="track">
-              <span style={{ width: `${Math.min(1, at / (lengths[index] ?? 1)) * 100}%` }} />
+              <span style={{ width: `${Math.min(1, time / (lengths[index] ?? 1)) * 100}%` }} />
             </span>
           </li>
         ))}

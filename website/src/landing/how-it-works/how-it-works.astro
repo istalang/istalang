@@ -11,5 +11,5 @@ import { SnapshotWalk } from './snapshot-walk.tsx';
   lead="Between awaits, your code runs in memory. At an await, everything it knows is saved. Days later, on any machine, it carries on from that line."
 >
   <Fragment slot="heading">Programs that <em>outlive</em> your servers.</Fragment>
-  <SnapshotWalk client:visible lines={landingLines('snapshot.ista', 'approve')} />
+  <SnapshotWalk client:visible lines={landingLines('landing/snapshot.ista', 'approve')} />
 </Section>

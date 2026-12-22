@@ -1,5 +1,6 @@
 /**
- * The clock an animation is drawn from: seconds since it started, over and over.
+ * The clock an animation is drawn from: seconds since it started, over and over, or once each time it
+ * is asked for.
  *
  * - An animation is a function of that time, so any moment can be drawn: the server draws `still`,
  *   the moment that tells the most, and so does a reader who asked for less motion, until they press
@@ -14,6 +15,10 @@ interface TimelineOptions {
   readonly length: number;
   /** The moment drawn while nothing moves. */
   readonly still: number;
+  /** Whether it plays over and over, the default, or once and then stays at its end. */
+  readonly repeats?: boolean;
+  /** Whether it starts by itself, the default. */
+  readonly starts?: boolean;
 }
 
 export interface Timeline {
@@ -21,6 +26,8 @@ export interface Timeline {
   readonly isPlaying: boolean;
   readonly toggle: () => void;
   readonly seek: (time: number) => void;
+  /** Plays it from its start; for a reader who asked for less motion, shows its end. */
+  readonly replay: () => void;
   /** Goes on the element that must be in view for the time to pass. */
   readonly ref: { current: HTMLDivElement | null };
 }
@@ -28,35 +35,50 @@ export interface Timeline {
 const framesPerSecond = 20;
 const millisecondsPerSecond = 1000;
 
-export function useTimeline({ length, still }: TimelineOptions): Timeline {
+export function useTimeline({
+  length,
+  still,
+  repeats = true,
+  starts = true,
+}: TimelineOptions): Timeline {
   const ref = useRef<HTMLDivElement>(null);
   const [time, setTime] = useState(still);
   const [isPlaying, setPlaying] = useState(false);
   const isSeen = useSeen(ref);
+  const isMoving = isPlaying && isSeen && (repeats || time < length);
+
+  const replay = () => {
+    const isStill = prefersStillness();
+    setTime(isStill ? length : 0);
+    setPlaying(!isStill);
+  };
 
   useEffect(() => {
-    if (!prefersStillness()) {
-      setTime(0);
-      setPlaying(true);
+    if (starts && !prefersStillness()) {
+      replay();
     }
   }, []);
 
   useEffect(() => {
-    if (!(isPlaying && isSeen)) {
+    if (!isMoving) {
       return;
     }
     const timer = setInterval(
-      () => setTime((now) => (now + 1 / framesPerSecond) % length),
+      () =>
+        setTime((now) => {
+          const next = now + 1 / framesPerSecond;
+          return repeats ? next % length : Math.min(length, next);
+        }),
       millisecondsPerSecond / framesPerSecond,
     );
     return () => clearInterval(timer);
-  }, [isPlaying, isSeen, length]);
+  }, [isMoving, length, repeats]);
 
-  return { time, isPlaying, toggle: () => setPlaying((was) => !was), seek: setTime, ref };
+  return { time, isPlaying, toggle: () => setPlaying((was) => !was), seek: setTime, replay, ref };
 }
 
 /** Whether the reader asked their system for less motion. */
-export const prefersStillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersStillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function useSeen(ref: { readonly current: Element | null }): boolean {
   const [isSeen, setSeen] = useState(false);

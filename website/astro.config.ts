@@ -13,6 +13,7 @@ import preact from '@astrojs/preact';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { sidebar } from './src/docs/sections.ts';
+import { stdPages } from './src/docs/std/std-pages.ts';
 import { site } from './src/site.ts';
 
 const components = './src/docs/components';
@@ -28,7 +29,7 @@ export default defineConfig({
       logo: { src: './src/assets/mark.svg', alt: '' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: site.repository }],
-      sidebar: sidebar(),
+      sidebar: sidebar(stdPages().map(({ slug }) => slug)),
       customCss: [
         '@fontsource-variable/geist',
         '@fontsource-variable/geist-mono',

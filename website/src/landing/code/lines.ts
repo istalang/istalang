@@ -8,15 +8,20 @@ export type Lines = readonly (readonly ColoredPiece[])[];
 export type Tone = 'ice' | 'amber' | 'error';
 
 /**
- * The index of the one line of `lines` holding `text`: a
- * program edited past an animation's words stops the build.
+ * The line of `lines` each of `words` stands in, by its words. A component finds all it will ever
+ * point at before it draws any state, so drawing it once, as the build does, finds a program edited
+ * past an animation's words, whichever moment they are for.
  */
-export function lineWith(lines: Lines, text: string): number {
-  const written = lines.map((line) => line.map((piece) => piece.text).join(''));
-  const found = written.flatMap((each, at) => (each.includes(text) ? [at] : []));
-  const [index] = found;
-  if (index === undefined || found.length > 1) {
-    throw new Error(`${found.length} lines of the program hold '${text}', where one must.`);
-  }
-  return index;
+export function marksIn(lines: Lines, words: readonly string[]): ReadonlyMap<string, number> {
+  const written = lines.map((line) => line.map(({ text }) => text).join(''));
+  return new Map(
+    words.map((each) => {
+      const [found, ...others] = written.flatMap((line, at) => (line.includes(each) ? [at] : []));
+      if (found === undefined || others.length > 0) {
+        const count = found === undefined ? 'No line' : `${others.length + 1} lines`;
+        throw new Error(`${count} of the program: '${each}', where one must hold it.`);
+      }
+      return [each, found];
+    }),
+  );
 }
