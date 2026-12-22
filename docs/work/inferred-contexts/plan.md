@@ -123,13 +123,13 @@ Three phases in sequence, with a reviewer and qa on each:
 Answers the merge review (r23). The human's rule: a function's inferred context is decided from its
 body alone; an expected type, however it comes (passed, assigned, returned, a union's fn member),
 is an upper bound, never a source.
-- Every local `fn` and lambda writing no clause infers its own context from its body, as a module
-  function does; a call of a local function by its name (parenthesized too) is a direct call, an
-  edge. P5's called/not-called split and the encloser-provider capture are removed; a `Using{}`
-  around a local declaration provides nothing to it. A lambda no longer takes its expected clause
-  whole. Where a function or lambda meets an expected type, a needed field the type lacks is an
-  error there, naming the field and the call it comes through. Spec §6.1, design.md and
-  architecture.md state the rule.
+- Every local `fn` writing no clause infers its own context from its body, as a module function
+  does; a call of it by its name is a direct call, an edge, and `(f)()` is `f()` for every
+  function. P5's
+  called/not-called split and the encloser-provider capture are removed; a `Using{}` around a local
+  declaration provides nothing to it. Where it meets an expected type, a needed field the type lacks
+  is an error there (5560). A lambda is unchanged: it takes what its expected type gives and reads
+  the rest from around it. Spec §6.1, design.md and architecture.md state the rule.
 - Review fixes: the two new `npm run cohesion` hits (context-records.ts, expected.ts) fixed by moves;
   `research/5230-through-closures/` keeps a cleaned verdict (and the patch only if B918 starts from
   it); docs/reuse's thunk rule matches `/std/reactives`; the reviewer's tracker entries committed;
@@ -138,8 +138,8 @@ is an upper bound, never a source.
 - **Acceptance:**
   - conformance: r23's three cases (a handler with a helper compiles without clauses; extracting a
     helper doesn't change what is read; adding a direct call doesn't change a passed function's
-    result) and `(handler)()`; a lambda/local fn whose body needs a field its expected type lacks
-    errors at that site naming the field; a lambda needing less than its expected clause fits;
+    result) and `(handler)()`; a local fn whose body needs a field its expected type lacks errors at
+    that site naming the field; a lambda needing less than its expected clause fits;
   - `npm run cohesion` reports no hit this branch adds;
   - no `using` clause remains in examples where the body alone decides it;
   - all existing tests pass.
