@@ -29,11 +29,11 @@
 import { z } from 'zod';
 import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { type InstructionOf, instruction } from '../instructions/instruction.ts';
+import { instruction } from '../instructions/instruction.ts';
 import { offset, type Register } from '../operands.ts';
-import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
+import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
 import { integer, value } from '../values/on-disk.ts';
-import { orSlot, type SlotRead } from './dictionaries.ts';
+import { orSlot } from './dictionaries.ts';
 import { fingerprint } from './instance-reference.ts';
 import { type TypeReference, typeReference } from './types.ts';
 
@@ -231,27 +231,4 @@ export function bodyOf(
   index: FunctionId,
 ): FunctionId {
   return functions[index]?.body ?? index;
-}
-
-/**
- * An instruction building a struct (a blank one too), a variant (`intoUnion` one too) or a cell in
- * `dst`, its type read from `type` if shared.
- */
-export type Building = InstructionOf<
-  'struct' | 'blankStruct' | 'variant' | 'intoUnion' | 'newCell'
->;
-
-/**
- * The named type `building` builds a value of: the slot it reads in a shared entry, else its
- * register's type; undefined where that names no entry.
- */
-export function builtTypeOf(
-  entry: Pick<CodeFunction, 'registers'>,
-  { dst, type }: Building,
-): TypeId | SlotRead | undefined {
-  if (type !== undefined) {
-    return type;
-  }
-  const held = entry.registers[dst]?.type;
-  return held?.kind === 'named' ? held.type : undefined;
 }

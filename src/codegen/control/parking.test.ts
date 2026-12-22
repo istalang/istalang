@@ -39,7 +39,6 @@ function parkingLines(registers: number, parks: number): readonly string[] {
     constants: [],
     dictionaries: [],
     onFrames: true,
-    typesCells: false,
   }).lines;
 }
 

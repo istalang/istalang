@@ -18,7 +18,9 @@ export interface ReadSnapshot extends Translated {
 export interface KnownPrograms {
   /** The program of identity `hash`; refused where nothing here can run it. */
   readonly own: (hash: string) => WorldProgram;
-  /** `snapshot` as the program running its instance reads it: its own, else `running`. */
+  /** The program running an instance the one of identity `hash` committed: its own, else `running`. */
+  readonly runs: (hash: string, running?: WorldProgram) => WorldProgram;
+  /** `snapshot` as the program running its instance reads it. */
   readonly read: (snapshot: Snapshot, running?: WorldProgram) => ReadSnapshot;
   /**
    * `snapshot` as `read` gives it, of an instance read only for how it ended: in another program,
@@ -31,5 +33,5 @@ export interface KnownPrograms {
 /** `program` alone, every snapshot its own: a world's over a store ending with it. */
 export function onlyProgram(own: () => WorldProgram): KnownPrograms {
   const read = (snapshot: Snapshot) => ({ program: own(), ...asItIs(snapshot) });
-  return { own, read, readEnd: read };
+  return { own, runs: own, read, readEnd: read };
 }

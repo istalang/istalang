@@ -6,7 +6,8 @@
  * - **Functions and dictionaries** by their keys' numbers, each with its ista instance's
  *   fingerprint, the names of what its closure carries and their types, and, for an entry several
  *   instances share with no dictionary, every other one's key and types.
- * - **Types** by their keys' numbers.
+ * - **Types** by their keys' numbers, each with what completes an older value of it: the function
+ *   computing a row's defaults, and which variant is `none`.
  * - **Context constants** (§7.1), which a snapshot keeps by name, by their types, read off the code
  *   making them.
  * - **Names** are for a refusal to say what it means; nothing is found by one.
@@ -20,7 +21,8 @@ import { functionId } from '../table-ids.ts';
 import { dictionary } from '../tables/dictionaries.ts';
 import { capturedTypes, codeFunction, type FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
-import { typeReference } from '../tables/types.ts';
+import { fieldsEntry } from '../tables/instance-reference.ts';
+import { type TypeDefinition, typeReference } from '../tables/types.ts';
 import { integer } from '../values/on-disk.ts';
 
 /** A key's number or a fingerprint, as JSON holds one: any integer, a bigint in memory. */
@@ -51,6 +53,11 @@ export const programKeys = z.strictObject({
       name: z.string(),
       /** Set on a union `none` is a member of, by which variant (§4.2): what a missing field holds. */
       none: variantIndex.optional(),
+      /**
+       * What computes each row's defaults (../tables/types.ts), a struct's one or its variants', in
+       * order, null where nothing does; absent where nothing does any.
+       */
+      defaults: z.array(fieldsEntry.nullable()).optional(),
     }),
   ),
   contextConstants: z.array(z.strictObject({ name: z.string(), type: typeReference })),
@@ -59,7 +66,7 @@ export const programKeys = z.strictObject({
 export type ProgramKeys = z.output<typeof programKeys>;
 
 /** The keys' format version, bumped with every change to their shape. */
-const version = 1;
+const version = 2;
 
 /** The keys' canonical text, which a program's identity covers. */
 export const programKeysFormat = defineFormat('istalang-program-keys', version, programKeys);
@@ -85,6 +92,7 @@ export function programKeysOf(definition: Definition): ProgramKeys {
       key: keyAt(typeKeys, at),
       name: entry.name,
       ...(entry.kind === 'enum' && entry.none !== undefined ? { none: entry.none } : {}),
+      ...defaultsOf(entry),
     })),
     contextConstants: contextConstantsOf(functions),
   };
@@ -98,6 +106,12 @@ function fingerprintOf(entry: FunctionDefinition): { readonly fingerprint?: bigi
   return entry.kind === 'code' && entry.fingerprint !== undefined
     ? { fingerprint: entry.fingerprint }
     : {};
+}
+
+function defaultsOf(entry: TypeDefinition): Pick<ProgramKeys['types'][number], 'defaults'> {
+  const rows = entry.kind === 'enum' ? entry.variants : [entry];
+  const defaults = rows.map((row) => ('defaults' in row ? (row.defaults ?? null) : null));
+  return defaults.every((each) => each === null) ? {} : { defaults };
 }
 
 function capturesOf(entry: FunctionDefinition): Pick<ProgramKeys['functions'][number], 'captures'> {

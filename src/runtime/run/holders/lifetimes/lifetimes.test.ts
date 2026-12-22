@@ -19,9 +19,6 @@ import type { RunObject } from '../../objects/run-object.ts';
 import { WeakReference } from '../../objects/weak-reference.ts';
 import { type HolderTestMode, Lifetimes } from './index.ts';
 
-/** How a cell of a plain value, itself plain, counts. */
-const plainCell = { valueCounted: false, counted: false };
-
 /** `object` held, let go of and held again, under lifetimes disposing nothing of its own. */
 function heldAgain(object: RunObject): RunObject {
   const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel.spend);
@@ -33,14 +30,13 @@ function heldAgain(object: RunObject): RunObject {
 
 describe('an object losing its last holder', () => {
   it('is disposed for good, held by nothing after', () => {
-    const counted = { valueCounted: false, counted: true };
-    const cell = heldAgain(new Cell(1, null, counted));
+    const cell = heldAgain(new Cell(1, null, []));
     expect([cell.disposed, holdersOf(cell)]).toEqual([true, 0]);
   });
 
   it.each([
     ['a call', () => new Execution(1, 2, new Instance('i', true))],
-    ['a weak reference', () => new WeakReference(1, new Cell(2, null, plainCell))],
+    ['a weak reference', () => new WeakReference(1, new Cell(2, null, []))],
   ])("is, as %s's handle, never counted, so never disposed by holders", (_, made) => {
     const object = heldAgain(made());
     expect([object.disposed, holdersOf(object)]).toEqual([false, 0]);

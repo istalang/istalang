@@ -47,6 +47,8 @@ export class ValueTranslation {
   readonly plan: LegendPlan;
   /** The snapshot's objects as the older program wrote them, by id. */
   readonly older: ReadonlyMap<number, PersistedObject>;
+  /** The weak references whose `disposed()` was asked for, by their targets, kept with those. */
+  readonly #watching: ReadonlyMap<number, number>;
   /** What the running program has no counterpart of. */
   readonly missing = new Set<string>();
   /** The objects reached and still to translate. */
@@ -69,6 +71,15 @@ export class ValueTranslation {
   constructor(objects: readonly PersistedObject[], serial: number, plan: LegendPlan) {
     this.plan = plan;
     this.older = new Map(objects.map((each) => [each.id, each]));
+    this.#watching = new Map(
+      objects.flatMap((each) =>
+        each.kind === 'weakReference' &&
+        each.target !== undefined &&
+        each.whenDisposed !== undefined
+          ? [[each.target, each.id]]
+          : [],
+      ),
+    );
     this.#lastId = objects.reduce((last, { id }) => Math.max(last, id), serial);
   }
 
@@ -109,6 +120,10 @@ export class ValueTranslation {
     if (!this.#reached.has(id)) {
       this.#reached.add(id);
       this.pending.push(object);
+      const watching = this.#watching.get(id);
+      if (watching !== undefined) {
+        this.object(watching);
+      }
     }
     return id;
   };
@@ -179,10 +194,14 @@ export class ValueTranslation {
     }
   }
 
-  /** Notes that object `id` lost a holder; a cell whose holders nothing counts has none to lose. */
+  /** Notes that object `id` lost a holder; a shared struct's that nothing disposes just goes. */
   #release(id: number): void {
     const object = this.older.get(id);
-    if (!(object?.kind === 'cell' && !object.counted)) {
+    const plain =
+      object?.kind === 'cell' &&
+      object.shared !== undefined &&
+      !this.plan.disposable(object.shared);
+    if (!plain) {
       this.released.add(this.object(id));
     }
   }

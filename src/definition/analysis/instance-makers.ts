@@ -1,7 +1,7 @@
 /**
  * Whether a program can make an instance (§14, §17.1), whose snapshots a store keeps and another
  * build may read: what only such a reader needs (the legend's keys, the fields entries completing
- * an older value, a cell's shared struct) is left out of every other program's build, a browser's
+ * an older value) is left out of every other program's build, a browser's
  * live one above all.
  *
  * An instance runs an ista function it is given: a host's call into a context, by a start running

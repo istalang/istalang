@@ -15,7 +15,6 @@
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
-import { makesInstances } from '../definition/analysis/instance-makers.ts';
 import { externSignatureOf, readsDictionary } from '../definition/tables/extern-signature.ts';
 import type { ExternFunction } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
@@ -172,7 +171,6 @@ export function emittedFunction(
         constants,
         dictionaries,
         onFrames: runsOnFrames(entry),
-        typesCells: makesInstances(definition),
         naming,
       })
     : undefined;

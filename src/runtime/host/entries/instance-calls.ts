@@ -9,6 +9,7 @@
  *   records its committed segments wrote, which go to that call rather than the host's reports.
  * - A retry runs the failed segment again from the instance as it stood before it, at the time it
  *   started (§12), the call that started it included: its spawn's, or a call into it.
+ * - Terminating ends even an instance the running program can't stand for (instances/residents.ts).
  * - Inspecting reads its last commit only.
  * - Each call that runs code runs on a turn of its own (host-turns.ts), so calls on one instance
  *   run one after another, and a refusal rejects.
@@ -20,7 +21,7 @@ import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { restart, terminate } from '../instances/recovery.ts';
 import type { Resident } from '../instances/resident.ts';
-import { storedSnapshot, unknownInstance } from '../instances/residents.ts';
+import { type Residents, storedSnapshot, unknownInstance } from '../instances/residents.ts';
 import type { PersistedStatus, Snapshot } from '../instances/snapshot/format.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
@@ -38,27 +39,33 @@ export interface InstanceCalls {
 export function instanceCalls(hosting: Hosting): InstanceCalls {
   const committed = (instance: string): Snapshot =>
     storedSnapshot(hosting.binding.store, instance) ?? throwing(unknownInstance(instance));
-  /** Advances the panicked `instance` as `recover` does, in a world of the call's own. */
+  /** Advances the panicked instance `read` gives as `recover` does, in a world of the call's own. */
   const recovered =
-    (recover: (world: DurableWorld, resident: Resident, status: Panicked) => void) =>
+    (
+      read: (residents: Residents, instance: string) => Resident | undefined,
+      recover: (world: DurableWorld, resident: Resident, status: Panicked) => void,
+    ) =>
     (instance: string, entry: HostEntry = {}) =>
       hostTurn(() => {
         const { world, logs } = hosting.instanceWorld(instance, entry);
-        const resident = world.residents.held(instance) ?? throwing(unknownInstance(instance));
+        const resident = read(world.residents, instance) ?? throwing(unknownInstance(instance));
         recover(world, resident, panicked(resident));
         world.drain();
         return advancedOf(world, resident, logs);
       });
   return {
-    retry: recovered(retried),
-    terminate: recovered((world, resident, { message, trace }) =>
-      terminate(resident, { message, trace }, world.recovery),
+    retry: recovered((residents, instance) => residents.held(instance), retried),
+    terminate: recovered(
+      (residents, instance) => residents.heldToEnd(instance),
+      (world, resident, { message, trace }) =>
+        terminate(resident, { message, trace }, world.recovery),
     ),
     inspect: (instance) => {
       const { program, snapshot } = hosting.programs.read(committed(instance));
       return committedInspection(program, snapshot);
     },
-    programOf: (instance) => deployed(hosting, hosting.programs.read(committed(instance)).program),
+    programOf: (instance) =>
+      deployed(hosting, hosting.programs.runs(committed(instance).definition)),
   };
 }
 

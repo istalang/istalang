@@ -6,7 +6,7 @@
  * - **Derived, never written by hand:** from the program's run tables and keys
  *   (program-keys.ts), which its identity covers, so one identity has one legend.
  * - **References are its own:** a type is an index into its own type table, whose entries say their
- *   keys, so two legends' types are compared by key (`sameType`).
+ *   keys, so another legend's reads them by key.
  * - **What isn't there can't be read:** a live entry's `park`s, registers and code, which no
  *   snapshot names.
  * - Rejected: proposal 26's interface format (../formats/interface.ts), which describes JSON
@@ -18,8 +18,8 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { defineFormat } from '../formats/format.ts';
 import { typeId } from '../table-ids.ts';
-import { fieldsEntry } from '../tables/instance-reference.ts';
-import { type RunType, type TypeReference, typeReference } from '../tables/types.ts';
+import { type FieldsEntry, fieldsEntry } from '../tables/instance-reference.ts';
+import { type RunType, typeReference } from '../tables/types.ts';
 import { type ProgramKeys, programKeys } from './program-keys.ts';
 import { runPark } from './run-frames.ts';
 import { frameOf, type RunTables } from './run-tables.ts';
@@ -47,9 +47,9 @@ const legend = z.strictObject({
   ),
   dictionaries,
   types: z.array(
-    types.element.extend({
+    types.element.omit({ defaults: true }).extend({
       kind: z.enum(['struct', 'enum', 'shared', 'extern', 'alias']),
-      /** Whether a value of it may reach a disposable, which a cell of it counts its holders for. */
+      /** Whether a value of it may reach a disposable, which dropping it must dispose. */
       disposable: z.boolean(),
       rows: z.array(row),
       /** A shared struct's value: the struct its cell holds, whose one row is its own. */
@@ -85,81 +85,45 @@ export function legendOf(tables: RunTables, keys: ProgramKeys): Legend {
         : each;
     }),
     dictionaries: keys.dictionaries,
-    types: keys.types.map((each, index) => {
+    types: keys.types.map(({ defaults = [], ...each }, index) => {
       const entry = tables.types[index] ?? unreachable(`No type ${String(index)}.`);
       return {
         ...each,
         kind: entry.kind,
         disposable: entry.disposable,
-        ...laidOut(entry, tables.types),
+        ...laidOut(entry, tables.types, defaults),
       };
     }),
     contextConstants: keys.contextConstants,
   }));
 }
 
-/** The rows of `entry`, and what a shared struct's cell holds. */
+/** The rows of `entry`, each with what computes its `defaults`, and what a shared struct's cell holds. */
 function laidOut(
   entry: RunType,
   among: readonly RunType[],
+  defaults: readonly (FieldsEntry | null)[],
 ): Pick<Legend['types'][number], 'rows' | 'value'> {
+  const rowOf = (name: string, fields: LegendRow['fields'], position = 0): LegendRow => {
+    const computed = defaults[position] ?? null;
+    return {
+      name,
+      fields: fields.map((field) => ({ name: field.name, type: field.type })),
+      ...(computed === null ? {} : { defaults: computed }),
+    };
+  };
   switch (entry.kind) {
     case 'struct':
-      return { rows: [{ name: '', ...rowOf(entry) }] };
+      return { rows: [rowOf('', entry.fields)] };
     case 'enum':
-      return { rows: entry.variants.map((each) => ({ name: each.name, ...rowOf(each) })) };
+      return { rows: entry.variants.map(({ name, fields }, at) => rowOf(name, fields, at)) };
     case 'shared': {
       const value = among[entry.value];
       return value?.kind === 'struct'
-        ? { rows: [{ name: '', ...rowOf({ ...entry, fields: value.fields }) }], value: entry.value }
+        ? { rows: [rowOf('', value.fields)], value: entry.value }
         : unreachable("A shared struct's cell holds a struct.");
     }
     default:
       return { rows: [] };
-  }
-}
-
-function rowOf({
-  fields,
-  defaults,
-}: Pick<LegendRow, 'fields' | 'defaults'>): Omit<LegendRow, 'name'> {
-  return {
-    fields: fields.map(({ name, type }) => ({ name, type })),
-    ...(defaults === undefined ? {} : { defaults }),
-  };
-}
-
-/** Whether `first` and `second`, of two legends, are one type, as `sameEntry` says of entries. */
-export function sameType(
-  first: TypeReference,
-  second: TypeReference,
-  sameEntry: (first: number, second: number) => boolean,
-): boolean {
-  const alike = (some: TypeReference, other: TypeReference) => sameType(some, other, sameEntry);
-  const each = (some: readonly TypeReference[], other: readonly TypeReference[]) =>
-    some.length === other.length &&
-    some.every((part, at) => {
-      const beside = other[at];
-      return beside !== undefined && alike(part, beside);
-    });
-  switch (first.kind) {
-    case 'primitive':
-      return second.kind === 'primitive' && first.name === second.name;
-    case 'named':
-      return second.kind === 'named' && sameEntry(first.type, second.type);
-    case 'tuple':
-      return second.kind === 'tuple' && each(first.elements, second.elements);
-    case 'function':
-      return (
-        second.kind === 'function' &&
-        first.reachesDisposable === second.reachesDisposable &&
-        each([...first.parameters, first.result], [...second.parameters, second.result])
-      );
-    case 'reference':
-      return second.kind === 'reference' && alike(first.to, second.to);
-    default: {
-      const unhandled: never = first;
-      return unhandled;
-    }
   }
 }

@@ -37,11 +37,6 @@ export interface Sharing {
    * passes differ in what they read and those whose passes don't share one shape.
    */
   readonly alike: (values: readonly unknown[]) => boolean;
-  /**
-   * Whether every shared struct's cell states its type, as a snapshot persists it, not only one
-   * whose type declares a `dispose` (definition/analysis/instance-makers.ts).
-   */
-  readonly typesCells: boolean;
 }
 
 /** Whether `values` are alike, part for part: each read as canonical text once. */

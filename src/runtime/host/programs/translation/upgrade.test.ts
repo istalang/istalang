@@ -129,6 +129,35 @@ describe('a paused generic function', () => {
   });
 });
 
+describe('what completing an instance logs', () => {
+  const noting = (field: string, made: string) =>
+    built(
+      "from '/std/log' import * as log",
+      'shared struct Lease { name: String }',
+      'fn dispose(self: Lease): log.info("disposed " + self->name)',
+      'fn noted() -> Int:',
+      '  log.info("defaulted")',
+      '  1',
+      `shared struct State { n: Int, ${field} }`,
+      `ista const state = new State{n: 1, ${made}}`,
+      'ista const kept = new Lease{name: "kept"}',
+      'ista fn touch() -> Int:',
+      '  _ = kept->name',
+      '  state->n',
+    );
+
+  it('reaches the host call taking it over, once', async () => {
+    const { program } = await upgraded(
+      noting('lease: Lease', 'lease: new Lease{name: "dropped"}'),
+      noting('m: Int = noted()', 'm: 1'),
+      (older) => answered(older, 'touch()'),
+    );
+    const { logs } = await program.activate('case');
+    expect(logs.map(({ message }) => message)).toEqual(['defaulted', 'disposed dropped']);
+    expect((await program.activate('case')).logs).toEqual([]);
+  });
+});
+
 describe('a host call naming no program', () => {
   const failing = (...extra: readonly string[]) =>
     built(
@@ -152,5 +181,46 @@ describe('a host call naming no program', () => {
     expect(runtime.programOf('case').hash).toBe(newer.hash);
     expect((await runtime.retry('case')).state).toMatchObject(panicked);
     expect((await runtime.terminate('case')).state.kind).toBe('terminated');
+  });
+
+  it('terminates one it can not stand for, disposing nothing, and retries it no more', async () => {
+    const closed: unknown[] = [];
+    const externs = {
+      '/pkg/main.closed(String)': (name: unknown) => {
+        closed.push(name);
+        return null;
+      },
+    };
+    const leasing = [
+      'extern fn closed(name: String)',
+      'shared struct Lease { name: String }',
+      'fn dispose(self: Lease): closed(self->name)',
+      'ista const lease = new Lease{name: "held"}',
+      'ista fn touch(): _ = lease->name',
+    ];
+    const store = recordingStore();
+    const older = testRuntime({ store, externs }).runtime.deploy(failing(...leasing));
+    await older.activate('case', { call: call('touch', 'touch()') });
+    await older.activate('case', { call: call('ask', 'ask()') });
+    await older.activate('case', { call: call('deliver', 'deliver(String)', ['boom']) });
+    const { runtime } = testRuntime({ store, externs });
+    const newer = runtime.deploy(built('ista fn other() -> Int: 1'));
+    expect(runtime.programOf('case').hash).toBe(newer.hash);
+    await expect(runtime.retry('case')).rejects.toMatchObject({ reason: 'untranslatable' });
+    const terminated = { kind: 'terminated', message: 'boom' };
+    expect((await runtime.terminate('case')).state).toMatchObject(terminated);
+    expect(runtime.inspect('case').state).toMatchObject(terminated);
+    expect(closed).toEqual([]);
+  });
+
+  it('terminates only a panicked instance, whether or not it can stand for it', async () => {
+    const store = recordingStore();
+    const older = testRuntime({ store }).runtime.deploy(failing());
+    await older.activate('case', { call: call('ask', 'ask()') });
+    const { runtime } = testRuntime({ store });
+    runtime.deploy(built('ista fn other() -> Int: 1'));
+    const before = store.readSnapshot('case');
+    await expect(runtime.terminate('case')).rejects.toMatchObject({ reason: 'notPanicked' });
+    expect(store.readSnapshot('case')).toBe(before);
   });
 });

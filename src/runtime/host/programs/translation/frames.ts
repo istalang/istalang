@@ -18,11 +18,18 @@ import {
   childValues,
   type Value,
 } from '../../../../definition/values/values.ts';
+import { allOf } from '../../../../foundation/structures/stated-fields.ts';
 import type { PersistedObject, PersistedRegister } from '../../instances/snapshot/format.ts';
 import { Unmapped } from './unmapped.ts';
 import type { ValueTranslation } from './values.ts';
 
-type Execution = Extract<PersistedObject, { readonly kind: 'execution' }>;
+/** A persisted object of one kind. */
+export type ObjectOf<Kind extends PersistedObject['kind']> = Extract<
+  PersistedObject,
+  { readonly kind: Kind }
+>;
+
+type Execution = ObjectOf<'execution'>;
 
 type Reference = Extract<
   NonNullable<PersistedRegister>,
@@ -31,12 +38,13 @@ type Reference = Extract<
 
 /** `execution`, a call parked in the older program, in the running one. */
 export function translatedExecution(values: ValueTranslation, execution: Execution): Execution {
-  const { transients, given, awaiting, registers, closure } = execution;
+  const { kind, id, disposed, future, registers, closure } = execution;
+  const { given, awaiting, transients } = execution;
   const plan = values.instance({
     function: execution.function,
     dictionary: closureOf(values.whole(closure))?.dictionary,
   });
-  values.object(execution.future);
+  values.object(future);
   if (plan === undefined) {
     return execution;
   }
@@ -48,26 +56,27 @@ export function translatedExecution(values: ValueTranslation, execution: Executi
   if (parked === undefined) {
     return execution;
   }
-  const carried = carriedClosure(values, closure, plan.runs);
   const register = (each: PersistedRegister) => translatedRegister(values, each);
-  return {
-    ...execution,
+  return allOf<Execution>({
+    kind,
+    id,
+    disposed,
+    future,
     function: plan.runs.function,
     parkedAt: parked.at as Label,
     registers: parked.keeps.map((from) => register(registers[from] ?? null)),
-    ...(carried === undefined ? {} : { closure: carried }),
+    closure: carriedClosure(values, closure, plan.runs),
+    parked: execution.parked,
     given: given.map(register),
     awaiting: awaiting.map(values.value),
-    ...(transients === undefined
-      ? {}
-      : {
-          transients: transients.map(({ instance, key, cell }) => ({
-            instance: values.reference(instance),
-            key,
-            cell: values.object(cell),
-          })),
-        }),
-  };
+    transients: transients?.map(({ instance, key, cell }) =>
+      allOf<NonNullable<Execution['transients']>[number]>({
+        instance: values.reference(instance),
+        key,
+        cell: values.object(cell),
+      }),
+    ),
+  });
 }
 
 /** The closure a frame running `runs` carries: its own, else one naming its dictionary, if any. */

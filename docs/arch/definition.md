@@ -214,7 +214,7 @@ the code holds them where it uses them (docs/arch/codegen.md), and what only tra
 code's debug information.
 
 A built module (`ista build`) embeds them as a literal of its code (`embeddedOf`), in the envelope
-of format `istalang-run-tables` (v9) with the program's identity (Legend), which is its version. As code, they reach a browser compressed as the rest of the module
+of format `istalang-run-tables` (v10) with the program's identity (Legend), which is its version. As code, they reach a browser compressed as the rest of the module
 does (binary as base64 text compresses far worse) and are parsed with it: a start runs no decoder of its own (B264: the engine parsing a literal is slower than `JSON.parse`),
 and `embeddedTables` checks their format and version alone. A host
 deploying a Definition runs the same projection, known by the same identity (`keyedTablesOf`).
@@ -232,15 +232,15 @@ A snapshot names functions, types, dictionaries and `park`s by number. A program
 (`definition/run/legend.ts`, format `istalang-legend`) says what each number means, so another
 build can read the snapshot: each function's and dictionary's key, fingerprint and captures by name
 and type, an ista entry's `park`s by site and keep keys, each type's key and its rows by field and
-variant name, and each context constant's type. It derives from the run tables and the **program's
+variant name, with what completes an older value of it, and each context constant's type. It derives from the run tables and the **program's
 keys** (`run/program-keys.ts`): what the run tables don't say, read off the Definition.
 
 - **A program's identity** (`run/program-identity.ts`) is the hash of its run tables and its keys,
   built or not, so one identity has one legend.
 - **A built module carries the keys only if its program makes instances**
   (`analysis/instance-makers.ts`: a context's start, or an extern taking an ista function), as no
-  other's are ever persisted: a browser's live module carries none. The same test decides whether a
-  cell states its shared struct (`newCell`), and whether rows with defaults have their fields entry
+  other's are ever persisted: a browser's live module carries none. The same test decides
+  whether rows with defaults have their fields entry
   lowered (`lowering/tables/type-table/field-defaults.ts`; never a std type's, which is lowered alike
   for every program).
 

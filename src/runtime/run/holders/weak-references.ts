@@ -30,6 +30,15 @@ export class WeakReferences {
     }
   }
 
+  /**
+   * The weak reference to `target` whose `disposed()` was asked for, if any: `target`'s disposal
+   * settles that future though nothing may name the reference any more, so a snapshot keeps it.
+   */
+  watching(target: RunObject): WeakReference | undefined {
+    const weak = this.#byTarget.get(target);
+    return weak?.whenDisposed === undefined ? undefined : weak;
+  }
+
   /** Clears the weak reference to `target`, which is being disposed; that reference, if any. */
   cleared(target: RunObject): WeakReference | undefined {
     const weak = this.#byTarget.get(target);
