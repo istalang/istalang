@@ -48,7 +48,7 @@ export default {
 
 - **The secret stays here.** The program never sees it.
 - **Give the request a limit.** Without one, a service that never answers keeps the job waiting.
-- **Return an `Err` for what can go wrong.** If the promise rejects instead, `ista run` stops with a panic. Your own host counts the job as not done, and runs it again each time it wakes the instance.
+- **Return an `Err` for what can go wrong.** If the promise rejects instead, `ista run` stops with a panic, and in your own host the whole step [fails and isn't saved](/how-to/node-host/#when-a-function-of-yours-fails).
 - **Give back what the type says.** Pick the fields the program needs. An answer of another shape is refused when it arrives.
 
 To try it, add a `main` that asks:

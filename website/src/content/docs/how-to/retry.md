@@ -28,7 +28,7 @@ Each try can reach the payment provider. A try that timed out may have worked af
 
 ## Only an `Err` is tried again
 
-- **Return `Err` for what can pass**: the service is busy, the network was down. In the host, catch the exception and give back an `Err`. If the promise rejects instead, your program never hears of it: `ista run` stops, and your own host runs the job again without the waits you chose.
+- **Return `Err` for what can pass**: the service is busy, the network was down. In the host, catch the exception and give back an `Err`. If the promise rejects instead, your program never hears of it, so nothing is retried: `ista run` stops, and in your own host the whole step [fails and isn't saved](/how-to/node-host/#when-a-function-of-yours-fails).
 - **Don't retry what can't pass.** A declined card stays declined. Give it a value of its own:
 
 ```ista
