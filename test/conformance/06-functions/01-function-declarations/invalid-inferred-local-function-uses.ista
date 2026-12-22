@@ -56,3 +56,27 @@ fn valueCalled() -> Int: Using{g: 1} {
   #~^ 5553 `value()`
   handler()
 }
+
+fn orInt(body: Int | fn() -> Int) -> Int: 1
+fn madeBy<U>(body: fn() -> U) -> U: body()
+fn asText(body: fn() -> String) -> Int: 1
+
+fn givenUnions() -> Int:
+  fn handler() -> Int: reads()
+  const held: (fn() -> Int)? = handler
+  #~^ 5560 `handler`
+  orInt(handler)
+  #~^ 5560 `handler`
+
+fn givenInferred() -> Int:
+  fn handler() -> Int: reads()
+  fn each(x: Int) -> Int: x + reads()
+  const mapped = [1].map(each)
+  #~^ 5560 `each`
+  madeBy(handler)
+  #~^ 5560 `handler`
+
+fn givenAnotherResult() -> Int:
+  fn handler() -> Int: reads()
+  asText(handler)
+  #~^ 5001 `handler`

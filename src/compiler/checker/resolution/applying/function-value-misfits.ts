@@ -10,10 +10,12 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { memberTaken } from '../../types/fitting/expected/member-taken.ts';
 import { contextUnfilled } from '../../types/fitting/fit/conversions/contexts.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { FunctionType, Type } from '../../types/type/index.ts';
 import { explainedCaptures } from './captured-sends.ts';
 
 /**
@@ -31,26 +33,27 @@ export function explainedFunctionValue(
   );
 }
 
-/** Reports each field of `found`'s context `expected`'s doesn't give, where those alone misfit. */
+/**
+ * Reports each field of `found`'s context `expected`'s doesn't give, where those alone misfit;
+ * a union expected is its function member `found` would fit but for its context (§4.2).
+ */
 function explainedContext(
   context: BodyContext,
   node: Expression,
   found: Type,
   expected: Type,
 ): boolean {
-  const { checker } = context;
-  if (found.kind !== 'function' || expected.kind !== 'function') {
+  if (found.kind !== 'function') {
     return false;
   }
-  const fits = (from: Type, to: Type) => checker.fitOf(from, to) !== undefined;
-  const unfilled = contextUnfilled(found.context, expected.context, fits) ?? [];
-  // Only where its context is why: taking the expected one, it would fit.
-  if (
-    unfilled.length === 0 ||
-    !fits(functionType({ ...found, context: expected.context }), expected)
-  ) {
+  const fits = (from: Type, to: Type) => context.checker.fitOf(from, to) !== undefined;
+  // Taking the expected context, it would fit: only then is its own why.
+  const fitsButContext = (to: Type) => to.kind === 'function' && fits(withContextOf(found, to), to);
+  const taken = memberTaken(expected, fitsButContext);
+  if (taken.kind !== 'function' || !fitsButContext(taken)) {
     return false;
   }
+  const unfilled = contextUnfilled(found.context, taken.context, fits) ?? [];
   const value = nameOf(node);
   for (const { name, type } of unfilled) {
     context.report(
@@ -59,11 +62,30 @@ function explainedContext(
         value,
         name,
         typeText(type),
-        typeText(expected),
+        typeText(taken),
       ),
     );
   }
-  return true;
+  return unfilled.length > 0;
+}
+
+/**
+ * `found` were its context `expected`'s, and each part a call's inference left open in `expected`,
+ * one mentioning a type parameter it never found, as expected: no part of why it doesn't fit.
+ */
+function withContextOf(found: FunctionType, expected: FunctionType): FunctionType {
+  const part = (own: Type, wanted: Type) => (openKeysIn(wanted).length > 0 ? wanted : own);
+  return functionType({
+    ...found,
+    context: expected.context,
+    mark: part(found.mark, expected.mark),
+    send: part(found.send, expected.send),
+    parameters: found.parameters.map((slot, index) => ({
+      ...slot,
+      type: part(slot.type, expected.parameters[index]?.type ?? slot.type),
+    })),
+    result: part(found.result, expected.result),
+  });
 }
 
 /** How a report names the value `node`: the name it is written as, quoted, else as a function. */
