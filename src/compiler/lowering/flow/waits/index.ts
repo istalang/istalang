@@ -29,6 +29,7 @@ import { persistenceOf } from '../../../checker/types/type/functions/code-marks.
 import type { Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { selectCasesOf } from '../../../syntax/expressions/control/select.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { type ClosedCall, calledParameters } from '../../calls/closed-calls.ts';
 import type { FlowWriter } from '../writer.ts';
@@ -91,14 +92,18 @@ export class FlowWaits {
     }
   }
 
-  /** The case `future` is of: its wait, opened by `open` where no case has opened it yet. */
+  /**
+   * The case `future` is of: its wait, opened by `open` at its `await` or `select` where no case
+   * has opened it yet.
+   */
   caseOf(
     future: ValueId,
-    open: () => OpenWait,
+    open: (at: SyntaxNode) => OpenWait,
   ): { readonly open: OpenWait; readonly position: number } {
     const { wait, position } =
       this.#cases.get(future) ?? unreachable(`The future ${future} is waited on by no wait.`);
-    return { open: memo(this.#opened, wait, open), position };
+    const at = 'op' in wait.site ? wait.site.site : wait.site.node;
+    return { open: memo(this.#opened, wait, () => open(at)), position };
   }
 
   /** The wait at `site`, opened by its cases, and its cases' futures, in order. */
@@ -141,7 +146,9 @@ export function caseResolverOf(
 ): Register {
   const { context } = writer;
   const [type, mode] = resolverArguments(writer, closed);
-  const { open, position } = writer.waits.caseOf(future, () => openWait(context, mode, span));
+  const { open, position } = writer.waits.caseOf(future, (at) =>
+    openWait(context, { mode, site: { at } }, span),
+  );
   return caseResolver(context, open, { type, position }, span);
 }
 

@@ -20,7 +20,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf, writtenGoingOn } from '../instructions/effects.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
-import { type CodeFunction, lendRegistersOf, transientRegistersOf } from '../tables/functions.ts';
+import { type CodeFunction, lendRegistersOf, transientKeysOf } from '../tables/functions.ts';
 import { liveBefore, type RegisterUses } from './liveness.ts';
 
 export interface RegisterFacts {
@@ -122,7 +122,7 @@ function usesOf(code: CodeFunction): RegisterUses {
 function pinnedOf(code: CodeFunction): ReadonlySet<Register> {
   return new Set<Register>([
     ...lendRegistersOf(code),
-    ...transientRegistersOf(code),
+    ...transientKeysOf(code).keys(),
     ...code.instructions.flatMap((subject) => pinnedBy(code, subject)),
   ]);
 }

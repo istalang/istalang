@@ -35,6 +35,8 @@ export const layers = {
     'compiler/syntax',
     'compiler/program',
     'compiler/binder',
+    // Durable keys are spelled from normalized code, the formatter's canonical text of a node.
+    'formatter',
   ],
   'compiler/lowering': [
     // A host's start names are text, whose type arguments lowering parses as it reads them.
@@ -46,6 +48,8 @@ export const layers = {
     'compiler/binder',
     'compiler/checker',
     'definition',
+    // A park's keys are positions in normalized code, the formatter's canonical text of a node.
+    'formatter',
   ],
   'compiler/optimizer': ['definition'],
   'compiler/alias-rewrites': [

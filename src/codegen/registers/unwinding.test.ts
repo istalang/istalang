@@ -62,7 +62,7 @@ describe('what a panic unwinding through code reads of its registers', () => {
     const { readAfter } = unwinding([
       { kind: 'constant', dst: 1, constant: 0 },
       { kind: 'tuple', dst: 2, elements: [1] },
-      { kind: 'park', dst: 3, stop: 4 },
+      { kind: 'park', dst: 3, stop: 4, site: '', keeps: [] },
       { kind: 'return', value: 3, releasing: [2] },
       { kind: 'return', value: 3, releasing: [2] },
     ]);

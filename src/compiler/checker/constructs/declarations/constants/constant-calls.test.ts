@@ -2,13 +2,14 @@
  * A top-level constant's call of a function computes through the program's evaluator, asked once
  * with the closed instance and its arguments' forms, its answer the constant's value everywhere a
  * value is read; its failures are reported at the call, and nothing more where the failed constant
- * is read. A call is not run where what it reaches reads the constant back (5027) or has an error,
- * where its result holds a shared struct, or where its module is read as data; a checker made
- * without an evaluator reports each call as needing one. Calls in constants run by a real
- * evaluator are conformance tests (test/conformance/05-declarations/01-top-level-declarations/).
+ * is read. A call is not run where its result holds a shared struct, or where its module is read as
+ * data; a checker made without an evaluator reports each call as needing one. What a call reaches,
+ * read as lowering reaches it, is constant-call-reaches.test.ts's, and calls run by a real evaluator
+ * are conformance tests (test/conformance/05-declarations/01-top-level-declarations/).
  */
 
 import { describe, expect, it } from 'vitest';
+import { outOfFuelMessage } from '../../../../../foundation/language/failure-messages.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { reportedMessages } from '../../../check.test-kit.ts';
@@ -71,49 +72,6 @@ describe('a constant computed by a call', () => {
 });
 
 describe('a call not run', () => {
-  it.each([
-    ['directly', ['fn f() -> Int: x', 'const x: Int = f()']],
-    [
-      'through a function it calls',
-      ['fn h() -> Int: x', 'fn f() -> Int: h()', 'const x: Int = f()'],
-    ],
-    [
-      "through a constant's lambda",
-      ['const g = fn() -> Int: x', 'fn f() -> Int: g()', 'const x: Int = f()'],
-    ],
-  ])('reaching its own constant %s is a cycle (5027)', (_, lines) => {
-    const { codes, asked } = checkedWithEvaluator(
-      lines.join('\n'),
-      answering({ form: intForm(1) }),
-    );
-    expect(codes).toEqual([5027]);
-    expect(asked).toEqual([]);
-  });
-
-  it.each([
-    ['in a body', ['fn f() -> Int: "no"'], 5001],
-    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
-    ["of the item's whole check", ['@BlocksRelease', 'fn f() -> Int: 1'], 5958],
-    [
-      "of its module's names",
-      [
-        'enum E { A(n: Int) }',
-        'const n = 1',
-        'fn f() -> Int:',
-        '  match E.A(2):',
-        '    case A(n): n',
-      ],
-      4025,
-    ],
-  ])('reaching an error %s reports only the error', (_, callee, code) => {
-    const { codes, asked } = checkedWithEvaluator(
-      [...callee, 'const x = f()', 'const y = x'].join('\n'),
-      answering({ form: intForm(1) }),
-    );
-    expect(codes).toEqual([code]);
-    expect(asked).toEqual([]);
-  });
-
   it('giving a shared struct is refused at the call (5976)', () => {
     const { codes, asked } = checkedWithEvaluator(
       ['shared struct Box { n: Int }', 'fn make() -> Box: new Box{n: 1}', 'const x = make()'].join(
@@ -140,13 +98,25 @@ describe('a call not run', () => {
 
   it('in a module an app reads as data is refused (5975)', () => {
     const plain = stdProgramOf({ 'main.ista': 'fn v() -> String: "1.0"\nconst version = v()' });
-    const data = {
-      ...plain,
-      constantChecks: [{ module: idOf('main.ista'), constant: 'version', check: () => [] }],
-    };
+    const data = { ...plain, dataModules: new Set([idOf('main.ista')]) };
     const { codes, asked } = checkedWithEvaluator('', answering({ form: intForm(1) }), data);
     expect(codes).toEqual([5975]);
     expect(asked).toEqual([]);
+  });
+
+  it('in a module whose constant an app checks still runs', () => {
+    const plain = stdProgramOf({ 'main.ista': 'fn v() -> Int: 1\nconst version = v()' });
+    const checked = {
+      ...plain,
+      constantChecks: [{ module: idOf('main.ista'), constant: 'version', check: () => [] }],
+    };
+    const { codes, constantValue } = checkedWithEvaluator(
+      '',
+      answering({ form: intForm(1) }),
+      checked,
+    );
+    expect(codes).toEqual([]);
+    expect(constantValue('version')).toEqual(intData(1));
   });
 
   it("asks a program's checker for another evaluator than it was made with, as a broken invariant", () => {
@@ -183,6 +153,23 @@ describe("a call's failure", () => {
       expect([constantValue('x'), constantValue('y')]).toEqual([undefined, undefined]);
     },
   );
+
+  it.each([
+    [
+      { kind: 'refused', capability: 'random', trace: '' },
+      "A constant's call can't use random values: the build runs it, and every build must compute the same value.",
+    ],
+    [
+      { kind: 'outOfFuel', trace: 'at f (main.ista:1)' },
+      `This call stopped while the build computed the constant: ${outOfFuelMessage}\nat f (main.ista:1)`,
+    ],
+  ] as const)('is said in the words a run says it in', (failure, message) => {
+    const { messages } = checkedWithEvaluator(
+      ['fn f() -> Int: 1', 'const x = f()'].join('\n'),
+      answering({ failure }),
+    );
+    expect(messages).toEqual([message]);
+  });
 
   it("names the panic's message and trace", () => {
     const { messages } = checkedWithEvaluator(

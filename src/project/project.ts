@@ -125,6 +125,7 @@ export function loadProject(
         ),
         lockCheck(rootLock),
       ],
+      dataModules: [rootManifest, rootLock],
       mounts: packages.mounts,
       packages: packages.identities,
       sideRunner,

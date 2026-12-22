@@ -34,22 +34,40 @@ import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext } from '../../context.ts';
+import type { KeptMeaning } from '../../functions/code/keep-keys.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 
-/** A wait being written: its register, its kind, and each case's shared value, by position. */
+/**
+ * A wait being written: where it waits, which its park stands at and its registers are named from
+ * (keep-keys.ts), its register, its kind, and each case's shared value, by position.
+ */
 export interface OpenWait {
+  readonly site: KeptMeaning;
   readonly wait: Register;
   readonly kind: Type;
   readonly cases: { readonly shared: Register; readonly type: Type }[];
 }
 
-/** A new wait of the running call, of `mode`. */
-export function openWait(context: CodeContext, mode: Persistence, span: AnchoredSpan): OpenWait {
+/** What `role` of the wait at `site` is named by: its site, the role after the site's own. */
+function partOf({ at, role }: KeptMeaning, part: string): KeptMeaning {
+  return {
+    ...(at === undefined ? {} : { at }),
+    role: role === undefined ? part : `${role}.${part}`,
+  };
+}
+
+/** A new wait of the running call, of `mode`, waiting at `site`. */
+export function openWait(
+  context: CodeContext,
+  { mode, site }: { readonly mode: Persistence; readonly site: KeptMeaning },
+  span: AnchoredSpan,
+): OpenWait {
   const { code, tables } = context;
   const call = wellKnownTypeOf(context, wellKnown.call, []);
   const handle = code.borrow(tables.types.reference(call));
   code.emit({ kind: 'currentCall', span, dst: handle });
+  code.keys.name(handle, () => context.keyOf(partOf(site, 'call')));
   const kind = kindType(context.checker.typeRules, mode);
   const wait = callPrelude(
     context,
@@ -59,7 +77,8 @@ export function openWait(context: CodeContext, mode: Persistence, span: Anchored
     },
     span,
   );
-  return { wait, kind, cases: [] };
+  code.keys.name(wait, () => context.keyOf(partOf(site, 'wait')));
+  return { site, wait, kind, cases: [] };
 }
 
 /** A case of a wait: what its awaitable gives once it settles, and the case's position. */
@@ -83,6 +102,7 @@ export function caseResolver(
   const mode = open.kind;
   const shared = callPrelude(context, { ...waitCall('caseInto', { value: type, mode }) }, span);
   code.pin(shared);
+  code.keys.name(shared, () => context.keyOf(partOf(open.site, `case${String(position)}`)));
   open.cases[position] = { shared, type };
   const at = emitConstant(context, BigInt(position), intType, span);
   return callPrelude(
@@ -113,7 +133,7 @@ export function parked(
     span,
   );
   context.code.letGo([parking], span);
-  return context.code.park(waypoint, span);
+  return context.code.park({ site: context.keyOf(open.site), waypoint }, span);
 }
 
 /**
@@ -121,7 +141,7 @@ export function parked(
  * case decided it, the wait then given up.
  */
 export function decidedAt(context: CodeContext, open: OpenWait, span: AnchoredSpan): Register {
-  return callPrelude(
+  const decided = callPrelude(
     context,
     {
       ...waitCall('decided', { mode: open.kind }),
@@ -129,6 +149,8 @@ export function decidedAt(context: CodeContext, open: OpenWait, span: AnchoredSp
     },
     span,
   );
+  context.code.keys.name(decided, () => context.keyOf(partOf(open.site, 'decided')));
+  return decided;
 }
 
 /**
@@ -142,7 +164,7 @@ export function caseValue(
   span: AnchoredSpan,
 ): Register {
   const decided = open.cases[position] ?? unreachable(`A wait has no case ${position}.`);
-  return callPrelude(
+  const value = callPrelude(
     context,
     {
       ...waitCall('caseTaken', { value: decided.type, mode: open.kind }),
@@ -150,6 +172,9 @@ export function caseValue(
     },
     span,
   );
+  const part = `value${String(position)}`;
+  context.code.keys.name(value, () => context.keyOf(partOf(open.site, part)));
+  return value;
 }
 
 /** What `open` holds once decided: its wait and its cases' shared values, to be let go of. */
@@ -173,7 +198,10 @@ export function awaitFuture(
   if (parts === undefined || valueType === undefined) {
     return unreachable(`Synthesized code awaits a ${type.kind} type.`);
   }
-  const open = openWait(context, mode, span);
+  // Synthesized code has no syntax, so its waits are told apart by their order in it.
+  const site = { role: `await${String(code.parks)}` };
+  code.keys.name(future, () => context.keyOf(partOf(site, 'future')));
+  const open = openWait(context, { mode, site }, span);
   const done = caseResolver(context, open, { type: valueType, position: 0 }, span);
   const result = callPrelude(
     context,

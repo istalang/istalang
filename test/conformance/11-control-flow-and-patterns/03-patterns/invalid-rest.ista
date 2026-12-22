@@ -32,3 +32,9 @@ fn unexpected<S: { title: String }>(s: S) -> Int:
   const copy = struct{for k, v in ...rest: [k]: v}
   #~^ 5167 `k`
   0
+
+# a struct keyed by a key set leaves a key the pattern took out of its rest, since the set may name it
+fn keySetRest<R: { id: Int }, K: keyof(R)>(r: Pick<R, K | "id">) -> Pick<R, K>:
+  const struct{id, ...rest} = r
+  rest
+  #~^ 5001 `rest`

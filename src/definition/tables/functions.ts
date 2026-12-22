@@ -22,6 +22,8 @@
  *   written per backend; so binding needs nothing more of it. The instances of a generic extern
  *   share one entry as code instances do, a type they differ in read from the dictionary their call
  *   passes (`signatureType`), so its native is bound once per instance it runs as.
+ * - **An ista instance has a fingerprint** (instance-reference.ts): the entry's, or, for an entry
+ *   instances share, each one's dictionary's (dictionaries.ts).
  */
 
 import { z } from 'zod';
@@ -32,6 +34,7 @@ import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import { orSlot, type SlotRead } from './dictionaries.ts';
+import { fingerprint } from './instance-reference.ts';
 import { typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
@@ -72,6 +75,8 @@ export const codeFunction = z.strictObject({
   kind: z.literal('code'),
   ...common,
   mode: codeMode,
+  /** An ista entry's fingerprint (the banner); absent on one instances share. */
+  fingerprint: fingerprint.optional(),
   /**
    * Whether a call may leave each parameter out, absent until the prologue computes it: one with a
    * default, or a rest parameter, whose default is empty. A `&` parameter's register is typed as a
@@ -157,15 +162,22 @@ export function ownsParameters(entry: FunctionDefinition): readonly boolean[] {
   );
 }
 
-const transientRegisters = new WeakMap<FrameCode, readonly Register[]>();
+const transientKeys = new WeakMap<FrameCode, ReadonlyMap<Register, string>>();
 
 /**
- * The registers of `entry`'s transients (spec §7.1), the cells its `transient` instructions share.
- * Memoized, the entry being immutable.
+ * `entry`'s transients (spec §7.1): the registers of the cells its `transient` instructions share,
+ * each with the key it is shared by. Memoized, the entry being immutable.
  */
-export function transientRegistersOf(entry: FrameCode): readonly Register[] {
-  return memo(transientRegisters, entry, () =>
-    entry.instructions.flatMap((each) => (each.kind === 'transient' ? [each.dst] : [])),
+export function transientKeysOf(entry: FrameCode): ReadonlyMap<Register, string> {
+  return memo(
+    transientKeys,
+    entry,
+    () =>
+      new Map(
+        entry.instructions.flatMap((each) =>
+          each.kind === 'transient' ? [[each.dst, each.key] as const] : [],
+        ),
+      ),
   );
 }
 

@@ -13,6 +13,7 @@
 import type { RunFailure } from '../../../../../foundation/language/run-failure.ts';
 import type { Entries } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
 import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
@@ -36,9 +37,9 @@ export type ConstantEvaluation =
  * Whether everything checked while computing the constant so far, the bodies lowering the call
  * checked among it, holds no error, nor `module`'s text or names: what lowering asks of each body
  * it reads, in `module`, before writing it, since only lowering knows every function the call
- * reaches.
+ * reaches. A body of the function `declaration` has its whole item checked first.
  */
-export type CheckedClean = (module: ModuleId) => boolean;
+export type CheckedClean = (module: ModuleId, declaration?: FunctionDeclaration) => boolean;
 
 /** Computes a constant's call of a function at build time. */
 export interface ConstantEvaluator {

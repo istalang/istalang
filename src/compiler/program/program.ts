@@ -94,6 +94,11 @@ export interface Program {
   /** The app's checks of its modules' constants (constant-checks.ts). */
   readonly constantChecks: readonly ConstantCheck[];
   /**
+   * The modules an app reads as data, without running code, as a package's manifest and its lock
+   * are: their constants call no function (§13.2).
+   */
+  readonly dataModules: ReadonlySet<ModuleId>;
+  /**
    * What runs the code a build runs as it compiles (definition/runs/side-programs.ts): a
    * constant's call (§5.1), the interface's leaves; none for an app that runs nothing, whose
    * constants' calls are reported as needing one.
@@ -131,6 +136,8 @@ export interface ProgramOptions {
   readonly roles?: Readonly<Partial<Record<LanguageModule, LocatedModule>>>;
   /** Checks of modules' constants beside the language's own, reported with each module's. */
   readonly constantChecks?: readonly ConstantCheck[];
+  /** The modules the app reads as data (`Program.dataModules`), none by default. */
+  readonly dataModules?: readonly ModuleId[];
   /** What runs the code the build runs as it compiles (`Program.sideRunner`); none by default. */
   readonly sideRunner?: SideProgramRunner | undefined;
   /** The mounts its packages' manifests give (module-ids.ts), none by default. */
@@ -168,6 +175,7 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
     roles: Object.fromEntries(roles.map(([role, { id }]) => [role, id])),
     modules,
     constantChecks: options.constantChecks ?? [],
+    dataModules: new Set(options.dataModules),
     sideRunner: options.sideRunner,
     mounts: options.mounts ?? noMounts,
     packages: options.packages ?? new Map(),

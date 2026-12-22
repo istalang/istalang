@@ -36,7 +36,8 @@ export interface HeldConstant {
 }
 
 /** A constant holding `value`, its name standing at `at`, declared as `origin` says. */
-export function heldConstant(value: Expression, at: AnchoredSpan, origin: Origin): HeldConstant {
+export function heldConstant(value: Expression, at: AnchoredSpan, sugar: Origin): HeldConstant {
+  const origin = { ...sugar, standsFor: value };
   const text = value.kind === 'Identifier' ? value.text : 'value';
   const name = synthesized(origin, { kind: 'Identifier', span: at, text } as const);
   const pattern = synthesized(origin, {
@@ -59,7 +60,14 @@ export function heldConstant(value: Expression, at: AnchoredSpan, origin: Origin
   return {
     declaration,
     read: (reading) =>
-      bound(synthesized(reading, { kind: 'Identifier', span: value.span, text } as const), entity),
+      bound(
+        synthesized({ ...reading, standsFor: value }, {
+          kind: 'Identifier',
+          span: value.span,
+          text,
+        } as const),
+        entity,
+      ),
   };
 }
 

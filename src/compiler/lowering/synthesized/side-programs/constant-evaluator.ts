@@ -4,8 +4,9 @@
  * call (side-lowering.ts), run by the runner the app gives (definition/runs/side-programs.ts), and
  * what it gave read back as a form (result-forms.ts), or the failure it ended with.
  *
- * - **Lowered while the program is checked**: the checker asks once it checked what the call
- *   reaches, so lowering reads only what it checked.
+ * - **Lowered while the program is checked**: lowering asks the checker for each body as it reaches
+ *   it, which checks it then, so a call reaching back to the constant computing is a cycle of the
+ *   checker's own (5027).
  * - **Not folded**: what the call gives is read back by the entries the side program numbered, so
  *   each instance keeps its own (tables/folding/).
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
@@ -22,7 +23,7 @@
  *   keyed by the same hash, was rejected: it outlives every snapshot, so an editor's grows by a run
  *   with each edit to what a call runs.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
- *   those its arguments' values hold among them, and it checks each body it lowers; so as it reads
+ *   those its arguments' values hold among them; so as it reads
  *   each body, before writing any of it, it asks the checker whether everything checked for the
  *   constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at one that
  *   doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and

@@ -8,8 +8,8 @@ import type { RefusedCapability, RunFailure } from './run-failure.ts';
 /** What a step past its fuel says (§14). */
 export const outOfFuelMessage = 'A step ran longer than its budget allows.';
 
-/** What each refused capability is called in a refusal's message. */
-const capabilityNames = {
+/** What each refused capability is called wherever a message names it, a diagnostic's among them. */
+export const capabilityNames = {
   clock: 'the clock',
   random: 'random values',
   log: 'the log',

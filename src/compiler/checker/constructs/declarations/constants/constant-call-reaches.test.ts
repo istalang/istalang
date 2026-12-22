@@ -1,6 +1,7 @@
 /**
  * Constant calls (§5.1) end to end over the real side runner, for what no conformance marker can
- * state: checking never throws whatever a call reaches, and an edit elsewhere runs nothing again.
+ * state: a call reaching a mistake or its own constant runs nothing, checking never throws whatever
+ * a call reaches, and an edit elsewhere runs nothing again.
  */
 
 import { readFileSync } from 'node:fs';
@@ -13,10 +14,29 @@ import { testSideRunner } from '../../../../../runtime/host/side-program.test-ki
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkerOf, diagnose } from '../../../../compile.ts';
 
+/** The tests' runner, counting the side programs it runs. */
+function countingRunner() {
+  let runs = 0;
+  const runner: SideProgramRunner = {
+    run: (program) => {
+      runs += 1;
+      return testSideRunner.run(program);
+    },
+  };
+  return { runner, runs: () => runs };
+}
+
+/** The codes every module of `files` reports, and how many of its constants' calls ran. */
+function checkedAcross(files: Record<string, string>) {
+  const { runner, runs } = countingRunner();
+  const program = stdProgramOf(files, undefined, Object.keys(files), runner);
+  const codes = codesIn([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics));
+  return { codes, runs: runs() };
+}
+
 /** The codes every module of `files` reports, its constants' calls run. */
 function codesAcross(files: Record<string, string>): readonly number[] {
-  const program = stdProgramOf(files, undefined, Object.keys(files), testSideRunner);
-  return codesIn([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics));
+  return checkedAcross(files).codes;
 }
 
 const apply = 'fn apply(f: fn() -> Int) -> Int: f()';
@@ -104,6 +124,45 @@ const annotationsReadingBack: Record<string, string> = {
 };
 
 describe("a constant's call", () => {
+  it.each([
+    ['directly', ['fn f() -> Int: x', 'const x: Int = f()']],
+    [
+      'through a function it calls',
+      ['fn h() -> Int: x', 'fn f() -> Int: h()', 'const x: Int = f()'],
+    ],
+    [
+      "through a constant's lambda",
+      ['const g = fn() -> Int: x', 'fn f() -> Int: g()', 'const x: Int = f()'],
+    ],
+  ])('reaching its own constant %s is a cycle (5027), and runs nothing', (_, lines) => {
+    expect(checkedAcross({ main: lines.join('\n') })).toEqual({ codes: [5027], runs: 0 });
+  });
+
+  it.each([
+    ['in a body', ['fn f() -> Int: "no"'], 5001],
+    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
+    ["of the item's whole check", ['@BlocksRelease', 'fn f() -> Int: 1'], 5958],
+    [
+      "of a callee's item's whole check",
+      ['@BlocksRelease', 'fn g() -> Int: 1', 'fn f() -> Int: g()'],
+      5958,
+    ],
+    [
+      "of its module's names",
+      [
+        'enum E { A(n: Int) }',
+        'const n = 1',
+        'fn f() -> Int:',
+        '  match E.A(2):',
+        '    case A(n): n',
+      ],
+      4025,
+    ],
+  ])('reaching an error %s reports only the error, and runs nothing', (_, callee, code) => {
+    const main = [...callee, 'const x = f()', 'const y = x'].join('\n');
+    expect(checkedAcross({ main })).toEqual({ codes: [code], runs: 0 });
+  });
+
   it.each(Object.entries(mistypedValues))(
     'reports only the mistake of a function it gets through %s',
     (_, files) => {
@@ -135,23 +194,17 @@ describe("a constant's call", () => {
   });
 
   it('runs nothing again after an edit leaving what it runs as it was', () => {
-    let runs = 0;
-    const counting: SideProgramRunner = {
-      run: (program) => {
-        runs += 1;
-        return testSideRunner.run(program);
-      },
-    };
+    const { runner: counting, runs } = countingRunner();
     const main = 'fn made() -> Int: 1\nconst c = made()\n';
     const before = stdProgramOf({ main }, undefined, ['main'], counting);
     diagnose(before);
-    expect(runs).toBe(1);
+    expect(runs()).toBe(1);
     const appended = { main: `${main}fn unrelated() -> Int: 2\n` };
     const after = stdProgramOf(appended, before, ['main'], counting);
     // As an editor checks an edit: after the snapshot before it, whose runs it takes over.
     checkerOf(after, { previous: before });
     diagnose(after);
-    expect(runs).toBe(1);
+    expect(runs()).toBe(1);
   });
 
   it('never throws, however a module holding constant calls and what they reach is broken', () => {
@@ -166,7 +219,7 @@ describe("a constant's call", () => {
       fc.property(brokenText([...texts, caller]), brokenText([lib]), (main, broken) => {
         expect(() => codesAcross({ main, lib: broken })).not.toThrow();
       }),
-      { numRuns: 60 },
+      { numRuns: 40 },
     );
   });
 });

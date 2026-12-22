@@ -5,15 +5,11 @@
  * not met (generics.ts).
  */
 
+import {
+  capabilityNames,
+  outOfFuelMessage,
+} from '../../../foundation/language/failure-messages.ts';
 import type { RefusedCapability } from '../../../foundation/language/run-failure.ts';
-
-/** What a build-time run was refused, as a message says it. */
-const refusedUses: Record<RefusedCapability, string> = {
-  clock: 'read the clock',
-  random: 'use randomness',
-  log: 'write the log',
-  host: "call the host's externs",
-};
 
 /** `text`, then the trace of where the run stood, where it has one. */
 function traced(text: string, trace: string): string {
@@ -166,14 +162,14 @@ export const boundaryTemplates = {
     code: 5971,
     message: (capability: RefusedCapability, trace: string) =>
       traced(
-        `A constant's call can't ${refusedUses[capability]}: the build runs it, and every build must compute the same value.`,
+        `A constant's call can't use ${capabilityNames[capability]}: the build runs it, and every build must compute the same value.`,
         trace,
       ),
   },
   constantCallOutOfFuel: {
     code: 5972,
     message: (trace: string) =>
-      traced("This call ran longer than a constant's computing allows.", trace),
+      traced(`This call stopped while the build computed the constant: ${outOfFuelMessage}`, trace),
   },
   constantCallUnconvertible: {
     code: 5973,

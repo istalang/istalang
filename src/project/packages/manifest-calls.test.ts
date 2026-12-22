@@ -8,7 +8,7 @@ import { diagnoseModule } from '../../compiler/compile.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { rootManifest } from '../package-root.ts';
 import { tempProject } from '../project.test-kit.ts';
-import { readManifest } from './manifests.ts';
+import { declaredManifest, readManifest } from './manifests.ts';
 
 /** A manifest whose name is `name`, with the rest in order. */
 const manifestNamed = (name: string, before = '') =>
@@ -24,11 +24,14 @@ const manifestNamed = (name: string, before = '') =>
   ].join('\n');
 
 describe("a manifest's constant", () => {
-  it('holds no call: its file reports it (5975), and reads as invalid', () => {
+  it.each([
+    ['its own value', readManifest],
+    ['what resolving packages reads', declaredManifest],
+  ])('holds no call, read as %s: its file reports it (5975)', (_, reading) => {
     const root = tempProject({
       'package.ista': manifestNamed('named()', 'fn named() -> String: "github.com/acme/app"'),
     });
-    const read = readManifest(root);
+    const read = reading(root);
     expect(read.kind).toBe('invalid');
     if (read.kind === 'none') {
       throw new Error('the manifest is on disk');

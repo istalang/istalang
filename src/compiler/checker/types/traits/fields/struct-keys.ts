@@ -39,7 +39,7 @@ import { typeKeys } from '../../identity/type-keys/index.ts';
 import { opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
-import { isPrimitive, neverType } from '../../type/primitives.ts';
+import { isPrimitive } from '../../type/primitives.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -86,23 +86,11 @@ export function partitionKeys(checker: CheckerContext, keys: Type) {
 }
 
 /**
- * `keys` without those `names` names: a literal left out, and every opaque other keys' leaving the
- * names out too. A member parameter can't leave one out, so it stays.
+ * `keys` without those `names` names, a difference (§4.2): a literal left out, and the names out of
+ * every key not known yet, an opaque struct's or a key set's.
  */
 export function withoutKeys(rules: AlgebraRules, keys: Type, names: readonly string[]): Type {
-  if (names.length === 0) {
-    return keys;
-  }
-  const left = unionOf(names.map(literalType), rules);
-  const kept = membersOf(keys).map((member) => {
-    const name = keyName(member);
-    if (name !== undefined) {
-      return names.includes(name) ? neverType : member;
-    }
-    // Opaque keys leave the names out as a difference (§4.2); a member parameter can't.
-    return opaqueKeysOf(member) === undefined ? member : differenceOf(member, left, rules);
-  });
-  return unionOf(kept, rules);
+  return differenceOf(keys, unionOf(names.map(literalType), rules), rules);
 }
 
 /**

@@ -41,7 +41,9 @@ export const templates: Desugar<TemplateLiteral> = {
     const { tag, span } = node;
     if (tag !== undefined) {
       const origin = { sugar: node, role: 'tagged' };
-      const texts = node.texts.map((each) => stringOf(origin, each.span, each.value));
+      const texts = node.texts.map((each) =>
+        stringOf({ ...origin, standsFor: each }, each.span, each.value),
+      );
       const array = {
         kind: 'ArrayLiteral',
         span: spanAcross(endOf(tag.span), span),
@@ -67,7 +69,8 @@ function joined(context: BodyContext, node: TemplateLiteral): Call {
   const origin = { sugar: node, role: 'joined' };
   const { span } = node;
   const parts = node.texts.flatMap((text, index) => {
-    const written = text.value === '' ? [] : [stringOf(origin, text.span, text.value)];
+    const written =
+      text.value === '' ? [] : [stringOf({ ...origin, standsFor: text }, text.span, text.value)];
     const value = node.values[index];
     return value === undefined ? written : [...written, writtenAsText(context, node, value)];
   });
@@ -81,7 +84,7 @@ function joined(context: BodyContext, node: TemplateLiteral): Call {
  * any chain `value` is.
  */
 function writtenAsText(context: BodyContext, node: TemplateLiteral, value: Expression): Call {
-  const origin = { sugar: node, role: 'interpolate' };
+  const origin = { sugar: node, role: 'interpolate', standsFor: value };
   const { span } = value;
   const target = synthesized(origin, { kind: 'Parenthesized', span, expression: value } as const);
   const name = { kind: 'Identifier', span, text: templateFunctions.toString } as const;

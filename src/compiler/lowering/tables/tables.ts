@@ -63,6 +63,7 @@ import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
 import { orderedByKeys } from './keys/key-order.ts';
+import { fingerprintsOf } from './keys/lowered-fingerprints.ts';
 import { TableRequests } from './requests.ts';
 import type { KeptEntries } from './std/kept-entries.ts';
 import { StdReuse } from './std/std-reuse.ts';
@@ -390,19 +391,21 @@ export class DefinitionTables {
   finish(purpose: Purpose): Definition {
     const { functions, keys, nameParts } = this.#functions.finished();
     this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
-    const shared = folded(
-      {
-        modules: this.#modules,
-        types: [...this.types.entries],
-        functions,
-        constants: this.#constants,
-        // One row per key: a build whose keys clash is still finished before it is refused for them.
-        starts: [...new Map(this.listedStarts().map(({ row }) => [row.key, row])).values()],
-        purpose,
-      },
-      { keys, nameParts },
-      this.#classesOf,
-    );
+    const unfolded = {
+      modules: this.#modules,
+      types: [...this.types.entries],
+      functions,
+      constants: this.#constants,
+      // One row per key: a build whose keys clash is still finished before it is refused for them.
+      starts: [...new Map(this.listedStarts().map(({ row }) => [row.key, row])).values()],
+      purpose,
+    };
+    const fingerprints = fingerprintsOf(unfolded, {
+      functions: keys,
+      types: this.types.keys,
+      isAny: (index) => this.types.isAny(index),
+    });
+    const shared = folded(unfolded, { keys, nameParts, fingerprints }, this.#classesOf);
     return orderedByKeys(shared.definition, {
       functions: shared.keys,
       types: this.types.keys,

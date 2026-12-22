@@ -36,6 +36,8 @@ fn written() -> { id: Int, name: String }: pickWritten(row(), "id", "name")
 
 fn picked() -> { id: Int, name: String }: pick(row(), "id", "name")
 
+fn names<R: { [_]: Encodable }, K: keyof(R)>(r: Pick<R, K>) -> Array<String>: [for k, _ in ...r: k]
+
 @Suite{"key sets"}
 fn suite() -> Array<Test>: [
   test("pick infers the keys it is given, together", fn(): assertEq(stringify(picked()), `{"id":1,"name":"a"}`))
@@ -43,5 +45,6 @@ fn suite() -> Array<Test>: [
   test("Omit takes a key the shape doesn't name", fn(): assertEq(stringify(withoutId(row())), `{"email":"e","name":"a"}`))
   test("a written difference by a key set", fn(): assertEq(stringify(omitWritten(row(), "name")), `{"email":"e","id":1}`))
   test("a key set over a concrete struct, however spelled", fn(): assertEq([stringify(concrete()), stringify(aliased()), stringify(written())], [`{"id":1,"name":"a"}`, `{"id":1,"name":"a"}`, `{"id":1,"name":"a"}`]))
+  test("a loop's key over a key set's fields is collected as a String", fn(): assertEq(names<Row, "id" | "name">(struct{id: 1, name: "a"}), ["id", "name"]))
   test("R[K] reads the field a key names", fn(): assertEq(stringify(read(row(), "email")), `"e"`))
 ]

@@ -52,6 +52,7 @@ import { type FlowEnd, givenInline } from './flow-end.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { LastUses } from './life-ends.ts';
 import { operationWriters } from './operations.ts';
+import { nameExtras, nameValue } from './value-keys.ts';
 import {
   concreteType,
   declaringWrites,
@@ -207,6 +208,7 @@ export class FlowWriter {
         code.letGo(extras, operation.site.span);
       } else if (extras.length > 0) {
         const key = this.#extrasKey(own);
+        nameExtras(this.context, operation.site, extras);
         this.#extras.set(key, [...(this.#extras.get(key) ?? []), ...extras]);
       }
       this.#lastUses.after({ block: this.#block, index }, operation.site.span);
@@ -295,6 +297,7 @@ export class FlowWriter {
   /** Makes `register` `value`'s; a variable's, or a value read twice, is copied where taken. */
   bind(value: ValueId, register: Register): void {
     this.#registers.set(value, register);
+    nameValue(this.context, this.valueOf(value), register);
     if (this.valueOf(value).kind === 'variable' || (this.#uses.reads.get(value)?.length ?? 0) > 1) {
       this.context.code.pin(register);
     }
