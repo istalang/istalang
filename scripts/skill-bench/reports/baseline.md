@@ -10,7 +10,7 @@ tags: [benchmark, skill]
 
 # Skill benchmark
 
-168 attempts. Spent through OpenRouter so far, over every run: $0.8651.
+168 attempts, 3 samples asked of each task. Spent through OpenRouter so far, over every run: $0.8651.
 
 ## By model and setup
 
@@ -23,7 +23,7 @@ tags: [benchmark, skill]
 
 ## By task
 
-Answers that passed, of the samples asked.
+Answers that passed, of the attempts kept.
 
 | Task | Set | claude-opus-5-6 · guide | claude-opus-5-6 · none | deepseek/deepseek-v4.1-flash-1214 · guide | deepseek/deepseek-v4.1-flash-1214 · none |
 | --- | --- | --- | --- | --- | --- |
@@ -206,6 +206,7 @@ Tuning tasks only.
 | --- | --- | --- |
 | setup guide | 9797 | 87e91fde |
 | setup none | 0 | cf2e73b3 |
+| the kit's declarations |  | fd705a57 |
 | task app-approval |  | 4993cfa4 |
 | task app-change |  | bcc1ce96 |
 | task app-expense |  | 1f7df949 |

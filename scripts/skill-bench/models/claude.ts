@@ -2,8 +2,9 @@
  * Claude through the local `claude` CLI, on the person's own subscription, seeing nothing of this machine:
  * `--safe-mode` leaves out CLAUDE.md, memory, skills, plugins, hooks and MCP servers, `--tools ""` every
  * tool, `--setting-sources ""` the settings, `--system-prompt` the CLI's own prompt, and it runs in an
- * empty folder. What is left of the CLI's is a note of some 500 tokens on the machine and the date, the
- * same in every setup.
+ * empty folder. What is left of the CLI's, which no flag drops, is some 500 tokens, the same in
+ * every setup: that it is an agent of the Claude Agent SDK, a note on time estimates, the account's e-mail
+ * address, the machine and the date.
  *
  * The CLI takes one prompt, so a later turn is sent as the conversation so far, told in one.
  */

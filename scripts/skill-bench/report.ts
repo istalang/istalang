@@ -46,11 +46,11 @@ export function reportOf(kept: readonly Attempt[], spent: number): string {
   return `${[
     frontMatter(attempts),
     '# Skill benchmark',
-    `${attempts.length} attempts. Spent through OpenRouter so far, over every run: ${dollarsOf(spent)}.`,
+    `${attempts.length} attempts, ${Math.max(...attempts.map(({ samplesAsked }) => samplesAsked))} samples asked of each task. Spent through OpenRouter so far, over every run: ${dollarsOf(spent)}.`,
     '## By model and setup',
     summaryTable(groups),
     '## By task',
-    'Answers that passed, of the samples asked.',
+    'Answers that passed, of the attempts kept.',
     taskTable(attempts, groups),
     '## Errors met',
     'Each error the compiler reported in an answer to a tuning task, repairs included.',
@@ -183,7 +183,10 @@ function measuredTable(attempts: readonly Attempt[]): string {
     setupHash,
   ]);
   const tasks = attempts.map(({ task, taskHash }) => [`task ${task}`, '', taskHash]);
-  const rows = [...setups, ...tasks];
+  const kits = attempts.flatMap(({ kitHash }) =>
+    kitHash === undefined ? [] : [["the kit's declarations", '', kitHash]],
+  );
+  const rows = [...setups, ...kits, ...tasks];
   return table(
     ['What', 'Tokens', 'Hash'],
     [...grouped(rows, (cells) => cells.join(' ')).values()].flatMap((same) => same.slice(0, 1)),

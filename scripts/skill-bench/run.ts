@@ -4,7 +4,7 @@
  *
  * - **A kept attempt is named by the texts it came from,** the setup's and the task's, its tests included, so
  *   a run given a label it had before asks for what is missing and what changed since, never what stands. It
- *   can't see a change to the compiler or the grading: that is a run of its own, under a new label.
+ *   can't see a change to the compiler, the grading or how a model is asked: that is a run of its own, under a new label.
  * - **Every attempt under way ends before the run does,** whatever stops it, a failed request or the spending
  *   cap: closing the graders under one would record a right answer as a wrong one.
  * - Attempts of one model run side by side, since they mostly wait for it; packages are graded one at a
@@ -30,6 +30,10 @@ interface AttemptIdentity {
   readonly setup: SetupName;
   readonly task: string;
   readonly sample: number;
+  /** How many samples its run asked for: a run that stopped early keeps fewer. */
+  readonly samplesAsked: number;
+  /** Of the kit's declarations, for an app task. */
+  readonly kitHash?: string;
   /** How long the setup's text is, by `tokensOf`. */
   readonly setupTokens: number;
   /** Of what the setup teaches, its references included. */
@@ -125,6 +129,8 @@ function attemptsOf(
           setup: setupName,
           task: task.name,
           sample,
+          samplesAsked: plan.samples,
+          ...(task.base === 'app' ? { kitHash: hashOf([kit]) } : {}),
           setupTokens: tokensOf(setup.text),
           setupHash: hashOf([systemPrompt(setup), ...setup.references.values()]),
           taskHash: taskHashOf(task, kit),

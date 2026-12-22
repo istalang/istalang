@@ -95,7 +95,8 @@ measured is the language, not the kit. Its hash goes in the report.
   without reasoning, which even at low effort often passed the reply limit and answered nothing. So it is the weaker
   writer of the two, at about $0.001 an attempt.
 - Claude through `claude -p --safe-mode --tools "" --no-session-persistence --system-prompt …
-  --output-format json`, with no settings either. Beyond ours it is sent some 500 tokens on the machine and the date.
+  --output-format json`, with no settings either. Beyond ours the CLI sends some 500
+  tokens no flag drops: its own first line, a note on time estimates, the account's e-mail address, the machine and the date.
 
 **Spending cap:** each response's reported cost is added to a ledger. A request starts only if the
 ledger, plus that request's worst case (prompt tokens and the output limit), stays under $2.
