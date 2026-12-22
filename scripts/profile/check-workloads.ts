@@ -112,7 +112,12 @@ function editing({ pkg, file, open, from, to }: Edit): Workload {
   return {
     repeat: editRepeat,
     run: () => {
-      step ??= togglingEdit(new Workspace(projectProgramLoader(folder, testSideRunner)), module, text, edited);
+      step ??= togglingEdit(
+        new Workspace(projectProgramLoader(folder, testSideRunner)),
+        module,
+        text,
+        edited,
+      );
       step();
     },
   };
