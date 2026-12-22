@@ -1,0 +1,41 @@
+/* A section's label and heading. */
+
+.section {
+  padding: 7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.section-label {
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.section-head {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1.5rem 4rem;
+  align-items: end;
+  margin-top: 1.1rem;
+}
+
+.section-head h2,
+.closing h2 {
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.section-link {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 52rem) {
+  .section {
+    padding: 5rem 0;
+  }
+}

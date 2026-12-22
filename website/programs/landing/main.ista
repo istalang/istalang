@@ -1,0 +1,9 @@
+# What the host below runs: one purchase, from its request to its answer.
+
+from '/std/runtime' import * as runtime
+from './purchase' import *
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) purchase(
+    Purchase{id: "PR-0193", item: "laptop", amount: 48_000}
+  )

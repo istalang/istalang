@@ -1,0 +1,26 @@
+---
+import './navigation.css';
+import mark from '../assets/mark.svg?url';
+import { site } from '../site.ts';
+
+const sections = [
+  { href: '#how', name: 'How it works' },
+  { href: '#why', name: 'Why' },
+  { href: '#language', name: 'Language' },
+  { href: '#fits', name: 'Where it fits' },
+  { href: '#testing', name: 'Testing' },
+];
+---
+<header class="navigation">
+  <nav class="wide" aria-label="Main">
+    <a class="home" href="/">
+      <img src={mark} alt="" width="22" height="22" />
+      {site.name}
+    </a>
+    <ul class="navigation-sections">
+      {sections.map(({ href, name }) => <li><a href={href}>{name}</a></li>)}
+    </ul>
+    <a class="navigation-docs" href="/start/what-is-istalang/">Docs</a>
+    <a class="button" href="/start/quickstart/">Quickstart</a>
+  </nav>
+</header>

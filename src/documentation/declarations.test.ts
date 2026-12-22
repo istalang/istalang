@@ -58,6 +58,8 @@ Prices orders.
 struct Order:
   # Shown on the invoice.
   id: String
+  label: String = "_x"
+  number: Int = _helper()
   _cache: Int = 0
 
 enum State { Draft, _Hidden }
@@ -104,7 +106,7 @@ describe('a module of a package', () => {
         ...plain,
         kind: 'type',
         name: 'Order',
-        head: 'struct Order:\n  # Shown on the invoice.\n  id: String\n  # … private',
+        head: 'struct Order:\n  # Shown on the invoice.\n  id: String\n  label: String = "_x"\n  number: Int = …\n  # … private',
         doc: 'What a customer pays for.',
       },
       { ...plain, kind: 'type', name: 'State', head: 'enum State:\n  Draft\n  # … private' },

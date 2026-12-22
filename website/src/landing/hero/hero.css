@@ -1,0 +1,197 @@
+/* The opening, the install command, and the same process built twice. */
+
+.hero {
+  position: relative;
+  padding: 6rem 0 5.5rem;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in oklch, var(--inset) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklch, var(--inset) 60%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black, transparent);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  top: -12rem;
+  right: -8rem;
+  width: 45rem;
+  height: 45rem;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklch, var(--ice) 14%, transparent),
+    transparent 62%
+  );
+}
+
+.hero > .wide {
+  position: relative;
+  z-index: 1;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid color-mix(in oklch, var(--ice) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--ice) 7%, transparent);
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--ice);
+}
+
+h1 {
+  max-width: 66rem;
+  margin-top: 1.75rem;
+  font-size: clamp(2.6rem, 7.4vw, 6.5rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.hero .lead {
+  max-width: 42rem;
+  margin-top: 1.75rem;
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+}
+
+.quiet-link {
+  padding: 0.85rem 1.1rem;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.install {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.65rem;
+  background: var(--raised);
+  font-family: var(--font-code);
+  font-size: 0.9rem;
+}
+
+.install:hover {
+  border-color: color-mix(in oklch, var(--ice) 60%, transparent);
+}
+
+.install-prompt {
+  color: var(--amber);
+}
+
+.install-copy {
+  min-width: 4.2rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--line-strong);
+  font-size: 0.78rem;
+  color: var(--quiet);
+}
+
+.old-and-new {
+  margin-top: 4.5rem;
+}
+
+.above-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.aside {
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+
+.tangle-field {
+  position: relative;
+  height: 27rem;
+}
+
+.tangle-field svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tangle-field line {
+  stroke: var(--muted);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.tangle-field li {
+  position: absolute;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.45rem;
+  background: var(--inset);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  color: var(--text);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.tangle-field li[data-fragile="true"] {
+  border-color: color-mix(in oklch, var(--error) 55%, transparent);
+  color: var(--error);
+}
+
+@media (max-width: 52rem) {
+  .hero {
+    padding-top: 4rem;
+  }
+
+  /* Too many parts to place in a narrow panel: they stand as a list. */
+  .tangle-field {
+    height: auto;
+    padding: 1.1rem;
+  }
+
+  .tangle-field svg {
+    display: none;
+  }
+
+  .tangle-field ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .tangle-field li {
+    position: static;
+    transform: none;
+  }
+}

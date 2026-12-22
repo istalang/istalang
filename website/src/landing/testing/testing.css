@@ -1,0 +1,34 @@
+/* The host's two files, and the test's run. */
+
+.columns.host {
+  align-items: start;
+}
+
+.host + astro-island > .columns {
+  margin-top: 1.25rem;
+}
+
+.checks {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.checks li {
+  color: var(--muted);
+}
+
+.checks li::before {
+  content: "·";
+  display: inline-block;
+  width: 1.4rem;
+}
+
+.checks li[data-done="true"] {
+  color: var(--text);
+}
+
+.checks li[data-done="true"]::before {
+  content: "✓";
+  color: var(--ice);
+}

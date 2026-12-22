@@ -1,5 +1,5 @@
 /**
- * Layer rules for src/, and the examples' isolation (examples/), as an allow-list over resolved
+ * Layer rules for src/, and the isolation of the examples (examples/) and the site (website/), as an allow-list over resolved
  * paths: a module may import only its own
  * layer and the layers listed beneath it. A new layer is therefore rejected until it is listed
  * here (docs/arch/architecture.md, Layers).
@@ -251,6 +251,11 @@ export default {
     { from: { path: '^examples/([^/]+)/' }, to: { path: '^examples/$1/' } },
     { from: { path: '^examples/[^/]+\\.ts$' }, to: { path: '^examples/[^/]+\\.ts$' } },
     { from: { path: '^examples/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // The site is a user of the toolchain, so it reaches it as the package alone, never its source.
+    { from: { path: '^website/' }, to: { path: '^(website|skills)/' } },
+    { from: { path: '^website/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // Astro's own modules, which it provides as it builds.
+    { from: { path: '^website/' }, to: { couldNotResolve: true, path: '^astro:' } },
     // A program an example's preparation builds (`ista build`, into its gitignored build/), which
     // nothing resolves before it runs.
     { from: { path: '^examples/' }, to: { couldNotResolve: true, path: '/build/[^/]+\\.js$' } },

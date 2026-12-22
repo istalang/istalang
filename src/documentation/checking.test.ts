@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
 import { parserDiagnostics } from '../compiler/parser/diagnostics.ts';
-import { checkExample, examplesOf } from './index.ts';
+import { checkExample, examplesOf, reportOf } from './index.ts';
 
 const functions = `fn plain() -> Int: 1
 ista async fn durable() -> Int: 2
@@ -161,6 +161,14 @@ fn age(order: Order): time.now() - order.placed`;
     const { refusal } = checkExample(example('', 'fn f(): 1'), 'fn g(): 1\nfn h(): missing()\n');
     expect(refusal).toContain(`line 2, error ${noFunctionNamed.code}`);
   });
+});
+
+it("reports as `ista check` does, under the file's name an example is titled by", () => {
+  const report = (words: string) => reportOf(checkExample(example(words, 'missing')));
+  expect(report(' statements error 4000 title="app.ista"')).toBe(
+    "app.ista:1:1: error 4000: 'missing' is not declared.\n 1 | missing\n   | ^^^^^^^",
+  );
+  expect(report(' statements error 4000')).toContain('example.ista:1:1: ');
 });
 
 it('refuses a fragment and omitted code, which nothing checks', () => {

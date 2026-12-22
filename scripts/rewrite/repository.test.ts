@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 it('rewrites a page’s examples and setup, no other text of either, and the benchmark', () => {
-  const page = 'website/src/content/docs/start/quickstart.mdx';
+  const page = 'website/src/content/docs/start/quickstart.md';
   const files = {
     [page]:
       'The total:\n\n```ista statements title="a.ista"\nlog(total)\n```\n\n```sh\ntotal\n```\n',

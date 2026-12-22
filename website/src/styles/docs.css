@@ -1,0 +1,135 @@
+/* The docs' look: the site's palette (theme.css) as Starlight's variables, then what it has none for. */
+
+:root {
+  --sl-font: var(--font-text);
+  --sl-font-mono: var(--font-code);
+
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--text);
+  --sl-color-gray-3: var(--quiet);
+  --sl-color-gray-4: var(--muted);
+  --sl-color-gray-5: var(--line-strong);
+  --sl-color-gray-6: var(--raised);
+  --sl-color-black: var(--ground);
+  --sl-color-accent-low: color-mix(in oklch, var(--ice) 22%, var(--ground));
+  --sl-color-accent: var(--ice);
+  --sl-color-accent-high: var(--ice-light);
+  --sl-color-text-accent: var(--ice);
+  --sl-color-text-invert: var(--ground);
+  --sl-color-bg-nav: color-mix(in oklch, var(--ground) 85%, transparent);
+  --sl-color-bg-sidebar: var(--ground);
+  --sl-color-bg-inline-code: var(--inset);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-shade: var(--line);
+
+  --sl-content-width: 47rem;
+}
+
+.page > .header {
+  backdrop-filter: blur(14px);
+}
+
+.site-title,
+.site-title:hover {
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.site-title img {
+  height: 1.3rem;
+}
+
+/* Section labels, as small capitals in the code font. */
+.sidebar-content .large {
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover {
+  background: color-mix(in oklch, var(--ice) 12%, transparent);
+  color: var(--ice);
+}
+
+.social-icons::after {
+  display: none;
+}
+
+.sl-markdown-content {
+  line-height: 1.72;
+}
+
+.sl-markdown-content :is(h2, h3, h4) {
+  letter-spacing: -0.025em;
+}
+
+.sl-markdown-content h2 {
+  margin-top: 3.5rem;
+  font-size: 1.7rem;
+}
+
+.sl-markdown-content h3 {
+  margin-top: 2.25rem;
+  font-size: 1.25rem;
+}
+
+.sl-markdown-content :not(pre) > code {
+  border-radius: 0.3rem;
+  color: var(--ice-light);
+}
+
+/* A tutorial's sections are its steps, so they are numbered. */
+:root:has([data-page-kind="Tutorial"]) .sl-markdown-content {
+  counter-reset: step;
+}
+
+:root:has([data-page-kind="Tutorial"]) .sl-markdown-content h2::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero) "  ";
+  font-family: var(--font-code);
+  font-size: 0.55em;
+  font-weight: 500;
+  color: var(--amber);
+}
+
+/* Notes: ice for what helps, amber for what bites. */
+.sl-markdown-content .starlight-aside {
+  border: 1px solid color-mix(in oklch, var(--ice) 30%, transparent);
+  border-radius: 0.65rem;
+  background: color-mix(in oklch, var(--ice) 7%, transparent);
+}
+
+.sl-markdown-content .starlight-aside__title {
+  font-size: 0.95rem;
+  color: var(--ice);
+}
+
+.sl-markdown-content :is(.starlight-aside--caution, .starlight-aside--danger) {
+  border-color: color-mix(in oklch, var(--amber) 30%, transparent);
+  background: color-mix(in oklch, var(--amber) 7%, transparent);
+}
+
+.sl-markdown-content
+  :is(.starlight-aside--caution, .starlight-aside--danger)
+  .starlight-aside__title {
+  color: var(--amber);
+}
+
+/* Code the compiler refuses, with its message right below it. */
+.sl-markdown-content .expressive-code:has(.refused) {
+  --ec-brdCol: color-mix(in oklch, var(--error) 50%, transparent);
+}
+
+/* The std's pages are long lists of functions, each a small heading over its declaration. */
+:root:has([data-page-kind="Standard library"]) .sl-markdown-content :is(h2, h3) {
+  margin-top: 2rem;
+  font-family: var(--font-code);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}

@@ -1,0 +1,70 @@
+---
+import './docs.css';
+import { getEntry } from 'astro:content';
+import Section from '../section.astro';
+
+/** The ways into the docs, each with a few pages, shown by the pages' own titles. */
+const ways = [
+  {
+    title: 'Learn by building',
+    body: 'A working program first.',
+    pages: ['start/quickstart', 'tutorials/approval', 'tutorials/payment', 'tutorials/agent'],
+  },
+  {
+    title: 'Understand it',
+    body: 'The few ideas that are new.',
+    pages: [
+      'concepts/awaits-and-commits',
+      'concepts/durable-and-live',
+      'concepts/values-and-handles',
+      'concepts/host',
+    ],
+  },
+  {
+    title: 'Get something done',
+    body: 'Short answers to one question each.',
+    pages: ['how-to/deadlines', 'how-to/retry', 'how-to/node-host', 'how-to/test-time'],
+  },
+  {
+    title: 'Look it up',
+    body: 'Every rule, and the standard library.',
+    pages: ['reference/select', 'reference/enums', 'std/types/array', 'tools/cli'],
+  },
+];
+
+const shown = await Promise.all(
+  ways.map(async (way) => ({
+    ...way,
+    pages: await Promise.all(
+      way.pages.map(async (slug) => ({ slug, title: (await getEntry('docs', slug))?.data.title })),
+    ),
+  })),
+);
+---
+<Section
+  id="docs"
+  number="07"
+  label="Documentation"
+  lead="Build something, understand why it works, then look up the exact rule."
+>
+  <Fragment slot="heading">For you, <em>and for your agent.</em></Fragment>
+  <a class="agent-card" href="/start/coding-agents/">
+    <span class="tag">for coding agents</span>
+    <span>
+      <strong>Give your agent the skill</strong>
+      One file teaches it the language. The docs are Markdown too, listed in llms.txt.
+    </span>
+    <span aria-hidden="true">→</span>
+  </a>
+  <ul class="ways">
+    {shown.map(({ title, body, pages }) => (
+      <li>
+        <h3>{title}</h3>
+        <p>{body}</p>
+        <ul>
+          {pages.map(({ slug, title: name }) => <li><a href={`/${slug}/`}>{name}</a></li>)}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</Section>

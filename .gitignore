@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# What Astro generates beside the site (website/).
+.astro/
 coverage/
 *.tsbuildinfo
 .DS_Store

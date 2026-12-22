@@ -1,0 +1,8 @@
+from '/std/package' import Package
+
+const package = Package:
+  name: "github.com/istalang/istalang/website/programs/approval"
+  version: "0.1.0"
+  ista: "^0.1"
+  license: "Apache-2.0 WITH Swift-exception"
+  description: "The leave request of the approval tutorial, which the landing page shows too"

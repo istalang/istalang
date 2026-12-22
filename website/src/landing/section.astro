@@ -1,0 +1,22 @@
+---
+/** A numbered section of the landing: its label, its heading, and what it says before its content. */
+import './section.css';
+
+interface Props {
+  id: string;
+  number: string;
+  label: string;
+  lead?: string;
+}
+const { id, number, label, lead } = Astro.props;
+---
+<section id={id} class="section" aria-labelledby={`${id}-heading`}>
+  <div class="wide">
+    <p class="section-label">{number} · {label}</p>
+    <div class="section-head">
+      <h2 id={`${id}-heading`}><slot name="heading" /></h2>
+      {lead && <p class="lead">{lead}</p>}
+    </div>
+    <slot />
+  </div>
+</section>

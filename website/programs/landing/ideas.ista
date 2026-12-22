@@ -1,0 +1,81 @@
+# The language section's snippets, one part each: narrow enough for a card, and compiled like the rest.
+
+from '/std/runtime' import * as runtime
+
+extern fn charge(id: String) -> Result<String>
+extern fn log(text: String)
+extern live async fn getPrice(sku: String) -> Int
+
+ista async fn priceOf(sku: String) -> Int:
+  await runtime.delegate getPrice(sku)
+
+# part: shape
+struct Lamp { price: Int, qty = 1 }
+
+fn total(lamp: Lamp): lamp.price * lamp.qty
+
+const pair = Lamp{price: 40, qty: 2}
+# end
+
+fn values():
+  # part: values
+  let first = [1, 2]
+  let second = clone(first)
+  second.push(3) # first is still [1, 2]
+  bump(&first[0]) # and now [2, 2]
+  # end
+
+fn bump(n: &Int): n += 1
+
+# part: shared
+shared struct Lease { renewals = 0 }
+
+fn renew(lease: Lease): lease->renewals += 1
+# end
+
+fn expressions(qty: Int) -> String:
+  # part: expressions
+  const size = if qty < 10: "S" else: "L"
+  const due = { const net = 40 * qty; net + 5 }
+  # end
+  size + due
+
+# part: errors
+fn pay(id: String) -> Result<String>:
+  const receipt = charge(id)?
+  Ok(`paid: ${receipt}`)
+
+# end
+
+# part: enums
+enum Reply { Yes(by: String), Later }
+
+fn text(reply: Reply) -> String:
+  match reply:
+    case Yes(by): `yes, from ${by}`
+    case Later: "not yet"
+
+# end
+
+# part: traits
+trait Shape { fn area(self: Self) -> Float }
+
+struct Square { side: Float }
+
+fn area(self: Square): self.side * self.side
+# end
+
+ista async fn concurrency():
+  # part: concurrency
+  const lamp = priceOf("lamp") # already running
+  const desk = priceOf("desk") # alongside it
+  const both = await lamp + await desk
+  # end
+  _ = both
+
+ista async fn lifetimes():
+  # part: lifetimes
+  const hold = holder()
+  hold onExit log("done")
+  hold priceOf("lamp") # stopped when hold goes
+  # end

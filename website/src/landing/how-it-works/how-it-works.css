@@ -1,0 +1,164 @@
+/* A run's steps, and what is saved of it. */
+
+.walk-controls {
+  margin-top: auto;
+  padding: 0.5rem 1.1rem 1.25rem;
+}
+
+.walk-steps {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.walk-steps li {
+  position: relative;
+  flex: 1;
+}
+
+.walk-steps li[data-long="true"] {
+  flex: 3;
+}
+
+.walk-steps button {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* Taller than the bar it draws, so a finger can hit it. */
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+}
+
+.walk-steps button span {
+  display: block;
+  height: 0.6rem;
+  border-radius: 0.2rem;
+}
+
+.walk-steps li::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem 0;
+  border-radius: 0.2rem;
+  background: var(--track);
+  pointer-events: none;
+}
+
+.walk-steps [data-mode="running"],
+.walk-steps [data-mode="done"],
+.walk-legend [data-mode="running"]::before {
+  background: var(--amber);
+}
+
+.walk-steps [data-mode="saved"],
+.walk-legend [data-mode="saved"]::before {
+  background: var(--ice);
+}
+
+.walk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  color: var(--quiet);
+}
+
+.walk-legend [data-mode] {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+}
+
+.walk-legend [data-mode]::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 0.15rem;
+}
+
+.walk-legend [data-mode="waiting"]::before {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--ice) 55%, transparent) 0 3px,
+    color-mix(in oklch, var(--ice) 18%, transparent) 3px 6px
+  );
+}
+
+.walk-legend .small-button {
+  margin-left: auto;
+}
+
+.instance > * {
+  padding: 1.1rem 1.35rem;
+}
+
+.instance > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.instance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pill {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--tone);
+  border-radius: 999px;
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  color: var(--tone);
+}
+
+.instance-place {
+  display: grid;
+  gap: 0.25rem;
+  font-family: var(--font-code);
+  font-size: 0.9rem;
+}
+
+.instance dl {
+  min-height: 5.2rem;
+  margin-top: 0.6rem;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+  line-height: 1.8;
+}
+
+.instance dl > div {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.instance dt {
+  flex: none;
+  width: 5.5rem;
+  color: var(--ice);
+}
+
+.instance dd {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.events {
+  min-height: 7.2rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.events time {
+  display: inline-block;
+  width: 5.5rem;
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  color: var(--quiet);
+}

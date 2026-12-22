@@ -1,0 +1,59 @@
+---
+import './why.css';
+import Section from '../section.astro';
+
+/** The reasons of `start/why-istalang`, a line each: that page has the code and the limits. */
+const reasons = [
+  {
+    title: 'Waiting is part of the program',
+    body: 'A function waits days for a person in the middle of a loop, and carries on after a crash. It resumes from what was saved, so nothing is replayed.',
+  },
+  {
+    title: 'The app and its workflow are one',
+    body: 'Screens, state and the long process share types and functions, so a view shows what the process really waits for.',
+  },
+  {
+    title: 'Code reaches only what you give it',
+    body: 'No files, network or environment. Every outside call is one your host chose to supply, and the host can limit how long a step runs.',
+  },
+  {
+    title: 'Mistakes show before anything runs',
+    body: 'Types, exhaustive matches and returned errors. For a coding agent that is a fast loop: write, check, fix.',
+  },
+  {
+    title: 'Weeks are tested in moments',
+    body: 'A fake clock, replaced outside calls, and a crash at every await, in ordinary tests.',
+  },
+  {
+    title: 'What waits is cleaned up',
+    body: 'A timer, a request or a message that loses a race is withdrawn. There is nothing to remember.',
+  },
+  {
+    title: 'Deploys don’t break running work',
+    body: 'Each run finishes on the version it started with. A bug freezes it at its last save, to be looked at and retried.',
+  },
+  {
+    title: 'It lives in your stack',
+    body: 'One npm package that compiles to JavaScript, runs in Node or a browser, and keeps its state where you choose.',
+  },
+];
+---
+<Section
+  id="why"
+  number="02"
+  label="Why Istalang"
+  lead="A library can add durability to a language that wasn’t made for it, and hand you rules to remember. Here the language keeps them."
+>
+  <Fragment slot="heading">Why a language, <em>and not a library?</em></Fragment>
+  <ol class="reasons">
+    {reasons.map(({ title, body }) => (
+      <li>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </li>
+    ))}
+  </ol>
+  <p class="section-link">
+    <a href="/start/why-istalang/">Each reason with its code and its limits, and when not to use it →</a>
+  </p>
+</Section>

@@ -1,0 +1,7 @@
+/** Every page of the docs in one file, for agents. */
+
+import { getCollection } from 'astro:content';
+import type { APIRoute } from 'astro';
+import { everyPage } from '../docs/markdown-twins.ts';
+
+export const GET: APIRoute = async () => new Response(everyPage(await getCollection('docs')));

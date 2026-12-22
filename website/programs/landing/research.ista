@@ -1,0 +1,33 @@
+# Where it fits, agents: a model drafts, a slow tool searches, and a person decides when it is good.
+
+from '/std/runtime' import * as runtime
+
+struct Draft { text: String, revision: Int }
+struct Review { approved: Bool, question: String }
+
+extern live async fn callModel(prompt: String, draft: Draft) -> Draft
+extern live async fn searchFilings(question: String) -> String
+extern live async fn askAnalyst(draft: Draft) -> Review
+
+ista async fn write(
+  prompt: String
+  draft = Draft{text: "", revision: 0}
+) -> Draft:
+  await runtime.delegate callModel(prompt, draft)
+
+ista async fn search(question: String) -> String:
+  await runtime.delegate searchFilings(question)
+
+ista async fn reviewOf(draft: Draft) -> Review:
+  await runtime.delegate askAnalyst(draft)
+
+# part: research
+ista async fn research(task: String) -> String:
+  let draft = await write(task)
+  let review = await reviewOf(draft) # a person: hours, or days
+  while not review.approved:
+    const found = await search(review.question) # a slow tool: minutes
+    draft = await write(found, draft)
+    review = await reviewOf(draft)
+  draft.text
+# end

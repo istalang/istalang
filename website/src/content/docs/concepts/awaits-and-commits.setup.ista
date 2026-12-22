@@ -1,0 +1,9 @@
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern fn createAccount(user: String)
+extern fn sendWelcome(user: String)
+extern fn sendTips(user: String)
+extern fn chargeCard(order: String)
+extern fn bookCourier(order: String)

@@ -1,0 +1,78 @@
+---
+title: Coming from Python
+description: The shape is Python's. Types are checked before anything runs, values don't alias, and errors are returned.
+---
+
+You can read most Istalang already. Here is a small function, with what a Python reader would ask about it:
+
+```ista
+struct Item { name: String, price: Int, qty = 1 }
+
+fn total(items: Array<Item>) -> Int:
+  let sum = 0                          # let can change, const can't
+  for item in items:
+    sum += item.price * item.qty
+  sum                                  # the last value is returned
+```
+
+## The same
+
+- Indentation makes blocks, and `#` starts a comment.
+- `for x in xs`, `while`, `if`, `elif`, `and`, `or`, `not`.
+- Comprehensions, with the loop first: `[for x in xs if x > 0: x * 2]`.
+- Whole numbers have no size limit.
+
+## Different
+
+| In Python | In Istalang |
+| --- | --- |
+| `x = 1` | `let x = 1`, or `const x = 1` |
+| `None`, `Optional[str]` | `none`, `String?` |
+| `f"Hi {name}"` | `` `Hi ${name}` `` |
+| `{"a": 1}` | `["a": 1]` |
+| `{}` | `[:]` |
+| `lambda x: x * 2` | `fn x: x * 2` |
+| `class Point` with `@dataclass` | `struct Point { x: Int, y: Int }` |
+| `raise` and `except` | return a `Result`, and pass a failure on with `?` |
+| `typing.Protocol` | `trait` |
+| `with open(…)` | a value is cleaned up when its block ends |
+| `asyncio.create_task(f())` | `const task = f()` |
+
+## What will trip you
+
+### Changing a copy doesn't change the original
+
+Two names never share one list. To give someone a copy to change, say so with `clone`:
+
+```ista statements
+const first = [1, 2]
+let second = clone(first)
+second.push(3)
+assert(first.length() == 2)
+```
+
+To let a function change your variable, pass it with `&`. [References](/reference/references/) has the rules.
+
+### Braces are a block, not a dictionary
+
+In an expression, `{ … }` runs code and gives its last value. A map is written in square brackets, with its keys quoted.
+
+### `/` always gives a Float
+
+Use `div(a, b)` for a whole result. It rounds toward zero, where Python's `//` rounds down; `floorDiv(a, b)` rounds down too.
+
+### Conditions are `Bool`
+
+An empty list isn't false. Write `if items.length() > 0:`.
+
+### A forgotten result is an error
+
+Python drops a return value silently. Here, ignoring a failure or a running call stops the compiler:
+
+```ista error 5025
+fn close(id: String):
+  chargeCard(id)
+  archive(id)
+```
+
+Handle it with `match`, pass it on with `?`, or say you mean it: `_ = chargeCard(id)`.

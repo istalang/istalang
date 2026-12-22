@@ -1,6 +1,6 @@
 # Istalang toolchain
 
-Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 
@@ -8,6 +8,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `npm test`: the quick suite, for iterating; it stops at the first failing test (`--bail=1`; pass file paths after `--` to narrow it), builds nothing and skips the slow tier: `src/editor`'s tests, sweeps (`*.sweep.test.ts`: whole-corpus checks) and slow-tier work (`*.slow.test.ts`: the build run as users run it, Git repositories, whole example apps), each costing seconds. Name a test file by its tier (vitest.config.ts).
 - `npm run test:full`: every test, as `verify` runs them: the whole quick tier, then the slow tier only if quick passed, each run to the end so one run shows all of its failures.
 - `npm run lint`, `npm run fix` (format plus safe fixes).
+- `npm run site`: builds `website/` from the toolchain's last build, with its programs, templates, examples and links checked; verify ends with it.
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it when a `tsm` is on `PATH`. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
 - `npm run citations`: `tsm mentions --stale docs/reuse`, failing on a citation whose path or symbol no longer exists; verify runs it when a `tsm` is on `PATH`.
 - `npm run skill-bench -- verify | run | report`: how well models write Istalang taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; only its tasks' reference solutions run in the slow tier. DeepSeek costs money, up to the cap it holds itself to.
@@ -18,6 +19,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `docs/work/`: plans, phase details, `tracker.md`.
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
+- `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
 - `.vscode/extensions/ista/`: VS Code highlighting for `.ista`, installed with *Developer: Install Extension from Location…*. `test/vscode-grammar.test.ts` holds its reserved words to the scanner's.
 
 ## Principles
@@ -81,7 +83,7 @@ Use a phase or feature folder only through its entry module. Upward imports and 
 - `docs/reuse/values-and-equality.md`: building, narrowing or reading language `Value`s, structs, variants, closures, maps or JSON from TypeScript, or comparing values with `==`.
 - `docs/reuse/stdlib-and-natives.md`: adding or editing a std module, native function, sequence index/slice/range helper, text parser/formatter, or `.ista` test helper.
 - `docs/reuse/runtime-and-persistence.md`: changing persisted formats, canonical JSON codecs, snapshots, heap objects, disposal, scheduler wakes, or the host API.
-- `docs/reuse/documentation.md`: reading or checking `ista` examples in Markdown, highlighting code, printing a declaration, or describing a module's public declarations.
+- `docs/reuse/documentation.md`: reading or checking `ista` examples in Markdown, writing or changing a page of the site, highlighting code, printing a declaration, or describing a module's public declarations.
 - `docs/reuse/testing.md`: writing or editing `*.test.ts` or `*.test-kit.ts` files, conformance tests (`test/conformance/`, `batchOf`, markers), fast-check arbitraries, spec-example tests, or Definition fixtures.
 
 Reviews: a reviewer's first focus must be DRY violations, double standards (two ways to solve one problem, two shapes for one concept) and cohesion by feature. Developer or viewer, you need to have clean-dev in your context or instructions. If you don't then read it:
