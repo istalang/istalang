@@ -15,6 +15,9 @@
  *   leaves once, at the commit that ends the instance: an ended instance still commits, answering
  *   later calls or resuming what its last segment readied (an unpersistable commit ends it with a
  *   call still ready), and telling its end again would report a heard panic as unheard.
+ * - **An ended instance writes nothing more**: its last commit is what its operator acts on (§12),
+ *   and a later segment, a call into it or the job loop's, would put its own start in place of the
+ *   failed segment's, which a retry then couldn't run again.
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -51,8 +54,27 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   if (resident.crashEveryAwait) {
     rerun(resident, seams);
   }
-  const { startedAt } = resident;
   const before = resident.status;
+  if (!resident.ended) {
+    write(resident, seams);
+  }
+  resident.inputs = [];
+  resident.unstarted = false;
+  resident.replay = undefined;
+  resident.run.executions.parkedSinceCommit = false;
+  const running = resident.run.invocations.persisted();
+  for (const { invocation } of running) {
+    invocation.committed?.();
+  }
+  resident.callsAtCommit = new Map(
+    running.map(({ future, invocation }) => [future.object, invocation]),
+  );
+  return letOut(resident, before, seams.reports);
+}
+
+/** Writes `resident`'s segment as its last commit: what it did, or the panic that failed it. */
+function write(resident: Resident, seams: CommitSeams): void {
+  const { startedAt } = resident;
   let snapshot: Snapshot;
   let text: string;
   try {
@@ -80,20 +102,8 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
     backToLastCommit(resident, seams);
     throw error;
   }
-  resident.inputs = [];
-  resident.unstarted = false;
   resident.status = snapshot.status;
   resident.committed = snapshot;
-  resident.replay = undefined;
-  resident.run.executions.parkedSinceCommit = false;
-  const running = resident.run.invocations.persisted();
-  for (const { invocation } of running) {
-    invocation.committed?.();
-  }
-  resident.callsAtCommit = new Map(
-    running.map(({ future, invocation }) => [future.object, invocation]),
-  );
-  return letOut(resident, before, seams.reports);
 }
 
 /** Commits `resident`, terminated (§12), holding nothing. */
