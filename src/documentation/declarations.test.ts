@@ -7,7 +7,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { describeModule, publicStdModules } from './index.ts';
+import { publicStdModules } from '../stdlib/stdlib-loader.ts';
+import { describeModule } from './index.ts';
 
 describe('the std', () => {
   it('has its public modules, the prelude included, and none internal', () => {
@@ -30,11 +31,20 @@ describe('the std', () => {
     );
     // `2 * 1h` is a Duration's too, never listed under a type the module doesn't declare.
     expect(ofType('/std/time', 'Int')).toEqual([]);
+    // `1 + "a"` is a String's, wherever it is described.
+    expect(ofType('/std/strings', 'String').filter((name) => name === 'op_add').length).toBe(
+      ofType('/std/prelude', 'String').filter((name) => name === 'op_add').length,
+    );
+    expect(ofType('/std/json', 'Json')).toContain('toJson');
+    expect(ofType('/std/json', 'Optional')).toEqual(
+      expect.arrayContaining(['toJson', 'Optional.fromJson']),
+    );
   });
 
   it("lists what the prelude takes from other modules, an internal one's too", () => {
     const names = describeModule('/std/prelude').declarations.map(({ name }) => name);
     expect(names).toEqual(expect.arrayContaining(['Int', 'String', 'try', 'catch', 'onExit']));
+    expect(names).toEqual(expect.arrayContaining(['String.from', 'Int.parse', 'Float.parse']));
   });
 });
 
@@ -83,7 +93,12 @@ describe('a module of a package', () => {
   it('reads as its users need it, without what is private or for the compiler', () => {
     const { doc, declarations } = describeModule('/pkg/orders', directory);
     expect(doc?.trim()).toBe('Prices orders.');
-    const plain = { doc: undefined, belongsTo: undefined, aliasFor: undefined };
+    const plain = {
+      declaredIn: '/pkg/orders',
+      doc: undefined,
+      belongsTo: undefined,
+      aliasFor: undefined,
+    };
     expect(declarations).toEqual([
       {
         ...plain,
@@ -98,11 +113,23 @@ describe('a module of a package', () => {
       {
         kind: 'function',
         name: 'total',
+        declaredIn: '/pkg/orders',
         head: 'fn total(self: Order, tax: Float = …) -> Float',
         doc: 'Its price.\n\nRounded down.',
         belongsTo: 'Order',
         aliasFor: undefined,
       },
+    ]);
+  });
+
+  it("offers a type it re-exports with the type's static functions, and under its name there, and says whose they are", () => {
+    const impl = 'struct Money { cents: Int }\n\nfn Money.zero() -> Money: Money{cents: 0}\n';
+    writeFileSync(join(directory, '_impl.ista'), impl);
+    writeFileSync(join(directory, 'money.ista'), "from '/pkg/_impl' export Money as Cash\n");
+    const { declarations } = describeModule('/pkg/money', directory);
+    expect(declarations.map(({ name, declaredIn }) => [name, declaredIn])).toEqual([
+      ['Cash', '/pkg/_impl'],
+      ['Cash.zero', '/pkg/_impl'],
     ]);
   });
 

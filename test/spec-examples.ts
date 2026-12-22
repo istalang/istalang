@@ -15,7 +15,8 @@
 
 import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { type Example, examplesOf } from '../src/documentation/index.ts';
+import type { Example } from '../src/documentation/examples.ts';
+import { examplesOf } from '../src/documentation/index.ts';
 
 const repositoryRoot = new URL('../', import.meta.url);
 

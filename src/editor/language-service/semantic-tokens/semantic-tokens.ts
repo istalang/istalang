@@ -22,7 +22,8 @@ import { angleBracketsOf } from './angle-brackets.ts';
 import { nameTypesOf } from './name-types.ts';
 import type { SemanticType } from './semantic-types.ts';
 
-interface ClassifiedSpan {
+/** A piece of code with the kind it is shown as. */
+export interface ClassifiedSpan {
   readonly span: Span;
   readonly type: SemanticType;
 }

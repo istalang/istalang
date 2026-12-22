@@ -115,6 +115,7 @@ export const layers = {
     'compiler/checker',
     'compiler/compile',
     'editor/language-service',
+    'formatter',
     'project',
     'stdlib',
   ],

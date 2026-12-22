@@ -6,8 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { isStdModuleId } from '../../../compiler/program/module-ids.ts';
+import { hoverAt } from '../hover/index.ts';
 import { programAt } from '../language-service.test-kit.ts';
-import { hoverAt } from './index.ts';
 
 function hover(...lines: readonly string[]) {
   return (({ program, module, offset }) => hoverAt(program, module, offset))(programAt(...lines));

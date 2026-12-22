@@ -45,6 +45,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - take the value out of an optional or a `Result` that must hold one, in `.ista` → `!` (prelude `_unwrap`); never a hand-rolled `match` that panics on `none` or `Err`
 - mock functions or inspect spawned instances in `.ista` tests → `mock`, `calls`, `handle`, `spawnCrashingEveryAwait` (`src/stdlib/testing/testing.ista`)
 - use deterministic fake clocks or fake queues in `.ista` tests → `withClock`, `FakeClock`, `FakeQueue` (`src/stdlib/testing/testing.ista`)
+- list the std modules a program may use, the prelude included → `publicStdModules`; those an import may name → `importableStdModules` (`src/stdlib/stdlib-loader.ts`)
 
 ## One-way rules
 

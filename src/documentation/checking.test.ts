@@ -16,13 +16,18 @@ live fn tick(): ()
 
 const { kindsMeet, letNeverReassigned, noFunctionNamed } = checkerDiagnostics;
 
-/** The one example of a page whose fence reads `words`, checked on `setup`. */
-function checked(words: string, code: string, setup = '') {
-  const [example, ...others] = examplesOf(`\`\`\`ista${words}\n${code}\n\`\`\``);
-  if (example === undefined || others.length > 0) {
+/** `code` as the one example of a page, its fence reading `words`. */
+function example(words: string, code: string) {
+  const [found, ...others] = examplesOf(`\`\`\`ista${words}\n${code}\n\`\`\``);
+  if (found === undefined || others.length > 0) {
     throw new Error('The page holds no one example.');
   }
-  const { diagnostics, refusal } = checkExample(example, setup);
+  return found;
+}
+
+/** What checking that example on `setup` gives. */
+function checked(words: string, code: string, setup = '') {
+  const { diagnostics, refusal } = checkExample(example(words, code), setup);
   return {
     isRefused: refusal !== undefined,
     reported: diagnostics.map((each) => [each.code, code.slice(each.span.start, each.span.end)]),
@@ -110,9 +115,37 @@ fn age(order: Order): time.now() - order.placed`;
     expect(checked('', code, setup)).toEqual(clean);
   });
 
+  it.each([
+    [
+      'only the name an import shows',
+      "from '/std/time' import Duration, Time # both\nfn at(t: Time): t\n",
+      "from '/std/time' import Duration\n\nfn wait(d: Duration): d",
+    ],
+    [
+      'only the overload it declares again',
+      'struct A\nstruct B\nfn total(self: A): 1\nfn total(self: B): "b"\n',
+      'fn total(self: B): 2\n\nfn sum(a: A, b: B) -> Int: a.total() + b.total()',
+    ],
+    [
+      'an import by a declaration',
+      "from '/std/time' import now as time\nfn f(): time\n",
+      'fn time() -> Int: 1',
+    ],
+  ])('replaces %s, and leaves the rest of its setup', (_, beside, code) => {
+    expect(checked('', code, beside)).toEqual(clean);
+  });
+
+  it("is never completed by its setup's first lines", () => {
+    expect(checked('', 'fn f() -> Int:', '  1\n').isRefused).toBe(true);
+    expect(checked('', 'const f =', 'fn g() -> Int: 1\n').isRefused).toBe(true);
+  });
+
+  it("is refused for a clash of its setup's own", () => {
+    expect(checked('', 'fn f(): 1', 'struct A\nstruct A\n').isRefused).toBe(true);
+  });
+
   it("is refused for its setup's problem, named by its line", () => {
-    const example = { form: 'module', code: 'fn f(): 1', error: undefined } as const;
-    const { refusal } = checkExample(example, 'fn g(): 1\nfn h(): missing()\n');
+    const { refusal } = checkExample(example('', 'fn f(): 1'), 'fn g(): 1\nfn h(): missing()\n');
     expect(refusal).toContain(`line 2, error ${noFunctionNamed.code}`);
   });
 });

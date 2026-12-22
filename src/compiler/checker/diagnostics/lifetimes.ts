@@ -119,7 +119,8 @@ export const cycleTemplates = {
     code: 5725,
     /**
      * `parameters`: the callee's parameters a separation names, each where it has a name, and those
-     * of them typed a plain function type, which a `sendable` or `inert` would type as sharing nothing.
+     * of them typed a plain function type, which a `sendable` or `inert` would type as sharing nothing. Its
+     * type is written here: a declaration of the catalog can't name an interface this file keeps.
      */
     message: (
       callee: string | undefined,

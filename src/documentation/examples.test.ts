@@ -41,6 +41,7 @@ describe('examplesOf', () => {
     ' title=a.ista',
     ' statementslive',
     ' {1-3}',
+    '{1-3}',
   ])('refuses the words of ```ista%s, naming the line', (words) => {
     expect(() => examplesOf(page('# A', `\`\`\`ista${words}`, 'x', '```'), 'a.md')).toThrow(
       'a.md:2: ',

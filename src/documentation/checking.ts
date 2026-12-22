@@ -6,83 +6,97 @@
  *   allowed, or, `statements live`, of a `live async fn`. A whole module stands as written.
  * - The setup, the declarations a page uses without showing, follows the example in the same module,
  *   so an example sees its imports as well as its names, and the example keeps its own positions.
- *   What a whole-module example declares itself replaces the setup's declaration of that name: a page
- *   shows a struct once and goes on using it, and its setup holds it for the rest of the page.
+ * - What a whole-module example declares or imports itself replaces the setup's: a page shows a
+ *   struct once and goes on using it, and its setup holds it for the rest of the page. What clashes is
+ *   the compiler's to say, so overloads stand side by side and an import loses only the name shown.
+ *   Each clash is reported at the later of the two names, the setup's, which is then taken out.
+ * - An example's syntax is read on its own too, so one left unfinished is never completed by the
+ *   setup's first lines.
  *
  * *Rejected: the setup as a module the example imports.* Its own imports wouldn't reach the example,
  * and a name both declare would be ambiguous (§13.1).
  */
 
+import { binderDiagnostics } from '../compiler/binder/diagnostics.ts';
+import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
 import { diagnoseModule } from '../compiler/compile.ts';
-import { parse, scan } from '../compiler/parser/parse.ts';
+import { parseSource } from '../compiler/parser/parse.ts';
 import { projectModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type Program } from '../compiler/program/program.ts';
-import { symbolsOf } from '../editor/language-service/outline/symbols.ts';
-import type { Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
+import { type DocumentSymbol, symbolsOf } from '../editor/language-service/outline/symbols.ts';
+import { directiveText } from '../formatter/imports.ts';
+import { compareDiagnostics, type Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
+import { applyEdits, type Edit } from '../foundation/text/edits.ts';
 import { LineMap } from '../foundation/text/line-map.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import type { Fence } from './fences.ts';
+import type { Example } from './examples.ts';
+
+type Code = Pick<Example, 'form' | 'code'>;
+type Found = Diagnostic<Span, string>;
 
 /** What the compiler reports of an example and of the setup beside it. */
 interface Reported {
   /** What it reports in the example, at offsets of its code. */
-  readonly inExample: readonly Diagnostic<Span, string>[];
+  readonly inExample: readonly Found[];
   /** What it reports in the setup, with one-based lines of its text. */
-  readonly inSetup: readonly {
-    readonly line: number;
-    readonly diagnostic: Diagnostic<Span, string>;
-  }[];
+  readonly inSetup: readonly { readonly line: number; readonly diagnostic: Found }[];
 }
 
-/** An example's code composed into a module, and where its text stands in it. */
+/** An example's code as the module it is checked as, which the setup follows. */
 interface Composed {
   readonly text: string;
-  /** Where the setup starts. */
-  readonly setupAt: number;
-  /** The offset in the example's code that `offset`, one before the setup, stands for. */
+  /** The offset in the example's code that `offset` of `text` stands for. */
   readonly inCode: (offset: number) => number;
 }
 
+/** The module an example is checked as; a message may name it. */
+const moduleName = 'example';
+const moduleId = projectModuleId(moduleName);
+
 /** What the compiler reports of `example`, on `setup`. */
-export function reportedOf(example: Pick<Fence, 'form' | 'code'>, setup: string): Reported {
-  const { text, setupAt, inCode } = composed(example, setup);
-  const id = projectModuleId(moduleName);
-  const { diagnostics } = diagnoseModule(programOf(text), id);
-  const placed = (span: Span): Span => ({ start: inCode(span.start), end: inCode(span.end) });
-  const setupLines = new LineMap(setup);
+export function reportedOf(example: Code, setup: string): Reported {
+  const { text, inCode } = composed(example);
+  const kept = example.form === 'module' ? withoutClashes(text, setup) : setup;
+  const diagnostics = diagnosed(text + kept);
+  const alone = parsed(text).diagnostics.filter(
+    (own) => !diagnostics.some((each) => compareDiagnostics(own, each) === 0),
+  );
+  const isExamples = ({ start }: Span) => start < text.length;
+  const placed = ({ start, end }: Span): Span => ({ start: inCode(start), end: inCode(end) });
+  const setupLines = new LineMap(kept);
   return {
-    inExample: diagnostics
-      .filter(({ span }) => span.start < setupAt)
+    inExample: [...diagnostics.filter(({ span }) => isExamples(span)), ...alone]
+      .sort(compareDiagnostics)
       .map((diagnostic) => ({
         ...diagnostic,
         span: placed(diagnostic.span),
         related: diagnostic.related
-          .filter(({ module, span }) => module === id && span.start < setupAt)
+          .filter(({ module, span }) => module === moduleId && isExamples(span))
           .map((related) => ({ ...related, span: placed(related.span) })),
       })),
     inSetup: diagnostics
-      .filter(({ span }) => span.start >= setupAt)
+      .filter(({ span }) => !isExamples(span))
       .map((diagnostic) => ({
-        line: setupLines.positionAt(diagnostic.span.start - setupAt).line + 1,
+        line: setupLines.positionAt(diagnostic.span.start - text.length).line + 1,
         diagnostic,
       })),
   };
 }
 
-/** The module an example is checked as; a message may name it. */
-const moduleName = 'example';
+const parsed = (text: string) => parseSource(createSourceText(`${moduleName}.ista`, text));
 
-function programOf(text: string): Program {
-  return buildProgram(
+function diagnosed(text: string): readonly Found[] {
+  const program = buildProgram(
     {
-      roots: [{ id: projectModuleId(moduleName), label: `${moduleName}.ista`, read: () => text }],
+      roots: [{ id: moduleId, label: `${moduleName}.ista`, read: () => text }],
       ...environment,
     },
     memo(bases, environment, () => buildProgram({ roots: [], ...environment })),
   );
+  return diagnoseModule(program, moduleId).diagnostics;
 }
 
 const environment = stdEnvironment();
@@ -92,23 +106,16 @@ const bases = new WeakMap<typeof environment, Program>();
 
 const indent = '  ';
 
-function composed({ form, code }: Pick<Fence, 'form' | 'code'>, setup: string): Composed {
+function composed({ form, code }: Code): Composed {
   if (form === 'module') {
-    const text = `${code}\n`;
-    const setupAt = text.length;
-    return {
-      text: text + withoutDeclaredIn(code, setup),
-      setupAt,
-      inCode: (offset) => Math.min(offset, code.length),
-    };
+    return { text: `${code}\n`, inCode: (offset) => Math.min(offset, code.length) };
   }
   const head = `${form === 'statements live' ? 'live' : 'ista'} async fn ${moduleName}():\n`;
   const text = `${head}${code.replace(/^/gmu, indent)}\n`;
   const composedLines = new LineMap(text);
   const codeLines = new LineMap(code);
   return {
-    text: text + setup,
-    setupAt: text.length,
+    text,
     inCode: (offset) => {
       const { line, column } = composedLines.positionAt(offset);
       // What is said of the function as a whole, at its head, is said of the example's start.
@@ -119,26 +126,57 @@ function composed({ form, code }: Pick<Fence, 'form' | 'code'>, setup: string): 
   };
 }
 
-/** `setup` with every item blanked that declares or imports a name `code` does, its lines kept. */
-function withoutDeclaredIn(code: string, setup: string): string {
-  const declared = new Set(itemsOf(code).flatMap(({ names }) => names));
-  let text = setup;
-  for (const { names, span } of itemsOf(setup)) {
-    if (names.some((name) => declared.has(name))) {
-      const blanked = setup.slice(span.start, span.end).replace(/[^\n]/gu, ' ');
-      text = text.slice(0, span.start) + blanked + text.slice(span.end);
-    }
-  }
-  return text;
+/** What reports that one module brings in a name, or an overload of it, twice. */
+const clashCodes: ReadonlySet<number> = new Set(
+  [
+    binderDiagnostics.duplicateDeclaration,
+    binderDiagnostics.duplicateImport,
+    binderDiagnostics.importClash,
+    checkerDiagnostics.overloadClash,
+  ].map(({ code }) => code),
+);
+
+/**
+ * `setup` without what the module `text` declares or imports in its place, its lines kept. A clash of
+ * the setup with itself stays, to be reported.
+ */
+function withoutClashes(text: string, setup: string): string {
+  const own = new Set(
+    symbolsOf(parsed(text)).flatMap(({ kind, name, children }) =>
+      kind === 'module' ? children.map((imported) => imported.name) : [name],
+    ),
+  );
+  const clashes = diagnosed(text + setup).filter(
+    ({ code, span }) => clashCodes.has(code) && span.start >= text.length,
+  );
+  const isReplaced = ({ name, nameSpan }: DocumentSymbol) =>
+    own.has(name) && clashes.some(({ span }) => span.start - text.length === nameSpan.start);
+  return applyEdits(
+    setup,
+    symbolsOf(parsed(setup)).flatMap((item): readonly Edit[] => {
+      const imported = item.kind === 'module' ? item.children : [];
+      const replaced = imported.filter(isReplaced);
+      if (imported.length > replaced.length && replaced.length > 0) {
+        return [{ span: item.span, text: importWithout(setup, item, replaced) }];
+      }
+      return isReplaced(item) || replaced.length > 0
+        ? [{ span: item.span, text: lineBreaksOf(textAt(setup, item.span)) }]
+        : [];
+    }),
+  );
 }
 
-/** Each top-level item of `text` by where it stands, with the names it brings into its module. */
-function itemsOf(
-  text: string,
-): readonly { readonly names: readonly string[]; readonly span: Span }[] {
-  const source = createSourceText(moduleName, text);
-  return symbolsOf(parse(source, scan(source))).map(({ kind, name, span, children }) => ({
-    names: kind === 'module' ? children.map((imported) => imported.name) : [name],
-    span,
-  }));
+/** The import `item` of `setup` bringing in all it does but `dropped`. */
+function importWithout(
+  setup: string,
+  item: DocumentSymbol,
+  dropped: readonly DocumentSymbol[],
+): string {
+  const kept = item.children.filter((imported) => !dropped.includes(imported));
+  const names = kept.map(({ span }) => textAt(setup, span));
+  return `${directiveText('ImportDeclaration', item.name, names)}${lineBreaksOf(textAt(setup, item.span))}`;
 }
+
+const textAt = (text: string, { start, end }: Span): string => text.slice(start, end);
+
+const lineBreaksOf = (text: string): string => text.replace(/[^\n]/gu, '');

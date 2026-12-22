@@ -27,8 +27,8 @@ interface FenceWords {
   readonly title: string | undefined;
 }
 
-/** An `ista` fence of a document, unread but for its place. */
-export interface Fence extends FenceWords {
+/** An `ista` example of a document, and where it stands. */
+export interface Example extends FenceWords {
   /** The title of the heading it sits under; empty before the first. */
   readonly section: string;
   /** One-based line of its first code line. */
@@ -48,6 +48,8 @@ const closingPattern = /^\s*(?<fence>`{3,}|~{3,})\s*$/u;
 const displacedPattern = /^\s*(?:[>*+-]|\d+[.)])[\s>]*(?:`{3,}|~{3,})[^`]+$/u;
 
 const language = 'ista';
+/** `Ista` or `ista{1}`, which a highlighter may still take for the language. */
+const misspelledLanguage = /^ista(?![\w-])/iu;
 
 const wordsPattern =
   /^(?:\s+(?:(?<form>statements live|statements|fragment)|error (?<error>\d+)|title="(?<title>[^"]*)"))/u;
@@ -61,9 +63,9 @@ interface OpenFence {
   readonly codeStarts: number[];
 }
 
-/** The `ista` fences of `text`, in order; `document` names it in what this throws. */
-export function fencesOf(text: string, document: string): readonly Fence[] {
-  const fences: Fence[] = [];
+/** The `ista` examples of `text`, in order; `document` names it in what this throws. */
+export function readExamples(text: string, document: string): readonly Example[] {
+  const examples: Example[] = [];
   let section = '';
   let open: OpenFence | undefined;
   let lineStart = 0;
@@ -75,7 +77,7 @@ export function fencesOf(text: string, document: string): readonly Fence[] {
     } else if (closes(line, open.fence)) {
       if (open.words !== undefined) {
         const { words, line: first, lines, codeStarts, indentation } = open;
-        fences.push({
+        examples.push({
           ...words,
           section,
           line: first,
@@ -95,7 +97,7 @@ export function fencesOf(text: string, document: string): readonly Fence[] {
   if (open !== undefined) {
     throw new Error(`${document}:${open.line - 1}: this code fence is never closed.`);
   }
-  return fences;
+  return examples;
 }
 
 /** The fence `line` opens; undefined for any other line. */
@@ -107,10 +109,13 @@ function openedBy(line: string, index: number, place: string): OpenFence | undef
   if (opening === undefined) {
     return;
   }
-  const { indentation = '', fence = '', words = '' } = opening;
+  const { indentation = '', fence = '', language: written = '', words = '' } = opening;
+  if (written !== language && misspelledLanguage.test(written)) {
+    throw new Error(`${place}: an example's language is written '${language}', not '${written}'.`);
+  }
   return {
     fence,
-    words: opening.language === language ? wordsOf(words, place) : undefined,
+    words: written === language ? wordsOf(words, place) : undefined,
     line: index + 2,
     indentation,
     lines: [],

@@ -7,7 +7,8 @@
  * takes the fence's indentation, so new lines stay inside the fence.
  */
 
-import { type Example, examplesOf } from '../../../src/documentation/index.ts';
+import type { Example } from '../../../src/documentation/examples.ts';
+import { examplesOf } from '../../../src/documentation/index.ts';
 import { type Embed, type Embedding, embeddingOf } from '../embedding.ts';
 
 /** The examples `contents`, the document at `path`, holds. */

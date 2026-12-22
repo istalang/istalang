@@ -16,7 +16,8 @@ import { callerParameter, contextParameter, selfType } from '../well-known/index
 
 export type Convention = 'type' | 'value' | 'function';
 
-const operatorNames: ReadonlySet<string> = new Set(Object.values(operatorFunctions));
+/** The names of the functions operators call, which no other convention allows. */
+export const operatorNames: ReadonlySet<string> = new Set(Object.values(operatorFunctions));
 
 const pascalCase = /^[A-Z][A-Za-z0-9]*$/u;
 const valueCase = /^[a-z][A-Za-z0-9]*$/u;

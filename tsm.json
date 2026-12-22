@@ -76,8 +76,6 @@
       "src/foundation/language/**",
       "src/foundation/structures/**",
       "src/foundation/text/**",
-      // The Diagnostic value, its order, and each phase's code block.
-      "src/foundation/diagnostics/diagnostic.ts",
       // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
       "src/foundation/diagnostics/render.ts",
       // The contexts every check runs in.
@@ -232,6 +230,8 @@
       "src/runtime/instance-state.ts",
       // The runtime's live start, through which live/ and the goldens start a program.
       "src/runtime/program.ts",
+      // The std's ModuleLoader, and which std modules a program may use: facts of the std, whoever asks.
+      "src/stdlib/stdlib-loader.ts",
       // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
       // through the import their actions make (cli.ts), which the scan doesn't count.
       "src/stdlib/natives.ts",
