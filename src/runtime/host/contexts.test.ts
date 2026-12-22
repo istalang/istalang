@@ -11,7 +11,7 @@ import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
-import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../../definition/run/program-identity.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
@@ -28,6 +28,7 @@ import {
 } from '../runtime.test-kit.ts';
 import { type InstanceStore, memoryStore } from '../store.ts';
 import { DurableWorld } from './durable-world.ts';
+import { onlyProgram } from './programs/known-programs.ts';
 import { runUntil } from './world-driving.ts';
 
 const header = [
@@ -216,7 +217,7 @@ describe('a context', () => {
           panicked: () => undefined,
         },
       },
-      () => program,
+      onlyProgram(() => program),
     );
     const host = world.liveRun(program, 'host', () => undefined);
     // An open runtime has the world run the store's work: its instances' timers.

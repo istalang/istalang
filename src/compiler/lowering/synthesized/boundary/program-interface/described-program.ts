@@ -7,7 +7,7 @@
  */
 
 import { heldHostExterns } from '../../../../../definition/analysis/host-externs.ts';
-import type { SideProgram } from '../../../../../definition/runs/side-programs.ts';
+import type { SideProgram } from '../../../../../definition/run/side-programs.ts';
 import type { Definition } from '../../../../../definition/tables/index.ts';
 import type { Checker } from '../../../../checker/check.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';

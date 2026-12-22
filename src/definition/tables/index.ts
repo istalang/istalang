@@ -43,7 +43,7 @@ export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   /**
-   * None only for a build's side call whose result no codec writes (definition/runs/side-programs.ts):
+   * None only for a build's side call whose result no codec writes (definition/run/side-programs.ts):
    * the build reads it in process by its value, and a host never starts it.
    */
   encode: instanceReference.optional(),
@@ -81,8 +81,8 @@ export const tables = z.strictObject({
   types: z.array(typeDefinition),
   functions: z.array(functionDefinition),
   /**
-   * Each function's key number (../keys/key-numbers.ts), ascending: a function's number is its
-   * key's place. `typeKeys` and `dictionaryKeys` are the same for types and dictionaries.
+   * Each function's key number (../keys/key-numbers.ts), by its index, no two alike. `typeKeys` and
+   * `dictionaryKeys` are the same for types and dictionaries.
    */
   functionKeys: z.array(z.bigint()),
   typeKeys: z.array(z.bigint()),

@@ -9,7 +9,7 @@
  * an exit code.
  *
  * A program's constants' calls run as it is checked (§5.1), on the runner of what a build runs as it
- * compiles (definition/runs/side-programs.ts), loaded when a command first compiles
+ * compiles (definition/run/side-programs.ts), loaded when a command first compiles
  * (`loadedSideRunner`), so one that doesn't (`fmt`, the package manager) never loads the runtime
  * and the std's natives.
  */
@@ -25,7 +25,7 @@ import {
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
-import { defaultSideFuel, type SideProgramRunner } from '../definition/runs/side-programs.ts';
+import { defaultSideFuel, type SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';

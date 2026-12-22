@@ -1,7 +1,8 @@
 /**
  * Whether code a constant's call reaches may run (orm-foundations design §2): the one rule, which
- * lowering asks of each body it reads before writing it (`CheckedClean`), since only lowering
- * knows every function the call reaches, those its arguments' values hold among them.
+ * lowering asks of each declaration's module before naming it by its key, and of each body it reads
+ * before writing it (`CheckedClean`), since only lowering knows every function the call reaches,
+ * those its arguments' values hold among them.
  *
  * - A function is checked as its whole top-level item, so a mistake in its annotations or its
  *   signature stops the call as one in its body does. The item of a constant isn't: checking it

@@ -34,7 +34,7 @@
 
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { Label } from '../../../definition/operands.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
 import type { RunFailure } from '../../../foundation/language/run-failure.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';

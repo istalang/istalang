@@ -120,13 +120,13 @@ function openingLines({
     const arguments_ = registers.slice(0, parameters);
     lines.push(`function f${index}(${[...arguments_, 'cl'].join(', ')}) {`, `  ${spendingFuel}`);
     const captured = Array.from(
-      { length: entry.captures },
+      { length: entry.captures.length },
       (_, at) => `${nameOf(parameters + at)} = cl.captures[${at}]`,
     );
     // A name registers share is declared once, and never again where a parameter or capture has it.
-    const given = new Set(registers.slice(0, parameters + entry.captures));
+    const given = new Set(registers.slice(0, parameters + entry.captures.length));
     const locals = new Set(
-      registers.slice(parameters + entry.captures).filter((each) => !given.has(each)),
+      registers.slice(parameters + entry.captures.length).filter((each) => !given.has(each)),
     );
     const declared = [...captured, ...locals];
     if (declared.length > 0) {

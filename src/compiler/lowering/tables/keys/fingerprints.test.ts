@@ -7,6 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { contextRun, liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { validationIssues } from '../../../../definition/validation/index.ts';
@@ -16,7 +17,7 @@ import { optimize } from '../../../optimizer/index.ts';
 import { keptByInstance, persistedFingerprints } from '../instances/entry-keys.test-kit.ts';
 
 const source = `
-from '/std/runtime' import * as runtime
+${runtimeImport}
 
 type Reason = String | Int
 
@@ -61,11 +62,11 @@ ista async fn summed(address: Address) -> Int:
 
 live async fn main() -> Int:
   const customer = Customer{name: "n", address: Address{street: "s", zip: 1}}
-  await runtime.run(runtime.id()) handled("a", customer)
-  await runtime.run(runtime.id()) summed(customer.address)
-  await runtime.run(runtime.id()) quoted(Order{id: "a"})
+  ${contextRun('handled("a", customer)')}
+  ${contextRun('summed(customer.address)')}
+  ${contextRun('quoted(Order{id: "a"})')}
   const state = State.Open(Tag{label: "t"})
-  await runtime.run(runtime.id()) opened(state)
+  ${contextRun('opened(state)')}
   unread(1)
 `;
 
@@ -144,7 +145,7 @@ function surrounded({ results, aliases, copied, disposed, contextual }: Surround
   const [one, two] = aliases ? ['String', 'Int'] : ['Int', 'String'];
   const built = aliases ? 'Pair{a: "p", b: 2}' : 'Pair{a: 2, b: "p"}';
   return `
-from '/std/runtime' import * as runtime
+${runtimeImport}
 type One = ${one}
 type Two = ${two}
 struct Pair { a: One, b: Two }
@@ -186,13 +187,13 @@ ista async fn counted() -> Int:
   const later = ista async fn() -> Int: { await runtime.commit(); n + m }
   await later()
 live async fn main() -> Int:
-  await runtime.run(runtime.id()) counted()
-  await runtime.run(runtime.id()) read()
-  await runtime.run(runtime.id()) asking()
-  await runtime.run(runtime.id()) leased()
+  ${contextRun('counted()')}
+  ${contextRun('read()')}
+  ${contextRun('asking()')}
+  ${contextRun('leased()')}
   const pair = ${built}
-  await runtime.run(runtime.id()) holding(pair)
-  await runtime.run(runtime.id()) job(pair)
+  ${contextRun('holding(pair)')}
+  ${contextRun('job(pair)')}
 `;
 }
 
@@ -331,7 +332,7 @@ describe('an ista instance’s fingerprint', () => {
   it('moves, where its parks do, with a dispose declared for a type it holds', () => {
     // §16: `dispose` makes a shared struct disposable, so what holds one is kept to its block's end.
     const leasing = (dispose: string) => `
-from '/std/runtime' import * as runtime
+${runtimeImport}
 shared struct Lease { id: Int }
 ${dispose}
 ista async fn named() -> Int:
@@ -346,8 +347,8 @@ ista async fn passed<T>(value: T) -> Int:
   await runtime.commit()
   1
 live async fn main() -> Int:
-  await runtime.run(runtime.id()) named()
-  await runtime.run(runtime.id()) passed(new Lease{id: 2})
+  ${contextRun('named()')}
+  ${contextRun('passed(new Lease{id: 2})')}
   1
 `;
     const disposing = compiled(leasing('fn dispose(self: Lease): ()'));
@@ -357,14 +358,13 @@ live async fn main() -> Int:
   it('moves with the context a function it calls comes to need', () => {
     const calling = (body: string) =>
       compiled(`
-from '/std/runtime' import * as runtime
+${runtimeImport}
 fn asked() -> Bool: ${body}
 ista async fn job() -> Bool:
   const before = asked()
   await runtime.commit()
   before == asked()
-live async fn main() -> Bool:
-  await runtime.run(runtime.id()) job()
+${liveMain('Bool', { call: 'job()' })}
 `);
     const plainly = calling('true');
     const reading = calling('__caller != none');

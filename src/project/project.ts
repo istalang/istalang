@@ -15,7 +15,7 @@
 import { join, resolve } from 'node:path';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
-import type { SideProgramRunner } from '../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';

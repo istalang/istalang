@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { codeEntry, programOf } from './definition.test-kit.ts';
+import { codeEntry, programOf } from '../definition.test-kit.ts';
+import type { RegisterEntry } from './functions.ts';
 import { withReferencedConstants } from './referenced-constants.ts';
-import type { RegisterEntry } from './tables/functions.ts';
 
 const int: RegisterEntry = { type: { kind: 'primitive', name: 'Int' }, borrowed: false };
 

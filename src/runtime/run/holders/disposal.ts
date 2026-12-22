@@ -58,10 +58,10 @@ export function disposerOf(seams: DisposalSeams): Disposer {
 
 function releasedBy(object: RunObject, seams: DisposalSeams): readonly Value[] {
   if (object instanceof Cell) {
-    if (object.disposing !== undefined) {
-      disposeAs(seams, object.disposing, object);
+    if (object.shared !== undefined) {
+      disposeAs(seams, object.shared, object);
     }
-    return object.valueCounted ? [object.value] : [];
+    return [object.value];
   }
   if (object instanceof Future) {
     return releasedByFuture(object, seams);

@@ -18,14 +18,15 @@
  * - Instances it spawned that still wait when it ends are dropped with the world.
  */
 
+import { runTablesOf } from '../../definition/run/run-tables.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import { closureValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/runtime.ts';
 import type { Clock } from '../clock.ts';
 import { DurableWorld } from '../host/durable-world.ts';
 import { inspectionOf } from '../host/entries/standing.ts';
+import { onlyProgram } from '../host/programs/known-programs.ts';
 import { runUntil } from '../host/world-driving.ts';
 import type { Inspection, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
@@ -98,7 +99,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
       reports: { logs: (records) => logs.push(...records), panicked: failed },
       holderTestMode: testBuildHolders,
     },
-    () => tested,
+    onlyProgram(() => tested),
     { testing: host },
   );
   host.world = world;

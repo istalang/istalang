@@ -2,22 +2,26 @@
  * What a function's fingerprint covers (docs/work/stable-persistence/design.md §2): its text, and
  * what each place in that text resolves to, so equal parts are an unchanged function, whose
  * persisted frame another build may resume, and any edit reaching it refuses it. Lowering digests
- * the parts (lowering/functions/index.ts).
+ * the parts (lowering/functions/index.ts), then what the instance's frames keep with them
+ * (lowering/tables/keys/lowered-fingerprints.ts), which refuses what a fact missed here would move.
  *
  * - **Its own normalized code** (formatter/normalized-code.ts), the functions it nests included.
  * - **What each place is:** the types its nodes have, and the function each call or naming
  *   resolves to, a wait's own among them, by its key, its signature's normalized code, its result
- *   and its context, which its body decides (§6.1). Each stands with its place. Rejected: the set of types and functions mentioned, which
- *   two inferred results swapping their types leave equal, a frame's registers then misread.
+ *   and its context, which its body decides (§6.1). Each stands with its place. Rejected: the set
+ *   of types and functions mentioned, which two inferred results swapping their types leave equal,
+ *   a frame's registers then misread.
  * - **What surrounds a nested function,** where its code reads it: each capture's type, and whether
  *   it is a cell or a copy, which the function holding it decides.
  * - **The types reached from these** and from its instance's type arguments, at any depth: each its
  *   key, a declared one's normalized code, and its parts' keys in order, so a field typed by an
  *   alias is what the alias is now, and the `dispose` taking it, declared apart from it, since what
- *   may reach a disposable is held to its block's end (§16). A type argument counts though generic code never names it: a
- *   field loop runs over its fields.
- * - **Never a callee's body** but for the context it needs. A requirement called through a constraint or an `any` value is the
- *   trait's function: which one meets it is judged by its own fingerprint.
+ *   may reach a disposable is held to its block's end (§16). A type argument counts though generic
+ *   code never names it: a field loop runs over its fields.
+ * - **Never a callee's body** but for the context it needs. A requirement called through a
+ *   constraint or an `any` value is the trait's function: which one meets it is judged by its own
+ *   fingerprint, and that one coming to need a context leaves its caller's alone, what the caller
+ *   keeps at its waits being the same.
  *
  * Identity is never spelled here a second way: keys are index.ts's, code the formatter's.
  */

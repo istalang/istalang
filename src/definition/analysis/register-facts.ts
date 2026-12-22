@@ -56,7 +56,7 @@ export function registerFactsOf(code: CodeFunction): RegisterFacts {
     });
     return {
       code,
-      given: code.parameters.length + code.captures,
+      given: code.parameters.length + code.captures.length,
       uses,
       pinned: pinnedOf(code),
       liveAfter: liveAfterIn(code, liveBefore(code, uses)),

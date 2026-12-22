@@ -5,14 +5,14 @@
  * optimizer's dead code removes `constant` instructions too. Both leave constants nothing refers
  * to, which would make a Definition depend on how it was reached rather than on what it holds.
  *
- * - References are found by walking the tables' schema (references.ts), never by knowing which
+ * - References are found by walking the tables' schema (../references.ts), never by knowing which
  *   instructions or dictionary items name a constant.
  * - A constant's value refers to no other constant, so the constants table itself is not walked.
  */
 
-import { unreachable } from '../foundation/structures/unreachable.ts';
-import { referencesIn, renumbered } from './references.ts';
-import { type Definition, tables } from './tables/index.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { referencesIn, renumbered } from '../references.ts';
+import { type Definition, tables } from './index.ts';
 
 /** `definition` with every constant nothing refers to dropped, the rest renumbered in order. */
 export function withReferencedConstants(definition: Definition): Definition {

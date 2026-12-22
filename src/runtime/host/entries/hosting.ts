@@ -17,7 +17,8 @@ import { Refusal } from '../../refusal.ts';
 import type { Budget, HostBinding, HostEntry } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
-import type { WorldProgram } from '../program.ts';
+import type { KnownPrograms } from '../programs/known-programs.ts';
+import type { WorldProgram } from '../programs/program.ts';
 
 /**
  * How a world differs from the runtime's binding beyond its entry's: the one instance it runs, with
@@ -25,6 +26,8 @@ import type { WorldProgram } from '../program.ts';
  * runtime's, an activation's own store and clock, an instance call's reports.
  */
 interface WorldScope {
+  /** The program the host runs, where it names one (../durable-world.ts `WorldOptions.running`). */
+  readonly running?: WorldProgram | undefined;
   readonly scope?: string;
   readonly binding?: Partial<Pick<HostBinding, 'store' | 'clock' | 'reports'>>;
 }
@@ -37,23 +40,26 @@ export interface InstanceWorld {
 
 export class Hosting {
   readonly binding: HostBinding;
-  /** The program a snapshot names by its identity. */
-  readonly bind: (hash: string) => WorldProgram;
+  readonly programs: KnownPrograms;
   readonly #liveSeeds = new LiveSeeds();
 
-  constructor(binding: HostBinding, bind: (hash: string) => WorldProgram) {
+  constructor(binding: HostBinding, programs: KnownPrograms) {
     this.binding = { ...binding, budget: mergedBudget(binding.budget) };
-    this.bind = bind;
+    this.programs = programs;
   }
 
   /** The world of one host entry, bound as `entry` and `scope` say. */
-  world({ externs, budget }: HostEntry = {}, { scope, binding }: WorldScope = {}): DurableWorld {
+  world(
+    { externs, budget }: HostEntry = {},
+    { scope, binding, running }: WorldScope = {},
+  ): DurableWorld {
     const bound = {
       ...this.binding,
       ...binding,
       budget: mergedBudget(this.binding.budget, budget),
     };
-    return new DurableWorld(bound, this.bind, {
+    return new DurableWorld(bound, this.programs, {
+      running,
       liveSeeds: this.#liveSeeds,
       externs,
       ...(scope === undefined ? {} : { scope }),
@@ -62,18 +68,24 @@ export class Hosting {
 
   /**
    * The world of a host call running the instance `instance` alone, with what it spawns there (an
-   * activation, a retry, a termination), bound to `binding` instead of the runtime's: the log
+   * activation, a retry, a termination), bound to `binding` instead of the runtime's, `running` the
+   * program the host runs there, if it names one: the log
    * records it commits are the call's result, never the host's reports, as is how it panicked
-   * (../entries/standing.ts `advancedOf`).
+   * (standing.ts `advancedOf`).
    */
   instanceWorld(
     instance: string,
     entry: HostEntry,
     binding: Partial<Pick<HostBinding, 'store' | 'clock'>> = {},
+    running?: WorldProgram,
   ): InstanceWorld {
     const logs: LogRecord[] = [];
     const reports = { logs: (records: readonly LogRecord[]) => logs.push(...records), panicked };
-    const world = this.world(entry, { scope: instance, binding: { ...binding, reports } });
+    const world = this.world(entry, {
+      scope: instance,
+      running,
+      binding: { ...binding, reports },
+    });
     return { world, logs };
   }
 }

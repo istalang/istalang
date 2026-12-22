@@ -57,6 +57,11 @@ interface SynthesizedSignature {
   readonly mode: CodeMode;
 }
 
+/** The name of the `index`th value a closure of synthesized code carries. */
+function captureName(index: number): string {
+  return `capture${String(index)}`;
+}
+
 export class SynthesizedCode implements CodeContext {
   readonly checker: LoweringChecker;
   readonly tables: DefinitionTables;
@@ -82,7 +87,7 @@ export class SynthesizedCode implements CodeContext {
     });
     this.captures = (signature.captures ?? []).map((type, index) => {
       const register = this.code.borrow(type);
-      this.code.keys.name(register, () => this.keyOf({ role: `capture${String(index)}` }));
+      this.code.keys.name(register, () => this.keyOf({ role: captureName(index) }));
       return register;
     });
   }
@@ -225,7 +230,7 @@ export class SynthesizedCode implements CodeContext {
         header,
         mode: this.mode,
         parameters: this.parameters.map(() => ({ hasDefault: false })),
-        captures: this.captures.length,
+        captures: this.captures.map((_, index) => captureName(index)),
         span: this.span,
         built: true,
       },

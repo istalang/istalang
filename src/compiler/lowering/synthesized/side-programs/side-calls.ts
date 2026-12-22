@@ -1,5 +1,5 @@
 /**
- * A side program's calls (definition/runs/side-programs.ts): each a closed call of a function, its
+ * A side program's calls (definition/run/side-programs.ts): each a closed call of a function, its
  * arguments values compile time computed, lowered as a start of its own taking nothing and giving
  * what the call gives, so the runner ends each on its own. The interface's leaves are the first
  * such calls, a codec writing each leaf (program-interface/constant-leaves.ts).

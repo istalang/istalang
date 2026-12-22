@@ -15,7 +15,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compileTests, diagnose } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
-import type { SideProgramRunner } from '../../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
 import { packageRootOf } from '../../project/package-root.ts';
 import { loadProject } from '../../project/project.ts';

@@ -14,8 +14,9 @@
  */
 
 import { z } from 'zod';
+import { makesInstances } from '../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { FunctionId } from '../../../definition/table-ids.ts';
+import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
 import { value } from '../../../definition/values/on-disk.ts';
@@ -50,7 +51,6 @@ import { annotationValues } from './constants.ts';
 import {
   type EntryIdentities,
   type HostExternDeclaration,
-  identityOf,
   type LoweredEntry,
   startDeclarationOf,
 } from './entries.ts';
@@ -67,6 +67,7 @@ import { fingerprintsOf } from './keys/lowered-fingerprints.ts';
 import { TableRequests } from './requests.ts';
 import type { KeptEntries } from './std/kept-entries.ts';
 import { StdReuse } from './std/std-reuse.ts';
+import { completed, defaultsOfType, type TypeDefaults } from './type-table/field-defaults.ts';
 import { TypeTable } from './type-table/index.ts';
 
 /**
@@ -91,8 +92,8 @@ export class DefinitionTables {
   readonly #constants: Value[] = [];
   readonly #constantIndexes = new Map<string, number>();
   readonly #functions: FunctionTable;
-  readonly #identities: EntryIdentities;
-  readonly #keys: EntryKeys;
+  /** The entries completing older values of each type, by its index (`lowerFieldDefaults`). */
+  readonly #defaults = new Map<TypeId, TypeDefaults>();
   /** The one list of a build's starts, each with the entry a host starts it through. */
   readonly #starts: ListedStart[] = [];
   readonly #requests = new TableRequests();
@@ -118,6 +119,7 @@ export class DefinitionTables {
       fold,
       order = firstPending,
       declared = declaredTypesOf(checker),
+      keys = entryKeysOf(checker),
     }: {
       readonly rebindable: boolean;
       readonly identities: EntryIdentities;
@@ -126,6 +128,8 @@ export class DefinitionTables {
       readonly order?: PendingOrder;
       /** What lowering reads of the checker, `declaredTypesOf`'s unless a lowering narrows it. */
       readonly declared?: DeclaredTypes;
+      /** How entries' keys are spelled, `entryKeysOf`'s unless a lowering narrows it. */
+      readonly keys?: EntryKeys;
     },
   ) {
     this.#checker = checker;
@@ -133,8 +137,6 @@ export class DefinitionTables {
     this.#classesOf = fold ? foldClasses : classesApart;
     this.declared = declared;
     this.rebindable = rebindable;
-    this.#identities = identities;
-    this.#keys = entryKeysOf(checker);
     const requests = this.#requests;
     this.types = new TypeTable(
       checker,
@@ -149,7 +151,7 @@ export class DefinitionTables {
     this.#functions = new FunctionTable({
       checker,
       identities,
-      keys: this.#keys,
+      keys,
       types: this.types,
       requests,
       order,
@@ -307,23 +309,17 @@ export class DefinitionTables {
    * or, a closing entry, written once the worklist is empty and again as its `any` type grows.
    */
   index(entry: LoweredEntry): FunctionId {
-    return this.#std.index(this.#keyOf(entry), entry);
+    return this.#std.index(this.#functions.keyOf(entry), entry);
   }
 
   /** The index of `entry`; undefined while nothing asked for it. */
   numbered(entry: LoweredEntry): FunctionId | undefined {
-    return this.#functions.numbered(this.#keyOf(entry));
+    return this.#functions.numbered(this.#functions.keyOf(entry));
   }
 
   /** Each entry lowered here by its key's number, as the finished Definition names it. */
   loweredByNumber(): ReadonlyMap<bigint, LoweredEntry> {
     return this.#functions.loweredByNumber();
-  }
-
-  /** What tells `entry` apart from every other: its kind, then its identity within it. */
-  #keyOf(entry: LoweredEntry): string {
-    const { identity } = identityOf(this.#identities, entry);
-    return `${entry.kind}:${identity(this.#keys, entry)}`;
   }
 
   /**
@@ -385,15 +381,35 @@ export class DefinitionTables {
   }
 
   /**
+   * Lowers, by `lowerEntry`, the entries completing older values of the types reached
+   * (type-table/field-defaults.ts), and what those reach, where the program makes instances.
+   */
+  lowerFieldDefaults(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
+    const starts = this.#starts.map(({ row }) => row);
+    if (!makesInstances({ functions: this.#functions.finished().functions, starts })) {
+      return;
+    }
+    // Each entry asked for may reach more types, whose rows are then asked for in turn.
+    for (const [index, type] of this.types.made) {
+      memo(this.#defaults, index, () => defaultsOfType(this.#lowering, type));
+      this.lowerReached(lowerEntry);
+    }
+  }
+
+  /**
    * The finished tables, every referenced function lowered, for `purpose`: folded once the std
    * took what it keeps, then numbered by key.
    */
   finish(purpose: Purpose): Definition {
     const { functions, keys, nameParts } = this.#functions.finished();
     this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
+    const types = this.types.entries;
     const unfolded = {
       modules: this.#modules,
-      types: [...this.types.entries],
+      types: types.map((entry, index) => {
+        const defaults = this.#defaults.get(index);
+        return defaults === undefined ? entry : completed(types, index, defaults);
+      }),
       functions,
       constants: this.#constants,
       // One row per key: a build whose keys clash is still finished before it is refused for them.

@@ -13,18 +13,18 @@
  *   JSON can't hold refuses the start, once the run finished.
  * - A host's misuse of a resolver panics the run, even in the step its root returned in
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
- * - A start ends once, as a `LiveEnd` (definition/runs/live-ends.ts), its failure typed; a host
+ * - A start ends once, as a `LiveEnd` (definition/run/live-ends.ts), its failure typed; a host
  *   reads it as an instance's state (`Advanced`), and a live start (runtime/program.ts) as itself.
  * - A start of simple code may also run now (`startRunNow`), off a turn of its own: the build's
- *   side calls (definition/runs/side-programs.ts), which the checker runs while it checks, and
+ *   side calls (definition/run/side-programs.ts), which the checker runs while it checks, and
  *   checking is synchronous. Both run one body (`starting`), which yields its root call's outcome to
  *   settle: a host's start waits on it, one run now has nothing to wait on, simple code returning at
  *   once.
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { LiveEnd } from '../../../definition/runs/live-ends.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import type { LiveEnd } from '../../../definition/run/live-ends.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -40,7 +40,7 @@ import { Future } from '../../run/objects/future.ts';
 import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';
@@ -80,13 +80,14 @@ export interface DeployedProgram {
 /** `program`, deployed to `hosting`'s runtime: what a host starts, activates and reads of it. */
 export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgram {
   const { tables, hash } = program;
+  const worldOf = (request: StartRequest) => hosting.world(request, { running: program });
   const startRun = (name: string, request: StartRequest = {}) =>
-    hostTurn(() => started(hosting.world(request), program, name, request));
+    hostTurn(() => started(worldOf(request), program, name, request));
   return {
     hash,
     tables,
     startRun,
-    startRunNow: (name, request = {}) => startedNow(hosting.world(request), program, name, request),
+    startRunNow: (name, request = {}) => startedNow(worldOf(request), program, name, request),
     start: async (name, request) => {
       const { end, logs } = await startRun(name, request);
       return { state: stateOf(end), spawned: [], logs };

@@ -9,7 +9,7 @@
 import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
 import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
 import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
-import type { SideProgramRunner } from '../../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';

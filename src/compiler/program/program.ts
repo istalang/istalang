@@ -24,7 +24,7 @@
  *   needs its tree. The coordinator (compile.ts) takes over from a Program.
  */
 
-import type { SideProgramRunner } from '../../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { noMounts, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
 import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
@@ -99,7 +99,7 @@ export interface Program {
    */
   readonly dataModules: ReadonlySet<ModuleId>;
   /**
-   * What runs the code a build runs as it compiles (definition/runs/side-programs.ts): a
+   * What runs the code a build runs as it compiles (definition/run/side-programs.ts): a
    * constant's call (§5.1), the interface's leaves; none for an app that runs nothing, whose
    * constants' calls are reported as needing one.
    */

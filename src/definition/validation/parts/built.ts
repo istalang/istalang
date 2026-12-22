@@ -3,10 +3,10 @@
  * slot's item where the entry is shared, held as its register's type is, and of that type's parts.
  */
 
+import { type Building, builtTypeOf } from '../../analysis/built-types.ts';
 import type { InstructionOf } from '../../instructions/instruction.ts';
 import type { Register } from '../../operands.ts';
 import { isSlot } from '../../tables/dictionaries.ts';
-import { type Building, builtTypeOf } from '../../tables/functions.ts';
 import type { MemberPlacement } from '../../tables/placement.ts';
 import { representationOf, sameRepresentation } from '../../tables/type-facts.ts';
 import type { TypeDefinition, TypeReference } from '../../tables/types.ts';

@@ -1,7 +1,7 @@
 /**
  * The constant evaluator (checker surface/declared/constants/constant-evaluator.ts; §5.1,
  * orm-foundations design §2): a constant's call of a function, lowered into a side program of one
- * call (side-lowering.ts), run by the runner the app gives (definition/runs/side-programs.ts), and
+ * call (side-lowering.ts), run by the runner the app gives (definition/run/side-programs.ts), and
  * what it gave read back as a form (result-forms.ts), or the failure it ended with.
  *
  * - **Lowered while the program is checked**: lowering asks the checker for each body as it reaches
@@ -23,17 +23,17 @@
  *   keyed by the same hash, was rejected: it outlives every snapshot, so an editor's grows by a run
  *   with each edit to what a call runs.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
- *   those its arguments' values hold among them; so as it reads
- *   each body, before writing any of it, it asks the checker whether everything checked for the
- *   constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at one that
- *   doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and
+ *   those its arguments' values hold among them; so before it names a declaration by its key, and
+ *   as it reads each body, before writing any of it, it asks the checker whether everything checked
+ *   for the constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at
+ *   one that doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and
  *   the call reports nothing more.
  */
 
 import { definitionBytes } from '../../../../definition/definition.ts';
 import { contentHash } from '../../../../definition/formats/binary-format.ts';
-import type { LiveEnd } from '../../../../definition/runs/live-ends.ts';
-import type { SideProgram, SideProgramRunner } from '../../../../definition/runs/side-programs.ts';
+import type { LiveEnd } from '../../../../definition/run/live-ends.ts';
+import type { SideProgram, SideProgramRunner } from '../../../../definition/run/side-programs.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {

@@ -9,14 +9,15 @@
  * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
- *   for. It ends as a `LiveEnd` (definition/runs/live-ends.ts): its value with the JSON its start
+ *   for. It ends as a `LiveEnd` (definition/run/live-ends.ts): its value with the JSON its start
  *   encoded, or its typed failure.
  */
 
-import type { KeyedTables } from '../definition/tables/run-tables.ts';
+import type { KeyedTables } from '../definition/run/run-tables.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
 import { deployed, type StartRun } from './host/entries/programs.ts';
+import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
@@ -95,7 +96,7 @@ function deployedStart(
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },
-    () => (readBack === undefined ? program : { ...program, code: readBack() }),
+    onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
   const request = { ...rest, ...(key === undefined ? {} : { function: key }) };
   return { started: deployed(hosting, program), logs, instance, request };
