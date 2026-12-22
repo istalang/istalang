@@ -6,7 +6,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { Refusal } from '../../../refusal.ts';
 import { recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
 
 import { answered, built, call, upgraded, waiting } from './translation.test-kit.ts';
@@ -79,14 +78,28 @@ describe('a map whose key type lost a field', () => {
       'ista fn size() -> Int: state->m.size()',
     );
 
-  it('never holds two equal keys: the load is refused, or they are one', async () => {
+  it('refuses the load where two of its keys are equal now', async () => {
     const { program } = await upgraded(
       keyed(', b: Int', 'Key{a: 1, b: 1}', 'Key{a: 1, b: 2}'),
       keyed('', 'Key{a: 1}', 'Key{a: 1}'),
       (older) => answered(older, 'put()'),
     );
-    const size = await answered(program, 'size()').catch((error: unknown) => error);
-    expect(size instanceof Refusal || size === 1n, `size() gave ${String(size)}`).toBe(true);
+    await expect(program.activate('case')).rejects.toMatchObject({
+      reason: 'untranslatable',
+      message: expect.stringContaining('would hold two equal keys'),
+    });
+  });
+
+  it('finds each entry by its key where they stay apart', async () => {
+    const { program } = await upgraded(
+      keyed(', b: Int', 'Key{a: 1, b: 1}', 'Key{a: 2, b: 1}'),
+      keyed('', 'Key{a: 1}', 'Key{a: 2}'),
+      (older) => answered(older, 'put()'),
+    );
+    expect(await answered(program, 'size()')).toBe(2n);
+    // Put again, each key finds the entry it had.
+    await answered(program, 'put()');
+    expect(await answered(program, 'size()')).toBe(2n);
   });
 });
 
