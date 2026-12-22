@@ -1,7 +1,7 @@
 /** The frame of a use case's picture: what runs, how it stands, and its pause button. */
 
 import type { ComponentChildren } from 'preact';
-import type { Tone } from '../code/code-lines.tsx';
+import type { Tone } from '../code/lines.ts';
 import { PauseButton } from '../motion/pause-button.tsx';
 import type { Timeline } from '../motion/use-timeline.ts';
 

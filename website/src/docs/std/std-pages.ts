@@ -99,12 +99,15 @@ function modulePage(module: DescribedModule, placed: readonly Placed[]): Generat
         ? 'Every file sees these names without importing them.'
         : code(`from '${module.path}' import * as ${name}`),
       constantsText(others.filter(({ kind }) => kind === 'constant')),
-      functions.length === 0 ? '' : `## Functions\n\n${functionsText(functions, 3)}`,
+      functions.length === 0 ? '' : `## Functions\n\n${functionsText(functions, 'h3')}`,
       typesText(types, shown, false),
       elsewhereText(module, placed),
     ]),
   };
 }
+
+/** A text's first sentence, over as many lines as it takes. */
+const firstSentence = /^(?<sentence>[^\n]+?(?:\n[^\n]+?)*?\.)(?=\s|$)/u;
 
 /** A module's docstring as its page's description, the first sentence, and what follows it. */
 function introduced({ path, doc }: DescribedModule): { summary: string; rest: string } {
@@ -112,7 +115,7 @@ function introduced({ path, doc }: DescribedModule): { summary: string; rest: st
     return { summary: `What ${path} offers.`, rest: '' };
   }
   const text = doc.trim();
-  const first = /^(?<sentence>[^\n]+?(?:\n[^\n]+?)*?\.)(?=\s|$)/u.exec(text)?.groups?.sentence;
+  const first = firstSentence.exec(text)?.groups?.sentence;
   return first === undefined
     ? { summary: `What ${path} offers.`, rest: docText(text, path) }
     : {
@@ -133,15 +136,17 @@ function typesText(
       const functions = shown.filter(({ belongsTo }) => belongsTo === type);
       // The one type of a page is its title already.
       return types.length === 1 && isWholePage
-        ? joined([...own.map(declarationText), functionsText(functions, 2)])
-        : joined([`## ${type}`, ...own.map(declarationText), functionsText(functions, 3)]);
+        ? joined([...own.map(declarationText), functionsText(functions, 'h2')])
+        : joined([`## ${type}`, ...own.map(declarationText), functionsText(functions, 'h3')]);
     }),
   );
 }
 
+const headings = { h2: '##', h3: '###' } as const;
+
 /** `functions` by name, the operators last, and the other names some go by in one line. */
-function functionsText(functions: readonly Placed[], level: number): string {
-  const heading = '#'.repeat(level);
+function functionsText(functions: readonly Placed[], level: keyof typeof headings): string {
+  const heading = headings[level];
   const named = functions.filter(({ aliasFor }) => aliasFor === undefined);
   const isOperator = ({ name }: Placed) => name.startsWith(operatorPrefix);
   const byName = Map.groupBy(

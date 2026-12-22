@@ -37,10 +37,10 @@ export default defineConfig({
       ],
       components: {
         // biome-ignore-start lint/style/useNamingConvention: Starlight names its components.
-        Head: `${components}/Head.astro`,
-        PageTitle: `${components}/PageTitle.astro`,
-        ThemeProvider: `${components}/ThemeProvider.astro`,
-        ThemeSelect: `${components}/ThemeSelect.astro`,
+        Head: `${components}/head.astro`,
+        PageTitle: `${components}/page-title.astro`,
+        ThemeProvider: `${components}/theme-provider.astro`,
+        ThemeSelect: `${components}/theme-select.astro`,
         // biome-ignore-end lint/style/useNamingConvention: Starlight names its components.
       },
     }),

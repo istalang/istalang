@@ -1,7 +1,8 @@
 /** The purchase's test, run: five days pass on a fake clock between two lines. */
 
 import { useEffect, useState } from 'preact/hooks';
-import { CodeLines, type Lines, lineWith } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith } from '../code/lines.ts';
 import { prefersStillness } from '../motion/use-timeline.ts';
 
 const days = 5;

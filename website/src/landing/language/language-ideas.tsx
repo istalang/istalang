@@ -2,7 +2,8 @@
 
 import { useState } from 'preact/hooks';
 import { Choice } from '../code/choice.tsx';
-import { CodeLines, type Lines } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import type { Lines } from '../code/lines.ts';
 
 const origins = [
   { value: 'python', label: 'Python' },

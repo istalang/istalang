@@ -1,11 +1,6 @@
 /** A program's lines, numbered, with the one the page is talking about marked. */
 
-import type { ColoredPiece } from './colored-lines.ts';
-
-export type Lines = readonly (readonly ColoredPiece[])[];
-
-/** What marks a line: what is saved or waits, what runs, or what failed. */
-export type Tone = 'ice' | 'amber' | 'error';
+import type { Lines, Tone } from './lines.ts';
 
 interface CodeLinesProps {
   readonly lines: Lines;
@@ -33,22 +28,10 @@ export function CodeLines({ lines, marked, tone = 'ice' }: CodeLinesProps) {
                   {text}
                 </span>
               ))}
-              {'\n'}
             </span>
           </span>
         ))}
       </code>
     </pre>
   );
-}
-
-/** The index of the one line of `lines` holding `text`: a program edited past an animation's words stops the build. */
-export function lineWith(lines: Lines, text: string): number {
-  const written = lines.map((pieces) => pieces.map((piece) => piece.text).join(''));
-  const found = written.flatMap((line, index) => (line.includes(text) ? [index] : []));
-  const [index] = found;
-  if (index === undefined || found.length > 1) {
-    throw new Error(`${found.length} lines of the program hold '${text}', where one must.`);
-  }
-  return index;
 }

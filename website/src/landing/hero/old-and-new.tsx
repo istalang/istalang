@@ -2,7 +2,8 @@
 
 import { useState } from 'preact/hooks';
 import { Choice } from '../code/choice.tsx';
-import { CodeLines, type Lines, lineWith } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith } from '../code/lines.ts';
 
 /** The parts such a process is usually spread over, placed in percent of the panel. */
 const parts = [

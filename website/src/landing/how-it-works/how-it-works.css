@@ -11,6 +11,7 @@
 }
 
 .walk-steps li {
+  position: relative;
   flex: 1;
 }
 
@@ -19,6 +20,7 @@
 }
 
 .walk-steps button {
+  position: relative;
   display: block;
   width: 100%;
   /* Taller than the bar it draws, so a finger can hit it. */
@@ -27,18 +29,10 @@
   background: none;
 }
 
-.walk-steps button::before {
-  content: none;
-}
-
 .walk-steps button span {
   display: block;
   height: 0.6rem;
   border-radius: 0.2rem;
-}
-
-.walk-steps li {
-  position: relative;
 }
 
 .walk-steps li::before {
@@ -48,10 +42,6 @@
   border-radius: 0.2rem;
   background: var(--track);
   pointer-events: none;
-}
-
-.walk-steps button {
-  position: relative;
 }
 
 .walk-steps [data-mode="running"],

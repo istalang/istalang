@@ -1,6 +1,7 @@
 /** An agent's work as it happens: short calls, and long waits for a tool and for a person. */
 
-import { CodeLines, type Lines, lineWith } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith } from '../code/lines.ts';
 import { duration, hour } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
@@ -47,6 +48,7 @@ export function ResearchCase({ lines }: { readonly lines: Lines }) {
   const current = begun.at(-1) ?? entries[0];
   const waited = entries.reduce((sum, { from, wait }) => sum + waitedIn(time, from, wait), 0);
   const isWaiting = current?.wait !== undefined;
+  const standing = isWaiting ? 'waiting' : 'running';
   const isDone = begun.length === entries.length;
   return (
     <>
@@ -58,7 +60,7 @@ export function ResearchCase({ lines }: { readonly lines: Lines }) {
       <div ref={timeline.ref}>
         <Picture
           name="research agent"
-          status={isDone ? 'done' : isWaiting ? 'waiting' : 'running'}
+          status={isDone ? 'done' : standing}
           tone={isWaiting ? 'ice' : 'amber'}
           timeline={timeline}
           summary={`Waited ${duration(waited)} so far, with no process kept alive for it.`}

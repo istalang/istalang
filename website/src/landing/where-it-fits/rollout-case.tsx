@@ -1,6 +1,7 @@
 /** A release going out region by region, until one is unhealthy and every one goes back. */
 
-import { CodeLines, type Lines, lineWith, type Tone } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith, type Tone } from '../code/lines.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
 

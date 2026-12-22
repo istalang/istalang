@@ -102,6 +102,7 @@ interface LoadedPage {
 
 /** Renders a page as the file at `path`, which places it in the docs for Starlight's own plugins. */
 async function store({ slug, data, body }: LoadedPage, path: string, context: LoaderContext) {
+  // biome-ignore lint/style/useNamingConvention: Astro's own option.
   const rendered = await context.renderMarkdown(body, { fileURL: pathToFileURL(path) });
   context.store.set({
     id: slug,

@@ -1,7 +1,8 @@
 /** Three things an orchestrator usually does, each as a few lines and a demonstration of them. */
 
-import { useState } from 'preact/hooks';
-import { CodeLines, type Lines, lineWith } from '../code/code-lines.tsx';
+import { useId, useRef, useState } from 'preact/hooks';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith } from '../code/lines.ts';
 import { CleanupDemo } from './cleanup-demo.tsx';
 import { RaceDemo } from './race-demo.tsx';
 
@@ -32,46 +33,56 @@ const tabs = [
   },
 ] as const;
 
+/** Which way an arrow key moves among the tabs, round from the last to the first. */
+const arrowSteps: ReadonlyMap<string, number> = new Map([
+  ['ArrowRight', 1],
+  ['ArrowLeft', -1],
+]);
+
 type TabId = (typeof tabs)[number]['id'];
 
 export function CapabilityTabs({ race, cleanup, refused }: CapabilityTabsProps) {
   const [open, setOpen] = useState<TabId>('race');
   const [isReturned, setReturned] = useState(false);
+  const id = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const opened = tabs.findIndex((tab) => tab.id === open);
   const move = (event: KeyboardEvent) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    const next =
-      tabs[(tabs.findIndex(({ id }) => id === open) + (step ?? 0) + tabs.length) % tabs.length];
-    if (step !== undefined && next !== undefined) {
+    const step = arrowSteps.get(event.key);
+    const next = step === undefined ? undefined : tabs[(opened + step + tabs.length) % tabs.length];
+    if (next !== undefined) {
       setOpen(next.id);
-      document.getElementById(`capability-${next.id}`)?.focus();
+      list.current?.querySelector<HTMLElement>(`[data-tab=${next.id}]`)?.focus();
     }
   };
   return (
     <>
-      <div class="capabilities" role="tablist" aria-label="Capabilities" onKeyDown={move}>
-        {tabs.map(({ id, word, title, body }) => (
+      <div
+        ref={list}
+        class="capabilities"
+        role="tablist"
+        aria-label="Capabilities"
+        onKeyDown={move}
+      >
+        {tabs.map((tab) => (
           <button
-            key={id}
+            key={tab.id}
             type="button"
             role="tab"
-            id={`capability-${id}`}
-            aria-selected={id === open}
-            aria-controls="capability-panel"
-            tabIndex={id === open ? 0 : -1}
-            onClick={() => setOpen(id)}
+            id={`${id}-${tab.id}`}
+            data-tab={tab.id}
+            aria-selected={tab.id === open}
+            aria-controls={`${id}-panel`}
+            tabIndex={tab.id === open ? 0 : -1}
+            onClick={() => setOpen(tab.id)}
           >
-            <span class="capability-word">{word}</span>
-            <span class="capability-title">{title}</span>
-            <span class="capability-body">{body}</span>
+            <span class="capability-word">{tab.word}</span>
+            <span class="capability-title">{tab.title}</span>
+            <span class="capability-body">{tab.body}</span>
           </button>
         ))}
       </div>
-      <div
-        id="capability-panel"
-        class="columns"
-        role="tabpanel"
-        aria-labelledby={`capability-${open}`}
-      >
+      <div id={`${id}-panel`} class="columns" role="tabpanel" aria-labelledby={`${id}-${open}`}>
         {open === 'race' && (
           <>
             <div class="panel">

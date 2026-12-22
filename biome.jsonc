@@ -116,6 +116,8 @@
       // nothing but a default export to declare.
       "includes": [
         "*.config.ts",
+        "website/*.config.{ts,mjs}",
+        "website/programs/**/*.mjs",
         "scripts/profile/*.config.ts",
         ".dependency-cruiser.mjs",
         "src/**/*.d.ts",
@@ -204,6 +206,55 @@
         "domains": { "react": "all" },
         "rules": { "performance": { "noJsxPropsBind": "off" } }
       }
+    },
+    {
+      // Biome reads an `.astro` file's frontmatter without its template, where what it imports and
+      // declares is used; `astro check` checks both (the site's build).
+      "includes": ["website/**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off",
+            "noUnresolvedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      // `astro:content` is Astro's own module, which it provides as it builds the site.
+      "includes": ["website/src/content.config.ts", "website/src/pages/**/*.ts"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
+      // Astro names an address's file by its parameter (`[...slug].md.ts`).
+      "includes": ["website/src/pages/**"],
+      "linter": { "rules": { "style": { "useFilenamingConvention": "off" } } }
+    },
+    {
+      // The landing's components are Preact, held to React's rules. What moves in them is data: when
+      // each step of an animation starts and where a thing stands, which only a style attribute can
+      // hold as it changes. Their words are the page's text.
+      "includes": ["website/src/landing/**/*.tsx"],
+      "linter": {
+        "domains": { "react": "all" },
+        "rules": {
+          "performance": { "noJsxPropsBind": "off" },
+          "style": { "noInlineStyles": "off", "noJsxLiterals": "off", "noMagicNumbers": "off" },
+          // Preact takes HTML's own `class`.
+          "suspicious": { "noReactSpecificProps": "off", "noUnknownAttribute": "off" }
+        }
+      }
+    },
+    {
+      // Starlight takes a component that draws nothing, or only markup, in place of its own.
+      "includes": ["website/src/docs/components/theme-*.astro"],
+      "linter": { "rules": { "suspicious": { "noEmptySource": "off" } } }
+    },
+    {
+      // What a browser past the baseline lacks here is decoration: balanced lines, a blur, a mask.
+      "includes": ["website/**/*.css"],
+      "linter": { "rules": { "suspicious": { "useBaseline": "off" } } }
     },
     {
       // The example app's brand palette is quoted as its brand's source gives it (hex), so it can be

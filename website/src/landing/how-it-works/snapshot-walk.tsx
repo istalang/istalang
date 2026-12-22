@@ -3,7 +3,8 @@
  * snapshot, and carries on days later on another machine.
  */
 
-import { CodeLines, type Lines, lineWith, type Tone } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith, type Tone } from '../code/lines.ts';
 import { day, hour, weekTime } from '../motion/calendar.ts';
 import { PauseButton } from '../motion/pause-button.tsx';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
@@ -121,6 +122,13 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
   }
   const into = progress(timeline.time, index * secondsPerStep, (index + 1) * secondsPerStep);
   const now = step.from + ((step.until ?? step.from) - step.from) * into;
+  /** How much of the step at `position` has passed. */
+  const filled = (position: number) => {
+    if (position === index) {
+      return into;
+    }
+    return position < index ? 1 : 0;
+  };
   const isSaved = step.mode === 'saved' || step.mode === 'waiting';
   return (
     <div ref={timeline.ref} class="columns">
@@ -142,12 +150,7 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
                   aria-current={position === index ? 'step' : undefined}
                   onClick={() => timeline.seek(position * secondsPerStep)}
                 >
-                  <span
-                    data-mode={each.mode}
-                    style={{
-                      width: `${position < index ? 100 : position === index ? into * 100 : 0}%`,
-                    }}
-                  />
+                  <span data-mode={each.mode} style={{ width: `${filled(position) * 100}%` }} />
                 </button>
               </li>
             ))}

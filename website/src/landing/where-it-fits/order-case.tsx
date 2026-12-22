@@ -1,6 +1,7 @@
 /** An order whose courier can't be booked: each step done is undone, the newest first. */
 
-import { CodeLines, type Lines, lineWith, type Tone } from '../code/code-lines.tsx';
+import { CodeLines } from '../code/code-lines.tsx';
+import { type Lines, lineWith, type Tone } from '../code/lines.ts';
 import { duration, hour } from '../motion/calendar.ts';
 import { progress, useTimeline } from '../motion/use-timeline.ts';
 import { Picture } from './use-case.tsx';
@@ -114,17 +115,34 @@ function Stages({ stages, time }: { readonly stages: readonly Stage[]; readonly 
               <span style={{ width: `${passed * 100}%` }} />
             </span>
             <span class="stage-note">
-              {isDone
-                ? done
-                : isOn && mode === 'waits'
-                  ? duration(passed * packingTime)
-                  : isOn
-                    ? 'now'
-                    : '–'}
+              {stageNote({
+                isDone,
+                isOn,
+                done,
+                waited: mode === 'waits' ? passed * packingTime : undefined,
+              })}
             </span>
           </li>
         );
       })}
     </ol>
   );
+}
+
+interface StageNote {
+  readonly isDone: boolean;
+  readonly isOn: boolean;
+  readonly done: string;
+  /** For a stage that waits, how long it has. */
+  readonly waited: number | undefined;
+}
+
+function stageNote({ isDone, isOn, done, waited }: StageNote): string {
+  if (isDone) {
+    return done;
+  }
+  if (!isOn) {
+    return '–';
+  }
+  return waited === undefined ? 'now' : duration(waited);
 }
