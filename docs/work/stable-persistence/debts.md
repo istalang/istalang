@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-21
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 tags: [debts, persistence]
 ---
 
@@ -21,4 +21,4 @@ tags: [debts, persistence]
 - [x] (merge review) Translation lists by hand every field of a snapshot that names a function, type, instance or object (`programs/translation/index.ts` `keptIn`, `translators`; `frames.ts`), each spread over the older one (`...snapshot`, `...cell`), so a reference added to `snapshot/format.ts` later passes through untranslated, silently. All of today's are covered. `definition/references.ts` finds references by schema for this reason: rename through it what needs no new layout, or hold the list complete against the schema in a test. Paid at compile time: every field is stated (`foundation/structures/stated-fields.ts` `allOf`), none spread, so a field added to the format, optional or not, fails to compile there. Not by renaming through `references.ts`: a value's layout changes with its numbers, so its walk is translation's own.
 - [x] (found on main) The sweep's `ownership` check failed on the two `08-generics-and-traits` `variance.ista`: "dropped hold: …/variance._main". The mutants were no breakage: since P2 a `park` keeps registers, which `ownership.test-kit.ts` took for a read of a value, where it keeps one or none.
 - [x] (found in P4, reopened) The sweep's `crashEveryAwait` failed on "cases waiting on one disposal watch": since P2 a frame keeps only the registers its code needs, a weak reference whose `disposed()` a wait is on could be named by nothing, so no snapshot kept it and the disposal never ended the wait after a read back. A snapshot, and translation, now keep it with its target.
-- [ ] (p4 re-check, predates P4) `test/conformance/08-generics-and-traits/02-traits/never.ista` line 111 (`use12(xs)`, 5101) is not reported: fails before this task too (0844f75ea), so it is the checker's, for the human to place (`npx vitest run test/conformance/08-generics-and-traits-1 -t never.ista`).
+- [x] (p4 re-check, predates P4) `test/conformance/08-generics-and-traits/02-traits/never.ista` line 111 (`use12(xs)`, 5101) is not reported: fails before this task too (0844f75ea), so it is the checker's, for the human to place (`npx vitest run test/conformance/08-generics-and-traits-1 -t never.ista`). Settled by main's 3373a938d: the case now compiles.
