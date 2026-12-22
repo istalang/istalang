@@ -19,8 +19,8 @@ PLAN IMPACT:
   and `deliver-events` for the host's side, and gives no host code itself.
 - P5a (`why-istalang`), P5c (`idempotent-calls`): the host gets an effect key only for an extern a durable instance calls directly.
   A job's calls carry none, so a job needs an id of your own among its arguments (spec 17.3).
-- P5c, `node-host`: a plain `extern fn` whose JavaScript throws ends the host's process; it isn't a panic. A rejected
-  promise, or an answer that doesn't fit its type, is one.
+- P5c, `node-host`: a plain `extern fn` whose JavaScript throws fails the host's own call that ran the code. Nothing of that
+  segment commits and the instance isn't frozen; `ista run` ends. A rejected promise, or an answer that doesn't fit its type, is a panic.
 
 LEFT OUT AS INTERNAL, from the sections of `outline.md § reference`:
 - 2.1, 3.3: how the parser tells an item from a continuation beyond the note on glued and spaced signs; map literals built through `default` and `op_setIndex`, named only in the traits' table.

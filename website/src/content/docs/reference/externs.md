@@ -26,7 +26,7 @@ The language has no files, no network and no environment variables. A program re
 - `extern live async fn` answers later. In JavaScript it returns a promise. Durable code calls it through [`runtime.delegate`](/reference/awaiting/#work-that-touches-the-outside).
 - There is no `extern ista fn`.
 - It has no body, no pattern as a parameter and no `using`. A rest parameter arrives as an array.
-- Return a `Result` for a failure you want to handle. If the host's answer doesn't fit the type, or its promise rejects, the caller panics. An exception thrown by a plain `extern fn` is a bug in the host, and stops the host.
+- Return a `Result` for a failure you want to handle. If the host's answer doesn't fit the type, or its promise rejects, the caller panics. An exception thrown by a plain `extern fn` isn't a panic but a failure of the host: its call to your program fails, nothing of that step is saved, and the instance isn't frozen. `ista run` stops there.
 
 A docstring goes on the next line, indented.
 
