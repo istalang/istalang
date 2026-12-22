@@ -87,7 +87,8 @@ Today no std module has a docstring, and many functions say nothing.
    new held-out tasks are written before any more tuning.
 4. Claude's final pass rate with `root` is at least 90%. DeepSeek's is reported, with the causes of what still fails.
 5. `skill` does no worse than `root`, within one task, so the references don't mislead.
-6. The root names every feature marked "root" in `research/leave-app-features.md`.
+6. The root names every feature marked "root" in `research/leave-app-features.md`, but for a type parameter's default and the manifest's `links`, which the references teach: adding them after the final run would
+   leave the scores describing another text (lead, 2026-12-22).
 7. Every example is checked. Nothing in the skill comes from a task, or names the repository's `examples/`.
 
 ## P4 · Website
