@@ -123,7 +123,8 @@ export class ConstantChecks {
   /**
    * Each initializer's checking, kept apart so that a constant's cycle keeps it, and so that a
    * constant whose value checks alike again cuts off there; in two passes (../body-passes.ts), its
-   * value and targets read off the provisional one.
+   * targets read off the provisional one and its value off the final one, the only one that sees
+   * which contexts a called function infers.
    */
   readonly #bodies: BodyPasses<VariableDeclaration, ModuleId>;
   /** Each name checked as a value of its own (`namedValueType`), by its node. */
@@ -267,10 +268,10 @@ export class ConstantChecks {
   #computed(module: ModuleId, declaration: VariableDeclaration): ConstantForm | undefined {
     const { checker } = this.#seams;
     const { type } = this.#types.get(declaration, module);
-    const checked = this.#bodies.typed(declaration, module);
-    if (type.kind === 'error' || checked === undefined) {
+    if (type.kind === 'error') {
       return undefined;
     }
+    const checked = this.#bodies.final(declaration, module);
     const calls = this.#callsIn(module);
     const outcome = computeConstant(declaration.initializer, {
       checker,
