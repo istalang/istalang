@@ -38,7 +38,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
   const tag = self.variant.tag
   bindDerivation(tag, derivation(computedTag, self.default))
   # The id of the case shown, if any.
-  const active: Thunk<String?> = fn(): tag.seen()
+  fn active() -> String?: tag.seen()
   let cases: Array<_CaseBuilt> = []
   let ids: Array<(String, keyof(C))> = []
   for k, c in ...self.cases:
@@ -48,12 +48,12 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
       _CaseBuilt{
         id
         label: c.label
-        view: c.body.build(here.within(fn(): active.eval() == id, none))
+        view: c.body.build(here.within(fn(): active() == id, none))
       }
     )
   fn draw() -> Drawn:
     if not here.visible.read(): return hidden
-    const current = active.eval()
+    const current = active()
     let body: Node? = none
     let valid = true
     for c in cases:
@@ -91,7 +91,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
           _pick(tag, ids, value)
         true
       case _:
-        cases.some(fn c: c.id == active.eval() and c.view.route.eval(event))
+        cases.some(fn c: c.id == active() and c.view.route.eval(event))
 
   View{drawn: here.graph.computed(draw), route}
 
