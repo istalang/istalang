@@ -1,10 +1,3 @@
 from '/std/inbox' import Inbox
 from '/std/time' import * as time
 from '/std/runtime' import * as runtime
-
-struct Expense { what: String, amount: Int, currency = "EUR" }
-
-enum Decision:
-  Approved(by: String)
-  Rejected(by: String, reason: String)
-  Expired

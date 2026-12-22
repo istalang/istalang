@@ -47,19 +47,19 @@ At the end of a line, right after:
 After the `=` you may name the struct, `= Service:`, or leave it out when the type is written elsewhere. `new Lease:` builds a [shared struct](/reference/shared-structs/).
 
 ```ista
-struct Service { name: String, port: Int }
+struct Proxy { name: String, port: Int }
 
 const labels: Map<String, String> =
   "team": "payments"
   "tier": "1"
 
-fn proxy() -> Service:
-  return Service:
+fn proxy() -> Proxy:
+  return Proxy:
     name: "proxy"
     port: 80
 ```
 
-It doesn't open inside `(…)`, `[…]` or `{…}`: an argument is written `Service{…}`. Enum variants with fields are calls, so they have no indented form either.
+It doesn't open inside `(…)`, `[…]` or `{…}`: an argument is written `Proxy{…}`. Enum variants with fields are calls, so they have no indented form either.
 
 ## Entries
 

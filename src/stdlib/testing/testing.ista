@@ -24,7 +24,7 @@ Tests, with control over time, over what the outside world answers, and over wor
 Only a file whose name ends in `.test.ista` can import it; `ista test` runs them.
 
 ```ista title="reminders.test.ista"
-from '/std/testing' import *
+from '/std/testing' import assertEq, idle, Suite, Test, test, withClock
 from '/std/time' import * as time
 
 ista async fn remind() -> String:

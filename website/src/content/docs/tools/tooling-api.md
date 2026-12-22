@@ -48,7 +48,7 @@ It checks each fence marked `ista`. The words after `ista` say what the code is:
 
 An example must check without errors or warnings. One marked `error` must be refused with that code and no other, so a typo can't pass for the lesson.
 
-An example sees what the earlier ones on the page declare and import, except `error` examples and test files. What the page never shows goes in a file beside it: `orders.setup.ista` for `orders.md`.
+An example sees what the earlier ones on the page declare and import, except `error` examples and test files. One that declares a name again must not break those before it. What the page never shows goes in a file beside it: `orders.setup.ista` for `orders.md`.
 
 | | |
 | --- | --- |

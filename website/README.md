@@ -46,7 +46,7 @@ Every `ista` fence is compiled. What its words mean is in `docs/reuse/documentat
 | `ista error 5025` | refused with that one code; the compiler's message is added below it for you |
 | `ista title="leave.ista"` | shown under that name; `….test.ista` makes it a test file, which may import `testing` |
 
-An example sees what the page's earlier `ista` examples declare and import; a later one of the same name replaces it. `error` examples and test files give nothing on. What the page never shows goes in `<page>.setup.ista` beside it.
+An example sees what the page's earlier `ista` examples declare and import; a later one of the same name replaces it, and is refused if that breaks an earlier example, so give it another name. `error` examples and test files give nothing on. What the page never shows goes in `<page>.setup.ista` beside it.
 
 ### Programs
 

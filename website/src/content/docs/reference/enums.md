@@ -53,18 +53,18 @@ const best = Health.Ok                   # Result has an Ok too
 Write the variant as you would build it. `...` skips the fields you don't need.
 
 ```ista
-enum Decision { Approved(by: String), Rejected(by: String, reason: String), Expired }
+enum Vote { Approved(by: String), Rejected(by: String, reason: String), Expired }
 
-fn blocker(decision: Decision) -> String?:
-  if decision is Rejected(...): decision.by else: none
+fn blocker(vote: Vote) -> String?:
+  if vote is Rejected(...): vote.by else: none
 
-fn who(decision: Decision) -> String:
-  match decision:
+fn who(vote: Vote) -> String:
+  match vote:
     case Approved(by) | Rejected(by, ...): by
     case Expired: "nobody"
 ```
 
-After a test, the variant's fields can be read with `.`, as `decision.by` is above. [Patterns](/reference/patterns/) has every form.
+After a test, the variant's fields can be read with `.`, as `vote.by` is above. [Patterns](/reference/patterns/) has every form.
 
 A `match` that misses a variant is an error, so adding one shows you each place to update:
 

@@ -1,5 +1,1 @@
 extern fn show(text: String)
-
-struct Ticket { fare: Int }
-
-struct Room { nights: Int, rate: Int }

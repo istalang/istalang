@@ -32,7 +32,7 @@ import type { Span } from '../foundation/text/span.ts';
 import { loadProject } from '../project/project.ts';
 import { diskFiles } from '../project/project-files.ts';
 import { publicStdModules, stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import { exampleModule, type Ground, reportedOf } from './checking.ts';
+import { exampleModule, type Ground, groundAfter, reportedOf, setupGround } from './checking.ts';
 import { type DescribedModule, describedModule } from './declarations.ts';
 import { type Example, readExamples } from './examples.ts';
 
@@ -77,35 +77,31 @@ export function checkExamples(
   setup = '',
   document?: string,
 ): readonly CheckedExample[] {
-  let ground: Ground = { text: setup, setupLine: 0 };
+  let ground = setupGround(setup);
   return examplesOf(text, document).map((example) => {
-    const { checked, groundAfter } = checkedOn(ground, example);
-    ground = groundAfter;
+    const { checked, kept } = checkedOn(ground, example);
+    ground = groundAfter(checked, ground, kept);
     return checked;
   });
 }
 
-/** `example` checked on `ground`, and what the examples after it stand on. */
+/** `example` checked on `ground`, and what is left of that beside it. */
 function checkedOn(
   ground: Ground,
   example: Example,
-): { readonly checked: CheckedExample; readonly groundAfter: Ground } {
+): { readonly checked: CheckedExample; readonly kept: Ground } {
   if (example.form === 'fragment') {
     const refusal = 'Nothing checks a fragment, so only the spec shows one.';
-    return { checked: { example, diagnostics: [], refusal }, groundAfter: ground };
+    return { checked: { example, diagnostics: [], refusal }, kept: ground };
   }
-  const { inExample, inSetup, groundAfter } = reportedOf(example, ground);
+  const { inExample, inGround, kept } = reportedOf(example, ground);
   const diagnostics = inExample.filter(isProblem);
-  const setupProblems = inSetup.filter(({ diagnostic }) => isProblem(diagnostic));
+  const groundProblems = inGround.filter(({ diagnostic }) => isProblem(diagnostic));
   const refusal =
-    setupProblems.length > 0
-      ? `Its setup doesn't check: ${setupProblems.map(({ line, diagnostic }) => `line ${line}, ${said(diagnostic)}`).join('; ')}`
+    groundProblems.length > 0
+      ? `What it stands on doesn't check: ${groundProblems.map(({ line, diagnostic }) => `${line}, ${said(diagnostic)}`).join('; ')}`
       : refusalOf(diagnostics, example.error);
-  const shown = refusal === undefined && example.error === undefined;
-  return {
-    checked: { example, diagnostics, refusal },
-    groundAfter: shown ? groundAfter : ground,
-  };
+  return { checked: { example, diagnostics, refusal }, kept };
 }
 
 /** Why an example reporting `problems` doesn't do what its fence says (banner). */

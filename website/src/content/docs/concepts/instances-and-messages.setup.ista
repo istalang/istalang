@@ -6,6 +6,4 @@ extern live async fn claimFromHost() -> String
 
 ista async fn nextClaim() -> String: await runtime.delegate claimFromHost()
 
-ista const answers = Inbox.create<Bool>()
-
 ista async fn review(claim: String) -> String: claim

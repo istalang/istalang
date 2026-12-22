@@ -79,6 +79,7 @@ fn doubled(limits: Limits) -> Limits:
 - `break`, `continue` and `await` work as in any loop.
 - A test that one field's type decides picks code for that field alone, so `match value: case Int as n: …` can treat each type its own way.
 - For the fields behind a shared struct, loop over `...*x`.
+- Indexing by a key that could be any of them, `fields[k]` with `k: keyof(S)`, gives the union of their types. To treat each field by its own type, loop.
 
 Read [annotations](/reference/annotations/#reading-one) on each field to let users steer such code.
 

@@ -55,16 +55,33 @@ describe('what an example declares', () => {
     expect(isRefused(use, ['', ticket])).toEqual([true, false]);
   });
 
-  it('gives way to a later example declaring it otherwise, whatever used it', () => {
+  it('gives way to a later example declaring it otherwise', () => {
     const later = 'struct Ticket { price: Int }';
-    expect(isRefused(['', ticket], ['', later], [' statements', 'Ticket{price: 1}.price'])).toEqual(
-      [false, false, false],
-    );
-    expect(isRefused(['', ticket], ['', later], [' statements', 'Ticket{fare: 1}.fare'])).toEqual([
+    const use = (field: string): Fence => [' statements', `Ticket{${field}: 1}.${field}`];
+    const first = 'struct Ticket { fare: Int }';
+    expect(isRefused(['', first], ['', later], use('price'), use('fare'))).toEqual([
+      false,
       false,
       false,
       true,
     ]);
+  });
+
+  it('refuses a later example that breaks an earlier one, naming its line, and passes nothing on', () => {
+    const [, breaking, after] = checkExamples(
+      pageOf(
+        ['', ticket],
+        ['', 'struct Ticket { price: Int }'],
+        [' statements', 'const x: String = fare(Ticket{fare: 1})'],
+      ).join('\n'),
+    );
+    expect(breaking?.refusal).toContain("What it stands on doesn't check: line 6, error ");
+    expect(after?.refusal).toContain('error 5001');
+  });
+
+  it("stands without its module's docstring, and beside statements whatever it is named", () => {
+    const documented = '"""What it is for,\nand more."""\n\nfn example(): 1';
+    expect(isRefused(['', documented], [' statements', 'example() + 1'])).toEqual([false, false]);
   });
 
   it("takes the place of the setup's", () => {
@@ -85,8 +102,7 @@ describe('what an example declares', () => {
       pageOf(['', ticket], [' statements', 'fare(Ticket{fare: 1})']).join('\n'),
       'fn g(): 1\nfn h(): missing()\n',
     );
-    expect(second?.refusal).toContain('setup');
-    expect(second?.refusal).toContain('line 2, ');
+    expect(second?.refusal).toContain('setup line 2, ');
   });
 });
 

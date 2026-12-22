@@ -177,8 +177,8 @@ live fn call<R: Sendable>(
   """
   Runs `f` in the workflow named `key`, made if there is none: `await rt.call("order-17")
   cancel("too late")`. If one is already running under that key, `f` runs beside what it is doing
-  and shares its `ista const` values. Each call starts `f` anew. What `f` captures and gives is copied across. Panics when `key`
-  has a `/` in it.
+  and shares its `ista const` values. Each call starts `f` anew. What `f` captures and gives is
+  copied across. Panics when `key` has a `/` in it.
   """
   if "/" in key:
     panic("A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1).")
