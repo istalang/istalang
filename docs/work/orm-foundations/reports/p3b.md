@@ -118,6 +118,8 @@ REOPEN 5 (verify 5 regressed), 9b00a71c5, then main b71fd7980 merged in (eb0c119
   - CPU time of `diagnose` on FormBuilder: 31s before the merge, 28s on main, 28s here.
 - Passing here with main merged in: `never.ista`, `drawing-nodes`, AN-05, `fmt-corpus.sweep`, revisions, release-size, bench-programs, signatures.
 - Checked on the merged branch: build, typecheck and lint clean; conformance 4470, checker 1580, editor navigation and completion 409, the keyed rename sweep 134. Not run since: lowering, the goldens, the whole sweeps, and the build/hosting slow tests (`lightningcss` was missing in verify 4 and 5).
+- korazo (r14): "VERDICT: approve ... QUALITY, must fix: none. ... CORRECTNESS: none found. ... NOT RUN BY ME: sweeps, slow tiers (examples.slow included), goldens, build; nor your claims about main's failures and machine load." It filed main's failing sweeps in debts.md, for the lead.
+- gilaze (r15): "p3b recheck: pass (90a5d427a). Typecheck, lint, build, 1119 targeted tests, memo and mistake/cycle probes clean. Sweeps/slow tiers not run."
 
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
