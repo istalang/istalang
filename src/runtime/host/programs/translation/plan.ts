@@ -171,9 +171,11 @@ export class LegendPlan {
       : found;
   }
 
-  /** Whether a value of the older `type` may reach a disposable, as its own program had it. */
+  /** Whether a value of the older `type` may reach a disposable, in its own program or this one. */
   disposable(type: TypeId): boolean {
-    return at(this.#from.types, type).disposable;
+    const older = at(this.#from.types, type);
+    const now = this.#types.get(older.key);
+    return older.disposable || (now !== undefined && at(this.#to.types, now).disposable);
   }
 
   /** The struct a cell of the older shared struct `type` holds. */

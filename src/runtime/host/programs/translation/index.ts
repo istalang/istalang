@@ -75,26 +75,33 @@ function keptIn(
     terminatesOnPanic: snapshot.terminatesOnPanic,
     encoder: snapshot.encoder && values.reference(snapshot.encoder),
     live: snapshot.live.map(object),
-    timers: snapshot.timers.map(({ at, future }) => ({ at, future: object(future) })),
-    watches: snapshot.watches.map(({ future, instance }) => ({ future: object(future), instance })),
+    timers: snapshot.timers.map(({ at, future }) =>
+      allOf<Snapshot['timers'][number]>({ at, future: object(future) }),
+    ),
+    watches: snapshot.watches.map(({ future, instance }) =>
+      allOf<Snapshot['watches'][number]>({ future: object(future), instance }),
+    ),
     ready: snapshot.ready.map((each) =>
       'execution' in each
-        ? { execution: object(each.execution), decision: value(each.decision) }
-        : { call: value(each.call), arguments: each.arguments.map(value) },
+        ? allOf<typeof each>({ execution: object(each.execution), decision: value(each.decision) })
+        : allOf<typeof each>({ call: value(each.call), arguments: each.arguments.map(value) }),
     ),
     invocations: snapshot.invocations.map(({ future, root, host }) =>
       allOf<Snapshot['invocations'][number]>({
         future: object(future),
         root,
-        host: host && { call: host.call, encoder: values.reference(host.encoder) },
+        host:
+          host && allOf<typeof host>({ call: host.call, encoder: values.reference(host.encoder) }),
       }),
     ),
     contextConstants: contextConstantsOf(values, snapshot),
-    bindings: snapshot.bindings.map(({ id, target, bound }) => ({
-      id,
-      target: values.instance({ function: target })?.runs.function ?? target,
-      bound: value(bound),
-    })),
+    bindings: snapshot.bindings.map(({ id, target, bound }) =>
+      allOf<Snapshot['bindings'][number]>({
+        id,
+        target: values.instance({ function: target })?.runs.function ?? target,
+        bound: value(bound),
+      }),
+    ),
   });
 }
 
@@ -142,12 +149,14 @@ const translators: Handlers<ValueTranslation, PersistedObject, [], PersistedObje
       disposed,
       settled,
       value: value(given),
-      waiting: waiting && {
-        waiters: value(waiting.waiters),
-        arrived: value(waiting.arrived),
-        disposed: value(waiting.disposed),
-        awaited: value(waiting.awaited),
-      },
+      waiting:
+        waiting &&
+        allOf<typeof waiting>({
+          waiters: value(waiting.waiters),
+          arrived: value(waiting.arrived),
+          disposed: value(waiting.disposed),
+          awaited: value(waiting.awaited),
+        }),
     }),
   execution: translatedExecution,
   endedCall: ({ object }, { kind, id, disposed, future }) =>

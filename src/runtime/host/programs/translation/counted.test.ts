@@ -110,3 +110,36 @@ describe('a shared struct held in an array', () => {
     expect(closed).toEqual(['made']);
   });
 });
+
+describe('a shared struct whose field is dropped as it comes to declare a dispose', () => {
+  const holding = (declared: readonly string[], field: string, made: string) =>
+    built(
+      'extern fn closed(name: String)',
+      'shared struct Lease { name: String }',
+      ...declared,
+      `shared struct State { n: Int${field} }`,
+      `ista const state = new State{n: 1${made}}`,
+      'ista const kept = new Lease{name: "kept"}',
+      'ista fn touch() -> Int:',
+      '  _ = kept->name',
+      '  state->n',
+    );
+
+  it('is disposed as one still held would be', async () => {
+    const closed: unknown[] = [];
+    const externs = {
+      '/pkg/main.closed(String)': (name: unknown) => {
+        closed.push(name);
+        return null;
+      },
+    };
+    const { program } = await upgraded(
+      holding([], ', lease: Lease', ', lease: new Lease{name: "dropped"}'),
+      holding(['fn dispose(self: Lease): closed(self->name)'], '', ''),
+      (older) => answered(older, 'touch()'),
+      externs,
+    );
+    expect(await answered(program, 'touch()')).toBe(1n);
+    expect(closed).toEqual(['dropped']);
+  });
+});
