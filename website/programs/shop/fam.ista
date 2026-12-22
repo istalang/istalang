@@ -1,0 +1,36 @@
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern fn say(text: String)
+extern live async fn slow() -> Int
+ista async fn child(n: Int) -> Int:
+  await time.delay(1s)
+  if n == 2: panic("two")
+  n * 10
+
+ista async fn parent():
+  const a = spawn child(1)
+  const b = spawn child(2)
+  say("started")
+  match await a.result():
+    case Ok(n): say(`a ${n}`)
+    case Err(e): say(e.message)
+  match await b.result():
+    case Ok(n): say(`b ${n}`)
+    case Err(e): say(e.message)
+
+ista async fn job():
+  const n = await runtime.delegate slow()
+  say(`job ${n}`)
+
+ista fn hello(n: Int) -> Int: n + 1
+ista async fn heavy():
+  let i = 0
+  while i < 100_000_000: i += 1
+  say("done heavy")
+
+ista async fn grow():
+  let xs: Array<Int> = []
+  for i in 0..100_000: xs.push(i)
+  await time.delay(1h)
+  say(`${xs.length()}`)

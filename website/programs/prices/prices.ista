@@ -1,0 +1,8 @@
+"""Prices as customers see them."""
+
+fn withTax(cents: Int) -> Int:
+  """The price with 19% tax, in cents, rounded to the nearest."""
+  _nearest(cents * 119, 100)
+
+fn _nearest(amount: Int, by: Int) -> Int:
+  div(amount + div(by, 2), by)

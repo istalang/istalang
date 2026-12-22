@@ -1,4 +1,10 @@
+from '/std/inbox' import Inbox
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
 extern fn chargeCard(id: String) -> Result<String>
 extern fn notify(id: String)
+
+extern live async fn archive(id: String)
+ista const received = Inbox.create<String>()

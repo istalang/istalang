@@ -1,0 +1,2 @@
+fn isEmail(text: String) -> Bool: text.contains("@")
+fn refusal(message: String) -> Error: Error{code: "input", message}

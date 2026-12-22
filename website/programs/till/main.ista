@@ -1,0 +1,3 @@
+from '/shared/prices/prices' import withTax
+
+live async fn main() -> Int: withTax(100)

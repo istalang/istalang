@@ -1,0 +1,8 @@
+from '/std/package' import Lock, Locked, Pinned
+
+const lock = Lock:
+  packages:
+    "/shared/prices": Locked:
+      name: "github.com/istalang/istalang/website/programs/prices"
+      version: "0.1.0"
+      source: Pinned.Path(dir: "../prices")

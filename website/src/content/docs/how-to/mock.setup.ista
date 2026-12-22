@@ -1,0 +1,21 @@
+from '/std/decimal' import Decimal
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern fn printReceipt(order: String, euros: Int)
+fn settle(order: String, euros: Int): printReceipt(order, euros)
+
+extern live async fn fetchRate(currency: String) -> Decimal
+ista async fn rateOf(currency: String) -> Decimal: await runtime.delegate fetchRate(currency)
+ista async fn inDollars(euros: Int) -> Decimal: await rateOf("USD") * euros
+
+extern live async fn deliver(text: String) -> Result<Unit>
+ista async fn send(text: String) -> Result<Unit>: await runtime.delegate deliver(text)
+ista async fn sendTwice(text: String) -> Bool:
+  if await send(text) is Ok(_): return true
+  await time.delay(1m)
+  return await send(text) is Ok(_)
+ista async fn sendWithin(text: String, limit: time.Duration) -> Bool:
+  await select:
+    case send(text) as sent: sent is Ok(_)
+    case time.delay(limit): false

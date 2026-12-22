@@ -1,0 +1,85 @@
+# The order's tests: a deadline, what the host was asked, and a crash at every step.
+
+# part: imports
+from '/std/testing' import *
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from './orders' import *
+
+# end
+const lamp = Order{id: "7", item: "lamp", euros: 40}
+
+# part: env
+struct Env:
+  clock: FakeClock
+  statuses: Mock<fn(String, String) -> Unit>
+  invoices: Mock<fn(Order) -> Unit>
+
+ista async fn withShop(body: ista async fn(Env)):
+  const statuses = mock(setStatus, fn(id, status): ())
+  const invoices = mock(sendInvoice, fn order: ())
+  const shelves = mock(shelfOf, fn item: "B4")
+  const carrier = mock(shipped, async fn(id, shelf): `${shelf}-${id}`)
+  await withClock(
+    async fn clock: await body(Env{clock, statuses, invoices})
+  )
+
+# end
+# part: deadline
+@Suite{"orders"}
+ista fn orders() -> Array<Test>: [
+  test("cancels after two weeks", withShop, async fn env: {
+    const order = spawn place(lamp)
+    await order.idle()
+    env.clock.advance(14d - 1s)
+    await order.idle()
+    assertEq(env.statuses.calls().length(), 1)
+    env.clock.advance(1s)
+    assertEq(await order.result(), Ok(()))
+    assertEq(env.statuses.calls()[-1], ("7", "cancelled"))
+  })
+]
+
+# end
+
+# part: payment
+@Suite{"orders, paid"}
+ista fn payments() -> Array<Test>: [
+  test("ships once all of it is paid", withShop, async fn env: {
+    const order = place(lamp)
+    paid("p1", 10)
+    paid("p1", 10) # the same payment, reported again
+    await runtime.commit()
+    assertEq(env.statuses.calls().length(), 1)
+    paid("p2", 30)
+    await order
+    assertEq(env.statuses.calls()[-1], ("7", "shipped as B4-7"))
+  })
+]
+
+# end
+# part: panic
+@Suite{"orders, without a shelf"}
+ista fn unshelved() -> Array<Test>: [
+  test("freezes when no shelf holds the item", withShop, async fn env: {
+    const shelves = mock(shelfOf, fn item: none)
+    const message = await expectPanic(async fn(): {
+      const order = place(lamp)
+      paid("p1", 40)
+      await order
+    })
+    assertEq(message, "No shelf holds a lamp.")
+  })
+]
+
+# end
+# part: crash
+@Suite{"orders, crashing"}
+ista fn crashing() -> Array<Test>: [
+  test("asks for the invoice again after a crash", withShop, async fn env: {
+    const order = spawnCrashingEveryAwait(async fn(): await place(lamp))
+    await order.idle()
+    assertEq(env.invoices.calls(), [(lamp,), (lamp,)])
+  })
+]
+# end

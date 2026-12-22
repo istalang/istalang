@@ -105,6 +105,12 @@
       }
     },
     {
+      // biome's resolver doesn't know Node's `node:sqlite`, and a program's build isn't there before
+      // its test builds it.
+      "includes": ["website/programs/shop/store.mjs", "website/programs/timer/page.mjs"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
       // avsc's package.json gives `main` as a directory (./lib), which biome's resolver doesn't
       // resolve; TypeScript and Node do, with its types. Only the Avro folder imports it.
       "includes": ["src/definition/formats/avro/**"],
@@ -126,6 +132,17 @@
         "examples/FormBuilder/form-builder/renderer/built-program.d.ts"
       ],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      // A host a tutorial shows is a program to read whole: it talks through the terminal, takes its
+      // port from the environment, and a named constant per number would hide what it does.
+      "includes": ["website/programs/**/*.mjs"],
+      "linter": {
+        "rules": {
+          "style": { "noMagicNumbers": "off", "noProcessEnv": "off" },
+          "suspicious": { "noConsole": "off" }
+        }
+      }
     },
     {
       // A model provider's JSON names its fields in snake_case.

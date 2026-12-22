@@ -1,0 +1,3 @@
+from '/std/inbox' import Inbox
+
+ista const payments = Inbox.create<Int>()
