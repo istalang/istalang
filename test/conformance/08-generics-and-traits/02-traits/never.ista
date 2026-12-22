@@ -99,18 +99,18 @@ live async fn main12() -> Int:
   use10(xs)
   #~^ 5101 `use10(xs)`
 
+# requiring a static function declared for Never, as the std declares Never.fromJson (§17.4)
+fn use12<T: json.Decodable>(xs: Array<T>) -> Int: xs.length()
+live async fn main14() -> Int:
+  const xs: Array<Never> = []
+  use12(xs)
+
 # requiring a static function, which would run
 fn use11<T: Default>(xs: Array<T>) -> Int: xs.length()
 live async fn main13() -> Int:
   const xs: Array<Never> = []
   use11(xs)
   #~^ 5101 `use11(xs)`
-
-fn use12<T: json.Decodable>(xs: Array<T>) -> Int: xs.length()
-live async fn main14() -> Int:
-  const xs: Array<Never> = []
-  use12(xs)
-  #~^ 5101 `use12(xs)`
 
 fn use13<T: Monoid>(xs: Array<T>) -> Int: xs.length()
 live async fn main15() -> Int:

@@ -48,9 +48,6 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
-      // How an entry takes its parameters, both ways: lowering's calls lay them out, a wrapper takes
-      // its own apart; one home, so no caller places the context itself (proposal 24).
-      "src/compiler/lowering/tables/entry-parameters.ts",
       // hosted-app's uikit: its catalog (every component and kit type, by group) and the vocabulary
       // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
@@ -666,6 +663,9 @@
       "src/compiler/syntax/declarations/type-declarations.ts=12",
       // The named primitives: a constant per name, its constructor and predicate.
       "src/compiler/checker/types/type/primitives.ts=11",
+      // The spelling a type carries: a variant per way it was written, and the few ways a rebuild
+      // keeps it, so no path rebuilding a type drops one.
+      "src/compiler/checker/types/type/alias-uses.ts=11",
       // One interned Kleene vocabulary: values and combinators change together.
       "src/compiler/checker/types/type/answers.ts=20",
       // The computed-type vocabulary: each variant, the parts a mapped type is built from, and the
