@@ -10,6 +10,7 @@
     "jsxImportSource": "preact",
     "types": ["node", "astro/client"]
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  // `tsc` passes over the templates; `astro check`, in the site's build, checks those listed here.
+  "include": ["**/*.ts", "**/*.tsx", "**/*.astro"],
   "exclude": ["**/node_modules", "dist"]
 }
