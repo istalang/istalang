@@ -11,10 +11,26 @@
 # The entries live in a store the map holds, which each watch reaches only through a `WeakRef`: a
 # watch holding the map, which holds the watch, would be a cycle, which no disposable may be on
 # (§16). Letting go of the map lets go of the store, so its entries and their watches go with it.
+"""
+A map that doesn't keep its keys alive.
+
+```ista
+from '/std/collections' import WeakMap
+from '/std/inbox' import Inbox
+
+ista fn label(names: WeakMap<Inbox<Int>, String>, box: Inbox<Int>) -> String:
+  names.get(box) ?? "unnamed"
+```
+"""
 
 struct _Entry<V> { value: V, watch: Future<Unit, Ista> }
 
 shared struct WeakMap<K: Disposable, V>:
+  """
+  A map from disposable values, such as inboxes or futures, to anything. An entry goes away by
+  itself after its key does, so a map can say something about a value without keeping it alive. It
+  can't be listed or counted. Every copy is the same map.
+  """
   _store: _Store<K, V> = new _Store<K, V>{}
 
 shared struct _Store<K: Disposable, V>:
@@ -25,26 +41,31 @@ shared struct _Store<K: Disposable, V>:
 ista fn dispose<K: Disposable, V>(self: _Store<K, V>): ()
 
 ista fn WeakMap.create<K: Disposable, V>() -> WeakMap<K, V>:
+  """An empty map."""
   new WeakMap<K, V>{}
 
 ista fn get<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> V?:
+  """The value for `key`, or `none`."""
   self->_store->entries.get(WeakRef(key))?.value
 
 ista fn has<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
+  """Whether the map has `key`. `key in map` asks the same."""
   self->_store->entries.has(WeakRef(key))
 
-# As `has`, for `in` (§10.2).
 @AliasFor{"has"}
 ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
+  """As `has`."""
 
-# Setting a key the map holds keeps its watch.
 ista fn set<K: Disposable, V>(self: WeakMap<K, V>, esc key: K, esc value: V):
+  """Sets the value for `key`."""
+  # Setting a key the map holds keeps its watch.
   const store = self->_store
   const reference = WeakRef(key)
   const watch = store->entries.get(reference)?.watch ?? _deleteOnDisposal(WeakRef(store), reference)
   store->entries[reference] = _Entry{value, watch}
 
 ista fn delete<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
+  """Removes `key`, and says whether it was there."""
   self->_store->entries.delete(WeakRef(key))
 
 ista async fn _deleteOnDisposal<K: Disposable, V>(

@@ -8,12 +8,30 @@
 # float, whose rounding is what a Decimal exists to avoid (§10.2). The operators are declared here,
 # so argument-dependent lookup finds them wherever a Decimal is used (§13.1); so are `abs`, `floor`,
 # `ceil` and `round`, which `math` has for floats.
+"""
+Exact decimal numbers, for money and anything else where `0.1 + 0.2` has to be `0.3`.
+
+```ista
+from '/std/decimal' import Decimal
+
+fn withTax(price: Decimal) -> String:
+  const total = price * 1.19
+  total.toFixed(2)
+```
+
+A number written where a `Decimal` is expected is one, as `1.19` is here. A `Decimal` mixes with
+`Int` but never with a `Float`. Adding, subtracting and multiplying are exact; only dividing rounds.
+"""
 
 from '/std/json' import * as json
 from '/std/math' import * as math, Rounding
 from '/std/strings' import indexOf, padStart, repeat, slice
 
 extern struct Decimal
+  """
+  An exact decimal number of any size. `12.50` and `12.5` are the same value; use `toFixed` to show
+  a fixed number of digits. It crosses as JSON as text.
+  """
 
 # The Decimal whose one form is `units` and `scale`, and the parts of a Decimal's.
 extern fn _decimal(units: Int, scale: Int) -> Decimal
@@ -26,24 +44,32 @@ const _maximumPlaces = 1_000_000_000
 # `/` keeps as many significant digits as IEEE 754's decimal128 does.
 const _significantDigits = 34
 
-fn Decimal.from(value: Int) -> Decimal: _decimal(value, 0)
+fn Decimal.from(value: Int) -> Decimal:
+  """The whole number as a `Decimal`: `Decimal(12)`."""
+  _decimal(value, 0)
 
-# Truncates toward zero.
 fn Int.from(value: Decimal) -> Int:
+  """Cuts off the fraction: `Int(price)`."""
   const units, scale = value._parts()
   math.div(units, 10 ** scale)
 
-# The nearest float, which reading its text gives.
 fn Float.from(value: Decimal) -> Float:
+  """The nearest float, which may not be exact."""
   Float.parse(value.toString())!
 
 # The text of a value has no exponent, no zeros ending its fraction and no `-0`: `-12.5`. `parse`
 # reads an optional `-`, digits and an optional fraction, so a text's length bounds its value's.
+
 fn toString(self: Decimal) -> String:
+  """The number in digits, with no exponent and no zeros at the end: `-12.5`."""
   const units, scale = self._parts()
   _written(units, scale)
 
 fn Decimal.parse(text: String) -> Result<Decimal>:
+  """
+  Reads digits with an optional `-` and fraction: `-12.50`. Anything else is an `Err`: a `+`, an
+  exponent, a space, or `.5`.
+  """
   if not _isDecimalText(text):
     return Err(
       Error{
@@ -56,16 +82,22 @@ fn Decimal.parse(text: String) -> Result<Decimal>:
   const fraction = text[point + 1..]
   Ok(_decimal(_int(text[0..point] + fraction), fraction.length()))
 
-# Exactly `places` digits after the point: `-12.50`.
 fn toFixed(self: Decimal, places: Int, mode: Rounding = Rounding.HalfAwayFromZero) -> String:
+  """
+  The number with exactly `places` digits after the point: `(12.5 as Decimal).toFixed(2)` is
+  `12.50`. A tie rounds away from zero unless `mode` says otherwise. Panics on negative `places`.
+  """
   const units, scale = self.round(places, mode)._parts()
   const text = _written(units, scale)
   if places == scale: text
   elif scale == 0: text + "." + "0".repeat(places)
   else: text + "0".repeat(places - scale)
 
-fn toJson(self: Decimal) -> json.Json: json.encodeText(self)
+fn toJson(self: Decimal) -> json.Json:
+  """The number as a JSON string, so no reader rounds it."""
+  json.encodeText(self)
 fn Decimal.fromJson(value: json.Json, path: String) -> Result<Decimal>:
+  """Reads a decimal from a JSON string. A JSON number is refused."""
   json.decodeText(value, path)
 
 # `+`, `-` and `*` are exact.
@@ -104,10 +136,14 @@ fn op_negate(value: Decimal) -> Decimal:
   const units, scale = value._parts()
   _decimal(-units, scale)
 
-# `/` rounds half to even to 34 significant digits, as IEEE 754's decimal128 does; `divide` with
-# `places` rounds the exact quotient to that many digits after the point. There is no infinite
-# Decimal, so every division by zero panics.
 fn op_divide(left: Decimal, right: Decimal) -> Decimal:
+  """
+  Divides, rounded to 34 digits when the result has more. Use `divide` to choose how many digits
+  after the point. Panics on division by zero.
+  """
+  # `/` rounds half to even to 34 significant digits, as IEEE 754's decimal128 does; `divide` with
+  # `places` rounds the exact quotient to that many digits after the point. There is no infinite
+  # Decimal, so every division by zero panics.
   const dividend, divisor = _ratio(left, right)
   if dividend == 0: return Decimal(0)
   # The quotient lies between 10 ** (magnitude - 1) and 10 ** (magnitude + 1), so moved `shift`
@@ -119,9 +155,11 @@ fn op_divide(left: Decimal, right: Decimal) -> Decimal:
   _decimal(_scaledQuotient(dividend, divisor, shift, Rounding.HalfEven), shift)
 
 fn op_divide(left: Decimal, right: Int) -> Decimal:
+  """Divides, rounded to 34 digits when the result has more. Panics on division by zero."""
   left / Decimal(right)
 
 fn op_divide(left: Int, right: Decimal) -> Decimal:
+  """Divides, rounded to 34 digits when the result has more. Panics on division by zero."""
   Decimal(left) / right
 
 fn divide(
@@ -130,6 +168,10 @@ fn divide(
   places: Int
   mode: Rounding = Rounding.HalfAwayFromZero
 ) -> Decimal:
+  """
+  Divides and rounds to `places` digits after the point: `divide(total, 3, 2)`. A tie rounds away
+  from zero unless `mode` says otherwise. Panics on division by zero.
+  """
   const dividend, divisor = _ratio(left, right)
   _checkedPlaces(places)
   _decimal(_scaledQuotient(dividend, divisor, places, mode), places)
@@ -140,6 +182,10 @@ fn divide(
   places: Int
   mode: Rounding = Rounding.HalfAwayFromZero
 ) -> Decimal:
+  """
+  Divides by a whole number and rounds to `places` digits after the point. Panics on division by
+  zero.
+  """
   divide(left, Decimal(right), places, mode)
 
 fn divide(
@@ -148,36 +194,58 @@ fn divide(
   places: Int
   mode: Rounding = Rounding.HalfAwayFromZero
 ) -> Decimal:
+  """
+  Divides a whole number and rounds to `places` digits after the point. Panics on division by zero.
+  """
   divide(Decimal(left), right, places, mode)
 
 # Integer quotients and remainders on aligned units inherit the Int operations’ sign rules.
+
 fn div(a: Decimal, b: Decimal) -> Decimal:
+  """Divides and cuts off the fraction, to a whole `Decimal`. Panics on division by zero."""
   const (x, y), _ = _aligned(a, b)
   Decimal(math.div(x, y))
 
-fn div(a: Decimal, b: Int) -> Decimal: div(a, Decimal(b))
+fn div(a: Decimal, b: Int) -> Decimal:
+  """Divides by a whole number and cuts off the fraction. Panics on division by zero."""
+  div(a, Decimal(b))
 
-fn div(a: Int, b: Decimal) -> Decimal: div(Decimal(a), b)
+fn div(a: Int, b: Decimal) -> Decimal:
+  """Divides a whole number and cuts off the fraction. Panics on division by zero."""
+  div(Decimal(a), b)
 
 fn floorDiv(a: Decimal, b: Decimal) -> Decimal:
+  """Divides and rounds down, to a whole `Decimal`. Panics on division by zero."""
   const (x, y), _ = _aligned(a, b)
   Decimal(math.floorDiv(x, y))
 
 fn floorDiv(a: Decimal, b: Int) -> Decimal:
+  """Divides by a whole number and rounds down. Panics on division by zero."""
   floorDiv(a, Decimal(b))
 
 fn floorDiv(a: Int, b: Decimal) -> Decimal:
+  """Divides a whole number and rounds down. Panics on division by zero."""
   floorDiv(Decimal(a), b)
 
 fn mod(a: Decimal, b: Decimal) -> Decimal:
+  """What is left after `floorDiv`, with the sign of `b`. Panics on division by zero."""
   const (x, y), scale = _aligned(a, b)
   _decimal(math.mod(x, y), scale)
 
-fn mod(a: Decimal, b: Int) -> Decimal: mod(a, Decimal(b))
+fn mod(a: Decimal, b: Int) -> Decimal:
+  """
+  What is left after `floorDiv` by a whole number, with the sign of `b`. Panics on division by zero.
+  """
+  mod(a, Decimal(b))
 
-fn mod(a: Int, b: Decimal) -> Decimal: mod(Decimal(a), b)
+fn mod(a: Int, b: Decimal) -> Decimal:
+  """
+  What is left of a whole number after `floorDiv`, with the sign of `b`. Panics on division by zero.
+  """
+  mod(Decimal(a), b)
 
 fn op_remainder(left: Decimal, right: Decimal) -> Decimal:
+  """What is left after `div`, with the sign of `left`. Panics on division by zero."""
   const (x, y), scale = _aligned(left, right)
   _decimal(x % y, scale)
 
@@ -198,20 +266,29 @@ fn op_compare(left: Int, right: Decimal) -> Int:
   op_compare(Decimal(left), right)
 
 fn abs(self: Decimal) -> Decimal:
+  """The number without its sign."""
   const units, scale = self._parts()
   _decimal(math.abs(units), scale)
 
 fn round(self: Decimal, places: Int = 0, mode: Rounding = Rounding.HalfAwayFromZero) -> Decimal:
+  """
+  Rounds to `places` digits after the point, a whole number without it. A tie goes away from zero
+  unless `mode` says otherwise. Panics on negative `places`.
+  """
   _checkedPlaces(places)
   const units, scale = self._parts()
   if scale <= places: self
   else: _decimal(_rounded(units, 10 ** (scale - places), mode), places)
 
-fn floor(self: Decimal) -> Decimal: self.round(0, Rounding.Floor)
-fn ceil(self: Decimal) -> Decimal: self.round(0, Rounding.Ceiling)
+fn floor(self: Decimal) -> Decimal:
+  """Rounds down to a whole number."""
+  self.round(0, Rounding.Floor)
+fn ceil(self: Decimal) -> Decimal:
+  """Rounds up to a whole number."""
+  self.round(0, Rounding.Ceiling)
 
-# Exact for an exponent of at least 0; a negative one divides as `/` does.
 fn op_power(base: Decimal, exponent: Int) -> Decimal:
+  """A power, exact for an exponent of 0 or more. A negative one divides, and rounds as `/` does."""
   const units, scale = base._parts()
   const places = scale * math.abs(exponent)
   if places > _maximumPlaces:

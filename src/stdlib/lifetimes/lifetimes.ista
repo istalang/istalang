@@ -7,53 +7,117 @@
 # with no `any` type, and the analysis of lifetimes sees what it keeps through its closures: a value
 # reaching its own holder is the cycle error (§16), as with any container. It is generic over the mark
 # of what it keeps (§9.2), as `Deferred` is, since a closure keeping an ista future is ista code.
+"""
+Keeps values alive for as long as something else lives, and runs code when a scope ends. `holder`,
+`onExit` and `start` need no import.
+
+```ista
+from '/std/log' import * as log
+from '/std/time' import * as time
+
+ista async fn remind(name: String) -> Unit:
+  await time.delay(1h)
+  log.info("Reminding " + name)
+
+ista async fn shift():
+  const hold = holder()
+  hold remind("Ada")
+  hold remind("Grace")
+  const cleanup = onExit log.info("The shift is over.")
+  await time.delay(8h)
+```
+
+A value is disposed as soon as nothing holds it, so an async call whose future is dropped stops. The
+annotations here describe the standard library to the compiler; a program has no use for them.
+"""
 
 # On an extern struct: a value of it holds what a value of `T` holds, a tuple listing several types
 # and `()` none. Without it, a value holds its type arguments.
+
 struct Holds<T>
+  """For the standard library: what a value of the annotated type keeps alive."""
 
 # On a function: each parameter, by name, comes to hold the values of the parameters listed for it.
 # Without it, a parameter taken by `&` keeps every other one, and nothing else is kept. On one with a
 # body, it stands for the body, which calls code the analysis can't follow (the prelude's resolvers,
 # deciding through the closures they hold): callers read the function as a native.
-struct Keeps { into: Map<String, Array<String>> }
+
+struct Keeps:
+  """For the standard library: which arguments the annotated function keeps alive, and in which."""
+  into: Map<String, Array<String>>
 
 # On an extern value struct: its natives change its values in place, and a value's width has no
 # bound (`Array`, `Map`), so a write through a value shared with another holder copies unboundedly
 # (proposal 25B, Rule 1).
+
 struct UnboundedSize
+  """For the standard library: marks a container that is changed in place."""
 
 # On a function: it hands its caller a value it removed from an argument, which then no longer holds
 # it (proposal 25B, Rule 5): a native, which has no body, or one whose hand-out runs through a
 # `WeakRef` the analysis can't follow (`Slot.take`).
+
 struct Takes
+  """
+  For the standard library: marks a function that hands out a value it removed from its argument.
+  """
 
 # On a function: it sends each function it is given plainly to another instance, copied with what it
 # captured (§17.1), so neither it nor what it gives holds any of the caller's (`spawn`, a context's
 # call): a native's claim, which no body shows.
-struct Sends
 
-# Releases its contents with the last reference to the holder (§16).
+struct Sends
+  """
+  For the standard library: marks a function that sends the functions it is given to another
+  instance.
+  """
+
 shared struct Holder<M: Persistence>:
+  """
+  Keeps values of any type alive until the holder itself is let go of. Make one with `const hold =
+  holder()`; then `hold work(item)` makes that call and keeps what it gives.
+  """
   _kept: Array<Fn<(), Unit, M>>
 
-# A holder keeping nothing yet; where it is declared decides how long what it keeps lives.
-M fn holder<M: Persistence>() -> Holder<M>: new Holder<M>{_kept: []}
+M fn holder<M: Persistence>() -> Holder<M>:
+  """
+  An empty holder. What it keeps lives as long as the variable or field holding it, so declare it
+  where that should end.
+  """
+  new Holder<M>{_kept: []}
 
-# Calls `make` now and keeps its value, of any type, as long as the holder lives: `hold start(job)`.
 M fn op_call<T, M: Persistence>(self: Holder<M>, make: Fn<(), T, M>):
+  """
+  Runs `make` now and keeps what it gives: `hold remind(user)` starts an async call and keeps it
+  running.
+  """
   const value = make()
   self->_kept.push(fn(): {
     const kept = value
   })
 
 # Disposal runs the saved function in its own mark, which reads what it names when it runs (§6.5).
-shared struct Deferred<M: Persistence> { _run: Fn<(), Unit, M> }
+
+shared struct Deferred<M: Persistence>:
+  """What `onExit` gives. Its function runs once, when nothing holds it any more."""
+  _run: Fn<(), Unit, M>
 
 M fn onExit<M: Persistence>(esc f: Fn<(), Unit, M>) -> Deferred<M>:
+  """
+  Runs `f` when the value it gives is let go of, usually at the end of the block: `const cleanup =
+  onExit log.info("done")`. Keep it in a variable or a holder. `f` runs on every way out, a `return`
+  or a cancelled call too, but not after a panic, and it can't wait. It reads its variables as they
+  are then.
+  """
   new Deferred<M>{_run: f}
 
-M fn dispose<M: Persistence>(self: Deferred<M>): self->_run()
+M fn dispose<M: Persistence>(self: Deferred<M>):
+  """Runs the function. The runtime calls this as the value is let go of."""
+  self->_run()
 
-# Starting returns the future to its caller, which owns the running job.
-K fn start<T, K in Persistence>(job: Fn<(), Future<T, K>, K>) -> Future<T, K>: job()
+K fn start<T, K in Persistence>(job: Fn<(), Future<T, K>, K>) -> Future<T, K>:
+  """
+  Calls an async function and gives its future, for handing a job straight to a holder: `hold
+  start(work)`, or `hold start { … }` for a block. Dropping the future stops the job.
+  """
+  job()

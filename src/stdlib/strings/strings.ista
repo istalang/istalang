@@ -2,18 +2,42 @@
 #
 # Every position and length counts code points, as a string's own indexing does (§19.3), so none
 # splits a code point. String's home supplies these methods to calls on String arguments (§13.1).
+"""
+Text. The methods have JavaScript's names and need no import when called on a string.
+
+```ista
+fn slug(title: String) -> String:
+  title.trim().toLowerCase().replaceAll(" ", "-")
+
+fn initials(name: String) -> String:
+  [for word in name.split(" ") if word != "": word[0]].join("")
+```
+
+Positions and lengths count code points, not UTF-16 units as in JavaScript, so `"👍".length()` is 1.
+A negative position counts from the end. Cut text with a range, `text[1..4]`.
+"""
 
 extern struct String
+  """
+  Text, a sequence of Unicode code points. It never changes: every method gives a new string. Write
+  values into it with a template, `` `Hello ${name}` ``, or with `+`.
+  """
 
 # The first position of `search` at or after `from`, the last at or before it, as JavaScript's
 # search starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
 # `self[0..from]` applies, clamped to the string's ends; a last search from before the start finds
 # nothing, as an Array's does.
+
 fn indexOf(self: String, search: String, from: Int = 0) -> Int:
+  """Where `search` first stands at or after `from`, or `-1`."""
   const found = self._find(search, utf16Length(self[0..from]))
   if found < 0: -1 else: self._positionAt(found)
 
 fn lastIndexOf(self: String, search: String, from: Int? = none) -> Int:
+  """
+  Where `search` last starts at or before `from`, or `-1`. Without `from` it searches the whole
+  string.
+  """
   const end = from ?? self.length()
   if end < -self.length(): return -1
   const before = self[0..end]
@@ -27,16 +51,23 @@ fn lastIndexOf(self: String, search: String, from: Int? = none) -> Int:
   if last < 0: -1 else: self._positionAt(last)
 
 fn startsWith(self: String, prefix: String) -> Bool:
+  """Whether the string begins with `prefix`. An empty prefix always fits."""
   self._between(0, utf16Length(prefix)) == prefix
 
 fn endsWith(self: String, suffix: String) -> Bool:
+  """Whether the string ends with `suffix`. An empty suffix always fits."""
   const start = utf16Length(self) - utf16Length(suffix)
   start >= 0 and self._between(start, utf16Length(self)) == suffix
 
 @Warn{"write xs[a..b]"}
 extern fn slice(self: String, start: Int = 0, end: Int? = none) -> String
+  """The text from `start` up to `end`. Write `text[start..end]` instead."""
 
 fn split(self: String, separator: String) -> Array<String>:
+  """
+  The parts between each `separator`. An empty separator gives every code point. To split by a
+  pattern, use a regex: `/\s+/.split(text)`.
+  """
   if separator == "": return [for character in self: character]
   let parts: Array<String> = []
   let start = 0
@@ -49,18 +80,32 @@ fn split(self: String, separator: String) -> Array<String>:
   parts
 
 extern fn trim(self: String) -> String
+  """The string without the spaces and line breaks at both ends."""
+
 extern fn trimStart(self: String) -> String
+  """The string without the spaces and line breaks at its start."""
+
 extern fn trimEnd(self: String) -> String
+  """The string without the spaces and line breaks at its end."""
 
 fn padStart(self: String, length: Int, fill: String = " ") -> String:
+  """
+  The string with `fill` repeated before it until it has `length` code points: `"7".padStart(3,
+  "0")` is `007`. A longer string stays as it is.
+  """
   _padding(self, length, fill) + self
 
 fn padEnd(self: String, length: Int, fill: String = " ") -> String:
+  """
+  The string with `fill` repeated after it until it has `length` code points. A longer string stays
+  as it is.
+  """
   self + _padding(self, length, fill)
 
-# `self` written `count` times. What is built doubles, so a count of n takes about twice log n
-# appends; a negative count is a bug in the program.
 fn repeat(self: String, count: Int) -> String:
+  """The string `count` times over. Panics on a negative count."""
+  # `self` written `count` times. What is built doubles, so a count of n takes about twice log n
+  # appends; a negative count is a bug in the program.
   if count < 0:
     panic("A string can't be repeated " + count + " times.")
   let repeated = ""
@@ -72,28 +117,44 @@ fn repeat(self: String, count: Int) -> String:
     if rest > 0: doubled += doubled
   repeated
 
-# Plain text: `$` in a replacement is just a `$`. Patterns are the regex module's. An empty search
-# matches before every code point and at the end, so `replace` puts its replacement first.
 fn replace(self: String, search: String, replacement: String) -> String:
+  """
+  The string with the first `search` replaced. `search` is plain text, and `$` means nothing special
+  in `replacement`; for patterns, use a regex.
+  """
+  # Plain text: `$` in a replacement is just a `$`. Patterns are the regex module's. An empty search
+  # matches before every code point and at the end, so `replace` puts its replacement first.
   const found = self._find(search, 0)
   if found < 0: return self
   const after = found + utf16Length(search)
   self._between(0, found) + replacement + self._between(after, utf16Length(self))
 
 fn replaceAll(self: String, search: String, replacement: String) -> String:
+  """
+  The string with every `search` replaced. `search` is plain text, and `$` means nothing special in
+  `replacement`.
+  """
   if search != "": return self.split(search).join(replacement)
   let replaced = replacement
   for character in self: replaced += character + replacement
   replaced
 
 extern fn toUpperCase(self: String) -> String
-extern fn toLowerCase(self: String) -> String
+  """The string in upper case, by Unicode's rules and no language's own."""
 
-# A template's `{}` takes the next value, `{n}` value `n`, and `{{` and `}}` write a brace. The
-# template is the program's own text, so a placeholder without a value, or a brace that is neither,
-# is a bug in it and panics (§12). `{}` counts on from the last `{}` alone, so writing `{n}`
-# between them doesn't move it; values no placeholder takes are left out.
+extern fn toLowerCase(self: String) -> String
+  """The string in lower case, by Unicode's rules and no language's own."""
+
 fn format(self: String, ...values: Array<String>) -> String:
+  """
+  Fills in a template held in a string: `"{} of {}".format("3", "10")`. `{}` takes the next value,
+  `{0}` the first, and `{{` and `}}` write braces. The values are strings. Panics when a placeholder
+  has no value. For text written in the code itself, use `` `${done} of ${total}` ``.
+  """
+  # A template's `{}` takes the next value, `{n}` value `n`, and `{{` and `}}` write a brace. The
+  # template is the program's own text, so a placeholder without a value, or a brace that is
+  # neither, is a bug in it and panics (§12). `{}` counts on from the last `{}` alone, so writing
+  # `{n}` between them doesn't move it; values no placeholder takes are left out.
   let written = ""
   let next = 0
   # A brace read and not yet written, with the digits read after an opening one.
@@ -125,7 +186,10 @@ fn format(self: String, ...values: Array<String>) -> String:
   written
 
 extern fn graphemes(self: String) -> Array<String>
+  """The characters as a reader sees them: an emoji made of several code points is one item."""
+
 extern fn utf16Length(self: String) -> Int
+  """The length JavaScript would report, in UTF-16 units."""
 
 # Searching and cutting by UTF-16 offset, which every function above keeps to a string's own text so
 # each step reads on from the last, never counting code points from the start: where `search` is
@@ -161,19 +225,29 @@ fn _strayBrace(template: String, brace: String) -> Never:
   )
 
 extern fn length(self: String) -> Int
+  """How many code points the string has."""
+
 fn at(self: String, index: Int) -> String?:
+  """The code point at `index`, or `none` outside the string."""
   const found = self[index..=index]
   if found == "": none else: found
 
-fn includes(self: String, search: String) -> Bool: self._find(search, 0) >= 0
+fn includes(self: String, search: String) -> Bool:
+  """Whether `search` stands anywhere in the string. `search in text` asks the same."""
+  self._find(search, 0) >= 0
 
 @AliasFor{"includes"}
 fn contains(self: String, search: String) -> Bool
 extern fn op_index(self: String, key: Int) -> String
+  """The code point at `key`, as a string. Panics outside the string; `at` gives `none` there."""
+
 extern fn op_index(self: String, key: Range) -> String
-# A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading
-# the next one never counts from the start.
+  """The text a range selects. It never panics on a range past the ends: it gives what there is."""
+
 fn iterate(self: String) -> fn() -> Step<String>:
+  """Goes over the code points. `for character in text` calls this."""
+  # A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading
+  # the next one never counts from the start.
   let offset = 0
   fn next() -> Step<String>:
     const character, after = self._characterAt(offset)
@@ -187,15 +261,22 @@ fn iterate(self: String) -> fn() -> Step<String>:
 extern fn _characterAt(self: String, offset: Int) -> (String, Int)
 extern fn op_add(left: String, right: String) -> String
 extern fn op_compare(left: String, right: String) -> Int
+  """Orders strings as the code does, not as a dictionary would: `"Z"` comes before `"a"`."""
+
 fn String.from<T: Stringable>(value: T) -> String:
+  """Any value's `toString`: `String(42)`."""
   value.toString()
 
-# Adding any Stringable value to a string, on either side, appends the text its `toString` writes.
 fn op_add<T: Stringable>(left: String, right: T) -> String:
+  """Appends the value's `toString`: `"Total: " + 42`."""
   left + right.toString()
 
 fn op_add<T: Stringable>(left: T, right: String) -> String:
   left.toString() + right
 
-fn toString(self: String) -> String: self
-fn String.parse(text: String) -> Result<String>: Ok(text)
+fn toString(self: String) -> String:
+  """The string itself."""
+  self
+fn String.parse(text: String) -> Result<String>:
+  """Always `Ok`, with the text as it is."""
+  Ok(text)

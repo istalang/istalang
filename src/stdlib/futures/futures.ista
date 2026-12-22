@@ -16,20 +16,46 @@
 # A failure is a `Result`, never a rejection, so `all`, `any` and `quorum` read `Ok` and `Err` to
 # decide when to stop. None disposes a future it is given (§16): it lets go of them when it returns,
 # so a loser the caller doesn't hold either is disposed then, while one held in a variable lives on.
+"""
+Waits on several futures at once. Each function works in `ista` and in `live` code.
+
+```ista
+from '/std/futures' import * as futures
+
+ista async fn ask(name: String) -> Result<Int>: Ok(name.length())
+
+ista async fn total() -> Result<Int>:
+  const answers = (await futures.all([ask("legal"), ask("finance")]))?
+  Ok(answers.reduce(0, fn(sum, each): sum + each))
+```
+
+An async call starts as it is made, so the calls in the list already run side by side. A failure is
+a `Result`, not an exception, so `all`, `any` and `quorum` take futures of one. Once a function here
+has its answer it lets go of the futures: a call nothing else holds is stopped, while one you keep
+in a variable goes on.
+"""
 
 from '/std/time' import * as time
 
 # The first of `futures` at `positions` to arrive once it is awaited: its position and value.
 # Awaited with no positions, it panics.
+
 struct First<T, K in Persistence>:
+  """What `first` gives. Await it, or use it as a case of a `select`."""
   futures: Array<Future<T, K>>
   positions: Array<Int>
   type Mode = K
 
 K fn first<T, K in Persistence>(futures: Array<Future<T, K>>) -> First<T, K>:
+  """
+  The first of `futures` to arrive, with its position: `const (index, value) = await
+  futures.first(calls)`. The others are left as they were, so you can wait on them again. Panics
+  when awaited on an empty list.
+  """
   First<T, K>{futures, positions: _everyPosition(futures)}
 
 K fn onAwait<T, K in Persistence>(self: First<T, K>, done: Resolver<(Int, T), K>):
+  """Waits on every future of the list. `await` and `select` call this."""
   if self.positions.length() == 0:
     panic("futures.first was given no futures.")
   for position in self.positions:
@@ -41,10 +67,13 @@ K async fn every<T, E, K in Persistence>(futures: Array<Future<Result<T, E>, K>>
 @AliasFor{"any"}
 K async fn some<T, E, K in Persistence>(futures: Array<Future<Result<T, E>, K>>) -> Result<T, Array<E>>
 
-# Every `Ok` value in position order, or the first `Err` as soon as it arrives.
 K async fn all<T, E, K in Persistence>(
   futures: Array<Future<Result<T, E>, K>>
 ) -> Result<Array<T>, E>:
+  """
+  Every value, in the order of the list, or the first `Err` as soon as one arrives. An empty list
+  gives `Ok([])`.
+  """
   const arrivals = _arrivals(futures)
   let values: Map<Int, T> = [:]
   let out = _everyPosition(futures)
@@ -59,20 +88,26 @@ K async fn all<T, E, K in Persistence>(
       case Err(error): return Err(error)
   Ok(_inOrder(values, futures.length()))
 
-# Every value in position order, once all resolved.
 K async fn allSettled<T, K in Persistence>(futures: Array<Future<T, K>>) -> Array<T>:
+  """
+  Waits for all of them and gives every value, in the order of the list. When the values are
+  `Result`s, a failed one doesn't end the wait.
+  """
   let values: Array<T> = []
   for arrival in _arrivals(futures): values.push(await arrival)
   values
 
-# The first value to arrive; panics on an empty list, as `first` does.
 K async fn race<T, K in Persistence>(futures: Array<Future<T, K>>) -> T:
+  """The first value to arrive, whether it is a success or not. Panics on an empty list."""
   (await first(futures)).1
 
-# The first `Ok` to arrive, or every error in position order once all failed.
 K async fn any<T, E, K in Persistence>(
   futures: Array<Future<Result<T, E>, K>>
 ) -> Result<T, Array<E>>:
+  """
+  The first `Ok` to arrive, or every error, in the order of the list, once all have failed. An empty
+  list gives `Err([])`.
+  """
   const arrivals = _arrivals(futures)
   let errors: Map<Int, E> = [:]
   let out = _everyPosition(futures)
@@ -87,12 +122,14 @@ K async fn any<T, E, K in Persistence>(
       case Err(error): errors[position] = error
   Err(_inOrder(errors, futures.length()))
 
-# The first `n` `Ok` values in the order they arrived, or the errors in position order once `n`
-# can't be reached.
 K async fn quorum<T, E, K in Persistence>(
   n: Int
   futures: Array<Future<Result<T, E>, K>>
 ) -> Result<Array<T>, Array<E>>:
+  """
+  The first `n` `Ok` values, in the order they arrived, or the errors so far as soon as `n` can no
+  longer be reached. Panics when `n` is negative or more than there are futures.
+  """
   if n < 0 or n > futures.length():
     panic("A quorum of " + n + " can't be reached among " + futures.length() + " futures.")
   const arrivals = _arrivals(futures)
@@ -113,19 +150,27 @@ K async fn quorum<T, E, K in Persistence>(
           return Err(_inOrder(errors, futures.length()))
   Ok(values)
 
-# The value of `future`, or `none` if `limit` passes first. When both are there, the value wins.
 K async fn timeout<T, K in Persistence>(future: Future<T, K>, limit: time.Duration) -> T?:
+  """
+  The value of `future`, or `none` once `limit` passes. A call written in place, `timeout(fetch(),
+  5s)`, is then stopped. If the future's own value can be `none`, the two look alike. When both are
+  there at once, the value wins.
+  """
   await select:
     case future as value: value
     case time.delay(limit): none
 
-# Calls `attempt` until it gives an `Ok`, at most `times` times, waiting `backoff` before the first
-# retry and twice as long before each next one: the first `Ok`, or the last `Err`.
 K async fn retry<T, E, K in Persistence>(
   times: Int = 3
   backoff: time.Duration = 1s
   attempt: Fn<(), Future<Result<T, E>, K>, K>
 ) -> Result<T, E>:
+  """
+  Calls `attempt` until it gives an `Ok`, at most `times` times, and gives that `Ok` or the last
+  `Err`. It waits `backoff` before the second try and twice as long before each one after: `await
+  futures.retry(times: 5) charge(card)`. Only an `Err` is tried again; a panic isn't. Panics when
+  `times` is below 1.
+  """
   if times < 1:
     panic("retry needs at least one attempt, not " + times + ".")
   let wait = backoff

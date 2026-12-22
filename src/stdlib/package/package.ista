@@ -3,9 +3,28 @@
 # types, `const package = Package: …` and `const lock = Lock: …`, which the toolchain reads by
 # compiling it. What the types can't state (a semver `version`, a link key's form) the toolchain
 # checks beside them (src/packages/schema/codec/, reported by src/packages/schema/manifest-check.ts).
+"""
+The types of a package's manifest, `package.ista`, and of its lockfile.
 
-# A package's manifest: who it is, what it builds with, and where its dependencies come from.
+```ista
+from '/std/package' import Package
+
+const package = Package:
+  name: "github.com/acme/approvals"
+  version: "1.0.0"
+  ista: ">=0.1.0"
+  license: "MIT"
+  programs: ["main": "/pkg/main"]
+```
+
+`ista add`, `ista remove` and `ista update` edit the manifest and the lockfile for you.
+"""
+
 struct Package:
+  """
+  A package's manifest: who it is, what it builds with, and where its dependencies come from.
+  `package.ista` gives one as `const package`.
+  """
   # The canonical Git address, `host/owner/repo[/subdir]`.
   name: String
   # Semver; the one source of the package's version.
@@ -23,8 +42,8 @@ struct Package:
   # A mount, or at the root a chained path, → where its package comes from.
   links: Map<String, Source> = [:]
 
-# Where a link's package comes from.
 enum Source:
+  """Where a dependency comes from."""
   # A Git repository: `ref` is a tag, branch or commit, `dir` the package's folder in it.
   Git(url: String, ref: String, dir: String = "")
   # A folder inside this manifest's repository.
@@ -32,11 +51,15 @@ enum Source:
   # The same copy as the package at `path`.
   Symlink(path: String)
 
-# The root's lockfile: an entry per canonical path of a package copy.
 struct Lock:
+  """
+  The lockfile, `package-lock.ista`: exactly which copy of each package the project uses. The
+  package commands write it.
+  """
   packages: Map<String, Locked>
 
 struct Locked:
+  """One package in the lockfile."""
   # From the package's own manifest.
   name: String
   # From the package's own manifest.
@@ -44,8 +67,8 @@ struct Locked:
   # As resolved, after the root's overrides.
   source: Pinned
 
-# A source as resolved.
 enum Pinned:
+  """Where a package in the lockfile came from, down to the commit."""
   # A Git source pinned to a commit and the content hash of what is vendored.
   Git(url: String, ref: String, dir: String, commit: String, hash: String)
   # A folder of the root's repository, already there.

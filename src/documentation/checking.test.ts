@@ -36,6 +36,14 @@ function checked(words: string, code: string, setup = '') {
 
 const clean = { isRefused: false, reported: [] };
 
+describe('an example titled as a test module', () => {
+  it('may import testing, which no other may', () => {
+    const code = "from '/std/testing' import assert\n\nfn check(): assert(true)";
+    expect(checked(' title="purchase.test.ista"', code)).toEqual(clean);
+    expect(checked(' title="purchase.ista"', code).isRefused).toBe(true);
+  });
+});
+
 describe('statements', () => {
   it('may call plain and ista functions, and live ones where they are live', () => {
     const durable = 'const a = plain()\nconst b = await durable()\n\na + b';

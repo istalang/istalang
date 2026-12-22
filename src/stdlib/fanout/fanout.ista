@@ -10,10 +10,30 @@
 # A revertible message carries a flag its holder sets when released (§15.3). A subscriber skips a
 # message flagged by the time it reaches it, while one that read it before keeps it, since a
 # received message is final.
+"""
+Sends each message to every subscriber, within one workflow. For a queue where each message goes to
+one receiver, use `inbox`.
+
+```ista
+from '/std/fanout' import * as fanout
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+
+ista async fn announce():
+  const news = fanout.create<String>()
+  const audit = news.subscribe(fn(text: String): log.info(text))
+  news.send("approved")
+  await runtime.commit()
+```
+"""
 
 from '/std/inbox' import Revertible
 
 shared struct Bus<M>:
+  """
+  A stream of messages that every subscriber reads. Every copy is the same bus. Make one with
+  `create`.
+  """
   _end: Slot<_Link<M>> = Slot.create<_Link<M>>()
 
 struct _Link<M>:
@@ -21,25 +41,42 @@ struct _Link<M>:
   retracted: Shared<Bool>
   next: Slot<_Link<M>>
 
-ista fn create<M>() -> Bus<M>: new Bus<M>{}
+ista fn create<M>() -> Bus<M>:
+  """A bus with no subscribers."""
+  new Bus<M>{}
 
 ista fn send<M>(self: Bus<M>, message: M):
+  """
+  Sends `message` to everyone subscribed now. It never waits, and with no subscribers the message is
+  lost.
+  """
   _ = _publish(self, message)
 
-# Sends `message`, retracted from every subscriber that hasn't read it when the holder is released.
 ista fn sendRevertible<M>(self: Bus<M>, message: M) -> Revertible<M>:
+  """
+  Sends `message`, and takes it back from the subscribers that haven't read it yet when the value
+  this gives is let go of.
+  """
   const retracted = _publish(self, message)
   fn retract(): retracted->value = true
   new Revertible<M>{retract}
 
-# Runs `handler` for each message sent from now on, in the order they were sent, one at a time,
-# until the future it returns is disposed, or the bus is and every message sent before is handled.
 ista fn subscribe<M>(self: Bus<M>, esc handler: ista async fn(M) -> Unit) -> Future<Unit, Ista>:
+  """
+  Runs `handler` for each message sent from now on, one at a time, in order. Keep the future this
+  gives: dropping it ends the subscription. It resolves once the bus is gone and its last message is
+  handled. A slow handler delays only its own subscription.
+  """
   _follow(self->_end, WeakRef(self), handler)
 
-# Disposing a bus (§16) lets go of the end of its chain. Declaring `dispose` is what makes a bus
-# disposable, and so something its subscriptions can watch.
-ista fn dispose<M>(self: Bus<M>): ()
+ista fn dispose<M>(self: Bus<M>):
+  """
+  Called by the runtime once nothing holds the bus. Subscriptions finish the messages already sent,
+  then end; they don't keep the bus alive.
+  """
+  # Disposing a bus (§16) lets go of the end of its chain. Declaring `dispose` is what makes a bus
+  # disposable, and so something its subscriptions can watch.
+  ()
 
 # Appends `message` to the stream: the flag that retracts it.
 ista fn _publish<M>(bus: Bus<M>, message: M) -> Shared<Bool>:

@@ -4,17 +4,34 @@
 # `integer` and `uuid` are the runtime's; `fraction` is code over `integer`, so mocking those two
 # fixes every value a test draws (§18). No function is named after a type, which it would hide in
 # this module (§13.1).
+"""
+Random values a workflow can rely on: a segment that runs again after a crash draws the same values
+it drew before.
 
-# A uniform integer among those the range reaches, its step included; panics on an empty range or
-# an open one.
+```ista
+from '/std/random' import integer, uuid
+
+ista async fn enroll() -> String:
+  const ticket = uuid()
+  const group = integer(1..=3)
+  `${ticket}, group ${group}`
+```
+
+The values are unpredictable enough to serve as tokens.
+"""
+
 extern fn integer(range: Range) -> Int
+  """
+  A random whole number from `range`, each equally likely: `integer(1..=6)` rolls a die, and
+  `integer(0..100 by 5)` gives a multiple of 5. Panics on a range that is empty or has no end.
+  """
 
-# A version 4 UUID (RFC 9562), in lowercase.
 extern fn uuid() -> String
+  """A random UUID, version 4, in lowercase."""
 
 # 2^53: every multiple of 1 / 2^53 below 1 is a float exactly, so each is equally likely.
 const _floatSteps = 9_007_199_254_740_992
 
-# A uniform float from 0 up to 1.
 fn fraction() -> Float:
+  """A random number from 0 up to 1, never 1 itself."""
   Float(integer(0.._floatSteps)) / Float(_floatSteps)

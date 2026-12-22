@@ -11,28 +11,74 @@
 # into it by the conversion every union has, and taken apart by type patterns (`case Int as n`).
 # A JSON number is an `Int` where it is whole, else a `Float`; `null` is `none`, so `Json?` is
 # `Json`, and only `has(k)` tells a missing key from a stored `null`.
+"""
+Reads and writes JSON. `parse` gives a typed value or an `Err` that names what doesn't fit, and
+`stringify` writes any value made of plain data.
 
+```ista
+from '/std/json' import * as json
+
+struct Order:
+  id: String
+  total: Int
+
+fn doubled(text: String) -> Result<String>:
+  const order = json.parse<Order>(text)?
+  Ok(json.stringify(Order{...order, total: order.total * 2}))
+```
+
+Structs, enums and tuples cross as JSON on their own; a type needs `toJson` and `fromJson` of its
+own only to be written differently.
+"""
+
+# Any JSON value, for data whose shape isn't known. Write one as plain values, `["a": 1, "b": [true,
+# none]]`, and take it apart with `match`: `case String as text`, `case Map<String, Json> as
+# fields`. `null` is `none`, so only `has` tells a missing key from a stored `null`. A whole number
+# is an `Int`, exact at any size, even when written `3.0`.
 type Json = None | Bool | Int | Float | String | Array<Json> | Map<String, Json>
 
 # Each implies Sendable (§8.4): a value read from JSON is a copy, so it may go anywhere.
-trait Encodable { fn toJson(self: Self) -> Json }
+
+trait Encodable:
+  """
+  Types that can be written as JSON. Every struct, enum and tuple of such types is one without
+  declaring anything. Declare `toJson` beside your type to write it another way.
+  """
+  fn toJson(self: Self) -> Json
 
 trait Decodable:
+  """
+  Types that can be read from JSON. Every struct, enum and tuple of such types is one without
+  declaring anything. Declare `fromJson` beside your type to read it another way; `path` says where
+  in the JSON the value stands, for the error's message.
+  """
   fn Self.fromJson(json: Json, path: String) -> Result<Self>
 
 # Annotations on fields (§5.5): the name a field has in JSON, a field left out of it, and an int
 # written as a string of its digits, for readers that would round a large number.
-struct JsonName { name: String }
+
+struct JsonName:
+  """On a field, the name it has in JSON: `@JsonName{"user_id"}`."""
+  name: String
 
 struct JsonSkip
+  """
+  On a field, leaves it out of JSON. Reading gives it its default, so the field needs one, or a type
+  that has a default of its own.
+  """
 
 struct JsonBigInt
+  """
+  On an `Int` field, writes it as a string of digits, for readers that would round a large number.
+  Reading accepts a string or a number.
+  """
 
-# Every value written to JSON goes through `encode`, the codecs below and those the compiler
-# writes included, so a value written before, unchanged, gives the JSON it gave then, and a host
-# gets the same object for it again (docs/arch/boundary.md). Codecs are pure (§17.4), so running one
-# again would give equal JSON anyway.
 fn encode<T: Encodable>(value: T) -> Json:
+  """Turns a value into `Json`."""
+  # Every value written to JSON goes through `encode`, the codecs below and those the compiler
+  # writes included, so a value written before, unchanged, gives the JSON it gave then, and a host
+  # gets the same object for it again (docs/arch/boundary.md). Codecs are pure (§17.4), so running
+  # one again would give equal JSON anyway.
   const written = _written(value)
   if written.length() == 1: written[0]
   else: _remember(value, value.toJson())
@@ -45,21 +91,43 @@ extern fn _written<T>(value: T) -> Array<Json>
 extern fn _remember<T>(value: T, json: Json) -> Json
 
 fn decode<T: Decodable>(json: Json) -> Result<T>:
+  """
+  Reads a value from `Json`. An `Err` has code `json` and a message that says where it doesn't fit:
+  `$.items[2].amount: expected an integer, found a string`.
+  """
   T.fromJson(json, "$")
 
 fn stringify<T: Encodable>(value: T) -> String:
+  """
+  Writes a value as JSON text. Object keys are sorted, so equal values give the same text. A float
+  JSON can't hold, NaN or an infinity, becomes `null`.
+  """
   _write(encode(value))
 
 fn parse<T: Decodable>(text: String) -> Result<T>:
+  """
+  Reads a value from JSON text: `json.parse<Order>(text)`. An `Err` has code `json` and says what is
+  wrong and where. An object that names one key twice is refused.
+  """
   const read, problem = _read(text)
   if read.length() == 1: T.fromJson(read[0], "$")
   else: Err(_error(problem))
 
-# The codecs of a type that crosses as the text its toString writes, read back through its parse,
-# such as `Time` and `Duration`: a type declares its own as one call to each.
-fn encodeText<T: Stringable>(value: T) -> Json: value.toString()
+fn encodeText<T: Stringable>(value: T) -> Json:
+  """
+  Writes a value as a JSON string, the text its `toString` gives. Use it as the `toJson` of a type
+  that reads better as text: `fn toJson(self: Sku) -> json.Json: json.encodeText(self)`.
+  """
+  # The codecs of a type that crosses as the text its toString writes, read back through its parse,
+  # such as `Time` and `Duration`: a type declares its own as one call to each.
+  value.toString()
 
-fn decodeText<T: Parsable>(json: Json, path: String) -> Result<T>: _decodedText(json, path, T.parse)
+fn decodeText<T: Parsable>(json: Json, path: String) -> Result<T>:
+  """
+  Reads a value from a JSON string through its type's `parse`. Use it as the `fromJson` of a type
+  whose `toJson` is `encodeText`.
+  """
+  _decodedText(json, path, T.parse)
 
 # `decodeText` through `parse` named: this module's own `parse` would stand in for a prelude type's
 # as `Parsable` asks (5145), so its codecs here name their parse.
@@ -99,39 +167,65 @@ extern fn _read(text: String) -> (Array<Json>, String)
 
 # Writing. A float JSON can't hold, NaN or an infinity, is written as null, as JavaScript does; an
 # object's keys are sorted when it is written, so equal values give the same JSON.
-fn toJson(self: Int) -> Json: self
 
-fn toJson(self: Float) -> Json: self
+fn toJson(self: Int) -> Json:
+  """The number itself."""
+  self
 
-fn toJson(self: Bool) -> Json: self
+fn toJson(self: Float) -> Json:
+  """The number itself. NaN and the infinities are written as `null`."""
+  self
 
-fn toJson(self: String) -> Json: self
+fn toJson(self: Bool) -> Json:
+  """`true` or `false`."""
+  self
 
-fn toJson(self: Unit) -> Json: none
+fn toJson(self: String) -> Json:
+  """The string itself."""
+  self
 
-# A `none` given for a `T?` leaves `T` unknown (§8.1), so `None` writes its own `null`.
-fn toJson(self: None) -> Json: self
+fn toJson(self: Unit) -> Json:
+  """`null`."""
+  none
 
-fn toJson(self: Json) -> Json: self
+fn toJson(self: None) -> Json:
+  """`null`."""
+  # A `none` given for a `T?` leaves `T` unknown (§8.1), so `None` writes its own `null`.
+  self
 
-# A function giving `Never` gives no value, so its outcome is never written, yet it has a codec.
-fn toJson(self: Never) -> Json: self
+fn toJson(self: Json) -> Json:
+  """The value itself."""
+  self
 
-fn toJson(self: Caller) -> Json: encodeText(self)
+fn toJson(self: Never) -> Json:
+  """
+  Never called, as there is no value of type `Never`. It lets types with a `Never` in them be
+  written.
+  """
+  # A function giving `Never` gives no value, so its outcome is never written, yet it has a codec.
+  self
+
+fn toJson(self: Caller) -> Json:
+  """The caller's key, as a string."""
+  encodeText(self)
 
 fn Caller.fromJson(value: Json, path: String) -> Result<Caller>:
+  """Reads a caller's key from a string."""
   _decodedText(value, path, Caller.parse)
 
 fn toJson<T: Encodable>(self: Array<T>) -> Json:
+  """An array of each item's JSON."""
   const items: Array<Json> = [for each in self: encode(each)]
   items
 
 fn toJson<T: Encodable>(self: T?) -> Json:
+  """`null` for `none`, else the value's JSON."""
   match self:
     case None: none
     case value: encode(value)
 
 fn toJson<K: Stringable, V: Encodable>(self: Map<K, V>) -> Json:
+  """An object, each key written by its `toString`."""
   let fields: Map<String, Json> = [:]
   for key, each in self: fields[key.toString()] = encode(each)
   fields
@@ -141,41 +235,50 @@ fn _encodeBigInt(value: Int) -> Json: String(value)
 extern fn _encodeHandle<T>(value: T) -> Json
 
 # Reading. Each takes the path of the JSON it reads, which a failure names: `$.items[2].amount`.
+
 fn Int.fromJson(json: Json, path: String) -> Result<Int>:
+  """Reads a whole number. `3.0` is one; `3.5` is an `Err`."""
   match json:
     case Int as value: Ok(value)
     case _: _mismatch(json, path, "an integer")
 
 fn Float.fromJson(json: Json, path: String) -> Result<Float>:
+  """Reads any number."""
   match json:
     case Int as value: Ok(Float(value))
     case Float as value: Ok(value)
     case _: _mismatch(json, path, "a number")
 
 fn Bool.fromJson(json: Json, path: String) -> Result<Bool>:
+  """Reads `true` or `false`."""
   match json:
     case Bool as value: Ok(value)
     case _: _mismatch(json, path, "a boolean")
 
 fn String.fromJson(json: Json, path: String) -> Result<String>:
+  """Reads a string."""
   match json:
     case String as value: Ok(value)
     case _: _mismatch(json, path, "a string")
 
 fn Unit.fromJson(json: Json, path: String) -> Result<Unit>:
+  """Reads `null`."""
   match json:
     case None: Ok(())
     case _: _mismatch(json, path, "null")
 
-# No value is a `Never`, so none reads as one: a modal whose view responds nothing decodes no
-# response.
 fn Never.fromJson(json: Json, path: String) -> Result<Never>:
+  """Always an `Err`, as there is no value of type `Never`."""
+  # No value is a `Never`, so none reads as one: a modal whose view responds nothing decodes no
+  # response.
   _mismatch(json, path, "no value (Never)")
 
 fn Json.fromJson(json: Json, path: String) -> Result<Json>:
+  """Gives the JSON as it is."""
   Ok(json)
 
 fn Array.fromJson<T: Decodable>(json: Json, path: String) -> Result<Array<T>>:
+  """Reads an array, or fails at the first item that doesn't fit."""
   match json:
     case Array<Json> as items:
       let decoded: Array<T> = []
@@ -185,11 +288,13 @@ fn Array.fromJson<T: Decodable>(json: Json, path: String) -> Result<Array<T>>:
     case _: _mismatch(json, path, "an array")
 
 fn Optional.fromJson<T: Decodable>(json: Json, path: String) -> Result<T?>:
+  """Reads `null` as `none`, and anything else as a `T`."""
   match json:
     case None: Ok(none)
     case _: Ok(T.fromJson(json, path)?)
 
 fn Map.fromJson<K: Parsable, V: Decodable>(json: Json, path: String) -> Result<Map<K, V>>:
+  """Reads an object, its keys through `K.parse`."""
   match json:
     case Map<String, Json> as fields:
       let decoded: Map<K, V> = [:]

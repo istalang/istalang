@@ -2,19 +2,38 @@
 #
 # There is no bytes type, so text goes in as its UTF-8, keys included, and every digest comes out as
 # text in the encoding asked for; `decode` gives text too, so it fails on bytes that aren't UTF-8.
+"""
+Hashes, signatures and text encodings.
+
+```ista
+from '/std/crypto' import Hash, hmac, timingSafeEqual
+
+fn isGenuine(body: String, signature: String, secret: String) -> Bool:
+  timingSafeEqual(hmac(Hash.Sha256, secret, body), signature)
+```
+
+There is no type for bytes: text goes in as UTF-8, and a digest comes out as text, in hex unless you
+ask for another encoding.
+"""
 
 enum Hash:
+  """A hash function. `Sha1` is broken, so use it only where an older system asks for it."""
   Sha1 # for interop with older systems only
   Sha256
   Sha384
   Sha512
 
 enum Encoding:
+  """
+  How bytes are written as text: lowercase hex, Base64 with padding, or `Base64Url`, the unpadded
+  form safe in a URL that JWTs use.
+  """
   Hex
   Base64
   Base64Url # unpadded, as JWT writes it
 
 extern fn hash(algorithm: Hash, data: String, encoding: Encoding = Encoding.Hex) -> String
+  """The hash of `data`: `hash(Hash.Sha256, text)`. It isn't meant for storing passwords."""
 
 extern fn hmac(
   algorithm: Hash
@@ -22,16 +41,25 @@ extern fn hmac(
   data: String
   encoding: Encoding = Encoding.Hex
 ) -> String
+  """
+  Signs `data` with a secret `key`, as webhooks and tokens do. Compare the result with
+  `timingSafeEqual`.
+  """
 
-# Takes the same time whatever two strings of one length hold; strings of different lengths are
-# unequal at once.
 extern fn timingSafeEqual(a: String, b: String) -> Bool
+  """
+  Whether two strings are the same, taking as long either way, so an attacker can't find a signature
+  by timing the answers. Strings of different lengths are told apart at once.
+  """
 
 extern fn encode(text: String, encoding: Encoding) -> String
+  """Writes `text`, as UTF-8, in `encoding`."""
 
-# Fails on text that isn't the encoding's canonical form (hex in either case), or whose bytes
-# aren't UTF-8.
 fn decode(text: String, encoding: Encoding) -> Result<String>:
+  """
+  Reads text back from `encoding`. An `Err` has code `decode`: the text isn't properly encoded, or
+  what it holds isn't UTF-8.
+  """
   const decoded, problem = _decoded(text, encoding)
   if problem == "": Ok(decoded)
   else: Err(Error{message: problem, code: "decode"})
