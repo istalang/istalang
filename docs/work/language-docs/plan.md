@@ -114,6 +114,7 @@ The outline's Learn half: Start, Tutorials, Concepts and Coming from.
 1. Every page of it answers the question the outline gives it, and none is a stub.
 2. A cold agent, following only the quickstart and one tutorial, ends with a working program and reports no missing step.
 3. Every example checks, and each tutorial's finished program passes its own tests in the suite.
+4. `start/why-istalang` gives every reason of `design.md § Why Istalang`, each with code and its limit, and says when not to use the language.
 
 ## P5b · Docs: reference
 
@@ -135,7 +136,7 @@ The outline's reference pages and the glossary.
 
 ## P6 · README and the guide's end
 
-- README: what the language is, its philosophy, what it solves, code, a comparison, install, links to the site and skill.
+- README: what the language is, its philosophy, what it solves, why a language (`design.md § Why Istalang`), code, a comparison, install, links to the site and skill.
 - `docs/guide.md` is deleted, references to it repointed, and anything only it said moved to the page or skill that owns it.
 
 **Accepted when:**

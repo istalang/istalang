@@ -25,6 +25,7 @@ tags: [docs, outline]
 | Slug | Page | Question |
 | --- | --- | --- |
 | `what-is-istalang` | What Istalang is | Is this for my problem, and what does it replace? |
+| `why-istalang` | Why Istalang | Why a language, and not a library in the one I know? The reasons and limits of `design.md § Why Istalang`, each with a short program. |
 | `install` | Install | How do I get `ista` and my editor working? |
 | `coding-agents` | Set up your coding agent | How do I give my agent the skill and `llms.txt`? |
 | `quickstart` | Quickstart | Can I see a program sleep, be killed, and carry on? |
@@ -141,6 +142,7 @@ docstrings and comments (P1b). Each function is shown once, on its type's page i
 | `node-host` | How do I write a host in Node.js? |
 | `browser` | How do I run a program in the browser? |
 | `own-store` | How do I keep instances in my own database? |
+| `limit-code` | How do I run code I don't fully trust: what it can reach, and how long and how large it may get? |
 | `deploy` | How do I deploy a new version while old instances run? |
 | `fix-frozen` | How do I inspect, retry or end a frozen instance? |
 | `observe` | How do I log, and see where an instance waits? |
