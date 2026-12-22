@@ -235,7 +235,7 @@ function packageInputs(
     }),
     isDataModule: entries.input({
       name: 'data module',
-      read: (module: ModuleId) => program.constantChecks.some((check) => check.module === module),
+      read: (module: ModuleId) => program.dataModules.has(module),
     }),
     mayNamePrivate: entries.input({
       name: 'private name access',

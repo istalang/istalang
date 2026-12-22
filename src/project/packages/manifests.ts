@@ -113,7 +113,7 @@ export function lockfileAt(
 }
 
 /**
- * The program of one file of the schema, with no packages: the std modules, and its own package's
+ * The program of one file of the schema, read as data, with no packages: the std modules, and its own package's
  * files, so an import of one is reported as no std module's (6010).
  */
 function schemaProgram(
@@ -121,7 +121,12 @@ function schemaProgram(
   loader: ModuleLoader,
   constantChecks: readonly ConstantCheck[],
 ): Program {
-  return buildProgram({ roots: [module], ...stdEnvironment([loader]), constantChecks });
+  return buildProgram({
+    roots: [module],
+    ...stdEnvironment([loader]),
+    constantChecks,
+    dataModules: [module.id],
+  });
 }
 
 /**

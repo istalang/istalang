@@ -144,9 +144,8 @@ export interface ProgramInputs {
   /** The std module the language refers to as `role`; undefined when the program lacks it. */
   readonly role: (role: LanguageModule) => ModuleId | undefined;
   /**
-   * Whether an app reads `module`'s constants as data, checking them itself (program/
-   * constant-checks.ts), as a package's manifest is: read without running code, so its constants
-   * call no function (§13.2).
+   * Whether an app reads `module` as data, without running code (`Program.dataModules`), so its
+   * constants call no function (§13.2).
    */
   readonly isDataModule: (module: ModuleId) => boolean;
   /** `module`'s tree, which tools walk up from a node; checking reads `itemsOf`. */

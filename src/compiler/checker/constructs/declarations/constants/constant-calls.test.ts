@@ -97,13 +97,25 @@ describe('a call not run', () => {
 
   it('in a module an app reads as data is refused (5975)', () => {
     const plain = stdProgramOf({ 'main.ista': 'fn v() -> String: "1.0"\nconst version = v()' });
-    const data = {
-      ...plain,
-      constantChecks: [{ module: idOf('main.ista'), constant: 'version', check: () => [] }],
-    };
+    const data = { ...plain, dataModules: new Set([idOf('main.ista')]) };
     const { codes, asked } = checkedWithEvaluator('', answering({ form: intForm(1) }), data);
     expect(codes).toEqual([5975]);
     expect(asked).toEqual([]);
+  });
+
+  it('in a module whose constant an app checks still runs', () => {
+    const plain = stdProgramOf({ 'main.ista': 'fn v() -> Int: 1\nconst version = v()' });
+    const checked = {
+      ...plain,
+      constantChecks: [{ module: idOf('main.ista'), constant: 'version', check: () => [] }],
+    };
+    const { codes, constantValue } = checkedWithEvaluator(
+      '',
+      answering({ form: intForm(1) }),
+      checked,
+    );
+    expect(codes).toEqual([]);
+    expect(constantValue('version')).toEqual(intData(1));
   });
 
   it("asks a program's checker for another evaluator than it was made with, as a broken invariant", () => {
