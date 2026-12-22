@@ -38,11 +38,21 @@ DEFERRED: none.
 
 DEBT FILED:
 - The host's loop is written by hand three times; should the package ship one? (P5c review)
-- The approval tutorial, the landing's purchase, `expense` and `agent` wait for people through jobs (above).
+- The approval tutorial, the landing's purchase, `expense` and `agent` wait for people through jobs (above). The reviewer would settle
+  it before the site goes live.
+- `npm run cohesion` fails on `src/documentation/index.ts`.
 
-QA: pending.
+QA: approve, at 8f875079f. First round: "Cold follow of node-host and fix-frozen from the packed npm package: every command and output
+matched", with eight violations. Second: "ONE item left. Everything else verified fixed (how-to + programs tests 31 passed, 61 examples
+check, node-host/fix-frozen walkthrough matches, keys confirmed by build --interface)." Third: "e25ed49d6 closes the last item; how-to
+tests pass, 61 examples check." Uncovered: "PostgreSQL rows, Neovim/Helix settings (not installed); browser page not followed in a
+browser; editors VS Code install; full verify not run." (The browser page was followed in headless Chrome by this phase.)
 
-REVIEW: pending.
+REVIEW: approve with debt, at 8f875079f. "The retry text now matches what I ran, with the deadline rule as a caution where an operator
+needs it. The cohesion failure is in debts.md. No new findings. [...] For the lead before the merge: the cohesion failure, and the P4/P5a
+programs whose deadlines don't fire on node-host's host." Its earlier rounds found a lost update, a lost wake and an instance stuck for
+good in the shop's hosts, and guides whose deadlines wouldn't fire: all fixed and tested. Of the runtime fix: "skipping the write for an
+ended instance is sound and is the right level."
 
 RISK:
 - Not run: the PostgreSQL code of `own-store`, and the Neovim and Helix settings of `tools/editors`: none of the three is on this machine.
