@@ -17,9 +17,9 @@ import type { Type } from '../../../types/type/index.ts';
 import type { Taken } from '../binding/applicability.ts';
 import {
   type CallArgument,
+  expectedNow,
   type Inapplicability,
   type Misfit,
-  unfoundIn,
 } from '../binding/call-arguments.ts';
 import { numericLeaves } from './numeric-preferences.ts';
 
@@ -115,7 +115,7 @@ export function unsettledMisfit(
     const instantiated = instantiatedFitOf(checker, taken, callArguments, index);
     return instantiated === undefined || instantiated.fit !== undefined
       ? []
-      : [{ index, expected: instantiated.expected, unfound: instantiated.unfound() }];
+      : [{ index, expected: instantiated.expected, unfound: instantiated.unfound }];
   });
   return misfits.length === 0 ? undefined : { kind: 'arguments', misfits };
 }
@@ -125,11 +125,8 @@ function subsetOf<Position>(some: ReadonlySet<Position>, all: ReadonlySet<Positi
 }
 
 /** An argument against its parameter as `instantiatedFitOf` reads them. */
-interface InstantiatedFit {
+interface InstantiatedFit extends Pick<Misfit, 'expected' | 'unfound'> {
   readonly type: Type;
-  readonly expected: Type;
-  /** `Misfit.unfound`, asked of a misfit alone. */
-  readonly unfound: () => Misfit['unfound'];
   readonly fit: Fit | undefined;
 }
 
@@ -152,10 +149,10 @@ function instantiatedFitOf(
   if (type === undefined || slot === undefined) {
     return undefined;
   }
-  const declared = inference.substituted(slot.type);
-  const expected = tentativeIn(declared, inference.reading) ?? declared;
+  const now = expectedNow(inference, slot.type);
+  const expected = tentativeIn(now.expected, inference.reading) ?? now.expected;
   const fit = checker.fitValue({ type, numeric: argument?.numeric }, expected);
-  return { type, expected, unfound: () => unfoundIn(inference, slot.type), fit };
+  return { type, expected, unfound: now.unfound, fit };
 }
 
 /**

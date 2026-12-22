@@ -48,12 +48,12 @@ import {
 import {
   type ArgumentMatching,
   type CallArgument,
+  expectedNow,
   type Inapplicability,
   type Misfit,
   passedViewsOf,
   type SignatureSlot,
   type Takes,
-  unfoundIn,
 } from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
 import { readContext } from './signature-contexts.ts';
@@ -346,8 +346,7 @@ function judgedArgument(
   if (!fits) {
     return {
       index,
-      expected: inference.substituted(slot.type),
-      unfound: unfoundIn(inference, slot.type),
+      ...expectedNow(inference, slot.type),
       memberOf: inference.unionStoodForNow(slot.type),
     };
   }

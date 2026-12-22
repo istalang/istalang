@@ -475,9 +475,9 @@ export class Inference {
     return this.#found((parameter) => this.boundOf(parameter));
   }
 
-  /** `declared` with what has been found so far substituted. */
-  substituted(declared: Type): Type {
-    return substitute(declared, this.substitution(), this.#fitting);
+  /** `declared` with what has been `found`, so far unless given, substituted. */
+  substituted(declared: Type, found = this.substitution()): Type {
+    return substitute(declared, found, this.#fitting);
   }
 
   /**
