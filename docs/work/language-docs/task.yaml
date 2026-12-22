@@ -17,16 +17,16 @@ phases:
     worktree: own
   - id: p5a
     title: "Docs: learn"
-    needs: [p3, p4]
+    needs: [p4]
     worktree: own
   - id: p5b
     title: "Docs: reference"
-    needs: [p3, p4]
+    needs: [p4]
     worktree: own
   - id: p5c
     title: "Docs: how-to and tools"
-    needs: [p3, p4]
+    needs: [p4]
     worktree: own
   - id: p6
     title: README and the guide's end
-    needs: [p5a, p5b, p5c]
+    needs: [p3, p5a, p5b, p5c]

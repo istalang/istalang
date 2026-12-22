@@ -15,10 +15,11 @@ The final state is `design.md`; the docs' page list is `outline.md`. What the sk
 
 ## Process
 
-**What everything shares is built first, then the benchmark before the skill, and the skill before the
-human docs.** Every skill edit is measured, and the mistakes models make tell the docs which rules need explaining.
+**What everything shares is built first, then the benchmark before the skill, and the website before the
+human docs.** Every skill edit is measured. The docs' pages need the website's page list, link checks and error examples, but nothing
+of the skill: the mistakes models make reach them from P2's baseline report, through the lead's brief.
 
-- **Order:** P1 → {P1b, P2, P4} → P3 (after P1b and P2) → {P5a, P5b, P5c} → P6. At most three run at once.
+- **Order:** P1 → {P1b, P2, P4}; P3 after P1b and P2; {P5a, P5b, P5c} after P4; P6 after all. At most three run at once.
 - **Examiners:** a reviewer on every phase. QA on P1 (wrong examples must be refused), P2 (grading must be
   right), P4 (in a browser), and P5a and P5c (a cold reader follows pages literally). P3's QA is the benchmark's held-out
   tasks. P1b and P5b skip QA: P1b changes only text, and P5b's examples are compiled and its reviewer checks the rules against the spec.
