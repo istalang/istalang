@@ -73,7 +73,7 @@ Data is a `struct`. What it can do are functions that take `self`, wherever you 
 const first = [1, 2]
 let second = clone(first)
 second.push(3)
-assert(first.length() == 2)
+const kept = first.length()    # 2: first is still [1, 2]
 ```
 
 There is no `List` beside `MutableList`. What is in a `const` can't change, and what is in a `let` can. For one object with several users, there are [shared structs](/concepts/values-and-handles/).

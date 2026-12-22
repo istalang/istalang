@@ -50,13 +50,15 @@ ista async fn reviewed(claim: String) -> String:
 An instance you want to find again gets a name when it starts:
 
 ```ista
-live async fn main():
-  const store = await Runtime.open(runtime.hostStore())
-  const reviewing = store.call("claim-7") review("claim-7")
-  _ = await reviewing
+live async fn submit(store: Runtime, claim: String) -> Result<String>:
+  await store.call(claim) review(claim)
 ```
 
-`store.call("claim-7")` runs a function in the instance named `claim-7`, and makes that instance if there is none. The name is yours to choose. Use something you already have, such as the number of the claim. It can't contain a `/`: spawned instances are named by the runtime, as `claim-7/1`.
+With `claim-7` for `claim`, this runs `review` in the instance named `claim-7`, and makes that instance if there is none. `store` is an open `Runtime`, which your program gets once, from `Runtime.open(runtime.hostStore())`. The name is yours to choose. Use something you already have, such as the number of the claim. It can't contain a `/`: spawned instances are named by the runtime, as `claim-7/1`.
+
+:::caution[Watch out]
+Every `call` starts the function you give it. So submit a claim once. After a restart, opening the store is enough: every unfinished instance carries on by itself.
+:::
 
 ## Talking to a running instance
 

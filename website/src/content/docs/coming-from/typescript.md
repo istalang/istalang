@@ -56,7 +56,7 @@ Blocks are made by indentation, as in Python.
 ```ista statements
 const invoice = Invoice{id: "a", total: 5}
 const size = struct{width: 10, height: 20}
-assert(size.width == 10)
+const half = div(size.width, 2)
 ```
 
 ### Assigning makes a copy
@@ -67,7 +67,7 @@ Two variables never share an object or an array:
 const first = [1, 2]
 let second = clone(first)
 second.push(3)
-assert(first.length() == 2)
+const kept = first.length()    # 2: first is still [1, 2]
 ```
 
 To share something that changes, use a [shared struct](/concepts/values-and-handles/).

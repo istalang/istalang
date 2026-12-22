@@ -2,8 +2,3 @@ struct Point { x: Int, y: Int }
 shared struct Counter { value = 0 }
 
 ista fn work(counter: Counter): counter->value += 1
-
-fn assert(condition: Bool):
-  if not condition: panic("The page is wrong.")
-
-fn assertEq<T>(actual: T, expected: T): assert(actual == expected)

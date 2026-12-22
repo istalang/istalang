@@ -8,7 +8,7 @@ You already know why this is worth having. This page says how the same ideas loo
 ```ista
 ista async fn order(id: String, card: String) -> String:
   const paid = await runtime.delegate charge(card, id)    # an activity
-  if not paid: return "declined"
+  if paid is Err(_): return "declined"
   await select:                                           # a signal, or a timer
     case packed.receive(): "shipped"
     case time.delay(3d): "late"
@@ -50,18 +50,15 @@ One stretch of code can still run twice: the one after the last save, when the p
 Engines retry an activity by default. A job here is repeated only when the process stops. If the service says no, you get that answer and decide:
 
 ```ista
-ista async fn charged(card: String, id: String) -> Bool:
-  for attempt in 1..=3:
-    if await runtime.delegate charge(card, id): return true
-    await time.delay(1m * attempt)
-  false
+ista async fn charged(card: String, id: String) -> Result<String>:
+  await futures.retry(times: 3, backoff: 1m) { runtime.delegate charge(card, id) }
 ```
 
-`/std/futures` has a `retry` that does this. See [Retry a failing call](/how-to/retry/).
+An `Err` is tried again, after one minute and then after two. [Retry a failing call](/how-to/retry/) has more.
 
 ### Jobs run at least once
 
-As with activities, a job can run again when the process dies before its result is saved. So give the service an id it can recognize, as `charge` gets the order's above. [Make an external call safe to repeat](/how-to/idempotent-calls/) has more.
+As with activities, a job can run again when the process dies before its result is saved. So `charge` above takes the order's id, for the service to recognize. [Make an external call safe to repeat](/how-to/idempotent-calls/) has more.
 
 ### Nothing is operated for you
 

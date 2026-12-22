@@ -5,7 +5,14 @@ description: Build an order that reserves stock, charges a card and books a cour
 
 When the courier can't come, the customer must get their money back and the lamp must go back on the shelf. You will write each undo beside the step it undoes, once. It takes about ten minutes, and it assumes you have [installed `ista`](/start/install/).
 
-Make a new folder and run `npx ista init` in it. All of the program goes in `order.ista`.
+In the project where you installed `istalang`, make a folder for this program:
+
+```sh
+mkdir payment && cd payment
+npx ista init
+```
+
+All of the program goes in `order.ista`.
 
 ## Say what the outside world does
 
@@ -91,7 +98,7 @@ What `fulfil` holds is safe in a crash. An outside call is not: if the process d
 
 ::program{file="payment/order.test.ista" part="crash"}
 
-The order is right in the end, but the card service was asked twice. So the service must know a repeat when it sees one. Payment services take a key for this. `fulfil` calls `chargeCard` directly, so the runtime gives your host such a key with each call, the same one when the call is repeated. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how to pass it on.
+The order is right in the end, but the card service was asked twice. So the service must know a repeat when it sees one. Here the order's id tells it. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows what to do when there is no such id.
 
 ## The finished program
 

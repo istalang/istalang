@@ -25,8 +25,10 @@ export default {
     return null;
   },
   '/pkg/orders.charge(String, Int)': async (orderId, total) => {
-    const receipt = await payments.charge({ total, idempotencyKey: orderId });
-    return { _type: 'Ok', value: receipt };
+    const answer = await payments.charge({ total, idempotencyKey: orderId });
+    return answer.declined
+      ? { _type: 'Err', error: { message: answer.reason, code: 'declined' } }
+      : { _type: 'Ok', value: answer.receipt };
   },
 };
 ```
@@ -47,7 +49,7 @@ An instance reads a setting once and keeps it, so it doesn't change under a runn
 
 Values cross as JSON, and are checked against their types on the way in. A wrong answer from the host is reported where it was asked for. It never travels on into your program as a value of the wrong type.
 
-A promise that is rejected is a bug to the program: the code that waited for it [panics](/concepts/errors-and-panics/). So catch what you expect, such as a declined card, and return it as an `Err`.
+A promise that is rejected is a bug to the program: the code that waited for it [panics](/concepts/errors-and-panics/). So return what you expect to go wrong, such as a declined card, as an `Err`, as `charge` does above.
 
 - A struct is an object. An enum is an object whose `_type` names the form.
 - `none` is `null`.
@@ -58,12 +60,7 @@ A promise that is rejected is a bug to the program: the code that waited for it 
 
 ## Calls can repeat
 
-A crash can make the program run its last stretch again, and then it makes the same calls again. Your service must recognize a repeat:
-
-- **A function that durable code calls directly** comes with a key, the same one for every repeat. Pass it to your payment provider, or keep it in your table next to the row.
-- **A job** comes with none. Give it an id of your own among its arguments, as `charge` takes the order's id above.
-
-[Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
+After a crash, the program runs its last stretch again, and makes the same calls again. So a service must recognize a repeat. That is why `charge` above takes the order's id. [Awaits and commits](/concepts/awaits-and-commits/#outside-calls-are-the-exception) says which calls bring a key of their own.
 
 ## What else a host does
 

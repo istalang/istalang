@@ -5,7 +5,14 @@ description: Build an expense claim with a live form in the browser and a proces
 
 A form lives for minutes and belongs to a browser. A claim lives for days and must survive a restart. You will write both in one program, sharing their types and rules. It takes about half an hour, and it assumes you have [installed `ista`](/start/install/).
 
-Make a new folder and run `npx ista init` in it. You will write four `.ista` files, a host and a web page. There is no framework: every line is on this page.
+In the project where you installed `istalang`, make a folder for this program:
+
+```sh
+mkdir expense && cd expense
+npx ista init
+```
+
+You will write four `.ista` files, a host and a web page. There is no framework: every line is on this page.
 
 ## Say what a screen is
 

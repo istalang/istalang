@@ -5,6 +5,15 @@ description: Build a leave request that waits days for a manager, reminds them e
 
 You will write one function that does the work of a state table, a reminder job and a timeout checker. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/).
 
+In the project where you installed `istalang`, make a folder for this program:
+
+```sh
+mkdir approval && cd approval
+npx ista init
+```
+
+The program goes in `leave.ista`, and its test in `leave.test.ista`.
+
 ## Describe the decision
 
 A request is a `struct`. It ends in one of three ways, which an `enum` lists, each with what it carries:

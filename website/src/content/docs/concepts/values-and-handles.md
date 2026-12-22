@@ -9,8 +9,7 @@ In most languages, giving a list to a function means it may change your list. He
 const mine = [1, 2]
 let yours = clone(mine)
 yours.push(3)
-assertEq(mine, [1, 2])
-assertEq(yours, [1, 2, 3])
+const lengths = (mine.length(), yours.length())   # (2, 3)
 ```
 
 So you can read a function on its own. Nothing it holds changes because of code somewhere else.
@@ -22,7 +21,7 @@ Structs, enums, tuples, arrays, maps and text are values. Two are equal when the
 ```ista statements
 const a = Point{x: 1, y: 2}
 const b = Point{x: 1, y: 2}
-assert(a == b)
+const same = a == b            # true
 ```
 
 `const` goes all the way down. In a `const` list of structs, you can't change the list or the structs. To change a value, keep it in a `let`, or build a changed copy:

@@ -58,11 +58,19 @@ The result crosses as JSON, so it must be data: a struct or a number, not a conn
 A program starts live, because it starts with a process:
 
 ```ista
+ista const purchased = purchase("order-17", "4242")
+
+ista async fn outcome() -> String: await purchased
+
 live async fn main() -> String:
-  await runtime.run("order-17") purchase("order-17", "4242")
+  await runtime.run("order-17") outcome()
 ```
 
-`runtime.run` opens the store and runs `purchase` in the workflow named `order-17`. An application that hosts Istalang does the same from JavaScript. [Instances and messages](/concepts/instances-and-messages/) has more on names.
+`runtime.run` opens the store and calls `outcome` in the workflow named `order-17`. An application that hosts Istalang does the same from JavaScript. [Instances and messages](/concepts/instances-and-messages/) has more on names.
+
+:::caution[Watch out]
+Each start of the program makes that call again. If `main` called `purchase` itself, a restart would begin a second purchase beside the first. The `ista const` is made once in the workflow, so every start waits for the same one. [One value per context](/reference/variables-and-constants/#one-value-per-context) has the rule.
+:::
 
 ## The compiler keeps them apart
 

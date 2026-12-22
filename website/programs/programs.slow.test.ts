@@ -1,11 +1,12 @@
 /**
  * Every program the site shows is right: each package here checks, is in canonical format and passes
- * its own tests, run as users run them, and each host a page shows does what the page says of it.
+ * its own tests, run as users run them. What a page says of running one, stopping it and running it
+ * again is so.
  */
 
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { globSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, globSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -36,21 +37,41 @@ describe.each(packages)('%s', (name) => {
   });
 });
 
-/** A run of the package `name` on its own host and a store of its own, as its page has a reader start it. */
-function hosted(name: string, env: readonly (readonly [string, string])[] = []) {
+/** A folder a program saves in, gone after the test. */
+function newStore(): string {
   const store = mkdtempSync(join(tmpdir(), 'istalang-program-'));
-  const child = spawn(process.execPath, [ista, 'run', '--store', store, '--host', 'host.mjs'], {
+  onTestFinished(() => rmSync(store, { recursive: true, force: true }));
+  return store;
+}
+
+/** A run of the package `name` saving in `store`, started as its page has a reader start it. */
+function started(name: string, store: string, { port }: { readonly port?: number } = {}) {
+  const host = existsSync(join(programs, name, 'host.mjs')) ? ['--host', 'host.mjs'] : [];
+  const child = spawn(process.execPath, [ista, 'run', '--store', store, ...host], {
     cwd: join(programs, name),
-    env: Object.fromEntries(env),
+    env: port === undefined ? {} : Object.fromEntries([['PORT', String(port)]]),
   });
   onTestFinished(() => {
     child.kill();
-    rmSync(store, { recursive: true, force: true });
   });
-  return child;
+  const outcome = written(child.stdout, '\n');
+  // A run that is stopped gives none.
+  outcome.catch(() => undefined);
+  return {
+    /** What it prints once it ends. */
+    outcome,
+    /** What it has said to the terminal from its start, once that includes `wanted`. */
+    said: (wanted: string) => written(child.stderr.pipe(new PassThrough()), wanted),
+    answer: (line: string) => child.stdin.write(`${line}\n`),
+    /** Stops it where it stands, as Ctrl+C does. */
+    stop: async () => {
+      child.kill('SIGINT');
+      await once(child, 'exit');
+    },
+  };
 }
 
-/** What `output` has written once `wanted` is in it; the run ending without it fails the test. */
+/** What `output` has written once `wanted` is in it; its ending without it fails the test. */
 async function written(output: AsyncIterable<unknown>, wanted: string): Promise<string> {
   let text = '';
   for await (const chunk of output) {
@@ -62,50 +83,78 @@ async function written(output: AsyncIterable<unknown>, wanted: string): Promise<
   throw new Error(`The run ended without '${wanted}': ${text}`);
 }
 
-it('the landing’s host answers what its program asks', { timeout: longTestTimeout }, async () => {
-  // Stopped once it has answered: a run stays until its deadline's timer fires (debts.md).
-  await expect(written(hosted('landing').stdout, '\n')).resolves.toBe('"paid: rcpt_PR-0193"\n');
-});
-
-it('the agent’s host asks its reader, searches and ends', {
+it('the quickstart’s countdown carries on where it was stopped', {
   timeout: longTestTimeout,
 }, async () => {
-  const program = hosted('agent');
-  const outcome = written(program.stdout, '\n');
-  await written(program.stderr.pipe(new PassThrough()), 'Draft 1');
-  program.stdin.write('Margins?\n');
-  await written(program.stderr.pipe(new PassThrough()), 'Draft 2');
-  program.stdin.write('\n');
-  await expect(outcome).resolves.toContain('Found on \\"Margins?\\"');
+  const store = newStore();
+  const first = started('greeting', store);
+  await first.said('step 2');
+  await first.stop();
+  const second = started('greeting', store);
+  await expect(second.said('step 4')).resolves.not.toContain('step 2');
+  await expect(second.outcome).resolves.toBe('"finished after 4 steps"\n');
 });
 
-it('the expense’s host shows each person their screen', { timeout: longTestTimeout }, async () => {
-  const port = await freePort();
-  const program = hosted('expense', [['PORT', String(port)]]);
-  const outcome = written(program.stdout, '\n');
-  await written(program.stderr, 'ista: run');
-  const of = (person: string) => `http://localhost:${port}/${person}`;
-  const screen = async (person: string, wanted: string) => {
-    const { body } = await fetch(`${of(person)}/screen`);
-    if (body === null) {
-      throw new Error('The host streams no screen.');
-    }
-    return written(body.pipeThrough(new TextDecoderStream()), wanted);
-  };
-  const tell = (person: string, event: object) =>
-    fetch(`${of(person)}/events`, { method: 'POST', body: JSON.stringify(event) });
+it('the landing’s host answers what its program asks', { timeout: longTestTimeout }, async () => {
+  // Stopped once it has answered: a run stays until its deadline's timer fires (debts.md).
+  await expect(started('landing', newStore()).outcome).resolves.toBe('"paid: rcpt_PR-0193"\n');
+});
 
+it('the agent, stopped at its second draft, asks only its reader again', {
+  timeout: longTestTimeout,
+}, async () => {
+  const store = newStore();
+  const first = started('agent', store);
+  await first.said('Draft 1');
+  first.answer('Margins?');
+  await first.said('Draft 2');
+  await first.stop();
+  const second = started('agent', store);
+  await expect(second.said('Draft 2')).resolves.not.toContain('[model]');
+  second.answer('');
+  await expect(second.outcome).resolves.toContain('Found on \\"Margins?\\"');
+});
+
+it('the expense, stopped while Dana decides, shows both their screens again', {
+  timeout: longTestTimeout,
+}, async () => {
+  const store = newStore();
+  const port = await freePort();
+  const { screen, tell } = pagesAt(port);
+  const first = started('expense', store, { port });
+  await first.said('ista: run');
   await screen('sam', '#0');
   await tell('sam', { _type: 'Typed', key: '#0', value: 'Train' });
   await tell('sam', { _type: 'Typed', key: '#1', value: '900' });
   await screen('sam', 'Dana has to approve it.');
   await tell('sam', { _type: 'Pressed', label: 'Send' });
+  await screen('dana', 'Train: 900 euros');
+  await first.stop();
+
+  const second = started('expense', store, { port });
+  await second.said('ista: run');
   await screen('sam', 'Waiting for dana.');
   await screen('dana', 'Train: 900 euros');
   await tell('dana', { _type: 'Pressed', label: 'Approve' });
   await screen('sam', 'Your expense: approved.');
-  await expect(outcome).resolves.toBe('"approved"\n');
+  await expect(second.outcome).resolves.toBe('"approved"\n');
 });
+
+/** The expense's pages as a browser uses them: a person's screen, and what they do on it. */
+function pagesAt(port: number) {
+  const of = (person: string) => `http://localhost:${port}/${person}`;
+  return {
+    screen: async (person: string, wanted: string) => {
+      const { body } = await fetch(`${of(person)}/screen`);
+      if (body === null) {
+        throw new Error('The host streams no screen.');
+      }
+      return written(body.pipeThrough(new TextDecoderStream()), wanted);
+    },
+    tell: (person: string, event: object) =>
+      fetch(`${of(person)}/events`, { method: 'POST', body: JSON.stringify(event) }),
+  };
+}
 
 /** A port nothing listens on. */
 async function freePort(): Promise<number> {

@@ -5,7 +5,14 @@ description: Build an agent that drafts with a model, searches with a slow tool,
 
 An agent's work is mostly waiting: seconds for a model, minutes for a tool, days for the person who must approve. You will write that as one loop. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/). It needs no model: a stand-in answers, and you put yours in its place at the end.
 
-Make a new folder and run `npx ista init` in it. The agent goes in `research.ista`.
+In the project where you installed `istalang`, make a folder for this program:
+
+```sh
+mkdir agent && cd agent
+npx ista init
+```
+
+The agent goes in `research.ista`.
 
 ## Name what the agent uses
 
