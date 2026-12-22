@@ -46,7 +46,11 @@ ista: run abcd869e-2e0c-470b-b7a4-be11d3ecdc6d
 
 It starts at step 3. The loop was in its second turn when you killed it, and `steps` was 2. Both were saved at the `await`, so both came back.
 
-Run it a third time and you get the outcome at once, since the work is done. Delete the folder `saved` to start over.
+Run it a third time and you get the outcome at once, since the work is done. To start over, delete the folder `saved`.
+
+:::note
+Do the same after you change the program. A workflow [keeps the code it started with](/concepts/versions/), so the new code can't continue the old `countdown`, and `ista run` says `The context 'countdown' runs another program.`
+:::
 
 ## What happened
 

@@ -90,7 +90,7 @@ One thing is never worked out for you: a union. When two branches give different
 ```ista error 5005
 fn label(count: Int):
   const shown = if count > 0: count else: "none"
-  show(shown)
+  show(`${shown}`)
 ```
 
 Say what you mean, and it is accepted:

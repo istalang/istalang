@@ -1,0 +1,11 @@
+from '/std/json' import * as json
+
+type Status = "open" | "paid"
+
+struct Invoice { id: String, total: Int, status: Status = "open" }
+
+ista async fn sendReceipt(id: String): return
+ista async fn archive(id: String): return
+
+fn assert(condition: Bool):
+  if not condition: panic("The page is wrong.")

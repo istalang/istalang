@@ -1,0 +1,7 @@
+from '/std/inbox' import Inbox
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern live async fn charge(card: String, id: String) -> Bool
+
+ista const packed = Inbox.create<Bool>()
