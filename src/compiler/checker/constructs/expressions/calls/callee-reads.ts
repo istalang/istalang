@@ -34,8 +34,8 @@ import { readReceiver } from './method-receivers.ts';
  * optional call's target, §6.4); for `x.f(…)` the receiver, what `f` means on it and the type of
  * the value its field holds or its getter gives, the getter read now as a field is (§5.2), unless
  * the receiver stops the call or `f` means two things, which the call reports; or nothing, for a
- * function named, in parentheses or not (`(P.make)()`): a missing name, a namespace's member, a type's static function, a function or a
- * variant.
+ * function named, in parentheses or not (`(P.make)()`): a missing name, a namespace's member, a
+ * type's static function, a function or a variant.
  */
 export function calleeRead(context: BodyContext, node: Call): CalleeRead {
   if (node.isOptional) {
