@@ -14,7 +14,7 @@ import type { Program } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import { checkProgram } from '../../check.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 
 /**
  * A function `f` whose body nests `depth` lambdas, each returning the next; `x` is declared as a

@@ -6,11 +6,12 @@
 
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
-import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
+import type { Checker } from '../src/compiler/checker/check.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys/index.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
+import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/functions.ts';
 import { completionsAt } from '../src/editor/language-service/completion/index.ts';

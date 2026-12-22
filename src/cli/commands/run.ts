@@ -19,7 +19,7 @@
  * read or the host module can't implement externs.
  */
 
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { FormatError } from '../../definition/formats/format.ts';
@@ -29,7 +29,7 @@ import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import type { DeployedProgram } from '../../runtime/host/entries/programs.ts';
 import type { Runtime } from '../../runtime/host/index.ts';
 import type { Advanced } from '../../runtime/instance-state.ts';
-import { seedBytes } from '../../runtime/random-draws.ts';
+import { freshSeed } from '../../runtime/random-draws.ts';
 import { Refusal } from '../../runtime/refusal.ts';
 import { type InstanceStore, memoryStore } from '../../runtime/store.ts';
 import {
@@ -38,26 +38,32 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry } from '../compile-entry.ts';
+import {
+  type ConstantFuelOption,
+  compiledEntry,
+  loadedSideRunner,
+  withConstantFuel,
+} from '../compile-entry.ts';
 import { directoryStore } from '../directory-store.ts';
 import { loadHostModule } from '../host-module.ts';
 import { logLine } from '../log-lines.ts';
 
-interface RunOptions {
+interface RunOptions extends ConstantFuelOption {
   readonly store?: string;
   readonly host?: string;
 }
 
 export const defineRunCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('run')
-    .description("run a program's live async fn main() and print its outcome")
-    .argument('[entry]', "a program of the package (default: main), or a file's path")
-    .option('--store <dir>', 'keep the Definition and every commit in this directory')
-    .option('--host <module>', "load the externs the program's host implements from a module")
-    .action(async (entry: string | undefined, options: RunOptions) => {
-      exitWith(await run(entry, options, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('run')
+      .description("run a program's live async fn main() and print its outcome")
+      .argument('[entry]', "a program of the package (default: main), or a file's path")
+      .option('--store <dir>', 'keep the Definition and every commit in this directory')
+      .option('--host <module>', "load the externs the program's host implements from a module"),
+  ).action(async (entry: string | undefined, options: RunOptions) => {
+    exitWith(await run(entry, options, environment));
+  });
 };
 
 async function run(
@@ -87,7 +93,7 @@ async function run(
     natives: stdNatives,
     store,
     clock: realTime,
-    seed: randomBytes(seedBytes),
+    seed: freshSeed(),
     reports,
   });
   return start({ runtime, store, reports, environment, externs: host }, entry, options);
@@ -134,7 +140,7 @@ async function start(
   options: RunOptions,
 ): Promise<ExitCode> {
   const { runtime, environment } = session;
-  const compiled = compiledEntry(environment, entry);
+  const compiled = compiledEntry(environment, entry, await loadedSideRunner(options.constantFuel));
   if ('exit' in compiled) {
     return compiled.exit;
   }

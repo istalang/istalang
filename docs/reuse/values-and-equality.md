@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-12
+last_updated: 2026-12-21
 tags: [reuse, values, equality, maps, json, natives, runtime]
 ---
 
@@ -30,7 +30,8 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - read a nested part of a compile-time `ConstantForm` along a target's steps (a struct pattern's rest built by name), or build a duration form → `formAt`, `durationForm`; the value a literal writes, `Unit`'s and `none`'s → `literalForm`, `unitForm` (`src/compiler/checker/surface/declared/constants/literal-forms.ts`)
 - compare runtime `Value`s with `==` or build a `MapValue` → the run's `values` (`Run.values`, a native's `context.values`), the one `valueSemanticsOf(functions)` per program (`src/definition/values/equality.ts`): `equal`, `mapOf`; a map whose keys hold no closure, built outside a program (a JSON object's, a regex's named groups) → `closureFreeMap`
 - look up an entry in a runtime `MapValue`, or build one → `entryPosition`, `entryValue`, `mapOf`; set or delete an entry of a map nothing else holds, keeping its table → `setEntryInPlace`, `deleteEntryInPlace`; copy a map with its table → `copiedMap`; forget what was derived from a value changed in place → `forget`, all of the program's `RuntimeValues` (`src/definition/values/equality.ts`), and `forgetDepth` (`src/definition/values/depth.ts`)
-- compute a module constant or annotation, including constituent struct and enum defaults → `computeConstant` (`src/compiler/checker/rules/computation/index.ts`)
+- compute a module constant or annotation, including constituent struct and enum defaults → `computeConstant` (`src/compiler/checker/rules/computation/index.ts`); the forms a call binds its callee's parameters to, a method's receiver first → `boundForms` (`rules/computation/constructors.ts`)
+- run a constant's call of a function at build time → the checker's `ConstantEvaluator` seam, given by `checkerOf` (`src/compiler/compile.ts`) from the program's side runner (`src/compiler/checker/surface/declared/constants/constant-evaluator.ts`; the runner, `Program.sideRunner`, `src/compiler/program/program.ts`); a body reading a constant checks against `constantTypeNamed`, never its value, so checking runs no call
 - a compile-time constant's value as plain data for tooling, its struct and variant fields named, and a path to one of its parts → `ConstantData`, `DataPath`, `DataStep` (`src/foundation/language/values/constant-data.ts`), made from a form by `dataOf` (`src/compiler/checker/surface/declared/constants/constant-data.ts`)
 - compare compile-time `ConstantForm`s with `==` or build constant maps → `formSemantics` (`src/compiler/checker/surface/declared/constants/constant-form.ts`)
 - visit every part of a compile-time `ConstantForm` at any depth (a map's keys and values included) → `formsIn` (`src/compiler/checker/surface/declared/constants/constant-form.ts`); never a recursion of your own

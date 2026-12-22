@@ -6,11 +6,12 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { validationIssues } from '../../../../definition/validation/index.ts';
 import { formatTextWithin } from '../../../../formatter/format.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../../checker/check.ts';
+import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
 import { mainOf, suitesOf } from '../../../compile.ts';
 import { optimize } from '../../../optimizer/index.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
@@ -72,7 +73,7 @@ function parksOf(definition: Definition): Record<string, readonly string[]> {
 
 /** A program waiting on a delegated host call beside a timer: a `select` of two waits. */
 const selectOfDelegate = `
-from '/std/runtime' import * as runtime
+${runtimeImport}
 from '/std/time' import * as time
 extern live async fn receiveVerdict(id: String) -> String
 ista async fn approve(id: String) -> String:
@@ -81,25 +82,23 @@ ista async fn approve(id: String) -> String:
       v
     case time.delay(5d):
       "expired"
-live async fn main() -> String:
-  await runtime.run(runtime.id()) approve("p")
+${liveMain('String', { call: 'approve("p")' })}
 `;
 
 /** A function keeping `__caller`, the key the function reading it is passed, across an await. */
 const callerAcrossAwait = `
-from '/std/runtime' import * as runtime
+${runtimeImport}
 ista async fn acrossAwaits() -> Bool:
   const before = __caller
   await runtime.commit()
   __caller == before and before != none
-live async fn main() -> Bool:
-  await runtime.run(runtime.id()) acrossAwaits()
+${liveMain('Bool', { call: 'acrossAwaits()' })}
 `;
 
 /** A suite whose test runs `selectOfDelegate`'s `approve`, an extern a test mocks (§18). */
 const suiteOfDelegate = `
 from '/std/testing' import * as testing, assertEq, Suite, Test, test
-from '/std/runtime' import * as runtime
+${runtimeImport}
 from '/std/time' import * as time
 extern live async fn receiveVerdict(id: String) -> String
 ista async fn approve(id: String) -> String:
@@ -116,7 +115,7 @@ ista fn suite() -> Array<Test>: [test("waits", waits)]
 
 /** A program parking at an await and then polling a future without waiting (`select … else`). */
 const awaitThenPoll = `
-from '/std/runtime' import * as runtime
+${runtimeImport}
 from '/std/json' import Encodable, Decodable
 struct Cancel:
   reason: String
@@ -136,8 +135,7 @@ ista async fn purchase(id: String) -> String:
     else:
       false
   "x"
-live async fn main() -> String:
-  await runtime.run(runtime.id()) purchase("a")
+${liveMain('String', { call: 'purchase("a")' })}
 `;
 
 describe('a park', () => {

@@ -22,6 +22,7 @@ import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { loadProject } from '../project/project.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { endedAs } from './built-program.test-kit.ts';
 import type { LiveStart } from './program.ts';
 
@@ -40,7 +41,10 @@ describe('a FormBuilder form built for release', () => {
     { timeout: longTestTimeout },
     async (name) => {
       const { demo, host } = sampleForm(name);
-      const { program, named } = loadProject(formBuilder, [demo], { root: formBuilder });
+      const { program, named } = loadProject(formBuilder, [demo], {
+        sideRunner: testSideRunner,
+        root: formBuilder,
+      });
       const [root] = named;
       const compiled = root === undefined ? undefined : compileProgram(program, root);
       if (compiled?.kind !== 'compiled') {

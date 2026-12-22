@@ -114,7 +114,7 @@ function fieldPassesOver(
   if (isPrimitive(subject, 'Never')) {
     return [noFieldPass];
   }
-  const keys = knownKeys(keysOf(checker, subject, []));
+  const keys = knownKeys(keysOf(checker, subject));
   if (keys === undefined) {
     return undefined;
   }

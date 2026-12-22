@@ -13,18 +13,34 @@
  *   JSON can't hold refuses the start, once the run finished.
  * - A host's misuse of a resolver panics the run, even in the step its root returned in
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
+ * - A start ends once, as a `LiveEnd` (definition/run/live-ends.ts), its failure typed; a host
+ *   reads it as an instance's state (`Advanced`), and a live start (runtime/program.ts) as itself.
+ * - A start of simple code may also run now (`startRunNow`), off a turn of its own: the build's
+ *   side calls (definition/run/side-programs.ts), which the checker runs while it checks, and
+ *   checking is synchronous. Both run one body (`starting`), which yields its root call's outcome to
+ *   settle: a host's start waits on it, one run now has nothing to wait on, simple code returning at
+ *   once.
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import type { LiveEnd } from '../../../definition/run/live-ends.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { Advanced, Finished, LogRecord, StartOptions } from '../../instance-state.ts';
+import { failureMessage } from '../../../foundation/language/failure-messages.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type {
+  Advanced,
+  Finished,
+  InstanceState,
+  LogRecord,
+  StartOptions,
+} from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import { Future } from '../../run/objects/future.ts';
 import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';
@@ -40,11 +56,21 @@ interface StartRequest extends StartOptions, HostEntry {
   readonly arguments?: readonly unknown[];
 }
 
+/** A start's end, with the records it logged. */
+export interface StartRun {
+  readonly end: LiveEnd;
+  readonly logs: readonly LogRecord[];
+}
+
 export interface DeployedProgram {
   readonly hash: string;
   readonly tables: RunTables;
   /** Starts the function `request` names, `main` by default, as the live run `name`. */
   readonly start: (name: string, request?: StartRequest) => Promise<Advanced>;
+  /** `start`, ended as itself rather than as an instance's state. */
+  readonly startRun: (name: string, request?: StartRequest) => Promise<StartRun>;
+  /** `startRun` of simple code, run now: its root call returns at once (the banner). */
+  readonly startRunNow: (name: string, request?: StartRequest) => StartRun;
   /** Activates the context `context` of the program, as `options` say (activation.ts). */
   readonly activate: (context: string, options?: ActivationOptions) => Promise<Activation>;
   /** A finished instance's outcome as JSON text. */
@@ -54,11 +80,18 @@ export interface DeployedProgram {
 /** `program`, deployed to `hosting`'s runtime: what a host starts, activates and reads of it. */
 export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgram {
   const { tables, hash } = program;
+  const worldOf = (request: StartRequest) => hosting.world(request, { running: program });
+  const startRun = (name: string, request: StartRequest = {}) =>
+    hostTurn(() => started(worldOf(request), program, name, request));
   return {
     hash,
     tables,
-    start: (name, request = {}) =>
-      hostTurn(() => started(hosting.world(request), program, name, request)),
+    startRun,
+    startRunNow: (name, request = {}) => startedNow(worldOf(request), program, name, request),
+    start: async (name, request) => {
+      const { end, logs } = await startRun(name, request);
+      return { state: stateOf(end), spawned: [], logs };
+    },
     activate: (context, options = {}) =>
       hostTurn(() => activate(hosting, program, context, options)),
     outcomeText: (finished) =>
@@ -72,7 +105,56 @@ async function started(
   program: WorldProgram,
   name: string,
   request: StartRequest,
-): Promise<Advanced> {
+): Promise<StartRun> {
+  const steps = starting(world, program, name, request);
+  const pending = steps.next();
+  if (pending.done === true) {
+    return pending.value;
+  }
+  let outcome: Value | undefined;
+  try {
+    outcome = await settled(world, pending.value);
+  } catch (error) {
+    return endOf(steps.throw(error));
+  }
+  return endOf(steps.next(outcome));
+}
+
+/** `started` of simple code, whose root call returns its outcome at once. */
+function startedNow(
+  world: DurableWorld,
+  program: WorldProgram,
+  name: string,
+  request: StartRequest,
+): StartRun {
+  const steps = starting(world, program, name, request);
+  const pending = steps.next();
+  if (pending.done === true) {
+    return pending.value;
+  }
+  const given = pending.value;
+  return endOf(
+    steps.next(
+      given instanceof Future ? unreachable('A simple start gave a future.') : (given as Value),
+    ),
+  );
+}
+
+/** The end a start's body reached, once given its outcome. */
+function endOf(step: IteratorResult<unknown, StartRun>): StartRun {
+  return step.done === true ? step.value : unreachable('A start yields its outcome once.');
+}
+
+/**
+ * A start of `program` as the live run `name`: it yields what its root call gave, to be settled,
+ * and is given back what that settled to, if it did (the banner).
+ */
+function* starting(
+  world: DurableWorld,
+  program: WorldProgram,
+  name: string,
+  request: StartRequest,
+): Generator<unknown, StartRun, Value | undefined> {
   const { tables } = program;
   const passed = request.arguments ?? [];
   const start = startOf(tables, request.function, { count: passed.length, runs: 'run' });
@@ -83,25 +165,41 @@ async function started(
     const values = passed.map((each) => run.lifetimes.adopt(jsonIn(tables, each)));
     const given = run.callInstance({ kind: 'entry', function: start.function }, values);
     run.lifetimes.letGo(...values);
-    const outcome = await settled(world, given);
+    const outcome = yield given;
     if (outcome === undefined) {
-      return { state: { kind: 'waiting', until: undefined, watching: [] }, spawned: [], logs };
+      return { end: { kind: 'unsettled' }, logs };
     }
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
-    const written = run.callInstance(start.encode, [outcome]) as Value;
+    const { encode } = start;
+    const written =
+      encode === undefined ? undefined : (run.callInstance(encode, [outcome]) as Value);
     const kept = keptOutcome(outcome);
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
-    const encoded = jsonOut(tables, written);
-    return { state: { kind: 'finished', outcome: kept, encoded }, spawned: [], logs };
+    const json = written === undefined ? undefined : jsonOut(tables, written);
+    const encoded = json === undefined ? undefined : { outcome: json, text: encodeJson(json) };
+    return { end: { kind: 'finished', value: kept, encoded }, logs };
   } catch (error) {
-    const { message, trace } = run.traces.panicOf(error);
-    return { state: { kind: 'panicked', message, trace }, spawned: [], logs };
+    return { end: { kind: 'failed', failure: run.traces.failureOf(error) }, logs };
   } finally {
     world.endLive(run);
+  }
+}
+
+/** A start's end as a host reads an instance's state: its failure a panic, by its message. */
+function stateOf(end: LiveEnd): InstanceState {
+  switch (end.kind) {
+    case 'finished':
+      return { kind: 'finished', outcome: end.value, encoded: end.encoded?.outcome };
+    case 'failed':
+      return { kind: 'panicked', message: failureMessage(end.failure), trace: end.failure.trace };
+    case 'unsettled':
+      return { kind: 'waiting', until: undefined, watching: [] };
+    default:
+      return end satisfies never;
   }
 }
 

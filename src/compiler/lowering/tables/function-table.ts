@@ -18,6 +18,7 @@
  * - What each entry's lowering asks of the tables is recorded as its own (requests.ts).
  */
 
+import { keyNumberOf } from '../../../definition/keys/key-numbers.ts';
 import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
@@ -88,6 +89,12 @@ export class FunctionTable {
     this.#seams = seams;
   }
 
+  /** What tells `entry` apart from every other: its kind, then its identity within it. */
+  keyOf(entry: LoweredEntry): string {
+    const { identity } = identityOf(this.#seams.identities, entry);
+    return `${entry.kind}:${identity(this.#seams.keys, entry)}`;
+  }
+
   /** The index of `entry`, keyed `key`, numbered and queued the first time it is asked for. */
   index(key: string, entry: LoweredEntry): FunctionId {
     return this.#numbered(key, (index) => {
@@ -110,11 +117,17 @@ export class FunctionTable {
    */
   adopt(
     key: string,
-    family: FamilyMember | undefined,
+    {
+      family,
+      entry,
+    }: { readonly family: FamilyMember | undefined; readonly entry?: LoweredEntry | undefined },
     adopted: () => UnfoldedFunction,
   ): FunctionId {
     return this.#numbered(key, (index) => {
       this.#numberFamily(index, family);
+      if (entry !== undefined) {
+        this.#lowered.set(index, entry);
+      }
       this.#pending.push({ index, adopted });
     });
   }
@@ -128,6 +141,20 @@ export class FunctionTable {
     });
     this.#seams.requests.record('function', index);
     return index;
+  }
+
+  /**
+   * Each entry lowered here, or taken over where lowering asked for it, by its key's number, which
+   * a finished Definition's `functionKeys` names it by (definition/keys/key-numbers.ts); none a kept
+   * entry only refers to, which no lowering here asked for.
+   */
+  loweredByNumber(): ReadonlyMap<bigint, LoweredEntry> {
+    return new Map(
+      [...this.#indexes].flatMap(([key, index]) => {
+        const entry = this.#lowered.get(index);
+        return entry === undefined ? [] : [[keyNumberOf(key), entry] as const];
+      }),
+    );
   }
 
   /** The index of the entry keyed `key`; undefined while nothing asked for it. */

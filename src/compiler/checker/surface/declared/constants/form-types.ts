@@ -51,7 +51,7 @@ function codeTypesIn(code: ConstantCode): readonly Type[] {
     case 'lambda':
       return code.owner.kind === 'defaults' ? code.owner.instance.typeArguments : [];
     case 'named':
-      return code.call.typeArguments;
+      return code.instance.typeArguments;
     case 'converted':
       return [code.from, code.to];
     default: {

@@ -13,11 +13,11 @@ import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { parameterTypesOf } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
 import { successorsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction } from '../../../surface/flow/flow-ir.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { checkProgram } from '../../program/program-checking.ts';
 
 const structs = [
   'struct Point { x: Int, y: Int }',

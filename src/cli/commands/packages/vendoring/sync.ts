@@ -261,7 +261,11 @@ function listExterns(
 ): void {
   for (const folder of folders) {
     const at = join(root, folder);
-    const { program } = loadProject(at, findSources(at, sourceExtension), { root: at });
+    // Only the extern declarations are read, no constant's value.
+    const { program } = loadProject(at, findSources(at, sourceExtension), {
+      root: at,
+      sideRunner: undefined,
+    });
     const copies = [...lock].flatMap(([copy, locked]) =>
       packageFolderOf(locked) === folder ? [copy] : [],
     );

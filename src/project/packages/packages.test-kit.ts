@@ -17,6 +17,7 @@ import { packageFolderOf } from '../../packages/hash.ts';
 import type { Lock, Locked } from '../../packages/lock.ts';
 import { packageNameOf, versionOf } from '../../packages/manifest.ts';
 import { lockText } from '../../packages/schema/codec/lock.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 
@@ -113,7 +114,7 @@ export function project(
 export function diagnosticsOf(
   root: string,
 ): ReadonlyMap<ModuleId, readonly Diagnostic<Span, ModuleId>[]> {
-  const { program } = loadProject(root, [join(root, 'main.ista')]);
+  const { program } = loadProject(root, [join(root, 'main.ista')], { sideRunner: testSideRunner });
   return new Map([...diagnose(program)].map(([id, { diagnostics }]) => [id, diagnostics]));
 }
 

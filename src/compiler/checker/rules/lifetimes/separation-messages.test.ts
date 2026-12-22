@@ -15,6 +15,7 @@ import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
 import { loadProject } from '../../../../project/project.ts';
 import { diskFiles, type ProjectFiles } from '../../../../project/project-files.ts';
+import { testSideRunner } from '../../../../runtime/host/side-program.test-kit.ts';
 import { diagnose } from '../../../compile.ts';
 
 const uncloned = 'open(none).validate(value)';
@@ -39,7 +40,7 @@ function errorsWith(text: string): string {
     read: (path) => (path === forms ? text : diskFiles.read(path)),
     resolvedPath: diskFiles.resolvedPath,
   };
-  const { program } = loadProject(library, [forms], { files });
+  const { program } = loadProject(library, [forms], { sideRunner: testSideRunner, files });
   return renderDiagnostics(diagnose(program), isError).join('\n');
 }
 

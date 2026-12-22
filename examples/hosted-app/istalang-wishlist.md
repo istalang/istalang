@@ -32,12 +32,6 @@ The host starts the app library's rules (`Rules` on `App`) one `live.start` each
 to refuse, since a run binds every extern its program declares. A start of a pure function binding
 none, and one start answering several questions at once, would cut what `me` costs per person.
 
-## One build for a program and its constants
-
-A host builds the app twice (bridge/program/node.ts `buildApp`): naming a constant (`--const app`)
-keeps only its functions as starts, while the host deploys the whole program, every
-function kept. A build exporting constants beside every start would make it one.
-
 ## An enum case's ordinal
 
 `When`'s `Month` and `Weekday` are enums, yet a schedule's next occurrence needs their numbers
@@ -58,13 +52,6 @@ Every call into an instance commits and writes its snapshot, so the only way to 
 is a door call that changes it, and the host keeps the drawing beside the snapshot in the document.
 A call that runs and returns but commits nothing would let a host read what an instance shows from
 its snapshot alone.
-
-## A library filling an app's slots with a call
-
-A top-level constant may hold no call, so a library can't offer `rules<R>()` or `page<R, P>(title,
-who)` for an app's `App` value: the leave app spells out its `Rules` and each `Page` field by field
-(leave/app.ista). Compile-time calls of pure generic functions in a constant would let a library fill
-them.
 
 ## One copy of a shared dependency without spelling it
 

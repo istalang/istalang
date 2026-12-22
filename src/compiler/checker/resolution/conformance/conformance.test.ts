@@ -12,9 +12,9 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { checkedApart, codesOf, reported } from '../../check.test-kit.ts';
-import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { intType, stringType } from '../../types/type/primitives.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { callWithTypes } from '../applying/silent-choice.ts';
 import { formNodeLibrary } from './conformance.test-kit.ts';
 

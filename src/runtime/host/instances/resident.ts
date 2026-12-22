@@ -12,7 +12,7 @@ import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { type Hearing, rootInvocation, unheardInvocation } from './answering.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
 

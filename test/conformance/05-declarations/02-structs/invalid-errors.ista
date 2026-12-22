@@ -1,5 +1,5 @@
-# An `Error`'s `trace` defaults to the frames where it is built (§5.2, §12), which compile time
-# can't compute: a top-level constant can't be an Error built that way. Its other fields are
+# An `Error`'s `trace` defaults to the frames where it is built (§5.2, §12), a call a top-level
+# constant runs while the program is built, its trace where that run stood. Its other fields are
 # required.
 
 from '/std/runtime' import * as runtime
@@ -7,7 +7,6 @@ from '/std/runtime' import * as runtime
 struct Note { message: String, trace: String }
 
 const failure = Error{message: "m", code: "c"}
-#~^ 5026 `Error{message: "m", code: "c"}`
 
 fn note() -> Note: Note{message: "m"}
 #~^ 5014 `Note`

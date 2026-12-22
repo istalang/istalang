@@ -11,6 +11,7 @@ import { diagnoseModule } from '../../../../src/compiler/compile.ts';
 import { moduleIdIn } from '../../../../src/project/file-loader.test-kit.ts';
 import { loadProject } from '../../../../src/project/project.ts';
 import { overlaidFiles } from '../../../../src/project/project-files.ts';
+import { testSideRunner } from '../../../../src/runtime/host/side-program.test-kit.ts';
 
 const uikit = join(import.meta.dirname, '..');
 
@@ -151,7 +152,10 @@ const texts = new Map(
   Object.entries(cases).map(([name, { body }]) => [fileOf(name), `${header}\n${body}\n`]),
 );
 
-const { program } = loadProject(uikit, [...texts.keys()], { files: overlaidFiles(texts) });
+const { program } = loadProject(uikit, [...texts.keys()], {
+  sideRunner: testSideRunner,
+  files: overlaidFiles(texts),
+});
 
 /** The errors checking case `name`'s module reports. */
 function errorsOf(name: string) {

@@ -12,9 +12,10 @@ import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { startLive } from '../runtime/program.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
@@ -69,6 +70,19 @@ describe("an exported constant's type", () => {
             arguments: [{ kind: 'named', name: '/std/prelude.Optional', arguments: [home] }],
           },
           value: { title: 'Opt', view: { left: 1 } },
+        },
+      },
+    });
+  });
+
+  it("is what a call computed, a generic function's included (§5.1)", async () => {
+    const main = `${pages}\nfn paged<V>(title: String, view: V) -> Page<V>: Page{title, view}\nconst called = paged("Called", Home{left: 2})\n`;
+    const written = await built({ 'main.ista': main }, '--start', 'other', '--const', 'called');
+    expect(written).toMatchObject({
+      constants: {
+        '/pkg/main.called': {
+          type: { kind: 'named', name: '/pkg/main.Page', arguments: [home] },
+          value: { title: 'Called', view: { left: 2 } },
         },
       },
     });
@@ -313,7 +327,7 @@ describe("an exported constant's walk", () => {
         if (compilation.kind !== 'compiled' || compilation.described === undefined) {
           throw new Error(`main doesn't compile: ${compilation.kind}`);
         }
-        const outcome = await programInterface(compilation.described);
+        const outcome = programInterface(compilation.described, testSideRunner);
         const { definition } = compilation;
         const { end } = await startLive(
           keyedTablesOf({ definition }),
@@ -325,7 +339,9 @@ describe("an exported constant's walk", () => {
           throw new Error(JSON.stringify(outcome.problems));
         }
         const exported = outcome.value.constants['/pkg/main.value'];
-        expect(exported?.value).toEqual(decodeJson(end.kind === 'finished' ? end.text : 'null'));
+        expect(exported?.value).toEqual(
+          decodeJson(end.kind === 'finished' ? (end.encoded?.text ?? 'null') : 'null'),
+        );
         const meets = validator(exported?.schema ?? null, outcome.value.types.write);
         expect(meets(exported?.value)).toBe(true);
       }),

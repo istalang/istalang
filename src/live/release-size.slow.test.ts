@@ -34,9 +34,12 @@
  * Every function, type and dictionary numbered by its durable key (stable-persistence P1): 577,103
  * raw and 86,957 brotli bytes, from 514,337 and 53,695. The 3,127 keys the tables embed, for a later
  * program to read a snapshot by, are 25,016 bytes of digests, which barely compress: 24,197 of the
- * brotli bytes. Packed as base64 the module was 548,158 raw but 87,709 brotli bytes, so they stay the
- * numbers a Definition holds. The other 9,065 came with types and dictionaries in their keys' order,
- * which parts alike entries.
+ * brotli bytes. The other 9,065 came with types and dictionaries in the order of their digests, which
+ * parts alike entries.
+ * The keys left to programs making instances, which this isn't, every table in the order of its keys'
+ * spellings, which stands alike entries together, and a frame's instructions left to the code
+ * holding them (stable-persistence P4): 509,432 raw and 51,103 brotli bytes. Each shared struct's
+ * cell stating its struct, from which the run works out how it is counted: 509,606 and 51,194.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -46,7 +49,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 609_000, brotli: 90_000 };
+const limits = { raw: 510_000, brotli: 51_500 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,

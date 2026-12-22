@@ -12,15 +12,14 @@
  *   shares it on, so each call's `return` unshares its own (`transientEnds`).
  */
 
-import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
+import { sharedStructBuilt } from '../../definition/analysis/built-types.ts';
+import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
-import { isSlot } from '../../definition/tables/dictionaries.ts';
-import { builtTypeOf, transientKeysOf } from '../../definition/tables/functions.ts';
-import { disposeOf } from '../../definition/tables/type-facts.ts';
+import { transientKeysOf } from '../../definition/tables/functions.ts';
 import type { Handlers } from '../../foundation/structures/kind-table.ts';
 import { type Edges, when } from '../control/edges.ts';
 import { literal } from '../literal.ts';
-import { operandRead, slotRead } from './dictionary-reads.ts';
+import { operandRead } from './dictionary-reads.ts';
 import type { EntryScope } from './entry-scope.ts';
 import { assigned, emptiedAfter, held, holdsCounted, movedOut } from './holders.ts';
 
@@ -29,15 +28,13 @@ type PlaceKind = 'newCell' | 'load' | 'store' | 'reference' | 'lend' | 'endLend'
 /** Each place instruction's line (the banner). */
 export const placeEmitters = {
   newCell: (scope, i, at) => {
-    // A shared struct's cell holds a counted struct, though its handle may be plain.
-    const valueCounted = holdsCounted(scope, i.value);
-    const counted = holdsCounted(scope, i.dst);
-    const shared = transientKeysOf(scope.entry).get(i.dst);
-    const dispose = disposing(scope, i);
-    const made_ = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
-    return shared === undefined
-      ? made_
-      : `${made_} shareTransient(${transient(scope, shared)}, ${scope.nameOf(i.dst)});`;
+    const struct = sharedStructBuilt(scope.types, scope.entry, i);
+    const typed = struct === undefined ? '' : `, ${operandRead(scope, struct, String)}`;
+    const made = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}${typed});${movedOut(scope, i, at)}`;
+    const key = transientKeysOf(scope.entry).get(i.dst);
+    return key === undefined
+      ? made
+      : `${made} shareTransient(${transient(scope, key)}, ${scope.nameOf(i.dst)});`;
   },
   load: (scope, i) => {
     const borrowed = scope.entry.registers[i.dst]?.borrowed === true;
@@ -102,21 +99,6 @@ function rootOf(scope: EntryScope, place: Place): string {
  */
 function transient(scope: EntryScope, key: string): string {
   return `${scope.index}, cl?.dictionary, ${JSON.stringify(key)}`;
-}
-
-/**
- * What `newCell` passes to dispose of its cell: the type entry whose declared `dispose` it runs,
- * the slot's where the entry is shared; nothing for a type with none.
- */
-function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
-  const type = builtTypeOf(scope.entry, i);
-  if (type === undefined) {
-    return '';
-  }
-  if (isSlot(type)) {
-    return `, ${slotRead(scope, type)}`;
-  }
-  return disposeOf(scope.types, type) === undefined ? '' : `, ${String(type)}`;
 }
 
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */

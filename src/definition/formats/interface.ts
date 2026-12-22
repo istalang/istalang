@@ -2,7 +2,7 @@
  * A program's interface (`ista build --interface`, proposal 26 §7): what a host reads of a built
  * program as data, so it derives its manifest, install forms, table schemas and the reach an admin
  * approves without a front end of its own. One document per build, describing exactly the module
- * written beside it (`program` is that module's identity, the run tables' hash).
+ * written beside it (`program` is that module's identity).
  *
  * - **Types travel structured** (`KeyType`, definition/keys/extern-key.ts), never as key text a host
  *   would parse again; a JSON Schema alone loses a type's arguments (`Table<Balance>` is `{_key}` as

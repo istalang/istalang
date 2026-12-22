@@ -15,13 +15,13 @@ import { lines } from '../../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { type Files, idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../../check.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 function parameterTypesOf(source: string): {
   readonly types: readonly Type[];

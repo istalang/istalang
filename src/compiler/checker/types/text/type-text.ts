@@ -180,7 +180,7 @@ const textsOf: Handlers<Printing, Type, [], string> = {
     `${operandText(printing, type.of, 'of')} - ${operandText(printing, type.minus, 'minus')}`,
   associated: (printing, type) => associatedText(printing, type.of, type.name),
   field: (printing, type) => `${ownerText(printing, type.of)}[${textIn(printing, type.key)}]`,
-  keys: (printing, type) => keysText(printing, type.of, type.without),
+  keys: (printing, type) => `keyof(${textIn(printing, type.of)})`,
   mapped: mappedText,
   match: (printing, type) =>
     type.owner === undefined
@@ -342,19 +342,6 @@ function unionText(printing: Printing, type: UnionType): string {
 /** `type` as a part of a meet, or as the left (`of`) or right (`minus`) side of a difference. */
 function operandText(printing: Printing, type: Type, side: OperandSide): string {
   return groupedText(printing, type, groupedAsOperand(type, side));
-}
-
-/**
- * The keys of a struct type not known yet that its trait bounds don't name: `keyof(S)`, less the
- * names also left out, as a mapped entry's or a rest's (§5.2): `keyof(S) - ("a" | "b")`.
- */
-function keysText(printing: Printing, of: Type, without: readonly string[]): string {
-  const keys = `keyof(${textIn(printing, of)})`;
-  const names = without.map((name) => JSON.stringify(name)).join(' | ');
-  if (without.length === 0) {
-    return keys;
-  }
-  return without.length === 1 ? `${keys} - ${names}` : `${keys} - (${names})`;
 }
 
 /** A mapped struct type as written: `{ id: String, [F in keyof(S)]: S[F]? }` (§5.2). */

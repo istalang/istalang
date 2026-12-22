@@ -15,6 +15,7 @@
 import { join, resolve } from 'node:path';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';
@@ -58,6 +59,12 @@ export interface ProjectOptions {
    * as an editor does to place its open documents; read from `files` by default.
    */
   readonly packages?: PackageLayout;
+  /**
+   * What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`): each
+   * caller's to say, so none reports a constant's call as unrun by forgetting it; undefined where
+   * nothing it reads of the program needs a constant's value.
+   */
+  readonly sideRunner: SideProgramRunner | undefined;
 }
 
 /**
@@ -70,7 +77,15 @@ export interface ProjectOptions {
 export function loadProject(
   cwd: string,
   paths: readonly string[],
-  { files = diskFiles, root, std, previous, buffers = [], packages: given }: ProjectOptions = {},
+  {
+    files = diskFiles,
+    root,
+    std,
+    previous,
+    buffers = [],
+    packages: given,
+    sideRunner,
+  }: ProjectOptions,
 ): Project {
   const packageRoot = root ?? packageRootOf(cwd, files);
   const packages = given ?? packageLayoutOf(packageRoot, files);
@@ -110,8 +125,10 @@ export function loadProject(
         ),
         lockCheck(rootLock),
       ],
+      dataModules: [rootManifest, rootLock],
       mounts: packages.mounts,
       packages: packages.identities,
+      sideRunner,
     },
     previous,
   );

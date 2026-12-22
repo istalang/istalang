@@ -18,7 +18,8 @@
  */
 
 import { testProgramOf } from '../../src/cli/commands/test.ts';
-import { type Checker, checkProgram } from '../../src/compiler/checker/check.ts';
+import type { Checker } from '../../src/compiler/checker/check.ts';
+import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
@@ -28,6 +29,7 @@ import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
 import { unreachable } from '../../src/foundation/structures/unreachable.ts';
+import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { type Batch, batchOf, type CaseCompiled } from '../conformance/harness/batch.ts';
 import { conformanceFiles } from '../conformance/harness/tree.ts';
 import type { Observation } from '../golden/observation.ts';
@@ -317,7 +319,11 @@ interface SuiteCompiled {
 /** `subject`'s tests compiled as `ista test` loads them; throws when they don't compile. */
 export function suiteCompiledOf(subject: SuiteSubject): SuiteCompiled {
   return memo(suiteCompiles, subject, () => {
-    const { program, unloadable } = testProgramOf(suiteDirectory(subject.project), subject.paths);
+    const { program, unloadable } = testProgramOf(
+      suiteDirectory(subject.project),
+      subject.paths,
+      testSideRunner,
+    );
     const compiled = compileTests(program);
     if (unloadable.length > 0 || compiled.kind !== 'compiled') {
       throw new Error(`${subject.name} doesn't compile its tests: ${compiled.kind}`);

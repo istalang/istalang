@@ -17,8 +17,8 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { declaredTypesOf } from '../../../lowering/declared-types.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { checkProgram } from '../../check.ts';
 import { instantiationBy } from '../../wiring/body/facts/instantiation.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -310,7 +310,7 @@ describe('Rule 9: a type match meets by its relations', () => {
         'struct Pair<A, B> { first: A, second: B }',
         'trait Named:',
         '  fn name(self: Self) -> String',
-        'type Pick<T> = match T:',
+        'type Choose<T> = match T:',
         '  case Pair<infer B extends Named, String>: "pick"',
         '  case _: "other"',
         'type Awaiting<T> = Pair<Int, T>',
@@ -325,7 +325,7 @@ describe('Rule 9: a type match meets by its relations', () => {
             item.kind === 'TypeAliasDeclaration' && item.name.text === name,
         ) as TypeAliasDeclaration;
     const awaiting = program.aliasedType(alias('Awaiting'));
-    expect(typeText(program.typeRules.matchType(alias('Pick'), [awaiting]))).toBe('"other"');
+    expect(typeText(program.typeRules.matchType(alias('Choose'), [awaiting]))).toBe('"other"');
   });
 });
 

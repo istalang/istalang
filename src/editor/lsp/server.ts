@@ -19,6 +19,7 @@ import {
 } from 'vscode-languageserver/node';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { packageRootOf } from '../../project/package-root.ts';
+import type { ProjectOptions } from '../../project/project.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
 import type { ServedProject } from './locations.ts';
 import { completion } from './providers/completion.ts';
@@ -54,9 +55,13 @@ const providers: readonly Provider[] = [
 ];
 
 /** Serves the language over `connection`, for the project the client opens, else `cwd`. */
-export function serveLanguage(connection: Connection, cwd: string): void {
+export function serveLanguage(
+  connection: Connection,
+  cwd: string,
+  sideRunner: ProjectOptions['sideRunner'],
+): void {
   connection.onInitialize((params) => {
-    const projects = servedProjects(projectRootOf(params, cwd));
+    const projects = servedProjects(projectRootOf(params, cwd), sideRunner);
     syncDocuments(connection, projects);
     for (const provider of providers) {
       provider.register(connection, projects, params.capabilities);

@@ -15,13 +15,13 @@ import type { For } from '../../../../syntax/statements/loops.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
 import { namesBound } from '../../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../../surface/patterns/checked-steps.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
+import { checkProgram } from '../../program/program-checking.ts';
 import { instantiationBy } from './instantiation.ts';
 import { settlingBy } from './settling.ts';
 

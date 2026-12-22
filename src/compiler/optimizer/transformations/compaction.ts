@@ -13,7 +13,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 
 /** `code` with its registers renumbered (the banner); `code` itself where none moves. */
 export function withCompactRegisters(code: CodeFunction): CodeFunction {
-  const given = code.parameters.length + code.captures;
+  const given = code.parameters.length + code.captures.length;
   const named = code.instructions.flatMap((subject) =>
     referencesIn(instructionSchema, subject, ['register']).map(({ id }) => id),
   );

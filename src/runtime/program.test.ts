@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { contextRun, runtimeImport } from '../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { lines } from '../compiler/parser/parse.test-kit.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
 import { startLive } from './program.ts';
@@ -36,7 +36,7 @@ describe('a start', () => {
       { code: compiledInProcess(program.definition) },
     );
     expect(end.kind).toBe('finished');
-    const drawn = end.kind === 'finished' ? (end.outcome as string[]) : [];
+    const drawn = end.kind === 'finished' ? (end.encoded?.outcome as string[]) : [];
     expect(new Set(drawn).size).toBe(3);
   });
 
@@ -57,7 +57,7 @@ describe('a start', () => {
       {},
       { code: compiledInProcess(program.definition) },
     );
-    const drawn = end.kind === 'finished' ? (end.outcome as string[]) : [];
+    const drawn = end.kind === 'finished' ? (end.encoded?.outcome as string[]) : [];
     expect(new Set(drawn).size).toBe(2);
   });
 

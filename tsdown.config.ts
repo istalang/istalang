@@ -30,6 +30,7 @@ export default defineConfig([
       'src/runtime/clock.ts',
       'src/definition/formats/codec.ts',
       'src/runtime/refusal.ts',
+      'src/foundation/language/failure-messages.ts',
     ],
     root: 'src',
     outDir: 'dist',

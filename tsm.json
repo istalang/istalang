@@ -31,8 +31,6 @@
       // Binds each module, wiring every construct's binder.
       "src/compiler/binder/module/bind-module.ts",
       "src/compiler/binder/link/index.ts",
-      // Assembles a Definition's tables, asking each table's module for its entries.
-      "src/compiler/lowering/tables/tables.ts",
       // The program's checker and the program-wide passes it runs.
       "src/compiler/checker/wiring/program/program-checker.ts",
       "src/compiler/checker/wiring/program/program-type-rules.ts",
@@ -108,7 +106,6 @@
       "src/compiler/checker/types/type/alias-uses.ts",
       "src/compiler/checker/types/type/computed/computed-types.ts",
       "src/compiler/checker/types/type/functions/function-types.ts",
-      "src/compiler/checker/types/type/literals.ts",
       "src/compiler/checker/types/type/functions/futures.ts",
       // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
       "src/compiler/checker/types/written/names/named-types.ts",
@@ -183,7 +180,10 @@
       // The signature an extern's native is bound by, which the code bakes and the run reads.
       "src/definition/tables/extern-signature.ts",
       // The run tables: what a run reads of a program, its readers across run/ and host/.
-      "src/definition/tables/run-tables.ts",
+      "src/definition/run/run-tables.ts",
+      "src/definition/run/run-frames.ts",
+      // The legend a store keeps of a program, for whatever build reads its snapshots.
+      "src/definition/run/legend.ts",
       // Primitive operations.
       "src/definition/instructions/primitive-ops.ts",
       // The persisted key number of every keyed table (docs/arch/definition.md, Names).
@@ -207,8 +207,8 @@
       // (docs/arch/optimizer.md): the optimizer its first user.
       "src/definition/tables/code-edits.ts",
       // A Definition holds only the constants it references (docs/arch/definition.md, Names):
-      // beside references.ts, whose walk finds them, for every pass giving a Definition.
-      "src/definition/referenced-constants.ts",
+      // for every pass giving a Definition.
+      "src/definition/tables/referenced-constants.ts",
       // A code entry's blocks, dominators and loops: Definition-level dataflow's one home
       // (docs/arch/architecture.md, definition/analysis/), which codegen prints structured code from.
       "src/definition/analysis/cfg.ts",
@@ -234,8 +234,6 @@
       "src/definition/keys/native-keys.ts",
       // The host API's vocabulary (§17.1): where an instance stands.
       "src/runtime/instance-state.ts",
-      // The runtime's live start, through which live/ and the goldens start a program.
-      "src/runtime/program.ts",
       // The std's ModuleLoader, through which project/ and the server load the std.
       "src/stdlib/stdlib-loader.ts",
       // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
@@ -564,8 +562,9 @@
       "src/compiler/lowering/tables=11",
       // The Definition: its contract files (references and the constants they keep among them),
       // one folder per family of tables, values and instructions, and one per kind of pass over
-      // them (formats, validation, analysis).
-      "src/definition=12",
+      // them (formats, validation, analysis), and runs/: what running it gives (how a start ends,
+      // side programs and their runner), the contract the runtime gives back to the compiler.
+      "src/definition=13",
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
       "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
@@ -608,8 +607,8 @@
       "src/compiler/lowering/tables/entries.ts=12",
       // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
       // release build's among them, a build's request, formatting, compiled starts and tests,
-      // constants, `main`).
-      "src/compiler/compile.ts=12",
+      // constants, `main`), and the program's checker, its constants' calls evaluated (`checkerOf`).
+      "src/compiler/compile.ts=13",
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's
       // values are a node at all or only their parts (`isOnlyItsParts`), and what a node is at each
       // grain (`nodesAreValues`): one fold, read every way.
@@ -617,7 +616,7 @@
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns, which registers its lends write).
-      "src/definition/tables/functions.ts=15",
+      "src/definition/tables/functions.ts=13",
       // What a type entry tells lowering, codegen, the runtime and the verifier: its lifetime class,
       // representation, roles, disposal and whether it may reach a disposable.
       "src/definition/tables/type-facts.ts=11",
@@ -673,8 +672,9 @@
       // One interned Kleene vocabulary: values and combinators change together.
       "src/compiler/checker/types/type/answers.ts=20",
       // The computed-type vocabulary: each variant, the parts a mapped type is built from, and the
-      // questions every phase asks of one (opaque, decided by, an associated type's own).
-      "src/compiler/checker/types/type/computed/computed-types.ts=14",
+      // questions every phase asks of one (opaque, decided by, an associated type's own, the opaque
+      // keys a type is).
+      "src/compiler/checker/types/type/computed/computed-types.ts=15",
       // The system's readings of open types, one function per question, where a value goes among
       // them (see the contract entry), whether one met the error type among them.
       "src/compiler/checker/types/inference/system-reading.ts=13",

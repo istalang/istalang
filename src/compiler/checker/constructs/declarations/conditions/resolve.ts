@@ -255,7 +255,7 @@ function memberUnionWritten(
   const named = holding.entries.flatMap((each) =>
     each.kind === 'FieldEntry' && each.field.kind === 'Identifier' ? [each.field.text] : [],
   );
-  return withoutKeys(checker, union, named);
+  return withoutKeys(checker.typeRules, union, named);
 }
 
 /**

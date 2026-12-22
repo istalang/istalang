@@ -76,6 +76,10 @@ import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
+import type {
+  ConstantEvaluator,
+  ConstantEvaluatorOf,
+} from '../../surface/declared/constants/constant-evaluator.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
@@ -112,6 +116,8 @@ export interface CheckerOptions {
   readonly tentative?: boolean | undefined;
   /** Called each time an entry is computed rather than taken over: a seam for tests to count. */
   readonly observe?: ((table: string, key: unknown) => void) | undefined;
+  /** How the app computes constants' calls (constant-evaluator.ts); none reports each as needing it. */
+  readonly evaluatorOf?: ConstantEvaluatorOf | undefined;
 }
 
 export class ProgramChecker implements CheckerContext {
@@ -193,6 +199,8 @@ export class ProgramChecker implements CheckerContext {
   readonly rootGoals: RootGoals;
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
+  /** Made with the checker: a constant taken over replays its reads of the evaluator's tables. */
+  readonly constantEvaluator: ConstantEvaluator | undefined;
 
   /** What each body's provisional pass recorded. */
   readonly #contextRecords: HeldBodies<ContextRecords> = {
@@ -225,23 +233,12 @@ export class ProgramChecker implements CheckerContext {
     this.#bodies = new Bodies(this);
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
-    this.#functions = new FunctionChecks({
-      checker: this,
-      checkBody: (...read) => this.#bodyChecks.checkFunction(...read),
-    });
-    this.#constants = new ConstantChecks({
-      checker: this,
-      moduleOfItem: (node) => this.bindings.itemModuleOf(node),
-      checkConstant: (...read) => this.#bodyChecks.checkConstant(...read),
-      checkValue: (module, value) => this.#bodyChecks.checkValue(module, value),
-    });
-    this.contextConstants = new ContextConstantChecks(this, (...read) =>
-      this.#bodyChecks.checkInitializer(...read),
-    );
-    this.#parameters = new Parameters({
-      checker: this,
-      withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
-    });
+    ({
+      functions: this.#functions,
+      constants: this.#constants,
+      contextConstants: this.contextConstants,
+      parameters: this.#parameters,
+    } = this.#declarationChecks());
     this.#contexts = new FunctionContexts(this, this.#contextRecords);
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
@@ -259,6 +256,30 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
+    this.constantEvaluator = options.evaluatorOf?.(this, this.entries);
+  }
+
+  /** The declaration checkers, each checking its bodies through `#bodyChecks`. */
+  #declarationChecks() {
+    return {
+      functions: new FunctionChecks({
+        checker: this,
+        checkBody: (...read) => this.#bodyChecks.checkFunction(...read),
+      }),
+      constants: new ConstantChecks({
+        checker: this,
+        moduleOfItem: (node) => this.bindings.itemModuleOf(node),
+        checkConstant: (...read) => this.#bodyChecks.checkConstant(...read),
+        checkValue: (module, value) => this.#bodyChecks.checkValue(module, value),
+      }),
+      contextConstants: new ContextConstantChecks(this, (...read) =>
+        this.#bodyChecks.checkInitializer(...read),
+      ),
+      parameters: new Parameters({
+        checker: this,
+        withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
+      }),
+    };
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
@@ -355,6 +376,10 @@ export class ProgramChecker implements CheckerContext {
 
   constantBodyOf(declaration: VariableDeclaration): CheckedBody | undefined {
     return this.#constants.bodyOf(declaration);
+  }
+
+  constantTypeNamed(module: ModuleId, name: Identifier): Type | undefined {
+    return this.#constants.constantTypeNamed(module, name);
   }
 
   constantNamed(module: ModuleId, name: Identifier): CheckedConstant | undefined {

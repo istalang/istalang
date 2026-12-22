@@ -23,7 +23,6 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
-import { instanceOf } from '../../checker/surface/calls/witness-closing/index.ts';
 import type { CheckedAnnotation } from '../../checker/surface/declared/annotations/checked-annotation.ts';
 import type {
   ConstantCode,
@@ -114,11 +113,7 @@ function functionConstant(lowering: Lowering, code: ConstantCode): Value {
       );
     case 'named':
       return closureValue(
-        tables.callIndex({
-          kind: 'function',
-          instance: instanceOf(code.call),
-          binding: code.call.binding,
-        }),
+        tables.callIndex({ kind: 'function', instance: code.instance, binding: code.binding }),
         [],
       );
     case 'converted': {

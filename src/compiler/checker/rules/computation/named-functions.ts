@@ -16,6 +16,7 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../surface/calls/witness-closing/index.ts';
+import type { ConstantCode } from '../../surface/declared/constants/constant-form.ts';
 import { computed, convertedFunction, type Outcome, refused } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
@@ -36,7 +37,7 @@ export function namedFunction(
   }
   const closed = closedInside(named, closing, scope.checker);
   if (named.kind === 'function' && closed.kind === 'function') {
-    return computed({ kind: 'function', code: { kind: 'named', call: closed } });
+    return computed({ kind: 'function', code: namedCode(closed) });
   }
   const to = scope.body.typeOf(node);
   const witness = closed.kind === 'function' ? closed : soleWitness(closed, scope);
@@ -45,7 +46,7 @@ export function namedFunction(
       ? undefined
       : convertedFunction(
           {
-            form: { kind: 'function', code: { kind: 'named', call: witness } },
+            form: { kind: 'function', code: namedCode(witness) },
             from: closureTypeOf(scope.checker, {
               instance: instanceOf(witness),
               binding: witness.binding,
@@ -54,6 +55,11 @@ export function namedFunction(
           to,
         );
   return converted === undefined ? refused(node) : computed(converted);
+}
+
+/** The code of `call`'s function named as a value: its instance, with what its caller passes. */
+function namedCode(call: FunctionCall): ConstantCode {
+  return { kind: 'named', instance: instanceOf(call), binding: call.binding };
 }
 
 /**

@@ -1,0 +1,97 @@
+# A top-level constant may call an unmarked function, a generic one included (§5.1): the build runs
+# the call while it checks the program, and the constant holds what the call gave, read back as any
+# value compile time computes: embedded in another constant, a struct, an enum's variant, a union's
+# member, a map, a function it names (the std's too, however often), a lambda the constant passed
+# it, a function converted to a wider type, a value of an `any` type. Its result is read as a
+# value, so no codec of it runs.
+
+from '/std/json' import Json
+from '/std/math' import * as math
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Column:
+  name: String
+  unique: Bool = false
+
+struct Table:
+  name: String
+  columns: Array<Column>
+
+fn tableOf(name: String, unique: Array<String>) -> Table:
+  Table{name, columns: [for each in unique: Column{name: each, unique: true}]}
+
+fn paired<T>(value: T) -> (T, T): (value, clone(value))
+
+const users = tableOf("users", ["email"])
+const named = ("users", paired(users))
+
+enum Shape { Circle(radius: Int), Square(side: Int) }
+
+fn shapeOf(size: Int) -> Shape:
+  if size > 0: Shape.Circle(size)
+  else: Shape.Square(-size)
+
+const circle = shapeOf(2)
+const square = shapeOf(-3)
+
+fn maybe(n: Int) -> Int | String:
+  if n > 0: n
+  else: "none"
+
+const counted = [maybe(1), maybe(0)]
+
+fn lengthsOf(first: String, second: String) -> Map<String, Int>:
+  [first: first.length(), second: second.length()]
+
+const lengths = lengthsOf("a", "bcd")
+
+fn plusOne(n: Int) -> Int: n + 1
+
+fn chosen() -> fn(Int) -> Int: plusOne
+
+const next = chosen()
+
+fn root() -> fn(Float) -> Float: math.sqrt
+fn rootAgain(n: Int) -> fn(Float) -> Float: math.sqrt
+
+const rooted = root()
+const rootedAgain = rootAgain(1)
+
+struct Runs:
+  run: fn(Int) -> Int
+
+fn holding(esc run: fn(Int) -> Int) -> Runs: Runs{run}
+
+const held = holding(fn(n: Int) -> Int: n * 10)
+
+fn widened() -> fn(Int) -> Int | String: plusOne
+
+const wide = widened()
+
+struct Secret:
+  x: Int
+
+fn toJson(self: Secret) -> Json: panic("never encoded")
+
+fn secret() -> Secret: Secret{x: 1}
+
+const kept = secret()
+
+fn shown() -> any(Stringable): 3
+
+const three = shown()
+
+@Suite{"called constants"}
+fn suite() -> Array<Test>: [
+  test("a generic call's value, embedded in another constant", fn(): assertEq(named, ("users", (users, users))))
+  test("a struct a call built", fn(): assertEq(users, Table{name: "users", columns: [Column{name: "email", unique: true}]}))
+  test("an enum's variants", fn(): assertEq((circle, square), (Shape.Circle(2), Shape.Square(3))))
+  test("a union's members", fn(): assertEq(counted == [1 as Int | String, "none"], true))
+  test("a map", fn(): assertEq(lengths, ["a": 1, "bcd": 3]))
+  test("a function it names, which runs as itself", fn(): assertEq(next(1), 2))
+  test("a value of an `any` type", fn(): assertEq(String(three), "3"))
+  test("the std's function, however often", fn(): assertEq((rooted(4.0), rootedAgain(9.0)), (2.0, 3.0)))
+  test("a lambda the constant passed in", fn(): assertEq(held.run(2), 20))
+  test("a function converted to a wider type", fn(): assertEq(wide(1) == 2, true))
+  test("a value whose codec it never runs", fn(): assertEq(kept.x, 1))
+]

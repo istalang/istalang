@@ -1,0 +1,59 @@
+# A constant's call runs while the program is built (§5.1), on what every build in one environment
+# gives alike: reading the clock, drawing random values, writing to the log or calling a host's
+# extern is an error at the call naming what it reached (5971); reading time-zone data isn't. A
+# panic is an error at the call with its message (5970), as is a call running past its fuel (5972)
+# and a value no constant can hold, a lambda the call made (5973). A constant reading a failed one
+# reports nothing more.
+
+from '/std/time' import * as time
+from '/std/time' import Zone
+from '/std/random' import * as random
+from '/std/log' import * as log
+
+extern fn ask() -> Int
+
+fn clocked() -> Int: time.now().value
+const atNow = clocked()
+#~^ 5971 `clocked()`
+
+fn drawn() -> Int: random.integer(0..10)
+const lucky = drawn()
+#~^ 5971 `drawn()`
+
+fn logged() -> Int:
+  log.info("built")
+  1
+const noted = logged()
+#~^ 5971 `logged()`
+
+fn asked() -> Int: ask()
+const answer = asked()
+#~^ 5971 `asked()`
+
+fn berlin() -> String:
+  match Zone.parse("Europe/Berlin"):
+    case Ok(zone): String(zone)
+    case Err(_): "none"
+const zoneName = berlin()
+
+fn broken() -> Int: panic("not yet")
+const failed = broken()
+#~^ 5970 `broken()`
+const reading = failed
+
+fn unfinished() -> Int: todo()
+#~^ 5915 `todo()`
+const pending = unfinished()
+#~^ 5970 `unfinished()`
+
+fn spun() -> Int:
+  let n = 0
+  while true:
+    n = n + 1
+  n
+const forever = spun()
+#~^ 5972 `spun()`
+
+fn adder(step: Int) -> fn(Int) -> Int: fn(n: Int) -> Int: n + step
+const added = adder(1)
+#~^ 5973 `adder(1)`

@@ -19,6 +19,7 @@ import type { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
 import { loadProject } from '../../src/project/project.ts';
 import { findProjectSources, findSources } from '../../src/project/sources.ts';
+import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';
 import { stdEnvironment } from '../../src/stdlib/stdlib-loader.ts';
 import { programRunning } from '../../test/main-runs.test-kit.ts';
@@ -83,6 +84,7 @@ export function formBuilderEntry(): {
 export function formBuilderProgram(): { readonly program: Program; readonly mainId: ModuleId } {
   const { mainId, mainBuffer } = formBuilderEntry();
   const { program } = loadProject(formBuilderDir, findProjectSources(formBuilderDir), {
+    sideRunner: testSideRunner,
     buffers: [mainBuffer],
   });
   return { program, mainId };
@@ -99,7 +101,7 @@ export function hostedAppPackages(): readonly string[] {
 /** The hosted-app package in folder `name`, loaded as `ista check` run in it loads it. */
 export function hostedAppProgram(name: string): Program {
   const folder = resolve(hostedAppDir, name);
-  return loadProject(folder, findProjectSources(folder)).program;
+  return loadProject(folder, findProjectSources(folder), { sideRunner: testSideRunner }).program;
 }
 
 /**
@@ -184,7 +186,8 @@ export function togglingEdit(
 
 /** Every std test module, as `ista test` loads them. */
 export function stdTestsProgram(): Program {
-  return loadProject(repoRoot, findSources(stdDir, '.test.ista')).program;
+  return loadProject(repoRoot, findSources(stdDir, '.test.ista'), { sideRunner: testSideRunner })
+    .program;
 }
 
 /** One module of `text` named `name`, over the std library; a test module when `isTest`. */
@@ -219,5 +222,5 @@ export function corpusPaths(): readonly string[] {
 
 /** The program of the corpus file at `path`, loaded as `ista check` would. */
 export function corpusProgram(path: string): Program {
-  return loadProject(resolve(path, '..'), [path]).program;
+  return loadProject(resolve(path, '..'), [path], { sideRunner: testSideRunner }).program;
 }

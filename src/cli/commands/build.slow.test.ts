@@ -56,7 +56,7 @@ function started(path: string, start = '{}'): string {
   return printed(
     path,
     `const ended = await program.start(${start});
-console.log(ended.kind === 'finished' ? ended.text : 'panic: ' + ended.message);`,
+console.log(ended.kind === 'finished' ? ended.encoded.text : 'panic: ' + ended.message);`,
   );
 }
 
@@ -249,7 +249,7 @@ describe('ista build', () => {
     const trace = (path: string) =>
       printed(
         path,
-        `const ended = await program.start(${zero});\nconsole.log(JSON.stringify([ended.kind, ended.message, ended.trace]));`,
+        `const ended = await program.start(${zero});\nconsole.log(JSON.stringify([ended.kind, ended.failure.message, ended.failure.trace]));`,
       );
     const [kind, message, tracedDebug] = JSON.parse(trace(debug)) as [string, string, string];
     const [kindRelease, messageRelease, tracedRelease] = JSON.parse(trace(release)) as [

@@ -11,7 +11,7 @@
  * whole program, so it is made once per program, on the first question, and kept with it.
  */
 
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -80,7 +80,7 @@ export function referencesAt(
 
 function indexOf(program: Program): ReferenceIndex {
   const linkedFunctions = new Set<FunctionDeclaration>();
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const denoting = [...program.modules].flatMap(([module, { tree }]) =>
     nodesUnder(tree, tree.root).flatMap((name) => {
       if (name.kind === 'FunctionDeclaration' && name.annotations !== undefined) {

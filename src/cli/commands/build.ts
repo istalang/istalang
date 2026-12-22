@@ -36,10 +36,15 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry } from '../compile-entry.ts';
+import {
+  type ConstantFuelOption,
+  compiledEntry,
+  loadedSideRunner,
+  withConstantFuel,
+} from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
 
-interface BuildOptions {
+interface BuildOptions extends ConstantFuelOption {
   readonly out: string;
   readonly start: readonly string[];
   readonly release?: true;
@@ -51,28 +56,29 @@ interface BuildOptions {
 const collected = (name: string, names: readonly string[]): readonly string[] => [...names, name];
 
 export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('build')
-    .description("compile a program's live and simple code to a JavaScript module")
-    .argument('[entry]', "a program of the package (default: main), or a file's path")
-    .requiredOption('--out <file>', 'the JavaScript module to write')
-    .option(
-      '--start <function>',
-      'keep only this start, by key or name; repeatable (default: every start)',
-      collected,
-      [],
-    )
-    .option('--release', 'leave out names and source locations, and minify')
-    .option('--interface <file>', "also write the program's interface as JSON")
-    .option(
-      '--const <name>',
-      "export this top-level constant's value in the interface; repeatable",
-      collected,
-      [],
-    )
-    .action(async (entry: string | undefined, options: BuildOptions) => {
-      exitWith(await build(entry, options, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('build')
+      .description("compile a program's live and simple code to a JavaScript module")
+      .argument('[entry]', "a program of the package (default: main), or a file's path")
+      .requiredOption('--out <file>', 'the JavaScript module to write')
+      .option(
+        '--start <function>',
+        'keep only this start, by key or name; repeatable (default: every start)',
+        collected,
+        [],
+      )
+      .option('--release', 'leave out names and source locations, and minify')
+      .option('--interface <file>', "also write the program's interface as JSON")
+      .option(
+        '--const <name>',
+        "export this top-level constant's value in the interface; repeatable",
+        collected,
+        [],
+      ),
+  ).action(async (entry: string | undefined, options: BuildOptions) => {
+    exitWith(await build(entry, options, environment));
+  });
 };
 
 async function build(
@@ -88,7 +94,8 @@ async function build(
     return exitCodes.problems;
   }
   const describe = options.interface === undefined ? undefined : { constants: options.const };
-  const compiled = compiledEntry(environment, entry, {
+  const sideRunner = await loadedSideRunner(options.constantFuel);
+  const compiled = compiledEntry(environment, entry, sideRunner, {
     starts,
     describe,
     release: options.release === true,
@@ -100,7 +107,7 @@ async function build(
   if (described === undefined || options.interface === undefined) {
     return written(definition, options, environment);
   }
-  const outcome = await programInterface(described);
+  const outcome = programInterface(described, sideRunner);
   if (outcome.kind === 'problems') {
     for (const { location, message } of outcome.problems) {
       environment.writeError(`ista: ${location}: ${message}.\n`);

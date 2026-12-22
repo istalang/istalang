@@ -19,7 +19,11 @@ import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
-import { openTypeBoundOf, unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
+import {
+  isLiteralEach,
+  openTypeBoundOf,
+  unionStoodFor,
+} from '../../../types/conditions/reading/open-bounds.ts';
 import { expectedNominal } from '../../../types/fitting/expected/index.ts';
 import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -176,7 +180,7 @@ function readVariable(
 
 /**
  * The type of the value a member parameter is where a body names it (§8.1): itself, as the pass
- * being checked reads it, when each of its members is a literal, of one value; undefined for any
+ * being checked reads it, when each of its members is one literal each instantiation; undefined for any
  * other entity, or a member parameter one of whose members holds more values, such as `String`.
  */
 function memberParameterValue(context: BodyContext, entity: Entity): Type | undefined {
@@ -188,8 +192,10 @@ function memberParameterValue(context: BodyContext, entity: Entity): Type | unde
     // A loop's key over no field, or over a type already reported (§11.2): no value to be wrong about.
     return type;
   }
-  const union = type.kind === 'literal' ? type : unionStoodFor(type, context.checker.fitting);
-  return union !== undefined && membersOf(union).every(isLiteralLike) ? type : undefined;
+  const { fitting } = context.checker;
+  const union = type.kind === 'literal' ? type : unionStoodFor(type, fitting);
+  const isOneValue = (member: Type) => isLiteralEach(member, fitting);
+  return union !== undefined && membersOf(union).every(isOneValue) ? type : undefined;
 }
 
 /**

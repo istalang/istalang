@@ -19,8 +19,13 @@
  * alone.
  */
 
-import { type Checker, checkProgram } from '../../compiler/checker/check.ts';
-import { diagnoseModule, formattingOf, type ModuleDiagnostics } from '../../compiler/compile.ts';
+import type { Checker } from '../../compiler/checker/check.ts';
+import {
+  checkerOf,
+  diagnoseModule,
+  formattingOf,
+  type ModuleDiagnostics,
+} from '../../compiler/compile.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
@@ -37,11 +42,11 @@ export type ProgramLoader = (open: OpenTexts, previous: Program | undefined) => 
 
 /**
  * The checker of `program`, made the first time it is asked for, taking over what it can from
- * `previous`'s (check.ts `checkProgram`); asked again, it answers that checker.
+ * `previous`'s (compile.ts `checkerOf`); asked again, it answers that checker.
  */
 type ProgramChecking = (program: Program, previous: Program | undefined) => Checker;
 
-const checkAfter: ProgramChecking = (program, previous) => checkProgram(program, { previous });
+const checkAfter: ProgramChecking = (program, previous) => checkerOf(program, { previous });
 
 export class Workspace {
   readonly #load: ProgramLoader;

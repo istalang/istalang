@@ -11,11 +11,11 @@ import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { typeParametersOf } from '../syntax/declarations/binders.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
-import { checkProgram } from './check.ts';
 import { checkedMain } from './lookup/lookup.test-kit.ts';
 import { substitute } from './types/parts/substitution.ts';
 import { mapChildren } from './types/parts/type-parts.ts';
 import { literalType } from './types/type/literals.ts';
+import { checkProgram } from './wiring/program/program-checking.ts';
 
 it.each([true, false])(
   'keeps shared access names out of the cached JSON form (read first: %s)',

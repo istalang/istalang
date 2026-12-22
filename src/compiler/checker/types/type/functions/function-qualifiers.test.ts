@@ -7,7 +7,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { isFnDefault } from './function-qualifiers.ts';
 
 /** The type of the one parameter of a function whose parameter is written `written`. */

@@ -14,8 +14,9 @@
  */
 
 import type { NameOrigin } from '../../../compiler/binder/bindings.ts';
-import { type Checker, checkProgram } from '../../../compiler/checker/check.ts';
+import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -123,7 +124,7 @@ export function nameAt(program: Program, module: ModuleId, offset: number): Name
   if (name === undefined) {
     return undefined;
   }
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const declarations = distinctPlaces(denotedAt(checker, module, name));
   if (name.kind === 'StringLiteral' && declarations.length === 0) {
     return undefined;

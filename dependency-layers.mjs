@@ -21,7 +21,8 @@ export const layers = {
   'compiler/syntax': ['foundation/text', 'foundation/diagnostics'],
   'compiler/scanner': syntaxDependencies,
   'compiler/parser': [...syntaxDependencies, 'compiler/scanner'],
-  'compiler/program': [...syntaxDependencies, 'compiler/parser'],
+  // A program names the runner of what its build runs (definition/run/side-programs.ts).
+  'compiler/program': [...syntaxDependencies, 'compiler/parser', 'definition'],
   'compiler/binder': [
     'foundation/text',
     'foundation/diagnostics',
@@ -81,6 +82,8 @@ export const layers = {
     'compiler/compile',
     'stdlib',
     'packages',
+    // A project names the runner of what its build runs (definition/run/side-programs.ts).
+    'definition',
   ],
   'editor/language-service': [
     'foundation/text',
@@ -189,6 +192,8 @@ export const checkerLayers = [
 export const checkerSurface = [
   // The entry.
   'check.ts',
+  // Where a program's checker is made, which compile.ts alone asks (.dependency-cruiser.mjs).
+  'wiring/program/program-checking.ts',
   // The catalog and its parts, through whose factories and argument types a tool reads what a
   // diagnostic was made from.
   'diagnostics/[^/]+.ts',
@@ -206,6 +211,7 @@ export const checkerSurface = [
   'surface/declared/checked-layout.ts',
   'surface/declared/language-functions.ts',
   'surface/declared/constants/constant-data.ts',
+  'surface/declared/constants/constant-evaluator.ts',
   'surface/declared/annotations/annotation-answers.ts',
   'surface/declared/constants/constant-form.ts',
   'surface/declared/constants/form-types.ts',

@@ -22,7 +22,7 @@ fn scopeOf<N: Node>(node: N) -> N.Scope: node.scope()
 fn text<T: Stringable>(value: T?) -> String: ""
 struct Case<Sc> { body: fn(Sc) -> Int }
 type S = { a: Int }
-struct Pick<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: Case<Sc> } }
+struct Choose<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: Case<Sc> } }
 
 # reports its arguments as their scope settled them
 fn f() -> Int: foo(id(1))
@@ -120,8 +120,8 @@ fn f23(c: Cell<{ x: Int }>) -> Pick2<S, { x: Int }>:
 # waits on what decides the form of a computed type expected of it
 struct Lam<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: fn(Sc) -> Int } }
 fn f24() -> Lam<S, { x: Int }>: Lam{sel: struct{x: 1}, cases: struct{x: fn(sc): sc.a}}
-fn g3() -> Pick<S, { x: Int }>:
-  Pick{sel: struct{x: 1}, cases: struct{x: Case{body: fn(sc): sc.a}}}
+fn g3() -> Choose<S, { x: Int }>:
+  Choose{sel: struct{x: 1}, cases: struct{x: Case{body: fn(sc): sc.a}}}
 
 # waits on what another gives through a bound on what it takes
 fn apply<T, R>(f: fn(T) -> R, x: T) -> R: f(x)
@@ -136,9 +136,9 @@ fn run<Sc2>(v: Scoped<{ a: Int }, Sc2>) -> Int: 0
 fn h() -> Int: run(Scoped{view: Leaf{f: fn(x): x.inner.b}, scope: fn(sc): struct{a: sc.a, b: 1}})
 
 # judges first, where none is ready, one waiting on no other
-fn runPick<C: {}>(p: Pick<S, C>) -> Int: 0
-fn f25() -> Pick<S, { x: fn(Int) -> Int }>: Pick{cases: struct{x: Case{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}}
-fn g5() -> Int: runPick(Pick{cases: struct{x: Case{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}})
+fn runPick<C: {}>(p: Choose<S, C>) -> Int: 0
+fn f25() -> Choose<S, { x: fn(Int) -> Int }>: Choose{cases: struct{x: Case{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}}
+fn g5() -> Int: runPick(Choose{cases: struct{x: Case{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}})
 
 # refuses a candidate it can be no value of, so overloads choose by it
 fn pick(f26: fn(Int) -> Int) -> Int: f26(1)

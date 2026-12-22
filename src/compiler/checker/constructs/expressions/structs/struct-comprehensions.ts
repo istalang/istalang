@@ -261,8 +261,8 @@ function givesKeysOf(
   target: Type,
 ): boolean {
   const { typeRules: rules } = context.checker;
-  const given = knownKeys(rules.keysOf(subject, []));
-  const wanted = knownKeys(rules.keysOf(target, []));
+  const given = knownKeys(rules.keysOf(subject));
+  const wanted = knownKeys(rules.keysOf(target));
   // Keys not known were reported where they are read, or are read through a mistake.
   return (
     given === undefined ||

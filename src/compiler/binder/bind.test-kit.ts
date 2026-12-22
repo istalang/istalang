@@ -9,6 +9,7 @@
 import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
 import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
 import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
@@ -38,15 +39,21 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
 
 /**
  * The program rooted at `roots` of `files`, the first of them by default, as an app loads it: with
- * every std module. Without a `previous`, the std modules every program loads are parsed once per
- * test file, not per program.
+ * every std module, its constants' calls run on `sideRunner` where given. Without a `previous`, the
+ * std modules every program loads are parsed once per test file, not per program.
  */
-export function stdProgramOf(files: Files, previous?: Program, roots?: readonly string[]): Program {
+export function stdProgramOf(
+  files: Files,
+  previous?: Program,
+  roots?: readonly string[],
+  sideRunner?: SideProgramRunner,
+): Program {
   const options = stdEnvironment();
   return programOf(files, {
     ...options,
     roots,
     previous: previous ?? reusedBase('std-only', options),
+    sideRunner,
   });
 }
 

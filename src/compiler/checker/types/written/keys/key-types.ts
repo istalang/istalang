@@ -32,7 +32,7 @@ import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
-import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import { isKey, openTypeBoundOf, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
@@ -47,6 +47,7 @@ import {
 } from '../../type/index.ts';
 import { keyName } from '../../type/literals.ts';
 import { errorType } from '../../type/primitives.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import { nestedConditionAt } from '../names/nested-conditions.ts';
 import { writtenInOf } from '../names/written-in.ts';
 import { reportWritten, type Written } from '../written.ts';
@@ -55,7 +56,7 @@ import { checkKeyName } from './field-visibility.ts';
 
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
 export function keysWritten(written: Written, node: TypeNode, owner: Type): Type {
-  const keys = written.checker.typeRules.keysOf(owner, []);
+  const keys = written.checker.typeRules.keysOf(owner);
   if (keys === undefined) {
     reportWritten(written, checkerDiagnostics.noStructKeys(node.span, typeText(owner)));
     return errorType;
@@ -161,7 +162,7 @@ function mappedKeysWritten(
   }
   const at: AnchoredSpan = writtenMemberOf(entry.parameter)?.span ?? entry.parameter.span;
   const names = membersOf(keys).flatMap((key) => keyName(key) ?? []);
-  if (!membersOf(keys).every((key) => isKey(checker, key))) {
+  if (!membersOf(keys).every((key) => isKey(key, checker.typeRules))) {
     reportWritten(written, checkerDiagnostics.mappedKeysNotNames(at, typeText(keys)));
     return errorType;
   }
@@ -173,30 +174,15 @@ function mappedKeysWritten(
   return keys;
 }
 
-/**
- * Whether `key` may stand among a mapped entry's keys: a String literal, `Never`, a struct's other
- * keys not known yet, or a type standing for one member (a member parameter, a member-bounded
- * associated type), one of its union's.
- */
-function isKey(checker: CheckerContext, key: Type): boolean {
-  switch (key.kind) {
-    case 'literal':
-      return typeof key.value === 'string';
-    case 'keys':
-      return true;
-    case 'primitive':
-      return key.name === 'Never';
-    default:
-      return unionStoodFor(key, checker.typeRules) !== undefined;
-  }
-}
-
 /** Whether `name` can name a field, as a key a mapped entry makes one of (§2.1, §5.2). */
 function isFieldName(name: string): boolean {
   return !(isUnnamed(name) || isKeyword(name)) && followsConvention(name, 'value');
 }
 
-/** The instantiated expected key domain, including a member parameter's declared bound. */
+/**
+ * The type a literal given for `declared` is read against as a key, instantiated: what a type
+ * parameter ranges over (`argumentKeyType`), else the union `declared` stands for or itself.
+ */
 export function givenKeyType(
   checker: Pick<CheckerContext, 'typeRules'>,
   declared: Type | undefined,
@@ -205,8 +191,30 @@ export function givenKeyType(
   if (declared === undefined) {
     return;
   }
-  const union = unionStoodFor(declared, checker.typeRules) ?? declared;
-  return substitute(union, substitution, checker.typeRules);
+  const bound = openDomainOf(declared, checker.typeRules) ?? declared;
+  return substitute(bound, substitution, checker.typeRules);
+}
+
+/**
+ * The type a literal given as the type argument of `parameter` is read against as a key,
+ * instantiated: what its bound ranges over; undefined where it has none, the argument then naming
+ * nothing but itself.
+ */
+export function argumentKeyType(
+  checker: Pick<CheckerContext, 'typeRules'>,
+  parameter: ParameterKey,
+  substitution: Substitution,
+): Type | undefined {
+  const bound = openDomainOf(parameterType(parameter), checker.typeRules);
+  return bound && substitute(bound, substitution, checker.typeRules);
+}
+
+/** What `type` stands for one member of (`K in keyof(S)`), or a type parameter for some (`K: keyof(S)`). */
+function openDomainOf(type: Type, rules: TypeRules): Type | undefined {
+  return (
+    unionStoodFor(type, rules) ??
+    (type.kind === 'parameter' ? openTypeBoundOf(type, rules) : undefined)
+  );
 }
 
 /** Operands of a key-type expression that still name fields of the same record. */
@@ -253,7 +261,7 @@ export function checkWrittenKeys(
   }
 }
 
-/** Explicit arguments of member parameters can denote keys of an earlier type argument. */
+/** Type arguments of parameters ranging over keys can denote keys of an earlier type argument. */
 export function checkKeyArguments(
   where: CheckedModule,
   declaration: GenericDeclaration,
@@ -268,11 +276,7 @@ export function checkKeyArguments(
       return;
     }
     substitution ??= substitutionFor(declaration.typeParameters, args);
-    return givenKeyType(
-      where.checker,
-      memberUnionOf(where.checker.conditionOf(parameter)),
-      substitution,
-    );
+    return argumentKeyType(where.checker, parameter, substitution);
   };
   for (const [index, node] of written.entries()) {
     checkWrittenKeys(where, node, () => ownerOf(index));

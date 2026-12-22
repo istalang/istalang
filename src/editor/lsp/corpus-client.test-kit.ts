@@ -22,6 +22,7 @@ import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { projectDocuments } from './locations.ts';
@@ -108,7 +109,7 @@ async function corpusClient(): Promise<CorpusClient> {
  * A workspace over the corpus project, loaded as the server's loads it, which only `readEdited`
  * writes to, and writes back.
  */
-const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory));
+const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory, testSideRunner));
 
 /**
  * The corpus project as the server loads it, which the corpus client's documents equal: the

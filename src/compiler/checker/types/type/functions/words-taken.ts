@@ -9,6 +9,7 @@
  * which `esc` says.
  */
 
+import { opaqueKeysOf } from '../computed/computed-types.ts';
 import { isHandleDeclaration } from '../handle-declarations.ts';
 import { membersOf, type Type } from '../index.ts';
 
@@ -34,7 +35,7 @@ function isWordless(type: Type): boolean {
   return (
     type.kind === 'primitive' ||
     type.kind === 'literal' ||
-    type.kind === 'keys' ||
+    opaqueKeysOf(type) !== undefined ||
     (type.kind === 'nominal' && isHandleDeclaration(type.entity.declaration))
   );
 }

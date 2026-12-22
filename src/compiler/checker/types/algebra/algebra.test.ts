@@ -10,8 +10,8 @@ import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { checkProgram } from '../../check.ts';
 import { constructorsOf } from '../../constructs/patterns/exhaustiveness/constructors-of.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, yesAnswer } from '../type/answers.ts';

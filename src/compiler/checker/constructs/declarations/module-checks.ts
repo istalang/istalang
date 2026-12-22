@@ -62,6 +62,19 @@ export interface ModuleRules {
 /** The diagnostics a module's check reached, by the module they stand in (the banner). */
 type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
 
+/**
+ * Each item's check. One reached again while it runs, through a constant's call reaching the item
+ * from its own annotation (§5.1), adds nothing: the check running finishes it, and the annotation
+ * reports the cycle (rules/annotations/cycles.ts).
+ */
+function itemChecks(checker: CheckerContext) {
+  return checker.entries.table({
+    name: 'item checks',
+    compute: (item: Declaration, module: ModuleId) => checkDeclaration(checker, module, item),
+    cyclic: { standIn: () => undefined },
+  });
+}
+
 export class ModuleChecks {
   readonly #program: Program;
   readonly #modules: EntryTable<CheckerNote, ModuleId, void>;
@@ -97,10 +110,7 @@ export class ModuleChecks {
         this.#copies.get(module);
       },
     });
-    this.#items = checker.entries.table({
-      name: 'item checks',
-      compute: (item, module) => checkDeclaration(checker, module, item),
-    });
+    this.#items = itemChecks(checker);
     this.#clashes = checker.entries.table({
       name: 'clashes',
       compute: (module) => checkClashes(checker, module),

@@ -40,8 +40,10 @@ import {
   StreamMessageWriter,
 } from 'vscode-languageserver/node';
 import { whenFileDone } from '../../../test/teardowns.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { serveLanguage } from './server.ts';
 
 /** A client connected to a server for the project at `root`. */
@@ -90,18 +92,20 @@ export function sharedClient<Client extends TestClient>(
 }
 
 /**
- * Starts a server for the project at `root` and connects a client to it, which announces
- * `capabilities`.
+ * Starts a server for the project at `root`, its constants' calls run on `sideRunner`, and connects
+ * a client to it, which announces `capabilities`.
  */
 export async function connectedClient(
   root: string,
   capabilities: ClientCapabilities = {},
+  sideRunner: SideProgramRunner = testSideRunner,
 ): Promise<TestClient> {
   const toServer = new PassThrough();
   const toClient = new PassThrough();
   serveLanguage(
     createConnection(new StreamMessageReader(toServer), new StreamMessageWriter(toClient)),
     root,
+    sideRunner,
   );
   const connection = createProtocolConnection(
     new StreamMessageReader(toClient),
