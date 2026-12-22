@@ -1,6 +1,6 @@
 /**
  * The witnesses whose contexts are inferred, judged against their requirements (§6.1 "Fitting",
- * docs/work/inferred-contexts/design.md, "Two passes over a body"): conformance counts such a
+ * docs/work/done/inferred-contexts/design.md, "Two passes over a body"): conformance counts such a
  * witness as fitting (declared-witness.ts `unprovidedContextOf`), as solving its context reads its
  * body, which may need the conformance being decided. So each witness a body makes code call is
  * judged here once its body is checked, its context solved: one a call chooses, directly or through

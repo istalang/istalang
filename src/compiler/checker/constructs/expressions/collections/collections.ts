@@ -47,7 +47,7 @@ import {
   defaultWitness,
 } from '../../../resolution/conformance/witnesses/default-witness.ts';
 import type { CollectionForm } from '../../../surface/body/checked-iteration.ts';
-import { collectionTarget } from '../../../types/fitting/expected.ts';
+import { collectionTarget } from '../../../types/fitting/expected/index.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isStructType } from '../../../types/traits/fields/struct-keys.ts';

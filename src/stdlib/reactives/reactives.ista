@@ -247,7 +247,7 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) using ReactiveSetup a
       case Ok(next): { source.set(next); true }
       case Err(...): false
 
-  fn read() using ReactiveRunner -> json.Json:
+  fn read() -> json.Json:
     json.encode(source.read())
 
   const held = match kept:

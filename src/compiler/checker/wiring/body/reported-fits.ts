@@ -69,7 +69,7 @@ function reportMisfit(
   if (matchConversion(producer, expected, budgetHolding(checker.fitting)) !== undefined) {
     context.report(checkerDiagnostics.questionTooLarge(at, 'Whether this value fits'));
   } else if (
-    !(isValueExpression(site) && explainedFunctionValue(context, site, found, expected)) &&
+    !(isValueExpression(site) && explainedFunctionValue(context, site, found, { expected })) &&
     (expected.kind !== 'any' || !reportUnmet(bodySite(context, node, at), found, expected))
   ) {
     context.report(

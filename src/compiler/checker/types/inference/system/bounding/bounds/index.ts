@@ -38,7 +38,7 @@
 
 import { unreachable } from '../../../../../../../foundation/structures/unreachable.ts';
 import { sameNumberSource } from '../../../../../../syntax/expressions/literals/numbers.ts';
-import type { Admits } from '../../../../fitting/expected.ts';
+import type { Admits } from '../../../../fitting/expected/member-taken.ts';
 import { mentions } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
 import { isAnonymousStruct } from '../../../shapes.ts';

@@ -25,7 +25,7 @@ import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../../check.ts';
-import type { ContextReading } from '../../../contexts/body/context-records.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
@@ -152,6 +152,12 @@ export class ConstantChecks {
     }
     this.#checked(declaration);
     return this.#bodies.final(declaration, module);
+  }
+
+  /** What the provisional pass of `declaration`'s initializer recorded; none for a local variable. */
+  contextRecordsOf(declaration: VariableDeclaration): ContextRecords | undefined {
+    const module = this.#seams.moduleOfItem(declaration);
+    return module && this.#bodies.provisional(declaration, module).records;
   }
 
   /** The checked constant `name` denotes in `module`; undefined when it denotes anything else. */

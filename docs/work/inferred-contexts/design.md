@@ -3,8 +3,8 @@ description: inferred `using` clauses — a function writing none takes the cont
 owner: inferred-contexts lead
 status: active
 applies_to: compiler (parser, binder, checker, lowering, editor), examples/hosted-app
-last_verified: 2026-12-21
-last_updated: 2026-12-21
+last_verified: 2026-12-22
+last_updated: 2026-12-22
 tags: [context-params, checker, spec]
 ---
 
@@ -13,7 +13,7 @@ tags: [context-params, checker, spec]
 Evidence: `research/checker-contexts.md`. Language: spec §6.1, Context parameters and The caller.
 
 ## Rule (spec §6.1)
-- A function, method or static that writes no `using` clause takes the context its body needs. That
+- A function, method, static or local function that writes no `using` clause takes the context its body needs. That
   is each field a call in it needs and that nothing nearer inside the body provides, with the type
   that call needs. "Nearer" means a `Using{…}` block or a lambda's clause.
 - It applies through calls: a call to a function whose context is inferred needs that context.
@@ -82,7 +82,8 @@ Consumers:
 
 ### Two passes over a body
 Every body is checked in two passes (`constructs/declarations/body-passes.ts` `BodyPasses`): a
-function's, a constant's initializer, a context constant's, a function's defaults.
+function's, a constant's initializer, a context constant's, a function's defaults, an annotation's
+value.
 - **Provisional:** today's check on declared readings.
   - A function writing no clause has an open frame: a field a call needs that no nearer frame
     provides is recorded as a need (name, type, call), and nothing is reported for it. A read of
@@ -127,19 +128,27 @@ function's, a constant's initializer, a context constant's, a function's default
   re-enters an entry without a stand-in.
 
 ### Edge cases
-- **Lambdas and local functions** with no clause and no expected context take no context of their
-  own: they read their enclosing function's frames lexically, so their needs flow up to the named
-  function. A lambda stored and called later still needs the enclosing provider.
-- **A local function named only as a value** (no call names it outside its own body; P5,
-  `constructs/declarations/functions/contexts/value-only-functions.ts`) is its own inference root instead, its declared
-  context `inferred`, as a module function's. Its provisional frame is open with records of its own
-  (`ContextRecords.locals`, kept by the enclosing function's pass), which solving reads as any
-  function's; its final pass reads its solved context, which its value's type carries. Where it is
-  passed, the Fitting rule judges it: a field the expected type doesn't give is 5560 at the value,
-  naming it and the field. Its direct needs never reach the encloser, so a provider around its
-  declaration is not its; a call through a value inside it reads outer frames as a lambda's does.
-  Chosen over taking the expected type's clause as a lambda does: a local function is checked at
-  its declaration, before any use, and may be passed to several types or stored untyped.
+- **Lambdas** infer nothing. One writing no clause takes the clause of the type it is expected as
+  and reads any other field from around it, so its needs flow up to the named function holding it.
+  The expected clause is a cap on what it takes, never an error: `Using{a} { Using{b} { both() } }`
+  and `ns.map(fn(n): draw(n))` read past it. Rejected: reporting a field past the cap at the
+  lambda, which breaks both; and inferring a context for a lambda with no expected type, which would
+  make `f()` a value call lacking it. Taking only the fields used would read the same values and
+  add a wrap per lambda.
+- **Local functions** infer as a module's do, from their own body alone (P7). Their provisional
+  frame is open with records of its own (`ContextRecords.locals`, kept by the pass of the body they
+  are written in, whichever kind it is), which solving reads as any function's; their final pass
+  reads the solved context, which their type carries. A call by the name, parenthesized or not, is a
+  direct call: an edge, though the name holds a value (`value-calls.ts` `localCalled`). Passed, the
+  Fitting rule judges them: a field the expected type doesn't give is 5560 at the value.
+  - A named function's context is the whole of what its calls take, written or inferred: providers
+    around a local function's declaration are not its (`providingFrames`), a call through a value in
+    it included. A lambda is the form that captures them.
+  - One typed as a value in a result inferred from it takes that type from the final pass, as a
+    module's function named as a value does (`typesValuesAsSolved`).
+  - Rejected (P5): inferring only for one never called directly, leaving another's needs to its
+    encloser. A use elsewhere then changed what it read, silently, and a handler calling a local
+    helper did not compile.
 - **A callee with an open clause** (`using C`, a type parameter) is read at its instantiation. A
   call naming `C` a struct needs its fields as any other call does, so the caller's open frame
   infers them (`openedNamed` in inferred-contexts.test.ista). A call leaving `C` a type parameter
@@ -184,11 +193,9 @@ function's, a constant's initializer, a context constant's, a function's default
 - A closure that reads is stored as a `Thunk<T>` (/std/reactives) and read through `eval()`, whose
   clause is written, so its caller infers; a call through the value brings nothing in (§6.1
   *Inferring*). `Action`'s `handle`, appkit's `perform` and the kit's `_unasked` write none.
-- A function named inside a function with a written clause, and called there directly, keeps a
-  written clause when its reads need another `view` than its encloser's: `query`'s `keyed` and
-  `unanswered`. Left to inference, its reads join its encloser's needs, a wrong provider (5554)
-  under a written clause. One only passed as a value infers like a lambda (P5): showcase's
-  `submit`.
+- A local function writes no clause either, whatever `view` its encloser has (`query`'s `keyed` and
+  `unanswered`, showcase's `submit`), unless it reads through a stored closure it calls as a value
+  (`/std/reactives`' `refresh` and `value`).
 - A trait implementation writes no clause: the generated components' `toJson` and `handle`, and the
   kit's `drawn`s.
 - The compile-error tests in `phases.test.ts` still hold.

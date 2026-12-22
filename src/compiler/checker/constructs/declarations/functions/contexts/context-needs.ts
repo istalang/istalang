@@ -1,5 +1,5 @@
 /**
- * What an inferred context needs (§6.1, docs/work/inferred-contexts/design.md, "Solving"): the
+ * What an inferred context needs (§6.1, docs/work/done/inferred-contexts/design.md, "Solving"): the
  * fields its function's provisional pass needed of its own frame, and through each call to a
  * function whose context is inferred too, that function's needs, read at the call: its type
  * arguments substituted, less what the call's nearer frames provide, and less `__caller`, which

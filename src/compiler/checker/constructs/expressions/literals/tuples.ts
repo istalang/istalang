@@ -20,7 +20,7 @@ import type { Tuple, TupleElement } from '../../../../syntax/expressions/literal
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { laidOutElementsOf } from '../../../types/algebra/layout.ts';
-import { expectedTuple } from '../../../types/fitting/expected.ts';
+import { expectedTuple } from '../../../types/fitting/expected/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';

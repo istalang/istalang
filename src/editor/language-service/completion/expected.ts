@@ -17,7 +17,7 @@ import type { VariantMember } from '../../../compiler/checker/surface/declared/c
 import {
   plainResultExpected,
   sameNominal,
-} from '../../../compiler/checker/types/fitting/expected.ts';
+} from '../../../compiler/checker/types/fitting/expected/index.ts';
 import { futuresOf } from '../../../compiler/checker/types/type/functions/futures.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../compiler/checker/types/type/index.ts';

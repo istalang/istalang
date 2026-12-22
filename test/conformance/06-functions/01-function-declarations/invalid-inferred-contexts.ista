@@ -31,6 +31,11 @@ fn throughTypedValue() -> Int:
   f()
   #~^ 5553 `f()`
 
+struct Made { n: Int }
+fn Made.make() -> Int: reads()
+fn throughQualifiedValue() -> Int: (Made.make)()
+#~^ 5553 `(Made.make)()`
+
 fn opened<S: {}>() using S -> Int: 1
 fn passesOpen<S: {}>() -> Int: opened<S>()
 #~^ 5557 `opened<S>()`

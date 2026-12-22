@@ -16,7 +16,7 @@ import { itemName, itemValue } from '../../../../syntax/expressions/structs/inde
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { itemField } from '../../../surface/fields/struct-items.ts';
-import { builtFrom } from '../../../types/fitting/expected.ts';
+import { builtFrom } from '../../../types/fitting/expected/index.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { aliasedAs } from '../../../types/type/alias-uses.ts';

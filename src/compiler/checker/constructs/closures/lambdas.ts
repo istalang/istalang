@@ -27,8 +27,8 @@ import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { codeParameters } from '../../surface/declared/parameters.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import type { Admits } from '../../types/fitting/expected.ts';
-import { expectedFunction } from '../../types/fitting/expected.ts';
+import { expectedFunction } from '../../types/fitting/expected/index.ts';
+import type { Admits } from '../../types/fitting/expected/member-taken.ts';
 import {
   markSlotOf,
   sendableSend,

@@ -32,8 +32,8 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { resolveCall, type WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
-import type { Admits } from '../../../types/fitting/expected.ts';
-import { expectedNominal, writtenNominal } from '../../../types/fitting/expected.ts';
+import { expectedNominal, writtenNominal } from '../../../types/fitting/expected/index.ts';
+import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
 import {

@@ -7,7 +7,7 @@
  * would make it `T`'s own value.
  */
 
-import { type Admits, memberTaken } from '../../../../fitting/expected.ts';
+import { type Admits, memberTaken } from '../../../../fitting/expected/member-taken.ts';
 import type { BoundUse } from '../../../variable-bounds.ts';
 
 /** `use`, an upper bound of a variable that `admits`, bounding it by the member it is built as. */

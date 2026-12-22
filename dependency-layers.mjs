@@ -238,7 +238,7 @@ export const checkerSurface = [
   'types/algebra/index.ts',
   'types/algebra/layout.ts',
   'types/fitting/conversion-parts.ts',
-  'types/fitting/expected.ts',
+  'types/fitting/expected/index.ts',
   'types/fitting/fit/index.ts',
   'types/fitting/producer.ts',
   'types/fitting/unwrapped.ts',

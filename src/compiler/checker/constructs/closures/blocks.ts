@@ -36,8 +36,8 @@ import {
 } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ContextParameter } from '../../surface/declared/parameters.ts';
-import type { Admits } from '../../types/fitting/expected.ts';
-import { expectedFunction } from '../../types/fitting/expected.ts';
+import { expectedFunction } from '../../types/fitting/expected/index.ts';
+import type { Admits } from '../../types/fitting/expected/member-taken.ts';
 import { lambdaContext, type ParameterSlots } from './nested-functions.ts';
 
 /** The parameters `block` takes where its position gives `slots`: its `it`, or ones it ignores. */

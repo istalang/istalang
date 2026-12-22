@@ -10,7 +10,7 @@
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { Admits } from '../../types/fitting/expected.ts';
+import type { Admits } from '../../types/fitting/expected/member-taken.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
 import type { Type } from '../../types/type/index.ts';

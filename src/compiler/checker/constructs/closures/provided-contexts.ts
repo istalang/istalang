@@ -21,12 +21,8 @@ import type { ContextTaker } from '../../../syntax/expressions/closures/unwritte
 import type { BindFieldPattern } from '../../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import {
-  type ContextReading,
-  type ContextRecorder,
-  readingOf,
-} from '../../contexts/body/context-records.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
+import type { ContextReading } from '../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { ContextParameter } from '../../surface/declared/parameters.ts';
 import {
@@ -52,23 +48,18 @@ export function providedBy(
 }
 
 /**
- * What `declaration`, in `module`, provides the calls in its body: its context as solved, or, in a
- * provisional pass, which `provisional` records, as declared, an inferred one open, needing what it
- * is asked for: recorded as the pass's own function's, or apart for a local function inferring its
- * own (contexts/body/context-records.ts).
+ * What `declaration`, in `module`, provides the calls in its body, as `reading` reads its context:
+ * solved; or declared, in a provisional pass, an inferred one open, needing what it is asked for.
  */
 export function ownProvided(
   checker: Pick<CheckerContext, 'contextParameterOf' | 'declaredContextOf'>,
   module: ModuleId,
   declaration: FunctionDeclaration,
-  provisional: ContextRecorder | undefined,
+  reading: ContextReading,
 ): ProvidedContext | undefined {
-  if (provisional === undefined || checker.declaredContextOf(declaration)?.kind !== 'inferred') {
-    const parameter = ownContextParameter(checker, module, declaration, readingOf(provisional));
-    return providedBy(module, parameter);
-  }
-  const records = declaration.isLocal ? provisional.local(declaration) : provisional;
-  return { kind: 'open', holder: contextEntity(module, declaration), records };
+  return reading === 'declared' && checker.declaredContextOf(declaration)?.kind === 'inferred'
+    ? { kind: 'open' }
+    : providedBy(module, ownContextParameter(checker, module, declaration, reading));
 }
 
 /** The `__context` `declaration`'s own body binds, as `reading` reads it (the banner). */

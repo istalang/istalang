@@ -13,7 +13,7 @@ import {
   isBinding,
 } from '../../../../compiler/checker/resolution/choosing/binding/binding.ts';
 import type { VariantMember } from '../../../../compiler/checker/surface/declared/checked-layout.ts';
-import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
+import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected/index.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { markOfFunction } from '../../../../compiler/checker/types/marks/function-marks.ts';
 import { simpleMark } from '../../../../compiler/checker/types/type/functions/code-marks.ts';

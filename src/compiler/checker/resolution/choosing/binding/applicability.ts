@@ -26,7 +26,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { writtenTypeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { ContextReading } from '../../../contexts/body/context-records.ts';
+import type { ContextReading } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
@@ -53,6 +53,7 @@ import {
   passedViewsOf,
   type SignatureSlot,
   type Takes,
+  unfoundIn,
 } from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
 import { readContext } from './signature-contexts.ts';
@@ -346,6 +347,7 @@ function judgedArgument(
     return {
       index,
       expected: inference.substituted(slot.type),
+      unfound: unfoundIn(inference, slot.type),
       memberOf: inference.unionStoodForNow(slot.type),
     };
   }

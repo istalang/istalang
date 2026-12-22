@@ -22,7 +22,7 @@ import { staticTargetOf } from '../../../../resolution/choosing/argument-homes.t
 import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
 import { staticCandidates } from '../../../../resolution/choosing/static-candidates.ts';
 import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
-import { plainResultExpected } from '../../../../types/fitting/expected.ts';
+import { plainResultExpected } from '../../../../types/fitting/expected/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { accessOwner } from '../../../../types/written/names/named-types.ts';

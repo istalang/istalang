@@ -20,8 +20,8 @@ import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/co
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { declaresDefault } from '../../../resolution/conformance/witnesses/default-witness.ts';
-import type { Admits } from '../../../types/fitting/expected.ts';
-import { collectionTarget } from '../../../types/fitting/expected.ts';
+import { collectionTarget } from '../../../types/fitting/expected/index.ts';
+import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { wellKnownOf } from '../../../types/type/well-known.ts';

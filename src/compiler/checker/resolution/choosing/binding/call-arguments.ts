@@ -9,9 +9,9 @@
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { WrittenProducer } from '../../../types/fitting/producer.ts';
 import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
-import type { Type } from '../../../types/type/index.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { ArgumentSlot, BindingFailure } from './binding.ts';
 import type { SignatureContext } from './signature-contexts.ts';
 
@@ -96,8 +96,18 @@ export function passedViewsOf(
 export interface Misfit {
   readonly index: number;
   readonly expected: Type;
+  /** The call's own type parameters `expected` still mentions, found nothing for: they refuse none. */
+  readonly unfound: ReadonlySet<OpenKey>;
   /** Where `expected` is a member parameter, the union it stands for, as the call settled it. */
   readonly memberOf?: Type | undefined;
+}
+
+/** The parameters `inference` infers that `declared` mentions, nothing found for them so far. */
+export function unfoundIn(inference: Inference, declared: Type): ReadonlySet<OpenKey> {
+  const found = inference.substitution();
+  // A key opening leaves is none of the call's own.
+  const opened = inference.open(declared);
+  return new Set(openKeysIn(declared).filter((key) => !(found.has(key) || mentions(opened, key))));
 }
 
 /** Why a candidate can't take a call's arguments. */

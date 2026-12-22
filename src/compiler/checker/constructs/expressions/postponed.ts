@@ -29,14 +29,13 @@ import { bodySite } from '../../contexts/use-site.ts';
 import { settlingAt } from '../../resolution/conformance/conformance.ts';
 import type { FunctionNaming } from '../../surface/calls/call-sites.ts';
 import { laidOutElementsOf } from '../../types/algebra/layout.ts';
-import type { Admits } from '../../types/fitting/expected.ts';
 import {
   builtFrom,
   collectionTarget,
   expectedFunction,
-  memberTaken,
-  takingUnfolded,
-} from '../../types/fitting/expected.ts';
+} from '../../types/fitting/expected/index.ts';
+import type { Admits } from '../../types/fitting/expected/member-taken.ts';
+import { memberTaken, takingUnfolded } from '../../types/fitting/expected/member-taken.ts';
 import { isSimpleMark } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';

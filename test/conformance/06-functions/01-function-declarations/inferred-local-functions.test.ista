@@ -1,8 +1,7 @@
 #@ spec: §6.1
-# A local function writing no `using` clause and named only as a value infers a context of its
-# own, as a module's function does: its value carries it, fitting a function type giving each field
-# it needs, and the function around it needs none of them (§6.1, §6.4). One called directly leaves
-# what its calls need to the function around it.
+# A local function writing no `using` clause infers a context of its own, as a module's function
+# does (§6.1): its value carries it, fitting a function type giving each field it needs (§6.4), and
+# a call of it by its name takes it where the call is, so the function around it needs it there.
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -28,12 +27,12 @@ fn shadowed() -> Int: Using{g: 100} {
   withG(handler)
 }
 
-# Called directly, it is its encloser's part: `direct` infers `name`.
+# Called by its name, it brings what it needs to the function calling it: `direct` infers `name`.
 fn direct() -> String:
   fn greet() -> String: "hi " + named()
   greet()
 
-# A local function inside one inferring its own leaves its needs to it.
+# A local function called in another one brings its needs to that one.
 fn nested() -> Int:
   fn handler() -> Int:
     fn inner() -> Int: reads() * 10
@@ -45,6 +44,6 @@ fn tests() -> Array<Test>: [
   test("a value-only local function infers its own context", fn(): assertEq(outer(), 3))
   test("it fits each type it is passed as", fn(): assertEq(twice(), 5))
   test("a provider around it is not its", fn(): assertEq(shadowed(), 2))
-  test("one called directly is its encloser's part", fn(): assertEq(Using{name: "ana"} { direct() }, "hi ana"))
-  test("a local function inside it leaves its needs to it", fn(): assertEq(nested(), 20))
+  test("a call of it by its name needs what it needs", fn(): assertEq(Using{name: "ana"} { direct() }, "hi ana"))
+  test("a local function it calls brings it its needs", fn(): assertEq(nested(), 20))
 ]

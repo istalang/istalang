@@ -7,7 +7,7 @@
  */
 
 import type { TakenParameters } from '../../check.ts';
-import type { ContextReading } from '../../contexts/body/context-records.ts';
+import type { ContextReading } from '../../contexts/body/pass-records.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
 import {
   type FunctionInstance,

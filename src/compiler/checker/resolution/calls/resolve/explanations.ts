@@ -23,7 +23,6 @@ import { misfitOf } from '../../../types/fitting/fit/index.ts';
 import { memberMismatch } from '../../../types/fitting/member-arguments.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Type } from '../../../types/type/index.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
 import { explainedCaptures } from '../../applying/captured-sends.ts';
 import { explainedFunctionValue } from '../../applying/function-value-misfits.ts';
@@ -236,7 +235,8 @@ function explainMisfits(
   misfits: readonly Misfit[],
 ): void {
   const before = context.checker.errorCount();
-  for (const { index, expected, memberOf } of misfits) {
+  for (const misfit of misfits) {
+    const { index, expected, memberOf } = misfit;
     const argument = request.arguments[index];
     const found = argument?.literal ?? argument?.type;
     if (argument !== undefined && memberOf !== undefined && found !== undefined) {
@@ -249,7 +249,7 @@ function explainMisfits(
         }),
       );
     } else if (argument !== undefined) {
-      explainMisfit(context, argument, expected);
+      explainMisfit(context, argument, misfit);
     }
   }
   if (context.checker.errorCount() === before) {
@@ -258,13 +258,14 @@ function explainMisfits(
 }
 
 /**
- * Why `argument` doesn't fit where `expected` is: a closure by what it captures, where that is why
- * (§6.4); else as its type misfits.
+ * Why `argument` doesn't fit where the misfit's `expected` is: a function by what it captures or
+ * needs of its context, where that is why (§6.1, §6.4); else as its type misfits.
  */
-function explainMisfit(context: BodyContext, argument: WrittenArgument, expected: Type): void {
+function explainMisfit(context: BodyContext, argument: WrittenArgument, misfit: Misfit): void {
+  const { expected } = misfit;
   const { type, node } = argument;
   if (type !== undefined && !isPlaceholder(type)) {
-    if (explainedFunctionValue(context, node, type, expected)) {
+    if (explainedFunctionValue(context, node, type, misfit)) {
       return;
     }
     const { checker, module } = context;
