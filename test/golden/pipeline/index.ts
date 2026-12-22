@@ -18,8 +18,8 @@ import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import { type EncodedDefinition, encodeDefinition } from '../../../src/definition/definition.ts';
+import { keyedTablesOf } from '../../../src/definition/run/program-identity.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
-import { keyedTablesOf } from '../../../src/definition/tables/run-tables.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { failureMessage } from '../../../src/foundation/language/failure-messages.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
@@ -32,7 +32,7 @@ import {
   type HostCall,
   type HostExterns,
 } from '../../../src/runtime/host/boundary/host-natives.ts';
-import type { WorldProgram } from '../../../src/runtime/host/program.ts';
+import type { WorldProgram } from '../../../src/runtime/host/programs/program.ts';
 import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';

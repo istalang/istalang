@@ -23,8 +23,8 @@
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { LiveEnd } from '../../../definition/runs/live-ends.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -40,7 +40,7 @@ import { Future } from '../../run/objects/future.ts';
 import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';
@@ -80,13 +80,14 @@ export interface DeployedProgram {
 /** `program`, deployed to `hosting`'s runtime: what a host starts, activates and reads of it. */
 export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgram {
   const { tables, hash } = program;
+  const worldOf = (request: StartRequest) => hosting.world(request, { running: program });
   const startRun = (name: string, request: StartRequest = {}) =>
-    hostTurn(() => started(hosting.world(request), program, name, request));
+    hostTurn(() => started(worldOf(request), program, name, request));
   return {
     hash,
     tables,
     startRun,
-    startRunNow: (name, request = {}) => startedNow(hosting.world(request), program, name, request),
+    startRunNow: (name, request = {}) => startedNow(worldOf(request), program, name, request),
     start: async (name, request) => {
       const { end, logs } = await startRun(name, request);
       return { state: stateOf(end), spawned: [], logs };

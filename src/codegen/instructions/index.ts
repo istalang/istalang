@@ -15,9 +15,10 @@
  *   its frame record (async today) saves its registers to it at a `park` and returns.
  */
 
+import { type Building, builtTypeOf } from '../../definition/analysis/built-types.ts';
 import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import { type Building, builtTypeOf, startsExecution } from '../../definition/tables/functions.ts';
+import { startsExecution } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';

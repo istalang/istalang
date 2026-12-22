@@ -19,9 +19,10 @@
 
 import { z } from 'zod';
 import { primitiveNames } from '../../foundation/language/primitives.ts';
+import { variantIndex } from '../operands.ts';
 import { typeId } from '../table-ids.ts';
 import { literalValue, value } from '../values/on-disk.ts';
-import { instanceReference } from './instance-reference.ts';
+import { fieldsEntry, instanceReference } from './instance-reference.ts';
 
 const primitive = z.strictObject({ kind: z.literal('primitive'), name: z.enum(primitiveNames) });
 
@@ -104,22 +105,28 @@ const externRole = z.enum(['array', 'map', 'cell', 'weakRef', 'instance', 'call'
 export type ExternRole = z.output<typeof externRole>;
 
 /**
- * The table's kinds, over `fields`, the shape of a field, and `entryName`, of an entry's name: a
- * Definition's (`typeDefinition`), and what a run reads (`runType`), which has no entry name.
+ * The table's kinds, over `fields`, the shape of a field, and what an entry, an enum and a row (a
+ * struct or a variant) state beside what a run reads: a Definition's (`typeDefinition`), or
+ * nothing (`runType`).
  */
-function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
+function typeEntries<
+  Fields extends z.ZodType,
+  Entry extends z.ZodRawShape,
+  Enum extends z.ZodRawShape,
+  Row extends z.ZodRawShape,
+>(
   fields: Fields,
-  entryName: EntryName,
+  { entry, union, row }: { readonly entry: Entry; readonly union: Enum; readonly row: Row },
 ) {
-  /** What every entry states: its name where it has one, its arguments and reach facts. */
+  /** What every entry states: its arguments and reach facts. */
   const common = {
-    ...entryName,
+    ...entry,
     arguments: z.array(typeReference),
     disposable: z.boolean(),
     heap: z.boolean(),
   };
   return z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('struct'), ...common, fields: z.array(fields) }),
+    z.strictObject({ kind: z.literal('struct'), ...common, fields: z.array(fields), ...row }),
     z.strictObject({
       kind: z.literal('enum'),
       ...common,
@@ -127,17 +134,20 @@ function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
         z.strictObject({
           name: z.string(),
           fields: z.array(fields),
+          ...row,
           /** A union's literal member's one value, which its variant holds nothing of (§4.3). */
           literal: literalValue.optional(),
         }),
       ),
       role: enumRole.optional(),
+      ...union,
     }),
     /** A shared struct's handle (§5.4): a cell holding a value of the struct entry `value`. */
     z.strictObject({
       kind: z.literal('shared'),
       ...common,
       value: typeId,
+      ...row,
       /** The declared `dispose`'s instance, run when the handle loses its last holder (§16). */
       dispose: instanceReference.optional(),
     }),
@@ -161,13 +171,31 @@ function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
 }
 
 export const typeDefinition = typeEntries(field, {
-  /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
-  name: z.string(),
+  entry: {
+    /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
+    name: z.string(),
+  },
+  union: {
+    /** Which variant is `none`, of a union it is a member of (§4.2): what a field added later holds. */
+    none: variantIndex.optional(),
+  },
+  row: {
+    /**
+     * The function building a value of the row from its fields as declared, computing each left out
+     * (definition.md, "Names"), which a value persisted before the row declared a field is completed
+     * by; only where the program makes instances (../analysis/instance-makers.ts) and a field has a
+     * default.
+     */
+    defaults: fieldsEntry.optional(),
+  },
 });
 
 export type TypeDefinition = z.output<typeof typeDefinition>;
 
-/** A type entry as a run reads it (run-tables.ts): no entry name, no field annotations. */
-export const runType = typeEntries(runField, {});
+/**
+ * A type entry as a run reads it (../run/run-tables.ts): no field annotations, nor what only another
+ * build reads, which the program's keys say (../run/program-keys.ts).
+ */
+export const runType = typeEntries(runField, { entry: {}, union: {}, row: {} });
 
 export type RunType = z.output<typeof runType>;

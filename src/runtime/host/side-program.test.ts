@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { keyedTablesOf } from '../../definition/run/program-identity.ts';
 import type { LiveEnd } from '../../definition/runs/live-ends.ts';
-import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { ManualClock } from '../clock.ts';
 import { startLive } from '../program.ts';

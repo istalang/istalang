@@ -1,28 +1,31 @@
 /**
  * A Definition numbered by its entries' keys (docs/arch/definition.md, "Names"), so an entry's
  * number depends on which entries the program holds, never on the order lowering reached them,
- * and what a snapshot persists by number names the same entry in every build holding it.
+ * and what a snapshot persists by number is read through the entries' keys
+ * (definition/run/legend.ts).
  *
- * - **Functions, types and dictionaries**, by one rule: each by its key's number
- *   (definition/keys/key-numbers.ts), which the Definition keeps (`functionKeys`, `typeKeys`,
- *   `dictionaryKeys`), so a key finds its entry. Two keys of one kind with one number are a bug
- *   lowering can't recover from.
+ * - **Functions, types and dictionaries**, by one rule: each by its key's spelling, so entries
+ *   spelled alike stand together, which a built module compresses by: ordered by their keys'
+ *   numbers instead, a large form's module was 11 KB larger in brotli, a fifth. The Definition
+ *   keeps each key as its number (definition/keys/key-numbers.ts; `functionKeys`, `typeKeys`,
+ *   `dictionaryKeys`), by which another build finds the entry. Two keys of one kind with one
+ *   number are a bug lowering can't recover from.
  * - **Modules** by their ids, and **constants** by their persisted text once they refer to
  *   functions and types by their new numbers: neither is persisted by number.
  * - Every reference moves with its entry (definition/references.ts), and a constant nothing
- *   references is dropped (definition/referenced-constants.ts).
+ *   references is dropped (definition/tables/referenced-constants.ts).
  */
 
 import { z } from 'zod';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
-import { withReferencedConstants } from '../../../../definition/referenced-constants.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import {
   type Definition,
   tables,
   type UnnumberedDefinition,
 } from '../../../../definition/tables/index.ts';
+import { withReferencedConstants } from '../../../../definition/tables/referenced-constants.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -74,18 +77,19 @@ interface Numbered {
 /** The entries keyed `spelled`, of a table holding `kind`, numbered by key. */
 function numbered(kind: string, spelled: readonly string[]): Numbered {
   const numbers = spelled.map(keyNumberOf);
-  const order = orderOf(numbers);
-  order.forEach((at, position) => {
-    const next = order[position + 1];
-    if (next !== undefined && numbers[at] === numbers[next]) {
-      unreachable(`${kind} ${spelled[at]} and ${spelled[next]} have one key's number.`);
+  const byNumber = new Map<bigint, string>();
+  numbers.forEach((number, at) => {
+    const known = byNumber.get(number);
+    if (known !== undefined) {
+      unreachable(`${kind} ${known} and ${spelled[at]} have one key's number.`);
     }
+    byNumber.set(number, spelled[at] ?? '');
   });
-  return { numbers, landing: positions(order) };
+  return { numbers, landing: positions(orderOf(spelled)) };
 }
 
 /** The indexes of `keys`, ascending by key. */
-function orderOf<Key extends string | bigint>(keys: readonly Key[]): readonly number[] {
+function orderOf(keys: readonly string[]): readonly number[] {
   return keys
     .map((key, at) => ({ key, at }))
     .sort((a, b) => compareOrdered(a.key, b.key))

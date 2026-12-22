@@ -119,10 +119,14 @@ function disposablesEndedEarly(code: CodeFunction, types: readonly RunType[]): M
   );
 }
 
-/** The registers whose values `instruction` reads: none it only lets go of. */
+/**
+ * The registers whose values `instruction` reads: none it only lets go of, nor what a `park` keeps
+ * as it stands, a value or none (../instructions/effects.ts `kept`).
+ */
 function valuesRead(instruction: Instruction): readonly Register[] {
   switch (instruction.kind) {
     case 'letGo':
+    case 'park':
       return [];
     case 'return':
       return [instruction.value];

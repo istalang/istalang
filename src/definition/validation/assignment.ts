@@ -21,7 +21,7 @@ import type { CodeFunction } from '../tables/functions.ts';
 
 /** Every read of `code` no path reaching it wrote the register for, each naming the instruction. */
 export function assignmentIssues(code: CodeFunction): readonly string[] {
-  const given = code.parameters.length + code.captures;
+  const given = code.parameters.length + code.captures.length;
   return mayFlagged(
     code,
     code.registers.map((_, register) => register < given),

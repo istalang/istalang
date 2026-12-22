@@ -107,9 +107,8 @@ to let go of, so it is left as it is. A let-go is printed as it stands: the opti
 only registers some path reaching it leaves owning (`compiler/optimizer/transformations/exact-releases.ts`). A `copy` that `clone` makes
 reads through `cloned`, which gives the value held once more, or in a test build a copy of its own
 (proposal 25B, rule 3). A composite constant is pinned as the program is instantiated (`pin`).
-`newCell` passes whether its value is counted and whether the cell is (a shared struct's handle may
-be plain while the struct it holds is counted), and its `dispose` entry, run as the cell loses its
-last holder.
+`newCell` passes the shared struct it is the value of, if of one, whose type says whether the cell's
+holders are counted and which `dispose` runs as it loses its last; a variable's passes none.
 
 An entry runs inside a `try` whose `catch` hands `unwound` the counted registers that may own where
 an instruction may panic (definition/instructions/effects.ts `mayPanic`), and its lend registers, before

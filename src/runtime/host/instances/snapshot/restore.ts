@@ -6,7 +6,7 @@
  * - A snapshot that doesn't fit its Definition is refused before anything of it resumes: one naming
  *   an object it doesn't hold, or an execution whose frame its entry couldn't have parked.
  * - Holders are counted again, as the run that wrote the snapshot counted them: what a counted
- *   register, a cell holding a counted value, a future, a call's arguments and a context constant
+ *   register, a cell, a future, a call's arguments and a context constant
  *   hold each count once (`Lifetimes.adopt`), a run object where its holders are counted. A node the snapshot wrote as an object comes back as one node, which each
  *   of its holders counts; any other composite comes back as a tree, under the one holder it is
  *   read under. A disposed object holds nothing, its disposal having let go of it.
@@ -14,9 +14,9 @@
  *   holds, which the snapshot wrote once for both (write.ts).
  */
 
-import { transientKeysOf } from '../../../../definition/tables/functions.ts';
+import type { RunFrame } from '../../../../definition/run/run-frames.ts';
+import { frameOf } from '../../../../definition/run/run-tables.ts';
 import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
-import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
@@ -40,13 +40,14 @@ import { heldBy, heldByRun } from './holdings.ts';
 /**
  * Reads `snapshot` back into `run`, a fresh run of the instance it names. Its root invocation ends
  * the instance again as it returns; any other is answered as `callAt` says, by its future's id and
- * what the snapshot keeps of a host's call (../host-answers.ts).
+ * what the snapshot keeps of a host's call (../host-answers.ts). What the snapshot's own values
+ * and handles read back as.
  */
 export function restore(
   run: Run,
   snapshot: Snapshot,
   callAt: (future: number, host: HostCallInto | undefined) => Invocation,
-): void {
+): Reading {
   const objects = madeObjects(run, snapshot);
   const reading = readingOf(snapshot, objects);
   const { object, restored } = reading;
@@ -87,6 +88,7 @@ export function restore(
     }),
   });
   counted(run, objects);
+  return reading;
 }
 
 /**
@@ -114,7 +116,7 @@ function readingOf(snapshot: Snapshot, objects: ReadonlyMap<number, RunObject>):
   };
   const restored = (value: Value): Value =>
     replacingParts(value, (part) => (part.kind === 'handle' ? named(part.object) : undefined));
-  return { object, restored };
+  return { object, named, restored };
 }
 
 /** Counts each holder of `run`, read back, as the run that wrote it counted it (holdings.ts). */
@@ -167,9 +169,8 @@ const makers: Handlers<
   [],
   void
 > = {
-  cell: ({ objects }, cell) => {
-    const counting = { valueCounted: cell.valueCounted, counted: cell.counted };
-    objects.set(cell.id, new Cell(cell.id, null, counting, cell.disposing));
+  cell: ({ run, objects }, cell) => {
+    objects.set(cell.id, new Cell(cell.id, null, run.tables.types, cell.shared));
   },
   future: ({ objects }, future) => {
     if (!objects.has(future.id)) {
@@ -197,8 +198,11 @@ const makers: Handlers<
   node: () => undefined,
 };
 
-interface Reading {
+/** What reading a snapshot back gives of what it names. */
+export interface Reading {
   readonly object: (id: number) => RunObject;
+  /** The value handle `id` names: an object, or the one node every value naming it shares. */
+  readonly named: (id: number) => Value;
   readonly restored: (value: Value) => Value;
 }
 
@@ -329,7 +333,7 @@ function transientsOf(
   }));
   const scope = new TransientScope(kept);
   const instance = instanceRunning(frame.function, closureOf(frame.closure)?.dictionary);
-  for (const [register, key] of transientKeysOf(entry)) {
+  for (const { register, key } of entry.transients) {
     const cell = frame.registers[register];
     if (cell instanceof Cell) {
       scope.share({ instance, key }, cell);

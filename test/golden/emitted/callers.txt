@@ -99,13 +99,13 @@ function «/pkg/main.main»(frame) {
     r5 = 3n;
     r6 = «/pkg/main.twice»(r4, r5);
     r7 = 2n;
-    r8 = struct(27, [r7]);
+    r8 = struct(1, [r7]);
     r9 = «/pkg/main.Square.unit»();
     r10 = array([r8, r9]); r8 = r9 = undefined;
     r11 = «/pkg/main.total<_>»(r10, I[…]);
     r12 = 2n;
     r13 = 3n;
-    r14 = struct(39, [r13, r12]);
+    r14 = struct(0, [r13, r12]);
     r15 = array([r14]); r14 = undefined;
     r16 = «/pkg/main.total<_>»(r15, I[…]);
     r17 = 1n;
@@ -120,8 +120,8 @@ function «/pkg/main.main»(frame) {
     r1 = letGo(r1);
     r25 = 1n;
     r26 = 2n;
-    r27 = struct(39, [r26, r25]);
-    r28 = variant(32, 0, [r27]); r27 = undefined;
+    r27 = struct(0, [r26, r25]);
+    r28 = variant(39, 0, [r27]); r27 = undefined;
     r29 = «/pkg/main.boxed»(r28);
     r30 = 7n;
     r31 = start(«/pkg/main.later<#/std/prelude.Live<>>», [r30], undefined);
@@ -171,7 +171,7 @@ function «/pkg/main.Square.unit»(cl) {
   if (--fuel.left < 0) fuel.ranOut();
   let r0, r1;
     r0 = 1n;
-    r1 = struct(27, [r0]);
+    r1 = struct(1, [r0]);
     return r1;
 }
 

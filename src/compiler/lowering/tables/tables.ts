@@ -14,8 +14,9 @@
  */
 
 import { z } from 'zod';
+import { makesInstances } from '../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { FunctionId } from '../../../definition/table-ids.ts';
+import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
 import { value } from '../../../definition/values/on-disk.ts';
@@ -67,6 +68,7 @@ import { fingerprintsOf } from './keys/lowered-fingerprints.ts';
 import { TableRequests } from './requests.ts';
 import type { KeptEntries } from './std/kept-entries.ts';
 import { StdReuse } from './std/std-reuse.ts';
+import { completed, defaultsOfType, type TypeDefaults } from './type-table/field-defaults.ts';
 import { TypeTable } from './type-table/index.ts';
 
 /**
@@ -93,6 +95,8 @@ export class DefinitionTables {
   readonly #functions: FunctionTable;
   readonly #identities: EntryIdentities;
   readonly #keys: EntryKeys;
+  /** The entries completing older values of each type, by its index (`lowerFieldDefaults`). */
+  readonly #defaults = new Map<TypeId, TypeDefaults>();
   /** The one list of a build's starts, each with the entry a host starts it through. */
   readonly #starts: ListedStart[] = [];
   readonly #requests = new TableRequests();
@@ -385,15 +389,35 @@ export class DefinitionTables {
   }
 
   /**
+   * Lowers, by `lowerEntry`, the entries completing older values of the types reached
+   * (type-table/field-defaults.ts), and what those reach, where the program makes instances.
+   */
+  lowerFieldDefaults(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
+    const starts = this.#starts.map(({ row }) => row);
+    if (!makesInstances({ functions: this.#functions.finished().functions, starts })) {
+      return;
+    }
+    // Each entry asked for may reach more types, whose rows are then asked for in turn.
+    for (const [index, type] of this.types.made) {
+      memo(this.#defaults, index, () => defaultsOfType(this.#lowering, type));
+      this.lowerReached(lowerEntry);
+    }
+  }
+
+  /**
    * The finished tables, every referenced function lowered, for `purpose`: folded once the std
    * took what it keeps, then numbered by key.
    */
   finish(purpose: Purpose): Definition {
     const { functions, keys, nameParts } = this.#functions.finished();
     this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
+    const types = this.types.entries;
     const unfolded = {
       modules: this.#modules,
-      types: [...this.types.entries],
+      types: types.map((entry, index) => {
+        const defaults = this.#defaults.get(index);
+        return defaults === undefined ? entry : completed(types, index, defaults);
+      }),
       functions,
       constants: this.#constants,
       // One row per key: a build whose keys clash is still finished before it is refused for them.

@@ -198,7 +198,7 @@ function memberOf(
   first.forEach((register, at) => {
     read[register] = registers[own[at] ?? register] ?? unreachable('A register per own.');
   });
-  return { entry: { registers: read, captures: 0 }, types };
+  return { entry: { registers: read, captures: [] }, types };
 }
 
 /** The instruction `written` is, without its span. */

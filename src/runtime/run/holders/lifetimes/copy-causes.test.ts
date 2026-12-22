@@ -71,7 +71,7 @@ describe("a test build's `clone`", () => {
   it('shares a handle, which stays until the copy lets go of it too', () => {
     const disposed: RunObject[] = [];
     const run = lifetimes(true, disposed);
-    const cell = new Cell(1, null, { valueCounted: false, counted: true });
+    const cell = new Cell(1, null, []);
     const xs = run.adopt(tupleValue([cell]));
     const ys = cloneOf(run, xs);
     expect(childValues(ys)[0]).toBe(cell);

@@ -13,8 +13,8 @@
  * - Its natives are given by the composition root: the runtime can't import the std's.
  */
 
+import { keyedTablesOf } from '../../definition/run/program-identity.ts';
 import { defaultSideFuel, type SideProgramRunner } from '../../definition/runs/side-programs.ts';
-import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import { realTime } from '../clock.ts';
 import type { Natives } from '../natives/index.ts';
 import { startLiveNow } from '../program.ts';

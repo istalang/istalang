@@ -386,8 +386,10 @@ src/
     alias-rewrites/     written function aliases and unambiguous identifier replacements for formatting and quick fixes
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
-                        the function table, types and the facts read off them: type-facts.ts; what a run reads of a Definition, and
-                        the text a built module embeds it as: run-tables.ts), operands, table ids (table-ids.ts);
+                        the function table, types and the facts read off them: type-facts.ts), operands, table ids (table-ids.ts);
+                        run/ (what a run reads of a Definition, and a built module embeds, run-tables.ts and run-frames.ts;
+                        what its snapshots mean to another build: the legend a store keeps, legend.ts, the program's keys
+                        it derives from, program-keys.ts, and the identity covering both, program-identity.ts);
                         keys/ (extern keys, and how a natives table spells them: native-keys.ts); values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
                         replaced: replacing.ts); formats/ (the canonical JSON codec and the versioned
@@ -399,7 +401,8 @@ src/
                         over the instructions' effects: a forward solver, forward.ts, and a backward one, liveness.ts;
                         what an entry's instructions say of its registers, which the optimizer and codegen's
                         register names share, register-facts.ts;
-                        the registers a let-go finds empty, empty-registers.ts; the blocks, dominators and loops, cfg.ts); instructions/ (the instruction set, one
+                        the registers a let-go finds empty, empty-registers.ts; the blocks, dominators and loops, cfg.ts; whether a program makes
+                        instances, instance-makers.ts); instructions/ (the instruction set, one
                         module per family: data, control, calls, places (cells, references, call and instance variables),
                         lifetimes, suspension, and the primitive operations every backend inlines: primitive-ops.ts; what
                         each does to its registers' ownership and whether it may panic, effects.ts); runs/ (how a live
@@ -418,7 +421,12 @@ src/
                         durable-world.ts (the one World: live runs and resident ista instances, segments ending at every
                         await, a crash at every await rerunning the segment, panics committing the instance as it stood
                         before; scoped to one instance for an activation) — docs/arch/runtime.md; side-program.ts (the
-                        runner of side programs, Build-time execution below)
+                          runner of side programs, Build-time execution below)
+      programs/         the programs instances run in: program.ts (one as a world runs it), known-programs.ts (those a
+                          world runs, the seam), deployed-programs.ts (a runtime's, deployed or kept by its store, and
+                          which reads a snapshot whose own is gone)
+        translation/    a snapshot read in another program than wrote it, by their legends: plan.ts (what each thing it
+                          names is now), values.ts, frames.ts, index.ts (the walk), settle.ts (what only code finishes)
       entries/          the host's calls, each in a world of its own bound to its externs (hosting.ts): programs.ts (a
                           deployed program; a start as a live run named by the host, finishing the moment its root
                           returns), activation.ts (one instance run until it waits, a host's call into it, its jobs
@@ -683,7 +691,7 @@ Every analysis result is a memoized function of immutable inputs: text → token
 - **Positions are UTF-16 offsets**, the LSP default. They are converted only at the edges.
 - **Formatter layout algorithm comes from a library:** Prettier's doc printer (`prettier/doc`, pinned exactly), which formatter/ alone imports. The formatter supplies only the printers from tree to doc and the comment placement (formatter.md, Decisions).
 - **Runtime keeps frames as data.** The Definition is linear register code, so a frame is a function, the label of the `park` it stands at and registers, and any `await` can be persisted (spec §14). Registers are typed, and generics are compiled per instantiation. The chosen and rejected options are in definition.md, Decisions.
-- **Persisted indexes have durable keys; a program's legend gives them meaning** (docs/work/stable-persistence/design.md). Snapshots stay positional; every restore goes through translation between the snapshot's legend and the running program's, the same program being the identity plan.
+- **Persisted indexes have durable keys; a program's legend gives them meaning** (docs/work/stable-persistence/design.md). Snapshots stay positional; every restore goes through translation between the snapshot's legend and the running program's, the same program's being given back as they are. Docs: definition.md, "Legend"; runtime.md, "In another program".
   - One checker-owned module spells durable keys for functions and types: entry, caller and table keys, ties a parameter (callers none, entries an ordinal). Lowering reads it through the checker's surface, never a copy.
   - Source identity (fingerprints, sites, positions) is spelled from normalized code (the formatter's canonical text of a node at no width limit, without comments or lines kept as written, formatter/normalized-code.ts) and durable keys, never from the compiler's tree, whose shape may change between toolchains.
 - **One description per persisted format.** A zod schema describes it, in a `{format, version, body}` envelope. A snapshot's text is canonical JSON (lossless-json with sorted keys) that the schema validates, decodes and encodes; a Definition's bytes are avsc's, their type derived from the schema, which never runs on one, keyed by their SHA-256 (docs/arch/definition.md). The codecs and envelopes live in `definition/formats/` (`codec.ts`, `format.ts`, `binary-format.ts`, `avro/`), the lowest layer every persisted format already depends on; `runtime/` imports them from there. Values use `bigint` for `Int`.

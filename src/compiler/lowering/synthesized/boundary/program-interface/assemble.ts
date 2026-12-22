@@ -14,8 +14,8 @@
 
 import { decodeJson } from '../../../../../definition/formats/codec.ts';
 import type { JsonValue, ProgramInterface } from '../../../../../definition/formats/interface.ts';
+import { keyedTablesOf } from '../../../../../definition/run/program-identity.ts';
 import type { Definition } from '../../../../../definition/tables/index.ts';
-import { keyedTablesOf } from '../../../../../definition/tables/run-tables.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';
 import type { ConstantLeaf, ExportedJson } from './constant-export.ts';

@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
-import { withReferencedConstants } from '../../definition/referenced-constants.ts';
+import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/wiring/program/program-checking.ts';

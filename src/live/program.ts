@@ -1,6 +1,6 @@
 /**
  * The runtime library's entry, `istalang/live`: a built program's module (`ista build`)
- * default-exports `program(…)` over its run tables, as definition/tables/run-tables.ts embeds them,
+ * default-exports `program(…)` over its run tables, as definition/run/run-tables.ts embeds them,
  * and its code, which a host starts as any host starts a program (runtime/program.ts), on the std's
  * natives.
  *
@@ -15,11 +15,11 @@
  *   the platform's random bytes unless the host gives one.
  */
 
+import { type EmbeddedTables, embeddedTables } from '../definition/run/run-tables.ts';
 import type { LiveEnd } from '../definition/runs/live-ends.ts';
-import { type EmbeddedTables, embeddedTables } from '../definition/tables/run-tables.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { Budget, HostEntry } from '../runtime/host/binding.ts';
-import type { WorldProgram } from '../runtime/host/program.ts';
+import type { WorldProgram } from '../runtime/host/programs/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { startLive } from '../runtime/program.ts';
 import { freshSeed } from '../runtime/random-draws.ts';

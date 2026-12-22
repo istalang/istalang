@@ -13,10 +13,11 @@
  *   encoded, or its typed failure.
  */
 
-import type { KeyedTables } from '../definition/tables/run-tables.ts';
+import type { KeyedTables } from '../definition/run/run-tables.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
 import { deployed, type StartRun } from './host/entries/programs.ts';
+import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
@@ -95,7 +96,7 @@ function deployedStart(
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },
-    () => (readBack === undefined ? program : { ...program, code: readBack() }),
+    onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
   const request = { ...rest, ...(key === undefined ? {} : { function: key }) };
   return { started: deployed(hosting, program), logs, instance, request };

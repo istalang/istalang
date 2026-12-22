@@ -13,8 +13,8 @@
  * - Derived from the run tables alone, memoized by them.
  */
 
+import type { RunTables } from '../../definition/run/run-tables.ts';
 import { instanceKey, instanceRunning } from '../../definition/tables/instance-reference.ts';
-import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { isComposite, type Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 
