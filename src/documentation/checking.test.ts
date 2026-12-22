@@ -127,6 +127,11 @@ fn age(order: Order): time.now() - order.placed`;
       'fn total(self: B): 2\n\nfn sum(a: A, b: B) -> Int: a.total() + b.total()',
     ],
     [
+      'a destructuring by its names',
+      'const (a, b) = (3, 4)\nconst c = 5\n',
+      'const a = 1\nconst b = 2\n\nfn sum() -> Int: a + b + c',
+    ],
+    [
       'an import by a declaration',
       "from '/std/time' import now as time\nfn f(): time\n",
       'fn time() -> Int: 1',

@@ -151,19 +151,18 @@ function withoutClashes(text: string, setup: string): string {
   );
   const isReplaced = ({ name, nameSpan }: DocumentSymbol) =>
     own.has(name) && clashes.some(({ span }) => span.start - text.length === nameSpan.start);
-  return applyEdits(
-    setup,
-    symbolsOf(parsed(setup)).flatMap((item): readonly Edit[] => {
-      const imported = item.kind === 'module' ? item.children : [];
-      const replaced = imported.filter(isReplaced);
-      if (imported.length > replaced.length && replaced.length > 0) {
-        return [{ span: item.span, text: importWithout(setup, item, replaced) }];
-      }
-      return isReplaced(item) || replaced.length > 0
-        ? [{ span: item.span, text: lineBreaksOf(textAt(setup, item.span)) }]
-        : [];
-    }),
-  );
+  const edits = symbolsOf(parsed(setup)).flatMap((item): readonly Edit[] => {
+    const imported = item.kind === 'module' ? item.children : [];
+    const replaced = imported.filter(isReplaced);
+    if (imported.length > replaced.length && replaced.length > 0) {
+      return [{ span: item.span, text: importWithout(setup, item, replaced) }];
+    }
+    return isReplaced(item) || replaced.length > 0
+      ? [{ span: item.span, text: lineBreaksOf(textAt(setup, item.span)) }]
+      : [];
+  });
+  // A destructuring constant is an item of several names, each a symbol: it goes once, whole.
+  return applyEdits(setup, [...new Map(edits.map((edit) => [edit.span.start, edit])).values()]);
 }
 
 /** The import `item` of `setup` bringing in all it does but `dropped`. */
