@@ -4,16 +4,51 @@
 # segment (now() is the segment's start time, §14). Everything else is code over them, so mocking
 # `now` and `at` controls all time (§18). The operators on Time and Duration are declared here, so
 # argument-dependent lookup finds them wherever the types are used (§13.1).
+"""
+Points in time, lengths of time, timers and time zones. A duration is written as a literal, `90s` or
+`5d`, and a workflow can wait for days: it is saved, not kept running.
+
+```ista
+from '/std/time' import * as time, Zone
+
+ista async fn remind() -> Result<String>:
+  const berlin = Zone.parse("Europe/Berlin")?
+  await time.delay(2h)
+  Ok(time.now().format(berlin))
+```
+
+In `ista` code, `now()` is the time the current segment started, so it only moves on after an
+`await`.
+"""
 
 from '/std/json' import * as json
 
-struct Duration { value: Int }
+struct Duration:
+  """
+  A length of time, which may be negative. `value` is its milliseconds. Write one as a literal, such
+  as `250ms`, `30s` or `5d`, and combine them with `+`, `-`, `*` and `/`.
+  """
+  value: Int
 
-struct Time { value: Int }
+struct Time:
+  """
+  A point in time. `value` is its milliseconds since the Unix epoch, 1970-01-01 in UTC. Subtracting
+  two gives a `Duration`; adding a `Duration` gives another `Time`.
+  """
+  value: Int
 
 extern fn now() -> Time
+  """
+  The current time. In `ista` code it is when the current segment started, so two calls with no
+  `await` between them give the same time, as does a segment that runs again after a crash. In
+  `live` code it is the clock.
+  """
 
 extern K fn at<K in Persistence>(time: Time) -> Future<Unit, K>
+  """
+  A timer that resolves at `time`, or at once if that has passed. In `ista` code the wait survives
+  restarts. In a test, `testing.withClock` makes it follow a fake clock.
+  """
 
 fn op_add(left: Time, right: Duration) -> Time:
   Time{value: left.value + right.value}
@@ -39,19 +74,24 @@ fn op_subtract(left: Duration, right: Duration) -> Duration:
 fn op_negate(value: Duration) -> Duration:
   Duration{value: -value.value}
 
-# A duration divided by an int stays a duration, truncated toward zero to the millisecond as `div`
-# truncates, and panics on 0 as `div` does; an Int `/` would give a Float.
 fn op_divide(left: Duration, right: Int) -> Duration:
+  """Divides a duration, dropping what is left below a millisecond. Panics when `right` is 0."""
+  # An Int `/` would give a Float, so this divides as `div` does.
   Duration{value: div(left.value, right)}
 
 K fn delay<K in Persistence>(duration: Duration) -> Future<Unit, K>:
+  """
+  A timer that resolves once `duration` has passed, counted from now, not from when it is awaited:
+  `await time.delay(1d)`.
+  """
   at(now() + duration)
 
-# Times and durations are ordered as the milliseconds they hold (§8.4 `Comparable`).
 fn op_compare(left: Time, right: Time) -> Int:
+  """Orders times from earliest to latest."""
   op_compare(left.value, right.value)
 
 fn op_compare(left: Duration, right: Duration) -> Int:
+  """Orders durations from shortest to longest, a negative one before `0s`."""
   op_compare(left.value, right.value)
 
 # ISO 8601 text (§19.2, §17.4). Both are Stringable and Parsable, and cross as JSON as that text.
@@ -67,6 +107,10 @@ fn op_compare(left: Duration, right: Duration) -> Int:
 #   Calendar units (years, months, weeks) have no fixed length, and anything finer than a
 #   millisecond can't be held, so both are refused rather than rounded.
 fn toString(self: Time) -> String:
+  """
+  The time in UTC as ISO 8601, with milliseconds: `2026-10-25T12:00:00.000Z`. Use `format` for
+  another zone. Panics on a time more than about 270,000 years from 1970, which has no such text.
+  """
   if self.value < -_maximumTime or self.value > _maximumTime:
     panic("The time " + self.value + " ms from the epoch has no ISO 8601 text.")
   const year, month, day = _civilDate(floorDiv(self.value, _millisecondsPerDay))
@@ -78,6 +122,10 @@ fn toString(self: Time) -> String:
   date + "T" + hour + ":" + minute + ":" + second + "." + _padded(ofDay % 1000, 3) + "Z"
 
 fn toString(self: Duration) -> String:
+  """
+  The duration as ISO 8601: `PT1H30M`, or `PT0.25S`. Hours are its largest unit, so two days are
+  `PT48H`.
+  """
   const magnitude = if self.value < 0: -self.value
   else: self.value
   const seconds = div(magnitude % _millisecondsPerMinute, _millisecondsPerSecond)
@@ -93,23 +141,38 @@ fn toString(self: Duration) -> String:
   sign + "PT" + (if parts == "": "0S" else: parts)
 
 fn Time.parse(text: String) -> Result<Time>:
+  """
+  Reads an ISO 8601 date and time that ends in `Z` or an offset: `2026-10-25T12:00:00Z`,
+  `2026-10-25T13:00:00+01:00`. Text without either is an `Err`, since it names no point in time;
+  `DateTime.parse` reads that.
+  """
   match _timeMilliseconds([for character in text: character]):
     case Int as milliseconds: Ok(Time{value: milliseconds})
     case None: Err(_notIso(text, "time"))
 
 fn Duration.parse(text: String) -> Result<Duration>:
+  """
+  Reads an ISO 8601 duration of days, hours, minutes and seconds: `PT1H30M`, `P2D`. A day is 24
+  hours. Weeks, months and years are an `Err`, as is anything finer than a millisecond.
+  """
   match _durationMilliseconds([for character in text: character]):
     case Int as milliseconds: Ok(Duration{value: milliseconds})
     case None: Err(_notIso(text, "duration"))
 
-fn toJson(self: Time) -> json.Json: json.encodeText(self)
+fn toJson(self: Time) -> json.Json:
+  """The time as JSON: the text `toString` gives."""
+  json.encodeText(self)
 
-fn toJson(self: Duration) -> json.Json: json.encodeText(self)
+fn toJson(self: Duration) -> json.Json:
+  """The duration as JSON: the text `toString` gives."""
+  json.encodeText(self)
 
 fn Time.fromJson(value: json.Json, path: String) -> Result<Time>:
+  """Reads a time from JSON, a string `Time.parse` accepts."""
   json.decodeText(value, path)
 
 fn Duration.fromJson(value: json.Json, path: String) -> Result<Duration>:
+  """Reads a duration from JSON, a string `Duration.parse` accepts."""
   json.decodeText(value, path)
 
 # Time zones (§19.2). A zone is an IANA name, a DateTime what a wall clock reads, with no zone. The
@@ -117,11 +180,20 @@ fn Duration.fromJson(value: json.Json, path: String) -> Result<Duration>:
 # is a type the runtime implements, holding its zone's canonical id, so no code can build one in a
 # form of its own, and `==` and map keys compare zones.
 extern struct Zone
+  """
+  A time zone by its IANA name, such as `Europe/Berlin`. Get one from `Zone.parse` or `utc()`. Its
+  rules come from the machine running the program, so two machines with different time zone data can
+  disagree on a time.
+  """
 
-# Coordinated Universal Time.
 extern fn utc() -> Zone
+  """The UTC time zone."""
 
 struct DateTime:
+  """
+  What a calendar and a clock on the wall read, with no time zone. `Time.of` says when that is in a
+  zone, and `inZone` gives what the clock there reads. `month` and `day` count from 1.
+  """
   year: Int
   month: Int
   day: Int
@@ -130,8 +202,11 @@ struct DateTime:
   second: Int = 0
   millisecond: Int = 0
 
-# Reads an IANA name in any case; a fixed offset, such as `+01:00`, is no IANA zone.
 fn Zone.parse(id: String) -> Result<Zone>:
+  """
+  Finds the zone with this IANA name, in any case. An offset such as `+01:00` is an `Err`, since it
+  is no zone. An old name stays as written: `Asia/Calcutta` isn't `==` to `Asia/Kolkata`.
+  """
   const read = Zone._read(id)
   if read.length() == 1: Ok(read[0])
   else: Err(Error.unparsed(id, "an IANA time zone"))
@@ -139,21 +214,30 @@ fn Zone.parse(id: String) -> Result<Zone>:
 # The zone `id` names, if it names one.
 extern fn Zone._read(id: String) -> Array<Zone>
 
-# The canonical id: `Europe/Berlin`.
 extern fn toString(self: Zone) -> String
+  """The zone's IANA name: `Europe/Berlin`."""
 
-fn toJson(self: Zone) -> json.Json: json.encodeText(self)
+fn toJson(self: Zone) -> json.Json:
+  """The zone as JSON: its IANA name."""
+  json.encodeText(self)
 
 fn Zone.fromJson(value: json.Json, path: String) -> Result<Zone>:
+  """Reads a zone from JSON, a string `Zone.parse` accepts."""
   json.decodeText(value, path)
 
-# As Temporal.PlainDateTime writes it: `2026-10-25T13:00:00`, a fraction of a second only when
-# there is one. `DateTime.parse` reads that shape alone: a date alone, an offset or a zone is refused.
 extern fn toString(self: DateTime) -> String
+  """
+  The date and time as ISO 8601, with a fraction of a second only when there is one:
+  `2026-10-25T13:00:00`.
+  """
 
-# Reads the text alone, through the reader `Time.parse` uses up to its offset, within the instants a
-# JavaScript Date holds, which the zone natives' Temporal holds too, so no later reading panics.
 fn DateTime.parse(text: String) -> Result<DateTime>:
+  """
+  Reads a date and a time of day, to the second or finer: `2026-10-25T13:00:00`. A date alone is an
+  `Err`, and so is text with an offset or a zone, which `Time.parse` reads.
+  """
+  # Through the reader `Time.parse` uses up to its offset, within the instants a JavaScript Date
+  # holds, which the zone natives' Temporal holds too, so no later reading panics.
   const chars = [for character in text: character]
   match _wallClock(chars):
     case (dateTime, end) if end == chars.length() and _withinDates(dateTime): Ok(dateTime)
@@ -163,27 +247,38 @@ fn _withinDates(dateTime: DateTime) -> Bool:
   const local = _localMilliseconds(dateTime)
   local >= -_maximumTime and local <= _maximumTime
 
-fn toJson(self: DateTime) -> json.Json: json.encodeText(self)
+fn toJson(self: DateTime) -> json.Json:
+  """The date and time as JSON: the text `toString` gives."""
+  json.encodeText(self)
 
 fn DateTime.fromJson(value: json.Json, path: String) -> Result<DateTime>:
+  """Reads a date and time from JSON, a string `DateTime.parse` accepts."""
   json.decodeText(value, path)
 
-# 1 for Monday up to 7 for Sunday (ISO 8601).
 extern fn weekday(self: DateTime) -> Int
+  """The day of the week, from 1 for Monday to 7 for Sunday."""
 
-# `days` calendar days later, at the same wall-clock time, so it survives a change of offset.
 extern fn addDays(self: DateTime, days: Int) -> DateTime
+  """
+  The same time of day, `days` calendar days later, or earlier for a negative count. Across a change
+  to or from summer time this isn't the same as adding `24h` for each day.
+  """
 
-# What a wall clock in `zone` reads at this time.
 extern fn inZone(self: Time, zone: Zone) -> DateTime
+  """What a clock in `zone` reads at this time."""
 
-# The time a wall clock in `zone` reads `dateTime`: the earlier of two where a change of offset
-# repeats it, and moved forward by the gap where one skips it. Panics on a date that doesn't exist.
 extern fn Time.of(dateTime: DateTime, zone: Zone) -> Time
+  """
+  When a clock in `zone` reads `dateTime`. If clocks went back and read it twice, this is the first
+  time; if they went forward and skipped it, it is moved later by as much as they skipped. Panics on
+  a date that doesn't exist, such as 30 February.
+  """
 
-# ISO 8601 with `zone`'s offset, `2026-10-25T13:00:00.000+01:00`, to the second where it isn't
-# whole minutes (`+00:53:28`), which `Time.parse` reads back to the same time.
 extern fn format(self: Time, zone: Zone) -> String
+  """
+  The time as a clock in `zone` reads it, in ISO 8601 with its offset:
+  `2026-10-25T13:00:00.000+01:00`. `Time.parse` reads it back to the same time.
+  """
 
 const _millisecondsPerSecond = 1000
 const _millisecondsPerMinute = 60_000

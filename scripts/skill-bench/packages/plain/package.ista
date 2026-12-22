@@ -1,0 +1,7 @@
+from '/std/package' import Package
+
+const package = Package:
+  name: "github.com/istalang/istalang/scripts/skill-bench/plain"
+  version: "0.1.0"
+  ista: "^0.0"
+  license: "UNLICENSED"

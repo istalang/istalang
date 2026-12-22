@@ -4,14 +4,13 @@
  *
  * - `statements` stand in the body of an `ista async fn`, where plain and durable code are both
  *   allowed, or, `statements live`, of a `live async fn`. A whole module stands as written.
+ * - One whose title is a test module's file is checked as one, which alone may import `testing` (§18).
  * - The setup, the declarations a page uses without showing, follows the example in the same module,
  *   so an example sees its imports as well as its names, and the example keeps its own positions.
  * - What a whole-module example declares or imports itself replaces the setup's: a page shows a
  *   struct once and goes on using it, and its setup holds it for the rest of the page. What clashes is
  *   the compiler's to say, so overloads stand side by side and an import loses only the name shown.
  *   Each clash is reported at the later of the two names, the setup's, which is then taken out.
- * - An example whose title names a `*.test.ista` file is a test module (§18), so a page can show one;
- *   its setup is then in one too, and what only a test may import stands in the example.
  * - An example's syntax is read on its own too, so one left unfinished is never completed by the
  *   setup's first lines.
  *
@@ -28,6 +27,7 @@ import { buildProgram, type Program } from '../compiler/program/program.ts';
 import { type DocumentSymbol, symbolsOf } from '../editor/language-service/outline/symbols.ts';
 import { directiveText } from '../formatter/imports.ts';
 import { compareDiagnostics, type Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
+import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { applyEdits, type Edit } from '../foundation/text/edits.ts';
 import { LineMap } from '../foundation/text/line-map.ts';
@@ -59,15 +59,12 @@ const moduleName = 'example';
 /** The module an example is checked as; a message may name it. */
 export const exampleModule = { id: projectModuleId(moduleName), path: `${moduleName}.ista` };
 
-/** Whether an example's title names a test module (banner). */
-const isTest = ({ title }: Code) => title?.endsWith('.test.ista') === true;
-
 /** What the compiler reports of `example`, on `setup`. */
 export function reportedOf(example: Code, setup: string): Reported {
   const { text, inCode } = composed(example);
-  const reported = (whole: string) => diagnosed(whole, isTest(example));
-  const kept = example.form === 'module' ? withoutClashes(text, setup, reported) : setup;
-  const diagnostics = reported(text + kept);
+  const isTest = isTestModulePath(example.title ?? '');
+  const kept = example.form === 'module' ? withoutClashes(text, setup, isTest) : setup;
+  const diagnostics = diagnosed(text + kept, isTest);
   const alone = parsed(text).diagnostics.filter(
     (own) => !diagnostics.some((each) => compareDiagnostics(own, each) === 0),
   );
@@ -95,12 +92,10 @@ export function reportedOf(example: Code, setup: string): Reported {
 
 const parsed = (text: string) => parseSource(createSourceText(exampleModule.path, text));
 
-function diagnosed(text: string, isTestModule: boolean): readonly Found[] {
+function diagnosed(text: string, isTest: boolean): readonly Found[] {
   const program = buildProgram(
     {
-      roots: [
-        { id: exampleModule.id, label: exampleModule.path, read: () => text, isTest: isTestModule },
-      ],
+      roots: [{ id: exampleModule.id, label: exampleModule.path, isTest, read: () => text }],
       ...environment,
     },
     memo(bases, environment, () => buildProgram({ roots: [], ...environment })),
@@ -147,19 +142,15 @@ const clashCodes: ReadonlySet<number> = new Set(
 
 /**
  * `setup` without what the module `text` declares or imports in its place, its lines kept. A clash of
- * the setup with itself stays, to be reported. `reported` is what the compiler says of a text here.
+ * the setup with itself stays, to be reported.
  */
-function withoutClashes(
-  text: string,
-  setup: string,
-  reported: (whole: string) => readonly Found[],
-): string {
+function withoutClashes(text: string, setup: string, isTest: boolean): string {
   const own = new Set(
     symbolsOf(parsed(text)).flatMap(({ kind, name, children }) =>
       kind === 'module' ? children.map((imported) => imported.name) : [name],
     ),
   );
-  const clashes = reported(text + setup).filter(
+  const clashes = diagnosed(text + setup, isTest).filter(
     ({ code, span }) => clashCodes.has(code) && span.start >= text.length,
   );
   const isReplaced = ({ name, nameSpan }: DocumentSymbol) =>

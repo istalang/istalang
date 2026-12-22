@@ -1,0 +1,35 @@
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct Waitlist { people: Array<String> = [] }
+
+const _capacity = 3
+
+# Sends `text` to `person`.
+extern fn tell(person: String, text: String)
+
+extern live async fn hostReply(person: String, seat: String) -> Bool
+
+# Whether `person` takes `seat`, once they reply.
+ista async fn replyOf(person: String, seat: String) -> Bool:
+  await runtime.delegate hostReply(person, seat)
+
+fn join(list: &Waitlist, person: String) -> Result<Int, String>:
+  if list.people.includes(person): return Err("already listed")
+  if list.people.length() >= _capacity: return Err("full")
+  list.people.push(person)
+  Ok(list.people.length())
+
+fn leave(list: &Waitlist, person: String) -> Bool:
+  const listed = list.people.includes(person)
+  list.people = [for other in list.people if other != person: other]
+  listed
+
+ista async fn offer(list: Waitlist, seat: String) -> String?:
+  for person in list.people:
+    tell(person, `Seat ${seat} is free`)
+    const taken = await select:
+      case replyOf(person, seat) as reply: reply
+      case time.delay(2h): false
+    return if taken: person else: none
+  none

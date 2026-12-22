@@ -1,0 +1,82 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from '/pkg/expressions' import evaluate, Expr, Op, parse, show
+
+@Suite{"expressions"}
+fn expressionsSuite() -> Array<Test>: [
+  test("reads numbers, names and negations", readsOperands)
+  test("binds products tighter, grouping from the left", binds)
+  test("tells where it stopped understanding", tellsWhere)
+  test("shows only the parentheses needed", showsParentheses)
+  test("reads back what it shows", readsBack)
+  test("works them out", evaluates)
+  test("tells why it can't work one out", tellsWhy)
+]
+
+fn readsOperands():
+  assertEq(parse("42"), Ok(Expr.Number(42)))
+  assertEq(parse(" x1 "), Ok(Expr.Name("x1")))
+  assertEq(parse("--2"), Ok(Expr.Negate(Expr.Negate(Expr.Number(2)))))
+  assertEq(parse("((a))"), Ok(Expr.Name("a")))
+
+fn binds():
+  const one = Expr.Number(1)
+  const two = Expr.Number(2)
+  const three = Expr.Number(3)
+  const product = Expr.Binary(Op.Multiply, two, three)
+  assertEq(parse("1+2*3"), Ok(Expr.Binary(Op.Add, one, product)))
+  assertEq(
+    parse("1 - 2 - 3")
+    Ok(Expr.Binary(Op.Subtract, Expr.Binary(Op.Subtract, one, two), three))
+  )
+  assertEq(parse("-1 * 2"), Ok(Expr.Binary(Op.Multiply, Expr.Negate(one), two)))
+
+fn tellsWhere():
+  for (text, at) in [
+    ("", 0)
+    ("1 +", 3)
+    ("1 2", 2)
+    ("(1", 2)
+    ("1 + * 2", 4)
+    ("2 $ 3", 2)
+    ("1)", 1)
+    ("3x", 1)
+  ]:
+    match parse(text):
+      case Ok(expr): assertEq(show(expr), `a problem in "${text}"`)
+      case Err(problem): assertEq((text, problem.at), (text, at))
+
+fn shown(text: String) -> String:
+  match parse(text):
+    case Ok(expr): show(expr)
+    case Err(problem): `a problem at ${problem.at}`
+
+fn showsParentheses():
+  assertEq(shown("(1+2)*3"), "(1 + 2) * 3")
+  assertEq(shown("((1*2))+3"), "1 * 2 + 3")
+  assertEq(shown("1-(2-3)"), "1 - (2 - 3)")
+  assertEq(shown("(1-2)-3"), "1 - 2 - 3")
+  assertEq(shown("8/(4*2)"), "8 / (4 * 2)")
+  assertEq(shown("-(a+b)"), "-(a + b)")
+  assertEq(shown("-a*b"), "-a * b")
+  assertEq(shown("-(a*b)"), "-(a * b)")
+
+fn readsBack():
+  for text in ["1 - (2 + 3) * -x", "--(a / b / c) + 7", "a * (b * (c - 1))", "a + (b + c)"]:
+    assertEq(shown(text), text)
+
+fn worked(text: String) -> Result<Int, String>:
+  match parse(text):
+    case Ok(expr): evaluate(expr, ["x": 5, "zero": 0])
+    case Err(problem): Err(`a problem at ${problem.at}`)
+
+fn evaluates():
+  assertEq(worked("1 + 2 * 3"), Ok(7))
+  assertEq(worked("10 - 4 - 3"), Ok(3))
+  assertEq(worked("-7 / 2"), Ok(-3))
+  assertEq(worked("x * -x"), Ok(-25))
+  assertEq(worked("100000000000 * 100000000000"), Ok(10_000_000_000_000_000_000_000))
+
+fn tellsWhy():
+  assertEq(worked("1 / zero"), Err("division by zero"))
+  assertEq(worked("y + 1 / 0"), Err("unknown name: y"))
+  assertEq(worked("1 / 0 + y"), Err("division by zero"))

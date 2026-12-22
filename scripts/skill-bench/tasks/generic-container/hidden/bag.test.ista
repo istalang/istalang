@@ -1,0 +1,72 @@
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from '/pkg/bag' import *
+
+struct Fruit { name: String, cents: Int }
+
+fn price(self: Fruit) -> Int: self.cents
+
+@Suite{"a bag"}
+fn bagSuite() -> Array<Test>: [
+  test("counts what it holds", counts)
+  test("adds a count, never one below 1", addsCounts)
+  test("lists its items in the order first added", listsItems)
+  test("leaves a copy as it was", leavesCopies)
+  test("maps its items, counting equal ones together", maps)
+  test("keeps the items asked for", keeps)
+  test("adds up with another", addsBags)
+  test("is indexed, looped over and asked", readsLikeACollection)
+  test("prices what it holds", prices)
+]
+
+fn counts():
+  const bag = bagOf(["a", "b", "a"])
+  assertEq(bag.count("a"), 2)
+  assertEq(bag.count("z"), 0)
+  assertEq(bag.size(), 3)
+  assertEq(bagOf<Int>([]).size(), 0)
+
+fn addsCounts():
+  let bag = bagOf([1])
+  bag.add(1)
+  bag.add(2, 5)
+  bag.add(1, 0)
+  bag.add(3, -1)
+  assertEq(bag.items(), [(1, 2), (2, 5)])
+
+fn listsItems(): assertEq(bagOf(["b", "a", "b", "c"]).items(), [("b", 2), ("a", 1), ("c", 1)])
+
+fn leavesCopies():
+  const before = bagOf(["a"])
+  let after = clone(before)
+  after.add("a", 3)
+  assertEq(before.count("a"), 1)
+  assertEq(after.count("a"), 4)
+
+fn maps():
+  const lengths = bagOf(["aa", "b", "cc", "aa"]).map(fn text: text.length())
+  assertEq(lengths.items(), [(2, 3), (1, 1)])
+
+fn keeps():
+  const bag = bagOf([1, 2, 2, 3, 3, 3])
+  assertEq(bag.keep(fn(item, count): count > 1 and item < 3).items(), [(2, 2)])
+
+fn addsBags():
+  const a = bagOf(["a", "b"])
+  const both = a + bagOf(["b", "c"])
+  assertEq(both.items(), [("a", 1), ("b", 2), ("c", 1)])
+  assertEq(a.size(), 2)
+
+fn readsLikeACollection():
+  const bag = bagOf(["a", "b", "a"])
+  assertEq(bag["a"], 2)
+  assertEq(bag["z"], 0)
+  let seen: Array<String> = []
+  for (item, count) in bag: seen.push(`${item}${count}`)
+  assertEq(seen, ["a2", "b1"])
+  assert("a" in bag)
+  assert(not ("z" in bag))
+
+fn prices():
+  const apple = Fruit{name: "apple", cents: 30}
+  const plum = Fruit{name: "plum", cents: 5}
+  assertEq(total(bagOf([apple, plum, apple])), 65)

@@ -1,0 +1,9 @@
+enum Role { Keepers, Staff }
+
+struct Loan { item: String, quantity: Int }
+
+enum LoanStatus:
+  Waiting
+  Lent(comment: String)
+  Refused(comment: String)
+  Withdrawn

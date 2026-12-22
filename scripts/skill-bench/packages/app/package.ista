@@ -1,0 +1,14 @@
+from '/std/package' import Package, Source
+
+const package = Package:
+  name: "github.com/istalang/istalang/scripts/skill-bench/app"
+  version: "0.1.0"
+  ista: "^0.0"
+  license: "UNLICENSED"
+  links:
+    "/lib/appkit": Source.Path(dir: "../../../../examples/hosted-app/ista/appkit")
+    "/lib/contract": Source.Path(dir: "../../../../examples/hosted-app/ista/contract")
+    "/lib/appkit:/lib/contract": Source.Symlink(path: "/lib/contract")
+    "/lib/uikit": Source.Path(dir: "../../../../examples/hosted-app/uikit")
+    "/lib/uikit:/lib/contract": Source.Symlink(path: "/lib/contract")
+    "/lib/appkit:/lib/uikit": Source.Symlink(path: "/lib/uikit")

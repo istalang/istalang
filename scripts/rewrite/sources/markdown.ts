@@ -13,15 +13,23 @@ import { type Embed, type Embedding, embeddingOf } from '../embedding.ts';
 
 /** The examples `contents`, the document at `path`, holds. */
 export const embedMarkdown: Embed = (path, contents) => ({
-  embeddings: examplesOf(contents, path).map(exampleEmbedding),
+  embeddings: exampleEmbeddings(path, contents, 0),
   skipped: [],
 });
 
-function exampleEmbedding({ code, codeStarts, indentation }: Example): Embedding {
+/** The examples of `text`, Markdown standing at offset `at` of the file at `path`. */
+export function exampleEmbeddings(path: string, text: string, at: number): readonly Embedding[] {
+  return examplesOf(text, path).map((example) => exampleEmbedding(example, at));
+}
+
+function exampleEmbedding({ code, codeStarts, indentation }: Example, at: number): Embedding {
   const offsets = code
     .split('\n')
     .flatMap((line, index) =>
-      Array.from({ length: line.length + 1 }, (_, column) => (codeStarts[index] ?? 0) + column),
+      Array.from(
+        { length: line.length + 1 },
+        (_, column) => at + (codeStarts[index] ?? 0) + column,
+      ),
     );
   const spell = (text: string): string => text.replaceAll('\n', `\n${indentation}`);
   return embeddingOf(offsets[0] ?? 0, [{ kind: 'spelled', text: code, offsets, spell }]);

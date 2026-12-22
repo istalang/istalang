@@ -4,20 +4,45 @@
 # and compared by its text. A slash literal such as /\d+/ is checked at compile time. An invalid
 # pattern built with Regex{pattern} panics where used; Regex.parse checks dynamic input.
 # Positions count code points, as a string's indexing does.
+"""
+Regular expressions. Write one between slashes, and the compiler checks it.
+
+```ista
+fn orderNumber(subject: String) -> String?:
+  /order #(\d+)/.find(subject)?.captures[0]
+
+fn isBlank(text: String) -> Bool:
+  /^\s*$/.test(text)
+```
+
+The syntax is RE2's: flags go inside, `(?i)`, named groups are `(?<name>…)`, and there is no
+lookaround and no reference back to a group. In exchange, matching takes time in proportion to the
+text, so no pattern can hang a workflow. Positions count code points, as in strings.
+"""
 
 from '/std/json' import * as json
 
-struct Regex { pattern: String }
+struct Regex:
+  """
+  A regular expression, a value like any other: compared, sent and saved by its pattern. A literal,
+  `/\d+/`, is checked when compiled; use `Regex.parse` for a pattern from outside, as
+  `Regex{pattern}` panics where it is used if it is wrong.
+  """
+  pattern: String
 
-# One match: the text matched, where it starts, and what each capture group took. Group `n` is
-# `captures[n - 1]`, none when it took no part; `named` holds the named groups that took part.
 struct Match:
+  """
+  One match: its `text`, where it starts, and what its groups took. The first group is
+  `captures[0]`, unlike in JavaScript, and is `none` when it took no part. `named` has only the
+  named groups that took part.
+  """
   text: String
   index: Int
   captures: Array<String?>
   named: Map<String, String>
 
 fn Regex.parse(text: String) -> Result<Regex>:
+  """Checks a pattern that comes from outside. An `Err` says what is wrong with it."""
   const problem = Regex._problem(text)
   if problem == "": Ok(Regex{pattern: text})
   else:
@@ -26,20 +51,32 @@ fn Regex.parse(text: String) -> Result<Regex>:
 # What is wrong with `text` as a pattern; `""` for a valid one.
 extern fn Regex._problem(text: String) -> String
 
-fn toString(self: Regex) -> String: self.pattern
+fn toString(self: Regex) -> String:
+  """The pattern."""
+  self.pattern
 
-fn toJson(self: Regex) -> json.Json: json.encodeText(self)
+fn toJson(self: Regex) -> json.Json:
+  """The pattern, as a string."""
+  json.encodeText(self)
 
 fn Regex.fromJson(value: json.Json, path: String) -> Result<Regex>:
+  """Reads a pattern from JSON and checks it."""
   json.decodeText(value, path)
 
-# Whether the regex matches anywhere in `s`.
 extern fn test(self: Regex, s: String) -> Bool
+  """
+  Whether the pattern matches anywhere in `s`. Start it with `^` and end it with `$` to match the
+  whole string.
+  """
+
 fn find(self: Regex, s: String) -> Match?:
+  """The first match in `s`, or `none`."""
   const found = self._found(s, 1)
   if found.length() == 0: none else: _match(found[0])
 
-fn findAll(self: Regex, s: String) -> Array<Match>: [for found in self._found(s, -1): _match(found)]
+fn findAll(self: Regex, s: String) -> Array<Match>:
+  """Every match in `s`, in order, none overlapping another."""
+  [for found in self._found(s, -1): _match(found)]
 
 # A match as the engine gives it, each capture in an array of its own, empty where its group took
 # no part.
@@ -63,13 +100,17 @@ fn _match(found: _Found) -> Match:
 # The first `count` matches in `s`, in the order they occur; every one for a negative `count`.
 extern fn _found(self: Regex, s: String, count: Int) -> Array<_Found>
 
-# `replacement` expands JavaScript's whole set as JavaScript's does: `$&`, `$n` and `$nn` (one digit
-# when no such group), `$<name>`, `$$`, `` $` `` and `$'`.
 extern fn replace(self: Regex, s: String, replacement: String) -> String
+  """
+  `s` with the first match replaced. In `replacement`, `$1` or `$<name>` is what a group took, `$&`
+  the whole match, and `$$` a dollar sign, as in JavaScript.
+  """
+
 extern fn replaceAll(self: Regex, s: String, replacement: String) -> String
+  """`s` with every match replaced. `$` in `replacement` works as in `replace`."""
 
-# `s` split around each match, as JavaScript's `split` does without capture groups.
 extern fn split(self: Regex, s: String) -> Array<String>
+  """The parts of `s` between the matches. What groups took is never among them."""
 
-# The pattern matching `text` literally.
 extern fn escape(text: String) -> String
+  """A pattern that matches `text` as it is, for putting text from outside into a larger pattern."""

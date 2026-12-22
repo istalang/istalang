@@ -1,6 +1,6 @@
 /**
  * What a hover shows beyond a name's line: code laid out within the hover's width, a declared
- * type's declaration, the comments above a declaration with its docstring, and the declared types
+ * type's declaration, a declaration's docstring or the comments above it, and the declared types
  * its code names.
  */
 
@@ -80,17 +80,19 @@ describe('hover code', () => {
 });
 
 describe('hover documentation', () => {
-  it('shows the comments right above a declaration, then its docstring', () => {
-    const shown = hover(
-      '# Doubles `n`,',
-      '# by `by`.',
+  it("shows a declaration's docstring alone, or else the comments right above it", () => {
+    const above = ['# Doubles `n`,', '# by `by`.'];
+    const documented = hover(
+      ...above,
       'fn twice(n: Int, by: Int = 2) -> Int:',
       '  """Exact for any `Int`."""',
       '  n * by',
       '',
       'fn main() -> Int: tw‸ice(1)',
     );
-    expect(shown?.doc).toBe('Doubles `n`,\nby `by`.\n\nExact for any `Int`.');
+    expect(documented?.doc).toBe('Exact for any `Int`.');
+    const commented = hover(...above, 'fn twice(n: Int) -> Int: n * 2', 'fn f() -> Int: tw‸ice(1)');
+    expect(commented?.doc).toBe('Doubles `n`,\nby `by`.');
   });
 
   it('shows no comment a blank line parts from it, nor one above a line it shares', () => {

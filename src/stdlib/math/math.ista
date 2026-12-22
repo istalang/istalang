@@ -6,11 +6,42 @@
 # `clamp` are written once, over `Comparable`, so every ordered type has them: a `Decimal`, a `Time`
 # or a program's own. Numeric receivers find methods such as `x.abs()` and `x.round()` in this
 # module. The integer quotient and modulo functions take two ordinary arguments (§10.2).
+"""
+Numbers: rounding, whole division, smallest and largest. The methods need no import when called on a
+number.
+
+```ista
+from '/std/math' import Rounding, clamp
+
+fn stars(score: Float) -> Int:
+  Int(clamp(score, 0.0, 5.0).round(Rounding.HalfEven))
+
+fn pages(items: Int, size: Int) -> Int:
+  floorDiv(items + size - 1, size)
+```
+
+`7 / 2` is `3.5`, a `Float`, even between whole numbers. For a whole result use `div`, which cuts
+off the fraction, or `floorDiv`, which rounds down. For money, use `Decimal`.
+"""
 
 extern struct Int
+  """
+  A whole number, exact at any size: it never overflows. `Int(x)` cuts off a float's fraction, and
+  `Int.parse` reads text.
+  """
+
 extern struct Float
+  """
+  A 64-bit floating point number, as in most languages, so `0.1 + 0.2` isn't exactly `0.3`. Use
+  `Decimal` for money.
+  """
 
 enum Rounding:
+  """
+  How to round to a whole number. `Floor` goes down and `Ceiling` up; `TowardZero` cuts the fraction
+  off, and `AwayFromZero` does the opposite. The last two go to the nearest: a tie such as `2.5`
+  goes to the even number with `HalfEven`, and away from zero with `HalfAwayFromZero`.
+  """
   Floor
   Ceiling
   TowardZero
@@ -19,19 +50,28 @@ enum Rounding:
   HalfAwayFromZero
 
 fn abs(self: Int) -> Int:
+  """The number without its sign."""
   if self < 0: -self else: self
 
-# Adding zero turns a `-0.0` into `0.0` and leaves every other float, NaN included, as it is.
 fn abs(self: Float) -> Float:
+  """The number without its sign."""
+  # Adding zero turns a `-0.0` into `0.0` and leaves every other float, NaN included, as it is.
   if self < 0.0: -self else: self + 0.0
 
 # A float rounds in its own binary value, and keeps the sign of a zero it rounds to, as IEEE 754's
 # roundToIntegral does (`round(-0.4)` is `-0.0`). A float's fraction, `x - floor(x)`, is exact, so a
 # tie is found exactly.
 extern fn floor(self: Float) -> Float
+  """Rounds down to a whole number, still a `Float`: write `Int(x.floor())` for an `Int`."""
+
 extern fn ceil(self: Float) -> Float
+  """Rounds up to a whole number, still a `Float`."""
 
 fn round(self: Float, mode: Rounding = Rounding.HalfAwayFromZero) -> Float:
+  """
+  Rounds to the nearest whole number, still a `Float`. A tie goes away from zero, so `2.5.round()`
+  is `3.0` and `-2.5` rounds to `-3.0`; `mode` picks another rule.
+  """
   match mode:
     case Rounding.Floor: self.floor()
     case Rounding.Ceiling: self.ceil()
@@ -57,16 +97,26 @@ fn _halfUp(size: Float) -> Float:
   const below = size.floor()
   if size - below < 0.5: below else: below + 1.0
 
-fn sqrt(self: Int) -> Float: Float(self).sqrt()
+fn sqrt(self: Int) -> Float:
+  """The square root, NaN for a negative number."""
+  Float(self).sqrt()
+
 extern fn sqrt(self: Float) -> Float
+  """The square root, NaN for a negative number."""
 
 fn min<T: Comparable>(self: T, other: T) -> T:
+  """The smaller of two values of any type that can be ordered. Of two equal ones, the first."""
   if other < self: other else: self
 
 fn max<T: Comparable>(self: T, other: T) -> T:
+  """The larger of two values of any type that can be ordered. Of two equal ones, the first."""
   if other > self: other else: self
 
 fn clamp<T: Comparable>(self: T, low: T, high: T) -> T:
+  """
+  The value, or the nearest of `low` and `high` when it is outside them. Panics when `low` is above
+  `high`.
+  """
   if low > high:
     panic("clamp's low bound is above its high bound.")
   if self < low: low elif self > high: high else: self
@@ -74,18 +124,27 @@ fn clamp<T: Comparable>(self: T, low: T, high: T) -> T:
 # Integer division and remainder (§10.2). div and % truncate toward zero. Moving an inexact
 # negative quotient down one gives the floor; its remainder then has the divisor's sign.
 extern fn div(a: Int, b: Int) -> Int
+  """Divides whole numbers and cuts off the fraction: `div(-7, 2)` is `-3`. Panics when `b` is 0."""
 
 fn floorDiv(a: Int, b: Int) -> Int:
+  """Divides whole numbers and rounds down: `floorDiv(-7, 2)` is `-4`. Panics when `b` is 0."""
   const q = div(a, b)
   if (a < 0) != (b < 0) and q * b != a: q - 1 else: q
 
-fn mod(a: Int, b: Int) -> Int: a - floorDiv(a, b) * b
+fn mod(a: Int, b: Int) -> Int:
+  """
+  What is left after `floorDiv`, with the sign of `b`: `mod(-7, 3)` is 2, where `-7 % 3` is `-1`.
+  Panics when `b` is 0.
+  """
+  a - floorDiv(a, b) * b
 
 # Operators on primitives (§10.2). The backend implements those on two operands of one type, and
 # declaring them here lets an operator resolve like any other call. Mixed operands are overloads,
 # as a program's own are, written over those: mixing int and float converts the int and gives a
 # float, and `/` always gives a float.
 extern fn op_add(left: Int, right: Int) -> Int
+  """Adds two whole numbers, exact at any size."""
+
 extern fn op_add(left: Float, right: Float) -> Float
 fn op_add(left: Int, right: Float) -> Float: Float(left) + right
 fn op_add(left: Float, right: Int) -> Float: left + Float(right)
@@ -106,6 +165,10 @@ fn op_multiply(left: Float, right: Int) -> Float:
   left * Float(right)
 
 fn op_divide(left: Int, right: Int) -> Float:
+  """
+  Divides, always to a `Float`: `7 / 2` is `3.5`. Dividing by 0 gives an infinity or NaN. For a
+  whole result, use `div` or `floorDiv`.
+  """
   Float(left) / Float(right)
 
 extern fn op_divide(left: Float, right: Float) -> Float
@@ -116,9 +179,17 @@ fn op_divide(left: Float, right: Int) -> Float:
   left / Float(right)
 
 extern fn op_remainder(left: Int, right: Int) -> Int
-# An int to an int power stays an int, which a negative exponent can't; a float operand makes the
-# result a float.
+  """
+  What is left after `div`, with the sign of `left`: `-7 % 3` is `-1`. `mod` takes the sign of the
+  other. Panics when `right` is 0.
+  """
+
 extern fn op_power(base: Int, exponent: Int) -> Int
+  """
+  A power, exact at any size. Panics on a negative exponent, whose result is no whole number; write
+  `2.0 ** -1` for that.
+  """
+
 extern fn op_power(base: Float, exponent: Float) -> Float
 fn op_power(base: Int, exponent: Float) -> Float:
   Float(base) ** exponent
@@ -129,11 +200,20 @@ fn op_power(base: Float, exponent: Int) -> Float:
 # The bitwise operators work on an int's two's complement of unbounded width, as Python's do, so
 # `~x` is `-x - 1` and `>>` rounds toward negative infinity; a negative shift count panics.
 extern fn op_bitAnd(left: Int, right: Int) -> Int
+  """The bits set in both numbers."""
+
 extern fn op_bitOr(left: Int, right: Int) -> Int
 extern fn op_bitXor(left: Int, right: Int) -> Int
 extern fn op_bitNot(value: Int) -> Int
 extern fn op_shiftLeft(value: Int, count: Int) -> Int
+  """
+  The bits moved left, so doubled `count` times; nothing is ever cut off. Panics on a negative
+  count.
+  """
+
 extern fn op_shiftRight(value: Int, count: Int) -> Int
+  """The bits moved right, so halved `count` times and rounded down. Panics on a negative count."""
+
 extern fn op_negate(value: Int) -> Int
 extern fn op_negate(value: Float) -> Float
 extern fn op_compare(left: Int, right: Int) -> Int
@@ -145,13 +225,32 @@ fn op_compare(left: Float, right: Int) -> Int:
   op_compare(left, Float(right))
 
 extern fn Float.from(value: Int) -> Float
+  """The nearest float: `Float(3)` is `3.0`."""
+
 extern fn Int.from(value: Float) -> Int
+  """Cuts off the fraction: `Int(-3.7)` is `-3`. Panics on NaN and the infinities."""
+
 extern fn toString(self: Int) -> String
+  """The number in decimal digits."""
+
 extern fn toString(self: Float) -> String
+  """
+  The number as text: `3.0`, with a point even when it is whole, or `1e+300` for a very large or
+  small one. `Float.parse` reads it back to the same value.
+  """
+
 fn Int.parse(text: String) -> Result<Int>:
+  """
+  Reads a whole number: digits, with a `+` or `-` before them or not. Anything else is an `Err`, a
+  space, a `_` or a fraction such as `4.0` included.
+  """
   _parsed(Int._read(text), text, "an Int")
 
 fn Float.parse(text: String) -> Result<Float>:
+  """
+  Reads a number in digits, with a sign, a point or an exponent or not: `3`, `-0.5`, `1e5`. It also
+  reads `NaN`, `Infinity` and `-Infinity`. Anything else is an `Err`.
+  """
   _parsed(Float._read(text), text, "a Float")
 
 # What `text` reads as, as `toString` writes it: one value, or none.

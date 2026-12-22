@@ -1,6 +1,9 @@
 /**
- * What documents a declaration, as hover and completion show it: the comments written right above
- * it, then its docstring (§2.3), as Markdown.
+ * What documents a declaration, as hover and completion show it, as Markdown: its docstring (§2.3),
+ * or, without one, the comments written right above it.
+ *
+ * A docstring stands alone, since it is written for those who use the declaration: a comment above
+ * one that has it is a note to those who maintain it, as the std's are.
  *
  * The comments above a declaration are the block of `#` comments, each on a line of its own,
  * whose last ends on the line before the declaration's first, with no blank line in the block: a
@@ -25,9 +28,7 @@ type Declared = Denotation['declared'];
 
 /** What documents what `declared` names (banner); undefined for nothing. */
 export function documentationOf(checker: Checker, declared: Declared): string | undefined {
-  const parts = [commentsAboveDeclaration(checker, declared), docstringOf(checker, declared)];
-  const written = parts.filter((part) => part !== undefined);
-  return written.length === 0 ? undefined : written.join('\n\n');
+  return docstringOf(checker, declared) ?? commentsAboveDeclaration(checker, declared);
 }
 
 /** The docstring of what `declared` names, for the declarations that may have one (§2.3). */

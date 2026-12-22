@@ -7,6 +7,25 @@
 # `Holds` and `Keeps` say what the runtime's handles hold and its natives keep, which no code shows
 # (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
 # they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
+"""
+Everything a program can use without importing it: the built-in types and their methods, futures,
+slots, `spawn`, errors, and the traits behind the language's syntax.
+
+```ista
+struct Item:
+  name: String
+  price: Int
+
+fn summary(items: Array<Item>) -> String:
+  const total = items.reduce(0, fn(sum, item): sum + item.price)
+  const names = items.map(fn item: item.name).join(", ")
+  `${names}: ${total}`
+```
+
+Values are never shared: changing one copy of an array, a map or a struct doesn't change another,
+and the compiler asks for `clone` where you make a second one to change. Only a `shared struct`,
+such as `Shared`, is one thing with many handles.
+"""
 
 from '/std/_endings' import resultOfEnding
 from '/std/lifetimes' import Holds, Keeps, Sends, Takes, UnboundedSize
@@ -24,47 +43,98 @@ from '/std/math' export (
 )
 
 extern struct Bool
+  """`true` or `false`. Conditions take a `Bool` only: an empty string or a 0 isn't false."""
+
 extern struct None
+  """The type of `none`, which stands for a missing value. `T?` is `T | None`."""
+
 extern struct Unit
+  """The type of `()`, what a function gives when it has nothing to give."""
+
 extern struct Never
+  """
+  The type of what never gives a value, such as `panic`. It fits wherever any type is expected.
+  """
 
 # An array's items and a map's values are covariant (§8.1): an `Array<Int>` is an `Array<Int?>`,
 # rebuilt where its layout changes. A map's keys are invariant: widening them would rehash each.
 @UnboundedSize
 extern struct Array<gives T>
+  """
+  An ordered list, with JavaScript's method names. Changing one needs a `let`. A second copy is its
+  own list: `let b = clone(a)`, then `b.push(1)` leaves `a` as it was. `items[-1]` is the last item,
+  `items[1..3]` a part, and `[...a, ...b]` joins two. Loop with `for item in items`; there is no
+  `forEach`.
+  """
+
 @UnboundedSize
 extern struct Map<K, gives V>
+  """
+  Values by key, in the order the keys were first set. Write one as `["a": 1]`, or `[:]` for an
+  empty one. `ages["Ada"]` panics when the key is missing; `get` gives `none`. Keys are compared by
+  their value, so a struct can be one.
+  """
+
 # A weak reference holds nothing of its referent, which `deref` gives back.
 @Holds<()>
 extern shared struct WeakRef<T: Disposable>
+  """
+  A reference that doesn't keep its value alive: `WeakRef(inbox)`. `deref` gives the value while
+  something else holds it, and `disposed` waits until nothing does.
+  """
 
 # Data is simple, live or ista, and code is marked with the set of kinds it may handle (proposals 8,
 # 23): `live` code waits in memory and never commits, `ista` code commits at every wait, and
 # unmarked code handles neither, `Never`. `Persistence` is the two kinds, a mark is within it and
 # holds one at most, and a future is of the mark of the code waiting on it, its `Mode`.
 extern struct Live
+  """
+  The mark of `live` code and data: it runs in memory, can call the outside world, and is lost when
+  the process ends.
+  """
+
 extern struct Ista
+  """The mark of `ista` code and data: it is saved at every `await`, and goes on after a restart."""
+
+# Either mark, for a function that works in both: `K async fn both<K in Persistence>()`.
 type Persistence = Live | Ista
+
 # A future (§15.2) is what an async call, a timer or a host gives: the run's object, which settles
 # once. What waits on it is the prelude's (`_Waiters`), which the run calls as it settles or is
 # disposed first. It holds its value and what waits on it, as a callback's chain is held from its
 # futures up (spec §16); a call's future also holds its call, which belongs to the language.
 @Holds<(T, _Waiters<T, K>, Fn<(esc T,), Unit, K>, Fn<(), Unit, K>)>
-extern shared struct Future<T, K in Persistence> { type Mode = K }
+extern shared struct Future<T, K in Persistence>:
+  """
+  A value that comes later: what an async call, a timer or a receive gives. `await` it for the
+  value. The work has already started, and stops when nothing holds the future any more: keep it in
+  a variable to let a call run alongside, or `drop` it to stop it. Leaving one unused is a compile
+  error. It settles once and then keeps its value. A failure is a `Result` inside it, never an
+  exception.
+  """
+  type Mode = K
 
 # What `await x` and a `select`'s case wait on (proposal 8, Rule 5): the waiting code makes `done`,
 # a resolver for that one wait, and calls `x.onAwait(done)`, which can't itself wait; the waiting
 # code resumes with what `done` is resolved with, waiting in `Mode`, its code's mark. A type meets it
 # with a `Mode` of its own, so its work starts only once it is awaited.
 trait Awaitable<T>:
+  """
+  Types that `await` and `select` can wait on. A future is one; declare `onAwait` to make your own,
+  and resolve `done` when the value is there. Keep `done`, or give it to something you wait on:
+  letting go of it unresolved panics.
+  """
   type Mode in Persistence
   Self.Mode fn onAwait(self: Self, done: Resolver<T, Self.Mode>)
 
-# A future resolves `done` at once when it has settled, else as it settles: whichever of the futures
-# `done` is registered on resolves it first decides it, and the others do nothing (§15.2). What `done`
-# comes down to deciding holds the future (`_registered`).
 @Keeps{["self": ["done"]]}
 K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
+  """
+  Has `done` resolved with the future's value once it is there. `await` and `select` call this.
+  """
+  # A future resolves `done` at once when it has settled, else as it settles: whichever of the
+  # futures `done` is registered on resolves it first decides it, and the others do nothing (§15.2).
+  # What `done` comes down to deciding holds the future (`_registered`).
   const resolution = done->resolution
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, self)
@@ -238,6 +308,10 @@ K fn _awaitedNow<T, K in Persistence>(future: Future<T, K>):
 # with a value, `decide`, and the rest of it, which takes no value (`_Resolution`), so only what
 # passes the value on is compiled per type of value.
 shared struct Resolver<T, K in Persistence>:
+  """
+  Ends one wait by giving it its value. The language makes one for each `await` and each case of a
+  `select`, and hands it to `onAwait`; only a type of your own that can be awaited deals with one.
+  """
   decide: Fn<(esc T,), Bool, K>
   resolution: _Resolution<K>
 
@@ -321,12 +395,14 @@ K fn _decidedBy<K in Persistence>(resolution: _Resolution<K>) -> _Resolution<K>:
 
 @Keeps{[:]}
 K fn resolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T):
+  """Ends the wait with `value`. Panics if it was resolved before; `tryResolve` doesn't."""
   if _wasResolved(self->resolution->state):
     panic("A resolver was resolved twice.")
   _ = _decides(self, value)
 
 @Keeps{[:]}
 K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T) -> Bool:
+  """Ends the wait with `value`, and says whether it did: `false` when it was decided before."""
   _decides(self, value)
 
 # Resolves `resolver`, if pending, with `value`; whether that decided what it decides.
@@ -339,12 +415,12 @@ K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, esc value: T) -> Bo
   resolution->state = Unheeded
   false
 
-# A resolver deciding no wait, calling `callback` with its value instead: code hands one to an
-# awaitable's `onAwait` to wait on it without `await`. The callback runs as a call of its own once
-# the value arrives, so in ista code in a segment of its own, and whatever it decides is decided only
-# then: a `select` case resolving through one decides later than the value arrived, and a value it
-# took, such as a slot's, is lost when another case wins first.
 K fn Resolver.of<T, K in Persistence>(esc callback: Fn<(T,), Unit, K>) -> Resolver<T, K>:
+  """
+  A resolver that calls `callback` with the value, for waiting without an `await`. The callback runs
+  later, as a call of its own, so a `select` may have gone on with another case by then, and what the
+  callback was to get, such as a slot's value, is lost.
+  """
   K fn later(value: T) -> Bool:
     K fn called(): callback(value)
     _later(called)
@@ -355,10 +431,13 @@ K fn Resolver.of<T, K in Persistence>(esc callback: Fn<(T,), Unit, K>) -> Resolv
     resolution: new _Resolution<K>{decides: Callback}
   }
 
-# A resolver deciding `done` with `(position, value)` as it is resolved, in the same step: pending
-# while `done` is, so an awaitable racing several through one each, as `futures.first` does,
-# decides as a `select` case does and takes nothing once `done` is decided.
 K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int) -> Resolver<T, K>:
+  """
+  A resolver that ends `done` with the value and `position`, for racing several futures through one
+  wait. `futures.first` is made this way.
+  """
+  # Resolved, it decides `done` in the same step, and it is pending while `done` is, so a race through
+  # several decides as a `select` case does.
   K fn decided(esc value: T) -> Bool:
     done.tryResolve((position, value))
 
@@ -368,10 +447,12 @@ K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int
     resolution: new _Resolution<K>{decides: At(deciding)}
   }
 
-# Has `callback` called once `self` is cancelled: another case decided its wait, its waiter moved on
-# without it, or a future it is registered on was disposed. It runs as a `Resolver.of` callback
-# does, and at once when `self` was cancelled already; never once `self` resolved.
 K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, esc callback: Fn<(), Unit, K>):
+  """
+  Runs `callback` once the wait goes on without this resolver, because another case won or nobody
+  waits any more, or at once if that has happened. It never runs once this resolver decided the
+  wait. Use it to stop the work the wait started.
+  """
   const resolution = self->resolution
   if resolution->state is Cancelled or resolution->state is Withdrawn:
     _later(callback)
@@ -379,6 +460,9 @@ K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, esc callback: Fn<(), Un
     resolution->cancels.push(callback)
 
 K fn dispose<T, K in Persistence>(self: Resolver<T, K>):
+  """
+  Called by the runtime once nothing holds the resolver: the wait can no longer be ended through it.
+  """
   _released(self->resolution)
 
 # A resolver's state is disposable only so its wait reaches it weakly (`_caseResolution`): letting
@@ -591,28 +675,48 @@ extern fn _stayRunning(call: _Call)
 # disposable. A sendable function's `Send` is `Never`, an inert one's `Tethered`, a plain one's
 # `Captures`.
 extern struct Tethered
+  """For the types of function values: marks one that can't leave the instance that made it."""
+
 extern struct Disposing
+  """For the types of function values: marks one that may keep something disposable alive."""
+
+# For the types of function values: what one that isn't `sendable` or `inert` may capture.
 type Captures = Tethered | Disposing
 
 # The one function type (§6.4): `Args` is the tuple of its parameters, `(A,)` for one, a pack, or
 # items written `&T` for parameters taken by reference. Every other spelling is its sugar:
 # `sendable live fn(A) -> R` is `Fn<(A,), R, Live, Never>`, `fn() using{g: G} -> R` is
-# `Fn<(), R, Never, Captures, {g: G}>`.
+# `Fn<(), R, Never, Captures, {g: G}>`. `Context` is the struct of its context (§6.1), empty for none;
+# it is invariant, fitted by a conversion of its own.
+
 extern struct Fn<
   takes Args
   gives Result
   gives Mark: Persistence = Never
   # what tethers its values, a type within `Captures`
   gives Send: Captures = Captures
-  # the struct of its context (§6.1), none for none; fitted by a conversion of its own, invariant
+  # what its `using` clause takes
   Context: {} = struct {}
 >
+  """
+  The type of every function value. Write `fn(Int) -> String`, `ista async fn(Order) -> Unit` or
+  `sendable fn()` instead; this long form is for generic code that takes a function apart.
+  """
 
 # What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.
 # `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.
 @Holds<()>
 extern sendable struct Instance<T>
+  """
+  A workflow that `spawn` started. `await order.result()` waits for its end. Letting go of this
+  doesn't stop the workflow. It can be sent to another instance, and is `==` only to itself.
+  """
+
 ista async fn result<T: Sendable>(self: Instance<T>) -> Result<T>:
+  """
+  Waits until the workflow ends: `Ok` with what it gave, or an `Err` with code `panic` if it
+  panicked.
+  """
   resultOfEnding(await self._ended())
 
 # How an instance ended, as the run tells it: its outcome alone, finished, or none with its panic's
@@ -628,17 +732,28 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
 # the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
 @Sends
 extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
+  """
+  Starts a workflow of its own and goes on without waiting: `const order = spawn purchase(request)`.
+  It starts once this code is saved, at the next `await`, and lives on after the code that started
+  it. What it uses from here is copied, so that must be plain data. To run something alongside
+  within one workflow, just call an async function and keep its future.
+  """
 
 # Which function called the running one: what a function's `__caller` holds (§6.1), the key the
 # compiler spells for the calling function, as 16 hex digits of its name's digest, the same in
 # every build of the source. The runtime holds the text, so no code builds one in a form of its own,
 # and `==` and map keys compare callers.
 extern struct Caller
+  """
+  Which function made a call, for a library that tells its callers apart: reading `__caller` in a
+  function gives it. It stays the same between builds of the same source.
+  """
 
-# The key's 16 hex digits.
 extern fn toString(self: Caller) -> String
+  """The caller's key, 16 hex digits."""
 
 fn Caller.parse(text: String) -> Result<Caller>:
+  """Reads a caller's key as `toString` writes it."""
   const read = Caller._read(text)
   if read.length() == 1: Ok(read[0])
   else: Err(Error.unparsed(text, "a caller's key"))
@@ -657,6 +772,11 @@ extern fn Caller._read(text: String) -> Array<Caller>
 # (§15.4). Its operations declare what they keep: serving reads the queue's futures back through
 # weak references, which the analysis of lifetimes can't follow (§16).
 shared struct Slot<T>:
+  """
+  A place that holds one value or none, for calls of one workflow to hand things to each other.
+  `put` waits until it is empty, `take` until it is full. Every copy is the same place. For a queue,
+  use an `Inbox`.
+  """
   contents: Array<T> = []
   waiting: Array<_SlotOperation<T>> = []
 
@@ -665,11 +785,16 @@ enum _SlotOperation<T>:
   Take(future: WeakRef<Future<T, Ista>>)
   Read(future: WeakRef<Future<T, Ista>>)
 
-ista fn Slot.create<T>() -> Slot<T>: new Slot<T>{}
+ista fn Slot.create<T>() -> Slot<T>:
+  """An empty slot."""
+  new Slot<T>{}
 
-# Fills the slot once it is empty.
 @Keeps{["self": ["value"]]}
 ista fn put<T>(self: Slot<T>, esc value: T) -> Future<Unit, Ista>:
+  """
+  Fills the slot, once it is empty. On an empty slot this happens at once, even without an `await`.
+  Await what it gives or keep it: letting go of it withdraws a `put` still waiting.
+  """
   const future = _pendingFuture<Unit, Ista>()
   if self->contents.length() == 0:
     self->contents = [value]
@@ -702,14 +827,18 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
 @Keeps{[:]}
 @Takes
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
+  """
+  Waits for a value and takes it out. Only one of several takers gets it, the one that has waited
+  longest. It takes nothing until awaited, so a `take` that loses a `select` leaves the value there.
+  """
   const future = _pendingFuture<T, Ista>()
   self->waiting.push(Take(WeakRef(future)))
   _whenAwaited(future, _serving(self))
   future
 
-# Gives the slot's value once it is full, leaving it there.
 @Keeps{[:]}
 ista fn read<T>(self: Slot<T>) -> Future<T, Ista>:
+  """Waits for a value and leaves it there, so everyone who reads gets it."""
   const future = _pendingFuture<T, Ista>()
   if self->contents.length() == 1:
     _settle(future, self->contents[0])
@@ -796,22 +925,33 @@ ista fn _waiting<U>(weak: WeakRef<Future<U, Ista>>) -> Future<U, Ista>?:
     if not _givenUp(future): return future
   none
 
-# Weak references (§16): `WeakRef(x)` is the one weak reference to `x`, which holds nothing.
 extern fn WeakRef.from<T: Disposable>(value: T) -> WeakRef<T>
+  """The weak reference to `value`, as `WeakRef(value)`. Two to the same value are `==`."""
+
 fn deref<T: Disposable>(self: WeakRef<T>) -> T?:
+  """The value, or `none` once nothing holds it. Holding the result keeps it alive again."""
   if self._held(): self._referent() else: none
 
 # Whether something still holds a weak reference's referent, which `_referent` then gives.
 extern fn _held<T: Disposable>(self: WeakRef<T>) -> Bool
 extern fn _referent<T: Disposable>(self: WeakRef<T>) -> T
 extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
+  """
+  Waits until nothing holds the value any more. Use it to notice that the other side of a
+  conversation is gone.
+  """
 
 # An async call's handle: whose wait a `_Wait` is (§15.2).
 extern shared struct _Call
 
 # A Shared value (§19.1) is a shared struct of any one value (§5.4): `new Shared{value: v}` makes
 # one, and `x->value` reads and writes it, for every copy.
-shared struct Shared<T> { value: T }
+shared struct Shared<T>:
+  """
+  One value that several places can change: `const count = new Shared{value: 0}`, then `count->value
+  += 1`. Every copy is the same one. It can't be sent to another instance.
+  """
+  value: T
 
 # The cell a variable lives in when it is passed by `&` or a closure captures it (§7.3, §6.4),
 # which the runtime makes, reads and writes as it does a shared struct's.
@@ -823,38 +963,80 @@ extern shared struct _Cell<T>
 # the values in it, so its disposal lets go of its contents, disposed in the slot's own round before
 # anything created before them.
 extern K fn dispose<T, K in Persistence>(self: Future<T, K>)
+  """
+  Called by the runtime once nothing holds the future: an async call stops where it waits, and a
+  timer is dropped.
+  """
 
-ista fn dispose<T>(self: Slot<T>): self->contents = []
+ista fn dispose<T>(self: Slot<T>):
+  """Called by the runtime once nothing holds the slot. The value in it goes with it."""
+  self->contents = []
 
 # `T?` is `T | None` (§4.2); this alias names it, so the statics declared on it are `T?`'s (§4.6).
+
+# Another name for `T?`: a `T` or `none`. A `T??` is just a `T?`. Take the value with `??`, `?.` or
+# `is`.
 type Optional<T> = T?
 
-# Default, as an Array and a Map are: what a skipped JSON field reads back as (§17.4).
-fn Optional.default<T>() -> T?: none
+fn Optional.default<T>() -> T?:
+  """`none`."""
+  none
 
 @MustUse{}
-enum Result<T, E = Error> { Ok(value: T), Err(error: E) }
+enum Result<T, E = Error>:
+  """
+  A success, `Ok(value)`, or a failure, `Err(error)`: what a function gives when it can fail, as
+  there are no exceptions. `?` after one gives the value or returns the `Err` from the function.
+  Leaving one unused is a compile error; `_ =` discards it.
+  """
+  Ok(value: T)
+  Err(error: E)
 
 # What a cursor gives each time it is called (§8.4): the next item, or that there are no more. An
 # enum of its own, never `T?`, since an item may itself be `none` and `T??` is `T?`, so a stored
 # `none` would read as the end.
-enum Step<T> { Next(value: T), Done }
+enum Step<T>:
+  """What a cursor gives at each step of a `for`: the next item, or that there are no more."""
+  Next(value: T)
+  Done
 
 struct Error:
+  """
+  A failure: a `message` for people and a `code` for programs. `trace` fills itself in. Make one
+  with `Error{message: "Out of stock", code: "stock"}`, or use an enum of your own as the error of a
+  `Result`.
+  """
   message: String
   code: String
   trace: String = _trace()
 
 enum RangeEnd:
+  """Where a range ends: before a number, `0..3`; at it, `0..=3`; or nowhere, `0..`."""
   Open
   Exclusive(value: Int)
   Inclusive(value: Int)
 
-struct Range { start: Int?, end: RangeEnd, step: Int = 1 }
+struct Range:
+  """
+  Whole numbers from `start` to `end`, written `0..3`, `0..=3` or `0..10 by 2`. In `[ ]` it selects
+  a part of an array or a string, where a negative position counts from the end. Loop over one with
+  `for i in 0..n`.
+  """
+  start: Int?
+  end: RangeEnd
+  step: Int = 1
 
 extern fn includes(self: Range, value: Int) -> Bool
+  """
+  Whether counting along the range reaches `value`, steps included. `3 in range` asks the same.
+  """
 
 extern fn panic(message: String) -> Never
+  """
+  Stops the workflow for a bug, never for a failure you expect: that is a `Result`. The workflow
+  freezes as it was last saved, for someone to look at and try again; nothing can catch it.
+  `runtime.isolate` keeps one from spreading.
+  """
 
 # What `a!` calls (§10.4): the value inside an optional or the `Ok` of a `Result`, else a panic. A
 # value of any other type comes into the optional overload, which the sugar warns of as redundant;
@@ -867,26 +1049,34 @@ fn _unwrap<T = Never, E: Stringable = Never>(value: Result<T, E>) -> T:
     case Ok(ok): ok
     case Err(error): panic(error.toString())
 
-# An error is written as its message, which is what `!` panics with on an `Err` (§12).
-fn toString(self: Error) -> String: self.message
+fn toString(self: Error) -> String:
+  """The error's message, which is also what `!` panics with on an `Err`."""
+  self.message
 
-# Stands for code not written yet, in a body of any signature: each use warns, and blocks a release
-# build (§5.5, §17.3).
 @Warn{"not implemented yet"} @BlocksRelease
-fn todo() -> Never: panic("not implemented")
+fn todo() -> Never:
+  """
+  Stands for code you haven't written yet, in a function of any type. It panics when reached, each
+  use is a warning, and a release build refuses it.
+  """
+  panic("not implemented")
 
 # Collections (§19.2, §10.2, §8.4). Indexing panics outside the bounds, while `at` and `get` return an
 # optional. Every sequence position counts a negative index from the end. A string
 # counts code points. Methods taking a function are code, below, since only code calls one.
 extern fn length<T>(self: Array<T>) -> Int
+  """How many items the array has."""
 
 fn at<T>(self: Array<T>, index: Int) -> T?:
+  """The item at `index`, or `none` outside the array."""
   const position = _positionOf(index, self.length())
   if position == -1: none else: self[position]
 
 confined extern fn push<T>(self: &Array<T>, esc item: T)
+  """Adds an item at the end, changing the array."""
 
 fn pop<T>(self: &Array<T>) -> T?:
+  """Takes the last item off and gives it, or `none` when the array is empty."""
   if self.length() == 0: none else: self._popLast()
 
 # Removes and gives the last item of an array, which has one.
@@ -895,27 +1085,46 @@ extern fn _popLast<T>(self: &Array<T>) -> T
 
 @Warn{"write xs[a..b]"}
 extern fn slice<T>(self: Array<T>, start: Int = 0, end: Int? = none) -> Array<T>
+  """The items from `start` up to `end`. Write `items[start..end]` instead."""
 
 extern fn op_index<T>(self: Array<T>, key: Int) -> T
+  """
+  The item at `key`, counting from the end when negative. Panics outside the array; `at` gives
+  `none` there.
+  """
 
 extern fn op_index<T>(self: Array<T>, key: Range) -> Array<T>
+  """
+  A new array of the items a range selects. It never panics on a range past the ends: it gives what
+  there is.
+  """
 
 confined extern fn op_setIndex<T>(self: &Array<T>, key: Int, esc value: T)
+  """Changes the item at `key`. Panics outside the array: use `push` to add one."""
 
 confined extern fn op_setIndex<T>(self: &Array<T>, key: Range, esc value: Array<T>)
+  """
+  Puts the items of `value` in place of those the range selects, so the array may grow or shrink. A
+  range with a step needs exactly as many items as it selects, or panics.
+  """
 
 extern fn Array.default<T>() -> Array<T>
+  """An empty array."""
 
 # The first position of `item` at or after `from`, the last at or before it, as JavaScript's search
 # starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
 # `self[0..from]` applies, clamped to the array's ends, as strings' searches do; a last search from
 # before the start finds nothing.
 fn indexOf<T>(self: Array<T>, item: T, from: Int = 0) -> Int:
+  """Where `item` first stands at or after `from`, or `-1`."""
   for position in self[0..from].length()..self.length():
     if self[position] == item: return position
   -1
 
 fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = none) -> Int:
+  """
+  Where `item` last stands at or before `from`, or `-1`. Without `from` it searches the whole array.
+  """
   const end = from ?? self.length()
   if end < -self.length(): return -1
   let position = self[0..end].length()
@@ -924,27 +1133,37 @@ fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = none) -> Int:
   position
 
 fn unique<T>(self: Array<T>) -> Array<T>:
+  """A new array without repeats, each value where it first stood."""
   let seen: Map<T, Unit> = [:]
   for item in self:
     if item not in seen: seen[item] = ()
   seen.keys()
 
-fn contains<T>(self: Array<T>, item: T) -> Bool: self.includes(item)
+fn contains<T>(self: Array<T>, item: T) -> Bool:
+  """As `includes`."""
+  self.includes(item)
 
 fn includes<T>(self: Array<T>, item: T) -> Bool:
+  """Whether an item is equal to this one. `item in items` asks the same."""
   self.indexOf(item) >= 0
 
 fn reverse<T>(self: &Array<T>):
+  """Reverses the array in place, giving nothing. For a reversed copy, write `items[.. by -1]`."""
   const last = self.length() - 1
   self = [for position in 0..=last: self[last - position]]
 
 fn flat<T>(self: Array<Array<T>>) -> Array<T>:
+  """One array of the items of all the arrays in this one, one level deep."""
   let items: Array<T> = []
   for inner in self:
     for item in inner: items.push(item)
   items
 
 fn join(self: Array<String>, separator: String) -> String:
+  """
+  The strings as one, with `separator` between them. Turn other values into strings first:
+  `ages.map(fn age: String(age)).join(", ")`.
+  """
   let joined = ""
   for position in 0..self.length():
     if position > 0: joined += separator
@@ -958,8 +1177,13 @@ extern fn _patternItem<T>(self: Array<T>, offset: Int) -> T
 extern fn _patternRest<T>(self: Array<T>, before: Int, after: Int) -> Array<T>
 
 extern fn size<K, V>(self: Map<K, V>) -> Int
+  """How many entries the map has."""
 
 fn get<K, V>(self: Map<K, V>, key: K) -> V?:
+  """
+  The value for `key`, or `none`. When the map's values can be `none`, only `has` tells the two
+  apart.
+  """
   const position = self._find(key)
   if position == -1: none else: self._valueAt(position)
 
@@ -970,17 +1194,23 @@ extern fn _find<K, V>(self: Map<K, V>, key: K) -> Int
 extern fn _valueAt<K, V>(self: Map<K, V>, position: Int) -> V
 
 extern fn has<K, V>(self: Map<K, V>, key: K) -> Bool
+  """Whether the map has `key`. `key in map` asks the same."""
 
 extern fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
+  """Removes `key`, and says whether it was there."""
 
 extern fn op_index<K, V>(self: Map<K, V>, key: K) -> V
+  """The value for `key`. Panics when the map doesn't have it; `get` gives `none` then."""
 
 confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
+  """Sets the value for `key`. A new key goes last; one already there keeps its place."""
 
 extern fn Map.default<K, V>() -> Map<K, V>
+  """An empty map."""
 
 @Warn{"write m[k] = v"}
 fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
+  """Sets the value for `k`. Write `map[k] = v` instead."""
   self[k] = v
 
 @AliasFor{"has"}
@@ -990,11 +1220,17 @@ fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
 @AliasFor{"has"}
 fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
 
-fn keys<K, V>(self: Map<K, V>) -> Array<K>: [for key, _ in self: key]
+fn keys<K, V>(self: Map<K, V>) -> Array<K>:
+  """The keys, in the order they were first set."""
+  [for key, _ in self: key]
 
-fn values<K, V>(self: Map<K, V>) -> Array<V>: [for _, value in self: value]
+fn values<K, V>(self: Map<K, V>) -> Array<V>:
+  """The values, in the order of their keys."""
+  [for _, value in self: value]
 
-fn entries<K, V>(self: Map<K, V>) -> Array<(K, V)>: [for entry in self: entry]
+fn entries<K, V>(self: Map<K, V>) -> Array<(K, V)>:
+  """The key and value of each entry, as tuples, in order."""
+  [for entry in self: entry]
 
 # Where `index` falls in a sequence of `length`, counting from the end when negative; -1 past either
 # end (§10.2).
@@ -1002,29 +1238,41 @@ extern fn _positionOf(index: Int, length: Int) -> Int
 
 # Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
 # order, a search only until it finds one.
-M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>: [
-  for item in self: f(item)
-]
+M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
+  """
+  A new array of what `f` gives for each item, in order. `f` can't wait: to call an async function
+  for each, map to futures and give those to `futures.all`.
+  """
+  [
+    for item in self: f(item)
+  ]
 
-M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>: [
-  for item in self if keep(item): item
-]
+M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>:
+  """A new array of the items that `keep` gives `true` for."""
+  [
+    for item in self if keep(item): item
+  ]
 
 M fn flatMap<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
+  """As `map`, for an `f` that gives an array each time, all joined into one."""
   self.map(f).flat()
 
 M fn find<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
+  """The first item that `test` gives `true` for, or `none`."""
   self._itemAt(self.findIndex(test))
 
 M fn findLast<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
+  """The last item that `test` gives `true` for, or `none`."""
   self._itemAt(self.findLastIndex(test))
 
 M fn findIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
+  """Where the first item that `test` gives `true` for stands, or `-1`."""
   for position in 0..self.length():
     if test(self[position]): return position
   -1
 
 M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
+  """Where the last item that `test` gives `true` for stands, or `-1`."""
   let position = self.length() - 1
   while position >= 0 and not test(self[position]): position -= 1
   position
@@ -1035,24 +1283,41 @@ M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Boo
 M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
 
 M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
+  """Whether `test` gives `true` for any item. It is `false` for an empty array."""
   self.findIndex(test) >= 0
 
 M fn every<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
+  """Whether `test` gives `true` for every item. It is `true` for an empty array."""
   not self.some(fn item: not test(item))
 
 M fn reduce<T, A, M: Persistence>(self: Array<T>, mut initial: A, f: Fn<(mut A, T), A, M>) -> A:
+  """
+  Combines the items into one value, from `initial` on: `prices.reduce(0, fn(sum, price): sum +
+  price)`. `initial` comes first, unlike in JavaScript, and can't be left out.
+  """
   for item in self: initial = f(initial, item)
   initial
 
-# Sorting is a merge sort, so it is stable: of two items the order puts level, the earlier stays
-# first.
 fn sort<T: Comparable>(self: &Array<T>):
+  """
+  Sorts the array in place, smallest first, giving nothing. Numbers sort as numbers. Equal items
+  keep their order.
+  """
+  # A merge sort, which is stable.
   self.sort(fn(left, right): op_compare(left, right))
 
 M fn sort<T, M: Persistence>(self: &Array<T>, order: Fn<(T, T), Int, M>):
+  """
+  Sorts the array in place by `order`, which gives a negative number when `left` goes first:
+  `people.sort(fn(left, right): left.age - right.age)`. Equal items keep their order.
+  """
   self = _sorted(self, order)
 
 M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> Map<K, Array<T>>:
+  """
+  Puts the items into arrays by what `key` gives for each: `Map.groupBy(orders, fn order:
+  order.city)`.
+  """
   let groups: Map<K, Array<T>> = [:]
   for item in items:
     const group = key(item)
@@ -1094,12 +1359,24 @@ M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T
 # holds its progress, never its items. An item shares its node with what the collection still
 # holds, so a loop writing its variable asks for a `clone` there (proposal 25B, rule 2).
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
+  """
+  Goes over the items. `for item in items` calls this. Changing the array inside the loop doesn't
+  change what it goes over.
+  """
   _cursor(self.length(), fn position: self[position])
 
 fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
+  """
+  Goes over the entries. `for key, value in map` calls this. Changing the map inside the loop
+  doesn't change what it goes over.
+  """
   _cursor(self.size(), fn position: self._entryAt(position))
 
 fn iterate(self: Range) -> fn() -> Step<Int>:
+  """
+  Goes over the numbers. `for i in range` calls this. A range with no end goes on until the loop is
+  left; one with no start panics.
+  """
   const step = self.step
   const bounds: (Int, Int?) = match self.end:
     case RangeEnd.Open: (self._first(), none)
@@ -1132,122 +1409,218 @@ extern fn _entryAt<K, V>(self: Map<K, V>, position: Int) -> (K, V)
 # default of an `Error`'s `trace`, which runs in an entry of its own (§5.2, §12).
 extern fn _trace() -> String
 
-fn toString(self: None) -> String: "none"
+fn toString(self: None) -> String:
+  """`none`."""
+  "none"
 
 fn toString(self: Bool) -> String:
+  """`true` or `false`."""
   if self: "true" else: "false"
 
 fn Bool.parse(text: String) -> Result<Bool>:
+  """Reads `true` or `false`, and nothing else."""
   if text == "true": Ok(true)
   elif text == "false": Ok(false)
   else: Err(Error.unparsed(text, "a Bool"))
 
-# The error a `parse` gives (§8.4) for `text` that doesn't read as `what`, as `an Int`.
 fn Error.unparsed(text: String, what: String) -> Error:
+  """
+  The error for text that doesn't read as `what`, for a `parse` of your own:
+  `Err(Error.unparsed(text, "an order number"))`. Its code is `parse`.
+  """
   Error{
     message: "'" + text + "' is not " + what + "."
     code: "parse"
   }
 
 trait Sendable
+  """
+  Types whose values can go to another workflow: plain data, structs and enums of it, a `sendable`
+  function, and the `Instance` that `spawn` gives. Slots, inboxes, futures and other `shared
+  struct`s can't. You never declare it. To cross as JSON, a type must be `Encodable` too.
+  """
 
 trait Inert
+  """
+  Types whose values keep nothing disposable alive, such as an inbox or a running call. You never
+  declare it.
+  """
 
 trait DataKind<M: Persistence>
+  """
+  Types whose values belong to code of the mark `M`, or to any code. For generic libraries; you
+  never declare it.
+  """
 
-trait Disposable { fn dispose(self: Self) }
+trait Disposable:
+  """
+  Types that clean up after themselves. Declare `dispose` for a `shared struct`, and it runs once,
+  when nothing holds the value any more. It can't wait. Never call it yourself; use `drop` to let go
+  early.
+  """
+  fn dispose(self: Self)
 
 trait Iterable<T, C = Self>:
+  """
+  Types a `for` can go over. `iterate` gives a function that gives the next item each time it is
+  called, then `Done`.
+  """
   fn iterate(self: C) -> fn() -> Step<T>
 
-# What `item in c` asks (§10.2).
 trait Container<T, C = Self>:
+  """Types that `in` works on: `item in container` calls `includes`."""
   fn includes(self: C, item: T) -> Bool
 
 trait Indexable<K, V, C = Self>:
+  """Types that can be read with `x[key]`."""
   fn op_index(self: C, key: K) -> V
 
 trait IndexAssignable<K, V, C = Self>:
+  """Types that can be changed with `x[key] = value`."""
   fn op_setIndex(self: &C, esc key: K, esc value: V)
 
 trait Convertible<From, T = Self>:
+  """
+  Types that can be made from a `From` by writing `T(value)`. For a conversion that can fail,
+  declare a `parse` that gives a `Result` instead.
+  """
   fn Self.from(value: From) -> Self
 
-trait Default { fn Self.default() -> Self }
+trait Default:
+  """Types with an empty or neutral value: an array, a map, an optional."""
+  fn Self.default() -> Self
 
-trait Addable<T = Self> { fn op_add(left: T, right: T) -> T }
+trait Addable<T = Self>:
+  """Types that work with `+`."""
+  fn op_add(left: T, right: T) -> T
 
 trait Subtractable<T = Self>:
+  """Types that work with `-` between two values."""
   fn op_subtract(left: T, right: T) -> T
 
 trait Multipliable<T = Self>:
+  """Types that work with `*`."""
   fn op_multiply(left: T, right: T) -> T
 
-trait Divisible<T = Self> { fn op_divide(left: T, right: T) -> T }
+trait Divisible<T = Self>:
+  """Types that work with `/`."""
+  fn op_divide(left: T, right: T) -> T
 
 trait Remaindering<T = Self>:
+  """Types that work with `%`."""
   fn op_remainder(left: T, right: T) -> T
 
-trait Negatable<T = Self> { fn op_negate(value: T) -> T }
+trait Negatable<T = Self>:
+  """Types that work with a `-` before the value."""
+  fn op_negate(value: T) -> T
 
-# The exponent may have a type of its own: a Decimal is `Powerable<Int>`.
 trait Powerable<E = Self, T = Self>:
+  """Types that work with `**`. The exponent may be of another type."""
   fn op_power(base: T, exponent: E) -> T
 
-# Apart from shifts, which a set of flags has no use for.
 trait Bitwise<T = Self>:
+  """
+  Types that work with `&`, `|`, `^` and `~`, such as a set of flags. Shifts are apart, in
+  `Shiftable`.
+  """
   fn op_bitAnd(left: T, right: T) -> T
   fn op_bitOr(left: T, right: T) -> T
   fn op_bitXor(left: T, right: T) -> T
   fn op_bitNot(value: T) -> T
 
 trait Shiftable<T = Self>:
+  """Types that work with `<<` and `>>`."""
   fn op_shiftLeft(value: T, count: Int) -> T
   fn op_shiftRight(value: T, count: Int) -> T
 
 trait Comparable<T = Self>:
+  """
+  Types that can be ordered, with `<`, `<=`, `>`, `>=`, `sort`, `min` and `max`. `op_compare` gives
+  a negative number when `left` goes first, 0 when neither does, and a positive one when `right`
+  does. `==` never uses it: that works on every type by itself.
+  """
   fn op_compare(left: T, right: T) -> Int
 
-trait Stringable { fn toString(self: Self) -> String }
+trait Stringable:
+  """Types that can be written as text: by `String(value)`, in a template, or added to a string."""
+  fn toString(self: Self) -> String
 
-trait Parsable { fn Self.parse(text: String) -> Result<Self> }
+trait Parsable:
+  """Types that can be read from text. Give `Error.unparsed` for text that doesn't fit."""
+  fn Self.parse(text: String) -> Result<Self>
 
-# Reports its message at every use of the annotated function (§5.5).
-struct Warn { message: String }
+struct Warn:
+  """
+  On a function, a warning wherever it is used, with this message: `@Warn{"use charge instead"}`.
+  """
+  message: String
 
-# Beside `@Warn` on a function: a release build refuses each use the warning reports (§17.3).
 struct BlocksRelease
+  """On a function that has `@Warn`, makes a release build refuse to use it."""
 
-# Hints (§5.5): words a diagnostic about the annotated declaration, `{P}` naming what its type
-# parameter `P` stands for there. On a type alias, a value meeting a `Never` a use of it gave.
-struct OnEmpty { message: String }
+struct OnEmpty:
+  """
+  On a type alias, the compiler's message when a use of it leaves no type. `{T}` in the message
+  names what `T` stands for.
+  """
+  message: String
 
-# On a trait, a type that doesn't meet it, `{Self}` naming the type; `note` explains further.
-struct OnUnmet { message: String, note: String = "" }
+struct OnUnmet:
+  """
+  On a trait, the compiler's message when a type doesn't have it. `{Self}` in the message names the
+  type.
+  """
+  message: String
+  note: String = ""
 
-# On a struct or an enum: its values must be used (§16); `message` words one left unused.
-struct MustUse { message: String = "" }
+struct MustUse:
+  """
+  On a struct or an enum, a compile error wherever a value of it is left unused. `message` says why
+  it matters.
+  """
+  message: String = ""
 
-# A bodyless module function names one overload with its own argument labels (§5.5).
-struct AliasFor { name: String }
+struct AliasFor:
+  """On a function without a body, makes it another name for the function named."""
+  name: String
 
-# Names the suspension point of the statement it annotates, for tests and operators (§18).
-struct Waypoint { label: String }
+struct Waypoint:
+  """
+  On a statement that waits, a name for that wait, which tests and operators see:
+  `@Waypoint{"approval"}`.
+  """
+  label: String
 
-# The annotation of type `A` on the field `K` of the struct type `S`, or on the declaration of `S`,
-# a struct or an enum, or `none` (§5.5): the compiler decides a call's value from its type
-# arguments, per field loop pass and instantiation, so each body's call of itself is that value,
-# read where it is named as a value. A type no declaration makes has none. A `TypeName` asked of a
-# declared struct or enum is its name.
-fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?: annotation<A, S, K>()
+fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?:
+  """
+  The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
+  It is worked out when the program is compiled.
+  """
+  # The compiler decides a call's value from its type arguments, per field loop pass and
+  # instantiation (§5.5), so each body's call of itself is that value, read where it is named as a
+  # value.
+  annotation<A, S, K>()
 
-fn annotation<A: {}, S>() -> A?: annotation<A, S>()
+fn annotation<A: {}, S>() -> A?:
+  """
+  The annotation of type `A` on a struct or an enum itself, or `none`: `annotation<Table, User>()`.
+  It is worked out when the program is compiled.
+  """
+  annotation<A, S>()
 
-# The name a struct or an enum is declared with, no module and no type arguments, which
-# `annotation` answers for every declared struct and enum and no declaration writes (§5.5).
-struct TypeName { name: String }
+struct TypeName:
+  """
+  The name of a struct or an enum: `annotation<TypeName, User>()?.name`. The compiler answers it;
+  don't write it yourself.
+  """
+  name: String
 
-# A second holder of `value`, sharing it in O(1): the cause of the copy the first write through
-# either holder pays (proposal 25B). The checker reads this body; the compiler writes its own, one
-# share a test build records as `clone`'s (lowering's own entries).
-fn clone<T>(value: T) -> T: value
+fn clone<T>(value: T) -> T:
+  """
+  A second copy of a value you go on using, made in no time. The compiler asks for it where a copy
+  would otherwise be made without you seeing it. A `shared struct` inside stays the same one.
+  """
+  # The cause of the copy the first write through either holder pays (proposal 25B). The checker reads
+  # this body; the compiler writes its own, one share a test build records as `clone`'s (lowering's
+  # own entries).
+  value

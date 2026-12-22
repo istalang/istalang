@@ -1,0 +1,28 @@
+# The requests to buy something, and where each stands.
+
+from '/lib/contract/tables' import Table
+
+enum Role { Managers, Finance, Staff }
+
+enum Status:
+  Waiting
+  Approved(comment: String)
+  Refused(comment: String)
+  Withdrawn
+
+struct Purchase { buyer: String, item: String, euros: Int, status: Status = Status.Waiting }
+
+const purchases = Table<Purchase>{key: "purchases"}
+
+fn statusText(status: Status) -> String:
+  match status:
+    case Waiting: "Waiting"
+    case Approved(...): "Approved"
+    case Refused(...): "Refused"
+    case Withdrawn: "Withdrawn"
+
+# What a manager or the buyer wrote about it, empty for nothing.
+fn commentOf(status: Status) -> String:
+  match status:
+    case Approved(comment) | Refused(comment): comment
+    case _: ""

@@ -1,0 +1,32 @@
+enum Urgency { Low, Normal, Urgent }
+enum Status { Open, Active, Closed }
+
+struct Event { by: String, on: String, note: String }
+
+struct Ticket:
+  id: String
+  title: String
+  from: String
+  # A date such as 2027-01-04.
+  opened: String
+  urgency: Urgency = Urgency.Normal
+  status: Status = Status.Open
+  assignee: String? = none
+  history: Array<Event> = []
+
+enum Action:
+  Assign(to: String)
+  Close(answer: String)
+  Reopen
+
+enum Order { ByUrgency, ByOpened }
+
+struct Query:
+  search: String = ""
+  status: Status? = none
+  order: Order = Order.ByOpened
+  page: Int = 1
+
+struct Found { rows: Array<Ticket>, total: Int, page: Int, pages: Int }
+
+const pageSize = 5

@@ -1,0 +1,88 @@
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from '/std/time' import Time, Zone
+from '/lib/appkit/schedules/schedules' import occursAfter
+from '/pkg/budgets' import Budget, budgets, Role
+from '/pkg/training' import renewal, renewBudgets, showBudget, spend
+from './platform.test' import fill, monday, open, settle, shows, viewer, withPlatform
+from './tables.test' import rowsOf, withTable
+
+@Suite{"training budgets"}
+ista fn budgetsSuite() -> Array<Test>: [
+  test("are renewed each February", fallsDue)
+  test("give each of the staff a year's, keeping some of what is left", renews)
+  test("are spent down to nothing", spends)
+  test("refuse what they can't pay", refuses)
+  test("show what a course would leave", showsWhatRemains)
+]
+
+const members = [(Role.Staff, ["ada", "bob", "cy"]), (Role.Guests, ["gus"])]
+const kept = [
+  Budget{person: "ada", left: 700}
+  Budget{person: "gus", left: 50}
+  Budget{person: "bob", left: 120}
+]
+
+ista fn fallsDue():
+  const utc = Zone.parse("UTC")!
+  const next = occursAfter(renewal.when, utc, Time.parse("2027-01-10T00:00:00Z")!)
+  assertEq(next, Time.parse("2027-02-01T06:00:00Z")!)
+  assertEq(
+    occursAfter(renewal.when, utc, Time.parse("2027-02-01T06:00:00Z")!)
+    Time.parse("2028-02-01T06:00:00Z")!
+  )
+
+ista async fn renews(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(budgets, kept, async fn(stored): {
+    const run = renewal.run
+    await run(Time.parse("2027-02-01T06:00:00Z")!)
+    assertEq(
+      rowsOf(stored, budgets)
+      [
+        Budget{person: "ada", left: 1200}
+        Budget{person: "gus", left: 50}
+        Budget{person: "bob", left: 1120}
+        Budget{person: "cy", left: 1000}
+      ]
+    )
+    let notices = clone(platform->notices)
+    notices.sort()
+    assertEq(
+      notices
+      [
+        "ada: Your training budget is 1200 EUR."
+        "bob: Your training budget is 1120 EUR."
+        "cy: Your training budget is 1000 EUR."
+      ]
+    )
+  })
+})
+
+ista async fn spends(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(budgets, kept, async fn(stored): {
+    assertEq(await spend("ada", 200), Ok(500))
+    assertEq(await spend("bob", 120), Ok(0))
+    assertEq([for row in rowsOf(stored, budgets): row.left], [500, 50, 0])
+  })
+})
+
+ista async fn refuses(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(budgets, kept, async fn(stored): {
+    assertEq(await spend("ada", 0), Err("Nothing to spend."))
+    assertEq(await spend("ada", 701), Err("Only 700 EUR left."))
+    assertEq(await spend("cy", 1), Err("Only 0 EUR left."))
+    assertEq(rowsOf(stored, budgets), kept)
+  })
+})
+
+ista async fn showsWhatRemains(): await withPlatform(members, monday(), async fn(platform): {
+  await withTable(budgets, kept, async fn(stored): {
+    const process = showBudget(viewer("bob"))
+    const view = await platform.open("bob", "Training budget")
+    assert(view.shows("120 EUR left"), "what is left")
+    await platform.fill(view, "Course costs", 100)
+    assert(view.shows("20 EUR would remain"), "what would remain")
+    await platform.fill(view, "Course costs", 150)
+    assert(view.shows("30 EUR too much"), "how much too much")
+    assert(not view.shows("would remain"), "and nothing would remain")
+  })
+})

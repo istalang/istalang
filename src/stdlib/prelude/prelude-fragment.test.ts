@@ -1,8 +1,9 @@
 /**
  * §19.1's fragment lists the prelude's core signatures as `prelude.ista` writes them, so each of
- * its declarations must be one the prelude makes, word for word once comments, annotations, bodies
- * and layout are set aside. A declaration is compared by its parsed header (a function's span stops
- * at its body), and a trait by its header and each member's.
+ * its declarations must be one the prelude makes, word for word once comments, docstrings,
+ * annotations, bodies and layout are set aside: both are formatted without them, since a struct
+ * with a docstring writes its fields on lines of their own. A declaration is compared by its parsed
+ * header (a function's span stops at its body), and a trait by its header and each member's.
  *
  * Rejected: comparing checked types (a fragment's `-> Future<Result<T>, Ista>` against an `async`
  * function's `-> Result<T>`), which would let the fragment show a signature the prelude doesn't
@@ -16,6 +17,10 @@ import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../compiler/syntax/tree/positions.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../compiler/syntax/tree/traversal.ts';
+import { formatText } from '../../formatter/format.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { applyEdits } from '../../foundation/text/edits.ts';
 
 const preludeText = readFileSync(new URL('prelude.ista', import.meta.url), 'utf8');
 const [fragment = ''] = specCode('19.1 Prelude');
@@ -24,13 +29,17 @@ const [fragment = ''] = specCode('19.1 Prelude');
 const bodyOpening = /:[ \t]*$/mu;
 const layout = /\s+/gu;
 
-/** `text` with every comment `tree` found blanked out, keeping each offset. */
-function withoutComments(tree: SyntaxTree, text: string): string {
-  return tree.comments.reduce(
-    (blanked, { span }) =>
-      blanked.slice(0, span.start) + ' '.repeat(span.end - span.start) + blanked.slice(span.end),
+/** `text` formatted without its comments and docstrings. */
+function codeAlone(text: string): string {
+  const tree = parseText(text);
+  const docstrings = nodesUnder(tree, tree.root)
+    .filter(({ kind }) => kind === 'Docstring')
+    .map(({ span }) => spanIn(tree, span));
+  const code = applyEdits(
     text,
+    [...tree.comments.map(({ span }) => span), ...docstrings].map((span) => ({ span, text: '' })),
   );
+  return formatText(code) ?? unreachable('What sets no code aside leaves code that parses.');
 }
 
 /**
@@ -48,8 +57,8 @@ function headerAt(tree: SyntaxTree, text: string, span: AnchoredSpan, annotated:
 
 /** The headers of the declarations in `text`, a trait's members each on their own. */
 function headersOf(text: string): string[] {
-  const tree = parseText(text);
-  const blanked = withoutComments(tree, text);
+  const code = codeAlone(text);
+  const tree = parseText(code);
   return tree.root.items.flatMap((item) => {
     if (item.kind === 'ImportDeclaration' || item.kind === 'ExportDeclaration') {
       return [];
@@ -57,12 +66,12 @@ function headersOf(text: string): string[] {
     const annotations = 'annotations' in item ? (item.annotations ?? []) : [];
     const own = headerAt(
       tree,
-      blanked,
+      code,
       item.span,
       annotations.map(({ span }) => span),
     );
     const members = item.kind === 'TraitDeclaration' ? item.members : [];
-    return [own, ...members.map(({ span }) => headerAt(tree, blanked, span, []))];
+    return [own, ...members.map(({ span }) => headerAt(tree, code, span, []))];
   });
 }
 
