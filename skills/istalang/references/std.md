@@ -1,6 +1,7 @@
 # The standard library
 
-Every function, by module. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
+What the std offers, by module, but for operators, second names of a function, and the text and JSON conversions the language
+calls itself. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
 a method declared beside its type, `text.trim()` say; the rest is imported: `from '/std/time' import * as time, Duration`.
 A default is written `…`.
 

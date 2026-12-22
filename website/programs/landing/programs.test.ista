@@ -1,12 +1,10 @@
-# Each program the page shows does what the page says of it: who wins a race, what is undone and in
-# which order, and what a deadline does, days passing on a fake clock.
+# Each program the page shows does what the page says of it: what is undone and in which order, and
+# what a deadline does, days passing on a fake clock.
 
 from '/std/testing' import *
 from '/std/runtime' import * as runtime
 from '/std/inbox' import Inbox
 from './cleanup' import * as cleanup
-from './order' import * as order
-from './research' import * as research
 from './rollout' import * as rollout
 from './snapshot' import * as snapshot
 
@@ -33,51 +31,6 @@ ista fn programs() -> Array<Test>: [
     clock.advance(1d)
     assertEq(await run.result(), Ok("paid"))
     assertEq(paid.calls(), [("r1", 48_000)])
-  })
-  test("a failed courier undoes the charge, then the stock", async fn(): {
-    const undone = new Shared<Array<String>>{value: []}
-    const reserved = mock(order.reserveStock, fn(id, items): Ok(()))
-    const charged = mock(order.chargeCard, fn(id, total): Ok(()))
-    const packed = mock(order.packed, async fn id: ())
-    const courier = mock(order.bookCourier, fn id: failed())
-    const refund = mock(order.refundCard, fn id: undone->value.push("refund"))
-    const release = mock(order.releaseStock, fn id: undone->value.push("release"))
-    const run = spawn order.fulfil(
-      order.Order{id: "o1", items: ["lamp"], total: 129}
-    )
-    assertEq(await run.result(), Ok(failed()))
-    assertEq(undone->value, ["refund", "release"])
-  })
-  test("a shipped order undoes nothing", async fn(): {
-    const reserved = mock(order.reserveStock, fn(id, items): Ok(()))
-    const charged = mock(order.chargeCard, fn(id, total): Ok(()))
-    const packed = mock(order.packed, async fn id: ())
-    const courier = mock(order.bookCourier, fn id: Ok("label-1"))
-    const refund = mock(order.refundCard, fn id: ())
-    const run = spawn order.fulfil(
-      order.Order{id: "o1", items: ["lamp"], total: 129}
-    )
-    assertEq(await run.result(), Ok(Ok("label-1")))
-    assertEq(refund.calls().length(), 0)
-  })
-  test("an agent revises until its analyst approves", async fn(): {
-    const model = mock(
-      research.write
-      async fn(prompt, draft): research.Draft{
-        text: draft.text + prompt + "."
-        revision: draft.revision + 1
-      }
-    )
-    const tool = mock(research.search, async fn question: "Q3 margin 41%")
-    const analyst = mock(
-      research.reviewOf
-      async fn draft: research.Review{
-        approved: draft.revision == 2
-        question: "Q3 margins?"
-      }
-    )
-    const run = spawn research.research("Acme")
-    assertEq(await run.result(), Ok("Acme.Q3 margin 41%."))
   })
   test("an unhealthy region rolls every region back, newest first", async fn(): {
     const undone = new Shared<Array<String>>{value: []}

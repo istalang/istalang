@@ -16,40 +16,34 @@
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
-enum Answer { Yes(comment: String), No(comment: String) }
-enum Outcome { Approved(comment: String), Refused(comment: String), Expired }
+enum Review { Accept, Return(why: String) }
 
 extern fn notify(person: String, text: String)
-extern fn hasRole(person: String, role: String) -> Bool
-extern live async fn answerOn(id: String) -> (String, Answer)
-extern live async fn save(key: String, id: String, outcome: Outcome) -> Bool
+extern fn mayReview(person: String) -> Bool
+extern live async fn reviewOf(draft: Int) -> (String, Review)
+extern live async fn keepReview(key: String, draft: Int, review: Review)
 
-ista async fn _answered(id: String) -> Answer:
+ista async fn _reviewed(draft: Int) -> Review:
   while true:
-    const (person, answer) = await runtime.delegate answerOn(id)
-    if hasRole(person, "manager"): return answer          # checked here, whatever the screen showed
+    const (person, review) = await runtime.delegate reviewOf(draft)
+    if mayReview(person): return review                     # checked here, whatever the screen showed
   panic("unreachable")
 
-ista async fn _reminding(person: String, id: String):
+ista async fn _reminding(reviewer: String, draft: Int):
   while true:
-    await time.delay(1d)
-    notify(person, `${id} waits for you`)
+    await time.delay(2d)
+    notify(reviewer, `Draft ${draft} waits for you`)
 
-ista async fn decide(id: String, manager: String) -> Outcome:
-  const reminders = _reminding(manager, id)                # stops by itself when decide returns
-  const outcome = await select:
-    case _answered(id) as answer: match answer:
-      case Yes(comment): Outcome.Approved(comment)
-      case No(comment): Outcome.Refused(comment)
-    case time.delay(5d): Outcome.Expired
-  const key = `${id}-decided`
-  _ = await runtime.delegate save(key, id, outcome)        # may run twice: the key makes that harmless
-  outcome
+ista async fn settle(draft: Int, reviewer: String) -> Review:
+  const reminders = _reminding(reviewer, draft)             # stops by itself when settle returns
+  const review = await _reviewed(draft)
+  await runtime.delegate keepReview(`review-${draft}`, draft, review)     # may run twice: the key makes that harmless
+  review
 ```
 
 - **Read before you write.** Between showing a value and acting on it days passed: read the row again, and refuse what no longer
   fits.
-- A process that goes back a step is a loop: `let did = await asked()`, `while did is Hold(note): …`.
+- A process that goes back a step is a loop: `let review = await _reviewed(draft)`, then `while review is Return(why):` around what asks again.
 - Every day at a time: compute the next `Time`, `await time.at(next)`, spawn the work, repeat.
 
 ## Reactive state
@@ -127,4 +121,5 @@ fn site():
   app.title
 ```
 
-Functions are passed by name, without `()`. Where the item's type has a parameter nothing fixes, name it: `Page<Role>{…}`.
+Functions are passed by name, without `()`. Where nothing says an item's type
+argument, write it: `Filter.First<Color>(3)`, `Stack<Int>{}`.

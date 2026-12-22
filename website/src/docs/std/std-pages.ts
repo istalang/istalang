@@ -10,7 +10,7 @@
  * - All text is the source's own docstrings and comments. An example there is checked as a page's is.
  */
 
-import { describeStd } from 'istalang/documentation';
+import { describeStd, summarized } from 'istalang/documentation';
 import { stdSections } from '../page-list.ts';
 import { readerText } from '../page-text.ts';
 import { typePages } from './type-pages.ts';
@@ -109,22 +109,13 @@ function modulePage(module: DescribedModule, placed: readonly Placed[]): Generat
   };
 }
 
-/** A text's first sentence, over as many lines as it takes. */
-const firstSentence = /^(?<sentence>[^\n]+?(?:\n[^\n]+?)*?\.)(?=\s|$)/u;
-
 /** A module's docstring as its page's description, the first sentence, and what follows it. */
 function introduced({ path, doc }: DescribedModule): { summary: string; rest: string } {
-  if (doc === undefined) {
-    return { summary: `What ${path} offers.`, rest: '' };
-  }
-  const text = doc.trim();
-  const first = firstSentence.exec(text)?.groups?.sentence;
-  return first === undefined
-    ? { summary: `What ${path} offers.`, rest: docText(text, path) }
-    : {
-        summary: first.replaceAll(/\s+/gu, ' ').replaceAll('`', ''),
-        rest: docText(text.slice(first.length).trim(), path),
-      };
+  const { summary, rest } = summarized(doc ?? '');
+  return {
+    summary: summary?.replaceAll('`', '') ?? `What ${path} offers.`,
+    rest: docText(rest, path),
+  };
 }
 
 /** Each of `types` with its own declaration, then its functions among `shown`. */

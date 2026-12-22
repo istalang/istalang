@@ -1,7 +1,10 @@
-# Where it fits, payments: an order whose finished steps are undone, newest first, when a later one fails.
+# An order whose finished steps are undone, newest first, when a later one fails.
 
+# part: runtime
 from '/std/runtime' import * as runtime
 
+# end
+# part: externs
 struct Order { id: String, items: Array<String>, total: Int }
 
 extern fn reserveStock(id: String, items: Array<String>) -> Result<Unit>
@@ -10,9 +13,13 @@ extern fn chargeCard(id: String, total: Int) -> Result<Unit>
 extern fn refundCard(id: String)
 extern fn bookCourier(id: String) -> Result<String>
 extern live async fn warehousePacked(id: String) -> Unit
+# end
 
+# part: packed
 ista async fn packed(id: String):
   await runtime.delegate warehousePacked(id)
+
+# end
 
 # part: fulfil
 ista async fn fulfil(order: Order) -> Result<String>:

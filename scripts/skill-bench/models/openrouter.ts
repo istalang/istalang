@@ -7,7 +7,7 @@
  * - **No reasoning,** in every setup alike. Reasoning, even at low effort, it passed the most a reply may hold
  *   in half its first replies, answering nothing, which measured the limit. Without, it is the weaker
  *   writer beside Claude, whose mistakes show what a text fails to teach, at a tenth of a cent an attempt.
- * - **A request refused or lost is asked again,** a few times, since neither is an answer. One the network lost
+ * - **A request refused or lost is asked again,** for some minutes, since neither is an answer. One the network lost
  *   may have been answered and paid for, so it stays booked in full, unless it never got a connection.
  */
 
@@ -26,7 +26,8 @@ const million = 1_000_000;
 /** What a reply may hold at most, its reasoning included. */
 const outputLimit = 16_000;
 
-const attempts = 4;
+/** With the pauses between them, enough to outlast some ten minutes without a network. */
+const attempts = 8;
 const firstPause = 5000;
 const replyLimit = 900_000;
 /** How much of an error's text is shown. */

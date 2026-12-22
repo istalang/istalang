@@ -3,9 +3,7 @@ title: Make an external call safe to repeat
 description: A crash can send the same call twice. Give the service a key that is the same both times, so it can ignore the second.
 ---
 
-The program is saved at each `await`. If the process dies after a call went out and before the next save, the program runs that stretch again and makes the call again. Nothing inside the program can prevent this, since the first call may or may not have arrived.
-
-So let the other side recognize a repeat. Where the key comes from depends on how you call.
+A crash between two saves [makes the program repeat the calls it made since the last one](/concepts/awaits-and-commits/#outside-calls-are-the-exception). The program can't prevent it, since it can't know whether the first call arrived. So let the other side recognize a repeat. Where the key comes from depends on how you call.
 
 ## A job: pass an id of your own
 

@@ -26,7 +26,7 @@ You never write a check such as "did I already do this step?" for the program's 
 A commit covers what is inside the program. It can't take back an email. If the process dies after `sendWelcome` and before the `await`, the segment runs again, and so do its outside calls.
 
 :::caution[Watch out]
-Any `extern` call may run more than once. Make each one safe to repeat: the runtime gives the host the same key every time it repeats a call, and most payment and messaging services accept such a key. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
+Any `extern` call may run more than once. Make each one safe to repeat. Most payment and messaging services accept a key for this. When durable code calls an `extern fn` directly, the runtime gives the host one, the same for every repeat. A [job](/concepts/durable-and-live/) gets none, so pass it an id of your own. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
 :::
 
 To save between two calls, end the segment there:

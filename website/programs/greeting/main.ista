@@ -1,0 +1,27 @@
+# The quickstart's program: it counts to four, slowly, and carries on where it was killed.
+
+# part: imports
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+# end
+# part: countdown
+ista async fn countdown() -> String:
+  let steps = 0
+  while steps < 4:
+    steps += 1
+    log.info(`step ${steps}`)
+    await time.delay(5s)
+  `finished after ${steps} steps`
+
+# end
+
+# part: main
+ista const running = countdown()
+
+ista async fn outcome() -> String: await running
+
+live async fn main() -> String:
+  await runtime.run("countdown") outcome()
+# end

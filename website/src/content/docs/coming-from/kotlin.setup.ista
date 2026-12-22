@@ -1,0 +1,4 @@
+extern fn lock(id: String)
+extern fn unlock(id: String)
+
+ista async fn load(id: String) -> Int: id.length()

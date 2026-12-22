@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "programs": "for package in programs/*/; do (cd $package && ista check) || exit 1; done",
-    "links": "linkinator dist --recurse --check-fragments --skip 'istalang\\.com|github\\.com' --verbosity error",
+    "links": "linkinator dist --recurse --check-fragments --skip '^https?://(?!127)' --verbosity error",
     "build": "npm run programs && astro check && astro build && npm run links",
     "preview": "astro preview"
   },

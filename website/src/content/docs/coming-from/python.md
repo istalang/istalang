@@ -48,7 +48,7 @@ Two names never share one list. To give someone a copy to change, say so with `c
 const first = [1, 2]
 let second = clone(first)
 second.push(3)
-assert(first.length() == 2)
+const kept = first.length()    # 2: first is still [1, 2]
 ```
 
 To let a function change your variable, pass it with `&`. [References](/reference/references/) has the rules.
@@ -76,3 +76,26 @@ fn close(id: String):
 ```
 
 Handle it with `match`, pass it on with `?`, or say you mean it: `_ = chargeCard(id)`.
+
+### An async call starts by itself
+
+In Python, calling an `async def` gives a coroutine that does nothing until you await it. Here the call is already running, and `await` only waits for it:
+
+```ista
+ista async fn both(a: String, b: String) -> Int:
+  const first = load(a)                # running
+  const second = load(b)               # beside it
+  await first + await second
+```
+
+There is no event loop to start and no `create_task`.
+
+### Waiting can outlive the process
+
+An `asyncio` task is gone when Python stops. An `ista async fn` is saved at every `await`, and carries on when the program is back. So `await time.delay(5d)` is a normal line. [Awaits and commits](/concepts/awaits-and-commits/) says what is saved.
+
+## Next
+
+- [A tour of the language](/start/tour/)
+- [Values and handles](/concepts/values-and-handles/)
+- [An approval workflow](/tutorials/approval/)

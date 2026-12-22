@@ -17,7 +17,7 @@ ista async fn answerWithReminders(person: String, id: String) -> String:
 Calling `remindDaily` without `await` starts it. It runs for as long as something holds it, here the constant `reminding`. When the answer comes, `answerWithReminders` returns, `reminding` goes, and the loop is stopped in the middle of its wait.
 
 :::caution[Watch out]
-Don't leave the constant out. A call that is neither awaited nor kept [is an error](/concepts/lifetimes/), since it would stop at once.
+Don't leave the constant out. A call that is neither awaited nor kept [is an error](/concepts/lifetimes/#you-cant-lose-one-by-accident), since it would stop at once.
 :::
 
 ## Remind less and less

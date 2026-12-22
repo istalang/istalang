@@ -34,27 +34,25 @@ same store, unfinished workflows carry on. The host module exports the externs b
 
 ```ista
 from '/std/futures' import * as futures
-from '/std/runtime' import * as runtime
-from '/std/time' import * as time, Duration
+from '/std/time' import * as time
 
-extern live async fn quote(shop: String, item: String) -> Result<Int>
-ista async fn asked(shop: String, item: String) -> Result<Int>: await runtime.delegate quote(shop, item)
+ista async fn translated(text: String, language: String) -> Result<String>: Ok(`${language}: ${text}`)
 
-ista async fn quotes(shops: Array<String>, item: String) -> Result<Array<Int>>:
-  const running = shops.map(fn shop: asked(shop, item))    # all started, none awaited yet
-  await futures.all(running)                               # every Ok, or the first Err
+ista async fn edition(pages: Array<String>, language: String) -> Result<String>:
+  const running = [for page in pages: translated(page, language)]    # all started, none awaited yet
+  const done = (await futures.all(running))?                         # every Ok in order, or the first Err
+  Ok(done.join("\n"))
 
-ista async fn patient(shop: String, item: String) -> Result<Int>:
-  await futures.retry(4, 1s) { asked(shop, item) }         # until an Ok, at most 4 times
-
-ista async fn firstWithin(shops: Array<String>, item: String, limit: Duration) -> Result<Int>?:
-  const running = shops.map(fn shop: asked(shop, item))
-  await select:
-    case futures.race(running) as got: got                 # the others are cancelled when this returns
-    case time.delay(limit): none
+ista async fn title(text: String) -> String:
+  match await futures.timeout(translated(text, "fr"), 10m):          # `none` once the time is up
+    case None: text
+    case Ok(french): french
+    case Err(...): text
 ```
 
-Also in `futures`: `allSettled` (every answer, `Ok` or not), `any` (the first `Ok`), `first` (with its position), `quorum`, `timeout`.
+Also in `futures`: `allSettled` (every answer, `Ok` or not), `race` (the first to come), `any` (the first `Ok`), `first` (with its position),
+`quorum`, and `retry`, whose attempt is a block: `await futures.retry(3, 2s) { translated(page, "fr") }`. Once it has its
+answer, calls that nothing but the list holds are cancelled.
 
 ## Messages inside one workflow
 
@@ -71,13 +69,13 @@ withdrawn. So a variable is what keeps something running:
 ```ista
 from '/std/time' import * as time
 
-extern fn remind(person: String)
+extern fn nudge(person: String)
 extern fn unlock(door: String)
 
 ista async fn nag(person: String):
   while true:
     await time.delay(1d)
-    remind(person)
+    nudge(person)
 
 ista async fn visit(person: String, door: String, done: Future<Unit, Ista>):
   const nagging = nag(person)              # runs until visit returns

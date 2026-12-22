@@ -3,7 +3,7 @@
 ## Unions and narrowing
 
 ```ista
-type Status = "draft" | "sent"                       # literal types; `Status` is also a String
+type Phase = "draft" | "sent"                        # literal types; `Phase` is also a String
 type Id = Int | String
 
 fn shown(id: Id?) -> String:
@@ -12,7 +12,7 @@ fn shown(id: Id?) -> String:
     case Int as n: `#${n}`                            # a type pattern
     case text: text                                   # what is left: String
 
-fn next(status: Status) -> Status: if status == "draft": "sent" else: status
+fn advanced(phase: Phase) -> Phase: if phase == "draft": "sent" else: phase
 
 fn length(x: String?) -> Int:
   if x == none: return 0
@@ -33,15 +33,15 @@ fn length(x: String?) -> Int:
 Arrays, maps and structs are values. The compiler makes every real copy visible:
 
 ```ista
-struct Line { text: String, tags: Array<String> = [] }
-struct Log { lines: Array<Line> = [] }
+struct Entry { text: String, tags: Array<String> = [] }
+struct Log { entries: Array<Entry> = [] }
 
-fn add(self: &Log, esc line: Line): self.lines.push(line)     # `esc`: kept after the call
+fn append(self: &Log, esc entry: Entry): self.entries.push(entry)     # `esc`: kept after the call
 
-fn withLine(log: Log, line: Line) -> Log:
-  let next = clone(log)              # log is still the caller's: say where the copy is made
-  next.add(line)
-  next
+fn withEntry(log: Log, entry: Entry) -> Log:
+  let longer = clone(log)            # log is still the caller's: say where the copy is made
+  longer.append(entry)
+  longer
 
 fn sortedCopy(mut xs: Array<Int>) -> Array<Int>:     # `mut`: its own, which it may change
   xs.sort()
@@ -67,7 +67,7 @@ struct Square { side: Float }
 fn area(self: Square) -> Float: self.side * self.side
 fn Square.unit() -> Square: Square{side: 1.0}
 
-fn total<T: Shape>(shapes: Array<T>) -> Float: shapes.reduce(0.0) fn(sum, one): sum + one.area()
+fn covered<T: Shape>(shapes: Array<T>) -> Float: shapes.reduce(0.0) fn(sum, one): sum + one.area()
 fn twice<T: Shape & Sendable>() -> Float: 2 * T.unit().area()
 
 trait Drawn { fn draw(self: Self) -> String }
@@ -78,9 +78,9 @@ fn titled<S: { title: String }>(form: S) -> String: form.title                  
 ```
 
 - The functions that meet a trait stand in the type's module or the trait's, never a third one.
-- `Array.sort()` needs `op_compare(left: T, right: T) -> Int`; `"${x}"`-style text needs `toString(self: T) -> String`; `x in c` needs
+- `Array.sort()` needs `op_compare(left: T, right: T) -> Int`; a value in a template, `` `${x}` ``, needs `toString(self: T) -> String`; `x in c` needs
   `includes`; `for` needs `iterate(self: C) -> fn() -> Step<T>`, most simply `self.items.iterate()`.
-- `==` compares values by their fields and can't be changed. Type arguments: `Stack<Int>{}`, `json.parse<Order>(text)`.
+- `==` compares values by their fields and can't be changed. Type arguments: `Stack<Int>{}`, `json.parse<Entry>(text)`.
 - `<E: Inert = Never>` is a condition and a default. `Inert`: plain data; `Sendable`: may go to another workflow;
   `Encodable`, `Decodable` (`/std/json`): to and from JSON, which every struct and enum of such fields is by itself.
 

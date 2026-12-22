@@ -13,7 +13,7 @@ import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import type { DescribedModule } from '../src/documentation/declarations.ts';
-import { describeStd } from '../src/documentation/index.ts';
+import { describeStd, summarized } from '../src/documentation/index.ts';
 
 type Declaration = DescribedModule['declarations'][number];
 
@@ -23,7 +23,8 @@ export const stdReferencePath = fileURLToPath(
 
 const heading = `# The standard library
 
-Every function, by module. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
+What the std offers, by module, but for operators, second names of a function, and the text and JSON conversions the language
+calls itself. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
 a method declared beside its type, \`text.trim()\` say; the rest is imported: \`from '/std/time' import * as time, Duration\`.
 A default is written \`…\`.`;
 
@@ -56,11 +57,9 @@ const isCalled = ({ name, aliasFor }: Declaration) =>
 /** Not an example to check: a head alone is no program. */
 const code = (text: string) => `\`\`\`text\n${text}\n\`\`\``;
 
-const firstSentence = /^[^\n]+?(?:\n[^\n]+?)*?\.(?=\s|$)/u;
-
 function declarationText({ head, doc }: Declaration): string {
-  const said = firstSentence.exec(doc?.trim() ?? '')?.[0].replaceAll(/\s+/gu, ' ');
-  return said === undefined ? head : `# ${said}\n${head}`;
+  const { summary } = summarized(doc ?? '');
+  return summary === undefined ? head : `# ${summary}\n${head}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
