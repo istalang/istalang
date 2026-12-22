@@ -82,10 +82,10 @@ Istalang has no hosted service and no dashboard, and its workflows are written i
 
 Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,000 tokens. We measure it on 14 tasks, from small functions to apps with screens, each asked three times. An answer passes when its hidden tests do, after at most three rounds of corrections:
 
-| Answers that passed | With nothing | With the skill |
+| Answers that passed | With nothing | With the skill's main file |
 | --- | --- | --- |
-| Claude Opus 5.6 | 10 % | 98 % |
-| DeepSeek V4.1 Flash | 2 % | 40 % |
+| Claude Opus 5.6 | 10 % | 95 % |
+| DeepSeek V4.1 Flash | 2 % | 38 % |
 
 [Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md).
 
