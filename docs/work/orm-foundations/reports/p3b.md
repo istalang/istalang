@@ -101,6 +101,8 @@ REOPEN 4 (merge review r19, zenuda), one commit per item:
 - 67952fb03: 5971 and 5972 use the names and the out-of-fuel sentence of `failure-messages.ts`.
 - Not P3b's, on main too: `run-path.test.ts` fails on `fingerprints.test.ts` and `keep-keys.test.ts`, which import `/std/runtime` outside the main-runs kit (stable-persistence's).
 - Checked: conformance, checker, lowering, definition, CLI, project, live, goldens and the editor's diagnostics, 15325 passed. Three failed: `run-path` (above), `never.ista` (in todo.md) and `constraint-scope/index.test.ts`, which timed out under load and passes alone (53s here, 103s on main, of its 120s). Typecheck, lint and build are clean; cohesion has main's three hits only. The sweeps and slow tiers were not run, but for `check-totality`.
+- korazo (r14): "VERDICT: approve ... QUALITY, must fix: none. ... CORRECTNESS: none found." It filed the `run-path` failure in debts.md, for the lead.
+- gilaze (r15): "recorded approve on p3b."
 
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
