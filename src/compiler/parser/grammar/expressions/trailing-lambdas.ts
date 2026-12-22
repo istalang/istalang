@@ -29,7 +29,7 @@ import {
   canTakeTrailing,
   isCamelHead,
   joinsTrailing,
-} from '../../../syntax/expressions/calls/readings.ts';
+} from '../../../syntax/expressions/calls/trailing-lambdas.ts';
 import {
   type BlockLambda,
   blockLambda,

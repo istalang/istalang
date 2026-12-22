@@ -13,6 +13,7 @@
 import { argumentValue } from '../../../../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../../../../syntax/expressions/calls/index.ts';
 import {
+  calledMember,
   calledName,
   writtenArgumentsOf,
 } from '../../../../../syntax/expressions/calls/readings.ts';
@@ -97,11 +98,12 @@ function calleeValue(builder: FlowBuilder, node: Call): ValueId {
   if (node.isOptional) {
     return stepTarget(builder, node, callee);
   }
-  if (callee.kind !== 'MemberAccess') {
+  const access = calledMember(node);
+  if (access === undefined) {
     return builder.expression(callee);
   }
-  const into = () => builder.temporary(callee, builder.body.typeOf(callee));
-  return memberValue(builder, { link: node, access: callee }, into) ?? builder.expression(callee);
+  const into = () => builder.temporary(access, builder.body.typeOf(access));
+  return memberValue(builder, { link: node, access }, into) ?? builder.expression(access);
 }
 
 /** `node`'s receiver and written arguments, as written: each by `&` where its parameter takes one. */

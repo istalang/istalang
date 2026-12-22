@@ -19,7 +19,7 @@
  */
 
 import type { TypeBinder } from '../../../../../compiler/syntax/declarations/binders.ts';
-import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/calls/readings.ts';
+import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/calls/trailing-lambdas.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/loops.ts';
 import type { Token } from '../../../../../compiler/syntax/tokens/index.ts';
