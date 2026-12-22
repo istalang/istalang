@@ -58,7 +58,7 @@ Do the same after you change the program. A workflow [keeps the code it started 
 
 - **`main` is `live`.** It belongs to the process, and ends with it. Here it does one thing: ask for the workflow named `countdown`, and wait for its outcome.
 - **`countdown` is `ista`.** It is saved at each `await`, in the store, under that name.
-- **`ista const running`** is a value the workflow makes once and keeps. The first run starts `countdown()`. Later runs find it already there and wait for the same one. Without it, each run would start counting again from one.
+- **[`ista const running`](/reference/variables-and-constants/#one-value-per-context)** is a value the workflow makes once and keeps. The first run starts `countdown()`. Later runs find it already there and wait for the same one. Without it, each run would start counting again from one.
 
 :::caution[Watch out]
 Between two saves, a program can run a stretch of code twice. If the process dies just after `log.info` and before the `await`, that turn runs again. [Awaits and commits](/concepts/awaits-and-commits/) says what that means for the calls you make.

@@ -74,7 +74,7 @@ ista async fn review(claim: String) -> String:
     case time.delay(5d): "expired"
 ```
 
-An `ista const` is made once in each instance and kept in its memory. So every claim has an inbox of its own, and every function that runs in that instance sees the same one.
+An [`ista const`](/reference/variables-and-constants/#one-value-per-context) is made once in each instance and kept in its memory. So every claim has an inbox of its own, and every function that runs in that instance sees the same one.
 
 To answer claim 7, call `answer` in it:
 
@@ -112,5 +112,5 @@ A message can also be sent so that it is taken back if nobody reads it in time: 
 
 ## See also
 
-- [Programs and instances](/reference/programs/) and [Slots and inboxes](/reference/slots-and-inboxes/), for every rule.
+- [Programs and instances](/reference/programs/#contexts) and [Slots and inboxes](/reference/slots-and-inboxes/), for every rule.
 - [`/std/rpc`](/std/rpc/), for questions and replies between the tasks of one instance.

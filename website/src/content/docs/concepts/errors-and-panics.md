@@ -90,5 +90,5 @@ Its panic arrives as an `Err`, and that instance is ended for you.
 
 ## See also
 
-- [`Result`, `?` and `panic`](/reference/errors/), for every rule.
+- [`Result`, `?` and `panic`](/reference/errors/), for every rule, [`try` and `catch`](/reference/errors/#try-and-catch) included.
 - [Refuse bad input](/how-to/validate/) and [Retry a failing call](/how-to/retry/).

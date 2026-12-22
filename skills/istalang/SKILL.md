@@ -1,8 +1,337 @@
 ---
 name: istalang
-description: Write Istalang, a strongly typed language for durable workflows (`.ista` files). Use when creating, changing or reviewing Istalang code.
+description: Write Istalang, a typed, Python-shaped language for durable workflows and the apps around them (`.ista` files). Use when creating, changing, testing or reviewing Istalang code.
 ---
 
 # Istalang
 
-This skill isn't written yet. Read https://istalang.com/llms.txt for the docs' pages.
+Statically typed and Python-shaped, for programs that wait for days. At every `await` in `ista` code the whole state is
+saved, and after a crash the program carries on from there.
+
+Your habits from Python, TypeScript, Kotlin and Rust compile less often than you expect: use only forms shown here,
+in the references, or in the code around you. After each change run `ista check`, `ista fmt` and `ista test`.
+
+## The language in examples
+
+A file holds declarations only: imports, types, functions, `extern`s and `const`s. Nothing runs at the top level.
+
+```ista
+from '/std/time' import * as time, Duration    # path first. A file beside this one: './orders', never '/orders' or '.ista'
+from '/std/json' import (                       # from the package's root: '/pkg/shop/orders'
+  Decodable, Encodable
+)
+
+const _limit = 3                              # `_`: private to this module; the value is known at compile time
+
+struct Order:                                 # fields one per line, or { a: Int, b: Int }
+  id: String
+  lines: Array<Line> = []                     # a default
+  note: String? = none                        # T? is T | None: no Some(…), no null
+struct Line { sku: String, qty: Int = 1, cents: Int }
+
+enum Status:                                  # variants, with fields or without
+  Waiting
+  Sent(on: String)
+  Refused(by: String, reason: String)
+
+fn total(order: Order) -> Int:                # parameters are typed; a result can be inferred
+  order.lines.reduce(0) fn(sum, line): sum + line.qty * line.cents   # the last expression is the result
+
+fn describe(status: Status) -> String:
+  match status:                               # a value, so is `if`; every case is covered, or `case _:`
+    case Waiting: "waiting"
+    case Sent(on): `sent on ${on}`            # a backtick template; variants are bare in patterns
+    case Refused(_, reason) if reason != "": `refused: ${reason}`
+    case Refused(...): "refused"              # `...` ignores the other fields
+
+fn add(order: &Order, line: Line):            # `&`: changes the caller's variable
+  order.lines.push(line)
+```
+
+```ista statements
+const user = User{name: "Ada"}                # a struct is built with { }, never ( )
+const older = User{...user, age: 37}          # a changed copy; user stays as it was
+const name = "Bo"
+const other = User{name, age: 20}             # `name` is short for `name: name`
+let ages = ["ada": 37]                        # Map; empty is [:]. `let` can change, `const` can't, inside either
+ages["bo"] = 20                               # ages["x"] panics when absent; ages.get("x") gives Int?
+let xs = [3, 1, 2]                            # Array
+xs.push(5)
+xs.sort(fn(a, b): b - a)                      # in place, gives nothing, so: `let ys = xs.filter(…)`, then `ys.sort(…)`
+const adults = [for x in xs if x > 2: x * 10] # a comprehension starts with `for`, its value after `:`
+const names = [user, other].map(fn u: u.name) # `fn u: …`, `fn(a, b): …`, or `.map { it.name }`; no `=>`
+const label = if xs.length() > 2: "many" else: "few"
+for i in 0..xs.length(): log(`${i}: ${xs[i]}`)   # 0..3 leaves out 3, 0..=3 has it; there is no enumerate
+const email = user.email ?? "none"            # also user.email?.trim(); conditions are Bool: write x != none, s != ""
+const domain = match user.email:              # an optional: `none` first, then a name for the value; there is no Some
+  case None: ""
+  case known: known.split("@")[1]
+if user.email is String as known: log(known)  # test and bind
+const half = div(7, 2)                        # Int division; 7 / 2 is a Float. Rounded up: div(n + size - 1, size)
+```
+
+**Line breaks separate items.** In a broken list, call or struct each item takes a line of its own, without commas.
+On one line, `,` separates items and `;` statements. After `=`, `return` or a field's `:`, a type name and `:` open an
+indented struct. A nested one opens on its field's own line, its type named only where the field doesn't fix it:
+
+```ista
+struct Retry { times: Int, wait: Bool = true }
+struct Service { name: String, retry: Retry, backup: Retry?, ports: Array<Int>, env: Map<String, String> }
+
+const api = Service:
+  name: "api"
+  retry:
+    times: 3
+  backup: Retry:                              # never `backup:` with `Retry:` on the line below
+    times: 5
+    wait: false
+  ports: [80, 443]
+  env: ["LEVEL": "debug"]
+```
+
+**Errors are values.** `?` returns the `Err` from this function; `panic` is for bugs and freezes the program.
+
+```ista
+fn parsed(text: String) -> Result<Int, String>:       # Result<T> alone means Result<T, Error>
+  const n = match Int.parse(text):
+    case Ok(n): n
+    case Err(e): return Err(e.message)
+  if n < 0: return Err("negative")
+  Ok(n)                                               # never a bare n
+
+fn doubled(text: String) -> Result<Int, String>: Ok(parsed(text)? * 2)
+```
+
+A `Result`, future or other value that must be used can't be dropped silently: write `_ = f()`.
+
+**Generics and traits.** A type meets a trait by having its functions. There is no `impl`, no class.
+
+```ista
+trait Named { fn name(self: Self) -> String }
+
+struct Dog { tag: String }
+fn name(self: Dog) -> String: self.tag                # a method: a function whose first parameter is `self`
+
+fn listed<T: Named>(items: Array<T>) -> String: items.map(fn item: item.name()).join(", ")
+
+struct Stack<T> { _items: Array<T> = [] }
+fn Stack.of<T>(items: Array<T>) -> Stack<T>: Stack{_items: items}   # static: Stack.of([1])
+fn push<T>(self: &Stack<T>, esc item: T): self._items.push(item)        # `esc`: the function keeps it
+fn op_add<T>(left: Stack<T>, right: Stack<T>) -> Stack<T>:              # `a + b`; also op_index `s[k]`, op_compare `<`
+  Stack{_items: [...left._items, ...right._items]}
+fn iterate<T>(self: Stack<T>): self._items.iterate()                    # `for x in stack`
+fn includes<T>(self: Stack<T>, item: T) -> Bool: item in self._items    # `item in stack`
+```
+
+**Values are copied, never shared:** changing a copy leaves the original. Where one value is kept twice and one is then
+changed, the compiler asks for `clone(x)`. State that several holders share is a `shared struct`: made with
+`new Counter{n: 0}`, read and written as `c->n`.
+
+## Durable code
+
+```ista
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+enum Verdict { Approved, Rejected(why: String) }
+
+extern fn sendEmail(to: String, text: String)                    # the host's: the only way to the outside
+extern fn charge(id: String, cents: Int) -> Result<String>
+extern live async fn verdictOn(id: String) -> Verdict            # answers later
+
+ista async fn review(id: String, cents: Int) -> String:          # `ista async fn`, never a plain `async fn`
+  const deadline = time.delay(5d)                                # runs from here; durations: 30s 15m 2h 5d
+  const verdict = runtime.delegate verdictOn(id)                 # how ista code calls a `live` one
+  let nudge = time.delay(1d)
+  while true:
+    await select:                                                # the first ready case wins
+      case verdict as given:
+        return match given:
+          case Approved: match charge(id, cents):
+            case Ok(receipt): `paid ${receipt}`
+            case Err(error): `failed: ${error.message}`
+          case Rejected(why): why
+      case nudge:
+        sendEmail("boss", `${id} waits`)
+        nudge = time.delay(1d)
+      case deadline: return "expired"
+  panic("unreachable")                                           # a `while` gives no value
+
+ista async fn both(a: String, b: String) -> Array<String>:
+  const first = review(a, 100)                                   # called without `await`, it runs alongside
+  const second = review(b, 200)
+  _ = spawn review("later", 5)                                   # a program of its own, outliving this one
+  [await first, await second]
+```
+
+- **What waits is held by a variable.** Made before a loop, a timer or call survives each round; made in a `case`, it is
+  cancelled when another case wins. When its block ends, it is cancelled, with no cleanup code.
+- Between two `await`s everything is saved together or, after a crash, runs again: an `extern` may be called twice.
+- `select` gives a value, as `match` does: `const did = await select:`.
+- There is no `sleep`, `timeout` or `Promise.race`: `await time.delay(1h)`, and `select`.
+
+## Apps: a process and its views
+
+One durable function per thing that happens: it shows people views, waits for what they answer, decides, and shows the
+outcome. `show`, `text`, `input`, `button` and `column` below stand for the libraries your project has.
+
+```ista
+from '/std/reactives' import computed, state      # always from here, whatever UI library is used
+
+struct Article { title: String, body: String }
+enum Stage { Waiting, Published(note: String), Declined(note: String), Withdrawn }
+enum Did { Publish(note: String), Decline(note: String), Withdraw, Close }   # what buttons send
+struct Tracked { article: Article, stage: Stage }
+
+ista async fn publish(writer: String, editor: String, article: Article) -> Stage:
+  const mine = show(writer, _tracking, Tracked{article, stage: Stage.Waiting})   # held: shown until this ends
+  const did = await select:
+    case show(editor, _review, article).next() as did: did    # made in the case: gone once the writer withdraws
+    case mine.next() as did: did
+  const stage = match did:
+    case Publish(note): Stage.Published(note)
+    case Decline(note): Stage.Declined(note)
+    case _: Stage.Withdrawn
+  mine.update(Tracked{article, stage})
+  _ = await mine.next()
+  stage
+
+fn _review(article: Article):                     # a view: its types and context are inferred
+  const note = state("")                          # made once, here, never in an `if` or a `computed`
+  column {[                                       # `{[ … ]}`: with `{ … }` alone, only the last line would be shown
+    text(article.title)
+    input("Note", note)                           # the state itself, so the input can change it
+    text(computed { `${note().length()} letters` })     # reading is calling: note(), only in a computed or a handler
+    computed { if note() == "": text("Say why.") else: text("") }
+    button("Decline", computed { Did.Decline(note()) })  # sends what it holds when pressed
+    button("Publish", computed { Did.Publish(note()) })
+  ]}
+
+fn _tracking(p: Tracked):
+  column {[
+    match p.stage:                                # `match`, `if` and `for` are items too
+      case Waiting: text("With the editor")
+      case Published(note) | Declined(note): [text("Decided"), text(note)]
+      case Withdrawn: text("Withdrawn")
+    if p.stage == Stage.Waiting: button("Withdraw", Did.Withdraw)
+    else: button("Close", Did.Close)
+    [for word in p.article.title.split(" "): text(word)]
+  ]}
+```
+
+- **Checks belong to the process,** never to a view: who may act, what is still allowed, what a table holds.
+- A view gets its data as one argument, a struct of plain data. A new one arrives by `update`, and states keep their values.
+- One field of a struct state goes to an input as `form.field("email")`; `form().email` reads it.
+- What decides a button's answer when pressed goes in a `computed`; a fixed answer needs none.
+- The view's own lines run once, before anything is typed: they make states and `computed`s, and reading `note()` there is an
+  error. So `computed { … }`, a call with a block, wraps whatever depends on a state.
+- Where a library wants `fn(P)` and there is nothing to give, `P` is `Unit`: `fn _form(_: Unit)`, given `()`.
+
+## Forms you will meet
+
+```ista
+from '/std/json' import Decodable, Encodable
+from '/std/reactives' import computed, Computed, ReactiveSetup, state, State
+from '/std/time' import * as time, Duration                    # `time.now()`
+
+struct Settings { remindAfter: Duration, limit: Int }
+extern settings: Settings                                       # a value the host gives
+
+enum Audience<R> { Person(id: String), Role(role: R) }
+enum Role { Editors, Writers }
+
+fn ask<R, P: Encodable & Decodable>(to: Audience<R>, props: P, every: Duration? = none): ()
+
+fn askThem():
+  ask(Audience.Role(Role.Editors), struct{title: "New"}, every: 1d)     # named arguments; `struct{…}` is unnamed data
+
+struct Counter { count: State<Int>, label: Computed<String> }
+fn counter(start: Int) using ReactiveSetup -> Counter:          # needs a caller that provides the setup
+  const count = state(start)
+  Counter{count, label: computed { `${count()} so far` }}
+
+ista async fn each(ids: Array<String>, load: ista async fn(String) -> Int) -> Int:   # a function type
+  ista async fn loaded(id: String) -> Int: (await load(id)) + 1                      # a local function
+  let sum = 0
+  for id in ids: sum += await loaded(id)
+  sum
+```
+
+- **A library you are given:** read its declarations before you call it, and import exactly the names they export. The
+  last parameter, if a function, is written after the call: `card("Title") { … }`. `Reactive<T>` takes a plain `T`, a
+  state or a `computed`; `Editable<T>` a state or a `field`. `Children` takes one, a list, or `none`.
+- **`T has no method 'f'`** means `f` isn't imported. A method declared in its type's own module comes with the type; one from
+  another module is imported by its name, beside the namespace: `from './queries' import * as queries, eq, patch`.
+- `inert fn(…)`: holds plain data only. `sendable fn(…)`: may move to another process; it captures no `let`.
+- `@Waypoint{"approval"}` on the line above an `await` names that wait for tests and operators.
+
+## Tests
+
+A file `<name>.test.ista`; only there may you import `/std/testing`.
+
+```ista title="invite.test.ista"
+from '/std/testing' import assertEq, FakeClock, idle, mock, Suite, Test, test, withClock
+# and what it tests: from './invite' import invite, deliver, replied
+
+@Suite{"inviting"}
+ista fn invitingSuite() -> Array<Test>: [
+  test("who says yes is coming", saysYes)
+  test("who stays silent for three days is silent", withClock, staysSilent)     # withClock: time is faked
+]
+
+ista async fn saysYes():
+  const sent = mock(deliver, fn(person, text): ())           # held by a variable, or the mock ends at once
+  const replies = mock(replied, async fn(person): person == "ada")
+  assertEq(await invite("ada"), "coming")
+  assertEq(sent.calls(), [("ada", "Will you come?")])
+
+ista async fn staysSilent(clock: FakeClock):
+  const sent = mock(deliver, fn(person, text): ())
+  const never = Slot.create<Bool>()
+  const replies = mock(replied, async fn(person): await never.read())
+  const run = spawn invite("bob")
+  await run.idle()                                           # let it reach its wait before the clock moves
+  clock.advance(3d)
+  assertEq(await run.result(), Ok("silent"))
+```
+
+Tests have no host: replace each `extern`, and the `ista` function around a `live` one, not the `live` one itself.
+
+## What you would wrongly assume
+
+| You would write | Istalang |
+| --- | --- |
+| `!a`, `a && b`, `a \|\| b`, `null`, `Some(x)` | `not a`, `a and b`, `a or b`, `none`, `x` |
+| `case Some(x)`, `match s:` on a String without `case _:` | `case x:`, and `case _:` last |
+| `{a: 1}` for data | `struct{a: 1}`; bare `{ … }` is a block of code, `["a": 1]` a Map |
+| `Waiting` as a value | `Status.Waiting`, `Status.Sent("today")`; bare only in a `case`, or where the type is expected |
+| `x: Int \| None` tested by truth | `if x != none`, `x ?? 0`, `match x:` with `case None:` first, then `case value:` |
+| changing a parameter | it is constant: `let mine = clone(xs)`, or take `&Array<Int>` and pass `&xs` |
+| `for i, x in enumerate(xs)` | `for i in 0..xs.length()` and `xs[i]`; `for (key, value) in map` |
+| `[*xs, 1]`, `a if c else b`, `x => x`, `() => x` | `[...xs, 1]`, `if c: a else: b`, `fn x: x`, `fn(): x` |
+| `if c: a` as an item or a value | it needs its `else`: `if c: a else: none` |
+| `Audience<Role>.Person("ada")` | `Audience.Person<Role>("ada")`, where nothing else says which `Role` |
+| importing `Slot`, `spawn`, `clone`, `Map` | the prelude has them, with `Result`, `Error`, `panic`, `holder`, `onExit`: no import |
+| `if a: b; c` | a block on one line is `if a: { b; c }`; otherwise break the line and indent |
+| a line starting with `or`, `+`, `.` | only inside ( ) or [ ] |
+| `def`, `var`, `class`, `self.x = …` | `fn`, `let`, `struct` with functions beside it, `fn f(self: &T)` |
+| `str(n)`, `int(s)` | `String(n)` or a template, `Int.parse(s)` which gives a Result |
+| `throw`, `try/except` | `return Err(…)`, `match` or `?` |
+| `n++`, `a // b`, `math.max(a, b)` | `n += 1`, `div(a, b)`, `max(a, b)`; also `min`, `abs`, `mod` without an import |
+
+- **Array:** `length() push pop at includes indexOf map filter flatMap find some every reduce sort reverse unique flat join`,
+  `xs[1..3]`. `push`, `pop`, `sort` and `reverse` change it in place. `sort(fn(a, b): Int)` keeps equal items in order.
+- **Map:** `size() get has keys values entries delete`, `Map.groupBy(items, fn x: x.key)`.
+- **String:** `length() trim toLowerCase toUpperCase includes startsWith endsWith indexOf split replace replaceAll slice
+  padStart repeat`. Compare with `<`. JSON: `import * as json`, then `json.parse<T>(text)` gives a `Result<T>`, `json.stringify(v)`;
+  structs and enums need nothing more, and a missing `T?` field reads as `none`.
+
+## Read next, when you need it
+
+In the npm package: `node_modules/istalang/skills/istalang/references/`.
+
+- `references/apps.md`: context parameters, reactive state in depth, roles, tables, writing a component.
+- `references/durability.md`: what is saved when, retries, inboxes and slots, cleanup, `live` code, hosts.
+- `references/types.md`: traits, shapes, `keyof`, mapped types, unions, `esc`, `mut` and `clone`.
+- `references/testing.md`: mocks, clocks, crashes, waypoints. `references/std.md`: every std function.
+- `references/packages.md`: `package.ista`, dependencies, the CLI.

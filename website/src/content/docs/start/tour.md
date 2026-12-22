@@ -195,4 +195,4 @@ Your own files are imported by path: `from './expense' import Expense`. More in 
 
 ## Next
 
-Put it together in [An approval workflow](/tutorials/approval/).
+The [glossary](/reference/glossary/) explains the words these docs use. Put it together in [An approval workflow](/tutorials/approval/).

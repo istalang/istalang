@@ -23,8 +23,9 @@ FILE: some-name.ista
 …
 \`\`\`
 
-Anything else you say is ignored. There is no other way to act: you can't run a command or open a file. If the
-compiler refuses your files, you are shown what it says and may answer again.`;
+Start your reply with \`FILE:\` and write only finished files, without weighing alternatives in or around them: anything
+else you say is ignored. There is no other way to act: you can't run a command or open a file. Where you are unsure, pick the
+likeliest form: if the compiler refuses your files, you are shown what it says and may answer again.`;
 
 /** How a model is told to ask for a reference, where there are some. */
 export const readFormat = `Instead of files, you may answer with one line, \`READ references/<name>.md\`, to be sent that

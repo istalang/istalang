@@ -11,4 +11,8 @@ description: debts language-docs makes or finds, each paid before the task is do
 - [x] The std pages print declaration heads with their default implementations, so readers see private names (`_waitUntil(_state, deadline)` in `std/testing`'s `FakeClock`, `trace: String = _trace()` in `std/types/result`; also `_Tracking`, `_Held`, `_Resolution`, `_SlotOperation`, `_ArgsOf`). The heads are `describeModule`'s. Found by P4 QA. Paid: such a default shows as `…`. A public field whose type is private (`_Held`, `_SlotOperation`) still shows it, since that is the field's type.
 - [x] `website/programs/approval/leave.ista`'s banner ("the landing shows the part named leave") is shown to readers in the approval tutorial's finished program. Found by P4 QA.
 - [x] `withoutPrivateDefault` (`src/editor/language-service/signatures/declaration-code.ts`) finds private names in a default with a regex over its text, so a string such as `"_x"` is elided too. The tree already says which are names: walk it with `nodesUnder` (`src/compiler/syntax/tree/traversal.ts`) and drop the regex (found by P4 review).
+<<<<<<< HEAD
 - [ ] A suite function whose test title interpolates an Int (``test(`amount ${amount}`, …)`` in a comprehension) is refused with 5951, "it can't call an extern", though `"amount " + amount` is accepted. Found by P5a, whose tests write the titles out.
+=======
+- [ ] The spec and the compiler disagree on a filter over a struct's fields: `[for _, v in ...x if v > 0: v]` is refused (2037), while 10.5's "With no `if` clause, the elements agree…" implies the array form takes one. The lead decides which is right (found by P5b review).
+>>>>>>> docs/language-docs

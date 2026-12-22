@@ -31,7 +31,7 @@ export default {
 };
 ```
 
-Each function is found by its key: the module, the name, and the types it takes. So two functions with one name don't get mixed up.
+Each function is found by its key: the module, the name, and the types it takes. So two functions with one name don't get mixed up. [How a key is written](/reference/externs/#names-the-host-uses) has the rules.
 
 ## Which form to use
 
@@ -54,7 +54,7 @@ A promise that is rejected is a bug to the program: the code that waited for it 
 - An `Int` reaches JavaScript as a `bigint`, since it can be larger than a `number` holds.
 - Functions, inboxes and other handles don't cross.
 
-[Values at the boundary](/reference/externs/) lists all of it.
+[Externs](/reference/externs/#values-as-json) lists all of it.
 
 ## Calls can repeat
 

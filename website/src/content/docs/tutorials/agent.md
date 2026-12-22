@@ -31,7 +31,7 @@ Draft, ask the analyst, and while they aren't satisfied, look up their question 
 
 ## Give it a host
 
-A host is a JavaScript module that provides what the program declared `extern`. Each function is found under its key: the module's path, the name and the types of its parameters. Put this in `host.mjs`:
+A host is a JavaScript module that provides what the program declared `extern`. Each function is found under its key: the module's path, the name and the [types of its parameters](/reference/externs/#names-the-host-uses). Put this in `host.mjs`:
 
 ::program{file="agent/host.mjs"}
 

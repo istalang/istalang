@@ -1,0 +1,14 @@
+from '/std/testing' import *
+from '/std/time' import * as time
+
+
+extern fn charge(card: String, amount: Int) -> Result<String>
+
+fn pay(card: String) -> String:
+  match charge(card, 900):
+    case Ok(receipt): "paid " + receipt
+    case Err(error): error.message
+
+ista async fn remind(user: String) -> String:
+  await time.delay(3d)
+  "reminded " + user

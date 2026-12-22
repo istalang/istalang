@@ -94,5 +94,5 @@ A [panic](/concepts/errors-and-panics/) is not a way out of the block. The insta
 
 ## See also
 
-- [Holding and disposal](/reference/disposal/), for the exact order and for your own disposable types.
+- [Holding and disposal](/reference/disposal/), for the exact order and for [a resource of your own](/reference/disposal/#a-resource-of-your-own).
 - [Cancel work and clean up](/how-to/cancel/).

@@ -1,0 +1,5 @@
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+
+extern live async fn charge(order: String)
+ista fn ship(order: String): log.info(order)

@@ -95,3 +95,4 @@ A durable `await` always saves, even when there is nothing to wait for. In a loo
 
 - [Awaits and commits](/concepts/awaits-and-commits/), for what a save covers.
 - [Marks](/reference/marks/), for every rule, `sendable` and `inert` included.
+- [Awaiting](/reference/awaiting/#work-that-touches-the-outside), for jobs.
