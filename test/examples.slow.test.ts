@@ -23,8 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { exampleFolders } from '../examples/examples.ts';
 import { ista } from '../src/cli/cli.test-kit.ts';
-import { checkProgram } from '../src/compiler/checker/check.ts';
-import { diagnose, suitesOf } from '../src/compiler/compile.ts';
+import { checkerOf, diagnose, suitesOf } from '../src/compiler/compile.ts';
 import { projectModuleId } from '../src/compiler/program/module-ids.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
@@ -87,7 +86,7 @@ function examplePackage(folder: string): Project {
 function suiteModulesOf(name: string): readonly ExampleSuite[] {
   return packagesOf(name).flatMap(({ project, folder }) => {
     const { program } = examplePackage(folder);
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const declaring = new Set(
       suitesOf(program, checker).map(({ declaration }) => checker.moduleOf(declaration)),
     );

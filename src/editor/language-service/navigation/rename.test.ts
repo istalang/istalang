@@ -223,6 +223,28 @@ describe('renaming', () => {
     }
   });
 
+  it('renames the keys given for a key set, as type arguments or as a value (§5.2, §8.1)', () => {
+    const { program, named } = navigable({
+      main: [
+        'struct Settings { retries: Int, region: String }',
+        'fn width<S: {}, K: keyof(S)>(s: Pick<S, K>) -> Int: 1',
+        'fn named<S: {}, K: keyof(S)>(s: S, k: K) -> K: k',
+        'fn read(s: Settings, p: Pick<Settings, "retries" | "region">) -> Int:',
+        '  _ = named(s, "region")',
+        '  width<Settings, "retries" | "region">(p)',
+        '',
+      ].join('\n'),
+    });
+    const regionRenamed = renamed(program, named('main', 'region'), 'area');
+    for (const renamedUse of [
+      'p: Pick<Settings, "retries" | "area">',
+      'named(s, "area")',
+      'width<Settings, "retries" | "area">',
+    ]) {
+      expect(regionRenamed).toEqual({ main: expect.stringContaining(renamedUse) });
+    }
+  });
+
   it('renames a key given as a type argument to a variant call, with or without fields', () => {
     const { program, named } = navigable({
       main: [
