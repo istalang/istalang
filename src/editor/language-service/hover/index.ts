@@ -1,7 +1,7 @@
 /**
  * What an editor shows for the spot under a pointer: for a name, what it denotes there, each
- * declaration as code with its type, and what documents what it names (the comments right above it,
- * then its docstring, reading/documentation.ts); for any other expression or written type, its
+ * declaration as code with its type, and what documents what it names (its docstring, or without
+ * one the comments right above it, reading/documentation.ts); for any other expression or written type, its
  * type; and for both, the declared types the code names, to link to (type-links.ts). A type written
  * through a spelling, an alias, an associated type or a struct's keys, shows what it names beside
  * it (`writtenAndNamedText`). A type parameter or an associated type shows, on a line of its own,

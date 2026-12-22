@@ -115,7 +115,7 @@ describe('a module of a package', () => {
         name: 'total',
         declaredIn: '/pkg/orders',
         head: 'fn total(self: Order, tax: Float = …) -> Float',
-        doc: 'Its price.\n\nRounded down.',
+        doc: 'Rounded down.',
         belongsTo: 'Order',
         aliasFor: undefined,
       },

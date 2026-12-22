@@ -40,7 +40,7 @@ function fileReport(rewrite: KindedRewrite, withLines: boolean): string {
     lines.push(`  ${at(offset)}: ${rule} not made, as ${reason}:`, `    ${line.trim()}`);
   }
   for (const { at: offset, reason } of skipped) {
-    lines.push(`  ${at(offset)}: literal skipped, as ${reason}`);
+    lines.push(`  ${at(offset)}: skipped, as ${reason}`);
   }
   return lines.join('\n');
 }
@@ -53,7 +53,7 @@ function summaryOf(rewrites: readonly KindedRewrite[]): string {
     const refused = files.flatMap(({ refused: notMade }) => notMade).length;
     const skipped = files.flatMap(({ skipped: unread }) => unread).length;
     const made = `${changed} of ${files.length} files, ${countsOf(rules)}`;
-    return `${kind}: ${made}; ${refused} not made, ${skipped} literals skipped`;
+    return `${kind}: ${made}; ${refused} not made, ${skipped} skipped`;
   });
   return ['', 'Summary', ...lines].join('\n');
 }

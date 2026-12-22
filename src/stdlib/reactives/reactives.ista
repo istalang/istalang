@@ -26,11 +26,41 @@
 #
 # FormBuilder keeps a copy of the graph of its own (form-builder/computed), reading through a
 # transient instead.
+"""
+State for user interfaces: values that change, and values computed from them that keep up by
+themselves. It works like Vue's `ref` and `computed`.
+
+```ista
+from '/std/reactives' import computed, Computed, ReactiveRunner, ReactiveSetup, state, State
+
+struct Cart:
+  count: State<Int>
+  label: Computed<String>
+
+fn cart() using ReactiveSetup -> Cart:
+  const count = state(0)
+  const label = computed { count() + " items" }
+  Cart{count, label}
+
+fn addOne(count: State<Int>) using ReactiveRunner:
+  count.set(count() + 1)
+```
+
+A component's setup makes `state`s and `computed`s once. Drawings and event handlers read them by
+calling them, `count()`. Reading in a setup, or making a state in a `computed`, is a compile error.
+Most of this module serves component libraries; an app needs `state`, `computed`, `Reactive` and
+`Editable`.
+"""
 
 from '/std/json' import * as json, Decodable, Encodable
 
-# The nodes that read one another, on one clock.
-shared struct Graph { now: Int = 0 }
+shared struct Graph:
+  """
+  A set of values that depend on one another, for building a component library. Make one with `new
+  Graph{}`, put values in with `source`, derive others with `computed`, and read them inside
+  `tracked`.
+  """
+  now: Int = 0
 
 # One per source and computed; not generic, so one `_track` serves every `Computed<T>`.
 shared struct _Dependency:
@@ -42,14 +72,19 @@ shared struct _Dependency:
   # Evaluates, keeps an unequal result, and says whether it kept one.
   refresh: inert fn() using ReactiveRunner -> Bool
 
-# A value only the driver sets, between views.
-struct Source<T: Inert> { _dep: _Dependency, _cell: Shared<T> }
+struct Source<T: Inert>:
+  """A value set from outside, that computeds read. Make one with a graph's `source`."""
+  _dep: _Dependency
+  _cell: Shared<T>
 
 # A computed's cell once it evaluated, so that a `none` result is a value like any other.
 struct _Evaluated<T> { value: T }
 
-# A value derived by its evaluation from what that evaluation read.
 struct Computed<T: Inert>:
+  """
+  A value computed from others. It is worked out when read, and again only if something it read has
+  changed since. Call it to read it: `label()`.
+  """
   _dep: _Dependency
   _cell: Shared<_Evaluated<T>?>
 
@@ -60,19 +95,26 @@ struct _View { graph: Graph, tick: Int, reader: _Dependency? }
 # How the reads here are recorded: in a view, or each read in one of its own.
 enum _Tracking { Tracked(view: _View), Untracked }
 
-# Where states and computeds are read: a computed's evaluation, a drawing, a handler.
-shape ReactiveRunner { view: _Tracking }
+shape ReactiveRunner:
+  """
+  What a function needs to read states and computeds: `using ReactiveRunner`. A `computed`, a
+  drawing and an event handler provide it.
+  """
+  view: _Tracking
 
-# `body` read in one view over `self`, starting now: a drawing's, every read in it sharing one tick.
 fn tracked<T>(self: Graph, body: inert fn() using ReactiveRunner -> T) -> T:
+  """Runs `body`, letting it read the graph's values. Every read in it sees the same moment."""
   Using{view: _Tracking.Tracked(self._view())} { body() }
 
-# `body` read in no view: each read it makes starts one of its own, so it holds no graph.
 fn untracked<T>(body: inert fn() using ReactiveRunner -> T) -> T:
+  """
+  Runs `body`, letting it read states and computeds without anything being drawn again when they
+  change.
+  """
   Using{view: _Tracking.Untracked} { body() }
 
-# `untracked` for a handler, which awaits across drawings and remounts.
 ista async fn untrackedTask(body: inert ista async fn() using ReactiveRunner -> Unit):
+  """As `untracked`, for code that waits. Each read sees the value as it is then."""
   await Using{view: _Tracking.Untracked} { await body() }
 
 # An outermost view over `self`, starting now.
@@ -80,12 +122,14 @@ fn _view(self: Graph) -> _View:
   _View{graph: self, tick: self._tick(), reader: none}
 
 fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
+  """A new source in this graph, holding `value`."""
   Source{
     _dep: new _Dependency{graph: self, refresh: _unchanged}
     _cell: new Shared<T>{value}
   }
 
 fn computed<T: Inert>(self: Graph, esc eval: inert fn() using ReactiveRunner -> T) -> Computed<T>:
+  """A new computed in this graph. `eval` runs when the computed is read, not now."""
   const cell = new Shared<_Evaluated<T>?>{value: none}
   fn refresh() using ReactiveRunner -> Bool:
     const next = _Evaluated{value: eval()}
@@ -98,20 +142,26 @@ fn computed<T: Inert>(self: Graph, esc eval: inert fn() using ReactiveRunner -> 
     _cell: cell
   }
 
-# Sets the source between views; only a different value counts as a change.
 fn set<T: Inert>(self: Source<T>, esc value: T):
+  """Sets the value. Setting an equal one changes nothing, so nothing is computed again."""
   if self._cell->value != value:
     self._cell->value = value
     self._dep->changed = self._dep->graph._tick()
 
-# Its value now, recorded as no read: what a write computes from.
-fn current<T: Inert>(self: Source<T>) -> T: self._cell->value
+fn current<T: Inert>(self: Source<T>) -> T:
+  """The value now, without the reader depending on it."""
+  self._cell->value
 
 fn read<T: Inert>(self: Source<T>) using ReactiveRunner -> T:
+  """The value now. Whatever is being computed depends on it from here on."""
   _track(self._dep)
   self._cell->value
 
 fn read<T: Inert>(self: Computed<T>) using ReactiveRunner -> T:
+  """
+  The value, computed again first if something it read has changed. Panics if it reads itself before
+  it ever had a value.
+  """
   _track(self._dep)
   match self._cell->value:
     case None:
@@ -164,14 +214,16 @@ fn _bringUpToDate(node: _Dependency, view: _View) -> Unit:
   node->checked = node->graph->now
   node->active = false
 
-# `c()` reads it, as a state reads.
 fn op_call<T: Inert>(self: Computed<T>) using ReactiveRunner -> T:
+  """Reads the computed: `label()`."""
   self.read()
 
 # ---- states
 
-# Where an edit lands in a state: the whole of it, or one field of a struct state.
-enum EditTarget { Whole, At(field: String) }
+enum EditTarget:
+  """What an edit changes: a whole state, or one field of a struct state."""
+  Whole
+  At(field: String)
 
 # One state, as the current mount drives it: set (at a target), and read; one handle per key for the
 # instance's life, re-pointed by each remount.
@@ -179,30 +231,45 @@ shared struct _Held:
   set: inert fn(EditTarget, json.Json) -> Bool
   value: inert fn() using ReactiveRunner -> json.Json
 
-# A mount's states, in its graph.
 shared struct Scope:
+  """The states one mounted component made, for a component library to keep between mounts."""
   graph: Graph
   # The states of the mount before, by key: each taken on by the state its setup makes again.
   kept: Map<String, _Held>
   states: Map<String, _Held> = [:]
 
-# Where states and computeds are made: a setup, in its mount's scope.
-shape ReactiveSetup { view: Scope }
+shape ReactiveSetup:
+  """
+  What a function needs to make states and computeds: `using ReactiveSetup`. A component's setup
+  provides it.
+  """
+  view: Scope
 
-# A first mount's scope.
-fn scope() -> Scope: new Scope{graph: new Graph{}, kept: [:]}
+fn scope() -> Scope:
+  """The scope of a component mounted for the first time."""
+  new Scope{graph: new Graph{}, kept: [:]}
 
-# The scope of a remount after `self`'s: each of its states kept.
 fn next(self: Scope) -> Scope:
+  """
+  The scope for mounting the same component again. Its states keep their values, matched by the
+  order the setup makes them in, so a setup must make them in the same order every time.
+  """
   new Scope{graph: new Graph{}, kept: clone(self->states)}
 
 struct State<T: Inert>:
+  """
+  A value that a component shows and changes. Call it to read it, `count()`, and change it with
+  `set`. Pass the state itself, not its value, to an input that edits it.
+  """
   key: String
   _source: Source<T>
   _held: _Held
 
-# A state of the setup's mount, held on across its remounts.
 fn state<T: Inert & Encodable & Decodable>(esc initial: T) using ReactiveSetup as setup -> State<T>:
+  """
+  Makes a state holding `initial`. Call it only in a setup, and always, never inside an `if`: when
+  the component mounts again, each state gets its value back by its order.
+  """
   const here = setup.view
   const key = `#${here->states.size()}`
   const kept = here->kept.get(key)
@@ -241,10 +308,13 @@ fn _at(whole: json.Json, target: EditTarget, value: json.Json) -> json.Json:
         case Map<String, json.Json> as fields: [...fields, field: value]
         case _: whole
 
-# `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
-# remount reads what the new mount draws. It goes through the state's handle, as JSON, a decode per
-# read: a view's own reads are few, and a component library's many (`_read`) skip it.
 fn op_call<T: Inert & Decodable>(self: State<T>) using ReactiveRunner -> T:
+  """
+  Reads the state: `count()`. Only a computed, a drawing or an event handler can; reading in a setup
+  is a compile error.
+  """
+  # It goes through the state's handle, as JSON, a decode per read, so it reads the current mount: a
+  # view's own reads are few, and a component library's many (`_read`) skip it.
   match json.decode<T>((self._held->value)()):
     case Ok(value): value
     case Err(e): panic(e.message)
@@ -254,8 +324,8 @@ fn op_call<T: Inert & Decodable>(self: State<T>) using ReactiveRunner -> T:
 fn _read<T: Inert>(self: State<T>) using ReactiveRunner -> T:
   self._source.read()
 
-# Sets the state, as a handler does, in the current mount: what read it is drawn again.
 fn set<T: Inert & Encodable>(self: State<T>, value: T):
+  """Changes the state. Everything that read it is drawn again."""
   _ = (self._held->set)(EditTarget.Whole, json.encode(value))
 
 # One field of a struct state, as an input edits it: the state's key, the field's name, and how to
@@ -263,15 +333,19 @@ fn set<T: Inert & Encodable>(self: State<T>, value: T):
 # reads through the state's handle, as `s()` does, so a handler waiting across a remount reads what
 # the new mount draws.
 struct Field<T: Inert>:
+  """One field of a struct state, for an input to edit. Get one with `field`."""
   key: String
   name: String
   _value: inert fn() using ReactiveRunner -> T
 
-# `field` is checked against the struct's keys.
 fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
   self: State<S>
   field: K
 ) -> Field<S[K]>:
+  """
+  One field of a struct state, as something an input can edit: `form.field("email")`. A name the
+  struct doesn't have is a compile error.
+  """
   const name: String = field
   fn value() using ReactiveRunner -> S[K]:
     _field<S[K]>((self._held->value)(), name)
@@ -287,31 +361,35 @@ fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
     case Ok(got): got
     case Err(e): panic(e.message)
 
-# Sets a state, or a field of it; false when the value doesn't fit the state's type.
 fn edit(self: Scope, key: String, target: EditTarget, value: json.Json) -> Bool:
+  """
+  Changes a state, or one field of it, from JSON. Gives `false`, changing nothing, when there is no
+  such state or the value doesn't fit it.
+  """
   match self->states.get(key):
     case None: false
     case held: (held->set)(target, value)
 
 # ---- computeds
 
-# What reads states: evaluated when read and out of date, so only what an edit reaches.
 fn computed<T: Inert>(
   esc eval: inert fn() using ReactiveRunner -> T
 ) using ReactiveSetup as setup -> Computed<T>:
+  """
+  Makes a value computed from states: `computed { count() * 2 }`. It is worked out when read, and
+  again only when something it read has changed. Call it only in a setup.
+  """
   setup.view->graph.computed(eval)
 
-# What an input takes: a state, or a field of one, read and written by the person's edits.
+# What an input edits: a state, or one field of one.
 type Editable<T: Inert> = State<T> | Field<T>
 
-# What a component takes where a value may change: the value, a computed of it, or something an
-# input edits. It is only read: whether a prop takes edits is its declared type's to say, never what
-# it holds.
+# What a component takes for something that may change: a plain value, a computed, a state or a
+# field. Read it with `valueOf`.
 type Reactive<T: Inert> = T | Computed<T> | Editable<T>
 
-# What it holds now: read where it changes, so a computed or a drawing reading it is evaluated again
-# when it does.
 fn valueOf<T: Inert>(value: Reactive<T>) using ReactiveRunner -> T:
+  """What a `Reactive` holds now. Whatever reads it is computed or drawn again when it changes."""
   match clone(value):
     case Computed<T> as changing: changing()
     case State<T> as kept: kept._read()

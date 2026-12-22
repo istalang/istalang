@@ -27,28 +27,54 @@
 # - Only a program that delegates has a loop serving jobs: lowering adds `_serve` to the program
 #   once it reaches `delegate`, as its job server (`_jobServer`), so one that never does lowers
 #   none of it.
+"""
+What a workflow can ask about itself, how it reaches the outside world, and how a program starts
+workflows that survive restarts.
+
+```ista
+from '/std/runtime' import * as runtime
+
+live extern fn charge(card: String, amount: Int) -> Future<Bool, Live>
+
+ista async fn purchase(card: String) -> String:
+  const paid = await runtime.delegate charge(card, 900)
+  if paid: "paid" else: "declined"
+
+live async fn main() -> String:
+  await runtime.run("order-17") purchase("4242")
+```
+
+`ista` code is saved at every `await` and can't call the outside world itself: it hands that to
+`delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
+kept in the host's store.
+"""
 
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '/std/_endings' import resultOfEnding
 from '/std/inbox' import Inbox
 from '/std/lifetimes' import Sends
 
-# The instance's name: a context's key, or what its parent's spawn made it; a live run's, as its
-# host started it (§17.3).
 extern fn id() -> String
+  """
+  This instance's name: the key of a context, `<parent>/<n>` for one that `spawn` started, or the
+  name the host gave a `live` program.
+  """
 
-# The content hash of the program the instance runs, fixed for its life (§14).
 extern fn version() -> String
+  """
+  A hash of the program this instance runs. An instance keeps the version it started with, even
+  after a new one is deployed.
+  """
 
-# The key a host calls `f` by (§17.3), read off the value itself, so a function kept in a field of
-# a wider function type keeps it: a top-level function's, or a lambda's a top-level constant holds,
-# as its whole value or anywhere inside it (`/pkg/app.page.open(Int)`), among the starts the
-# program was built with, so a build naming its starts (`--start`) gives none for every other;
-# none for any other function, a lambda capturing values or a local one, and for a value that is
-# no function. It is generic over the value, never its parameters and result: a call's type
-# arguments are its caller's data (§9.1), and a function value is simple data whatever it returns,
-# so ista code takes a live function's key.
 fn keyOf<F>(f: F) -> String?:
+  """
+  The name a host can start the function `f` by, or `none` for a function no host can name: a local
+  one, one that captured values, or one that a build with `--start` left out.
+  """
+  # It is read off the value itself, so a function kept in a field of a wider function type keeps its
+  # key (§17.3). It is generic over the value, never its parameters and result: a call's type
+  # arguments are its caller's data (§9.1), and a function value is simple data whatever it returns,
+  # so ista code takes a live function's key.
   const keys = _keyOf(f)
   if keys.length() == 1: keys[0]
   else: none
@@ -56,34 +82,43 @@ fn keyOf<F>(f: F) -> String?:
 # The key of the start `f` is, or none.
 extern fn _keyOf<F>(f: F) -> Array<String>
 
-# Commits without waiting: every ista `await` commits (§14), and this one's future has nothing left
-# to do.
 ista async fn commit():
+  """Saves the workflow here without waiting for anything: `await runtime.commit()`."""
   return
 
-# Runs `f` as an instance of its own and waits for its end (§17.1): `f`'s result, or its panic as an
-# `Err`. The panic also terminates that instance at once, disposing what it holds, so no operator
-# has to.
 ista fn isolate<T: Sendable>(f: sendable ista async fn() -> T) -> Future<Result<T>, Ista>:
+  """
+  Runs `f` in an instance of its own, so a panic there becomes an `Err` here instead of freezing
+  this workflow. What `f` captures is copied into it, and so is the result back.
+  """
+  # The panic also terminates that instance at once, disposing what it holds, so no operator has to.
   _isolated(f).result()
 
 # Spawns `f` as an instance a panic terminates at once.
 @Sends
 extern ista fn _isolated<T>(f: sendable ista async fn() -> T) -> Instance<T>
 
-# The host's store, where contexts live (§17.1): `ista run`'s `--store`, memory without it, and a
-# test's own under a test.
 extern live struct Store
-extern live fn hostStore() -> Store
+  """Where workflows are saved. Get the host's with `hostStore()`."""
 
-# A runtime over a store (§17.1): opening it resumes the work persisted there, which it runs while the
-# live code that opened it runs, the jobs of its instances included. Releasing it stops that work,
-# which the next open resumes.
+extern live fn hostStore() -> Store
+  """
+  The store this program was started with: the one `ista run --store` names, or else memory, which
+  ends with the process.
+  """
+
 shared struct Runtime:
+  """
+  Runs the workflows of a store for as long as something holds it. Open one with `Runtime.open`.
+  """
   _host: _Runtime
   _serving: Future<Unit, Live>?
 
 live async fn Runtime.open(store: Store) -> Runtime:
+  """
+  Opens a store and continues every unfinished workflow in it from its last save. Keep the runtime
+  while they should run; to run a single one, `run` is shorter.
+  """
   const host = await _Runtime.open(store)
   const servers = _jobServer()
   new Runtime{
@@ -92,9 +127,14 @@ live async fn Runtime.open(store: Store) -> Runtime:
     else: none
   }
 
-# Stops serving jobs first, so the loop never calls into a runtime that has stopped; the host's
-# runtime, released next, stops the rest.
-live fn dispose(self: Runtime): self->_serving = none
+live fn dispose(self: Runtime):
+  """
+  Called by the runtime once nothing holds this: stops running the store's workflows, which stay
+  saved for the next `open`.
+  """
+  # Stops serving jobs first, so the loop never calls into a runtime that has stopped; the host's
+  # runtime, released next, stops the rest.
+  self->_serving = none
 
 # The runtime itself, which the host holds: disposing it stops the work in its store.
 extern live struct _Runtime
@@ -111,22 +151,29 @@ extern live fn _jobServer() -> Array<_JobServer>
 
 type _JobServer = live async fn(_Runtime) -> Unit
 
-# A call into a context (§17.1): awaited, `Ok` of what it gave, or `Err` once the context panicked.
 struct Call<R>:
+  """
+  What `Runtime.call` gives. Await it for the result, or an `Err` with code `panic` if the workflow
+  panicked. Dropping it doesn't stop the workflow.
+  """
   result: Future<Result<R>, Live>
   type Mode = Live
 
 live fn onAwait<R>(self: Call<R>, done: Resolver<Result<R>, Live>):
+  """Waits for the call's result. `await` and `select` call this."""
   self.result.onAwait(done)
 
-# Runs `f` in the context named `key`, made if new (§17.3). Every call starts a new invocation, which
-# releasing the `Call` doesn't cancel, and what crosses into the context and back is sendable. A
-# key holds no `/`, which only spawned instances' names do, so no key names one of them.
 live fn call<R: Sendable>(
   self: Runtime
   key: String
   f: sendable ista async fn() -> R
 ) -> Call<R>:
+  """
+  Runs `f` in the workflow named `key`, made if there is none: `await rt.call("order-17")
+  purchase(card)`. If one is already running under that key, `f` runs beside what it is doing and
+  shares its `ista const` values. What `f` captures and gives is copied across. Panics when `key`
+  has a `/` in it.
+  """
   if "/" in key:
     panic("A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1).")
   # Sent now, by the native: a call pending would hold `f` until it ran.
@@ -161,9 +208,12 @@ extern live fn _jobCalled<R: Sendable>(
   f: sendable ista async fn() -> R
 ) -> Future<(Array<R>, String, String), Live>
 
-# Runs `f` in the context named `key` of a runtime over the host's store, and gives what it gave;
-# its panic panics here, as it did there (§17.3).
 live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) -> R:
+  """
+  Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await
+  runtime.run("order-17") purchase(card)`. If the workflow panics, so does this. Each call starts
+  `f` anew; to look at a workflow already there, make `f` something that reads it.
+  """
   const rt = await Runtime.open(hostStore())
   match await rt.call(key, f):
     case Ok(value): value
@@ -172,11 +222,15 @@ live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) ->
 # Panics as `error` says, where it says: a panic from elsewhere, raised again here.
 extern fn _raise(error: Error) -> Never
 
-# Runs `job` as live code after the commit (§14), and again under the same key until its result
-# commits; a segment discarded runs it never, nor does one letting go of its future (§16).
 ista fn delegate<R: Encodable & Decodable>(
   esc job: sendable live async fn() -> R
 ) -> Future<R, Ista>:
+  """
+  Runs `job`, which is `live` code, once this workflow has saved, and gives its result: `await
+  runtime.delegate charge(card, amount)`. After a crash the job runs again until its result is
+  saved, so it can run more than once: give the outside service a key to recognize a repeat by. The
+  result crosses as JSON. Dropping the future cancels the job.
+  """
   const jobs = _jobs
   const queued = _Job:
     number: jobs->count

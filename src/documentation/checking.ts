@@ -4,6 +4,7 @@
  *
  * - `statements` stand in the body of an `ista async fn`, where plain and durable code are both
  *   allowed, or, `statements live`, of a `live async fn`. A whole module stands as written.
+ * - One whose title is a test module's file is checked as one, which alone may import `testing` (§18).
  * - The setup, the declarations a page uses without showing, follows the example in the same module,
  *   so an example sees its imports as well as its names, and the example keeps its own positions.
  * - What a whole-module example declares or imports itself replaces the setup's: a page shows a
@@ -26,6 +27,7 @@ import { buildProgram, type Program } from '../compiler/program/program.ts';
 import { type DocumentSymbol, symbolsOf } from '../editor/language-service/outline/symbols.ts';
 import { directiveText } from '../formatter/imports.ts';
 import { compareDiagnostics, type Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
+import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { applyEdits, type Edit } from '../foundation/text/edits.ts';
 import { LineMap } from '../foundation/text/line-map.ts';
@@ -34,7 +36,7 @@ import type { Span } from '../foundation/text/span.ts';
 import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import type { Example } from './examples.ts';
 
-type Code = Pick<Example, 'form' | 'code'>;
+type Code = Pick<Example, 'form' | 'code' | 'title'>;
 type Found = Diagnostic<Span, string>;
 
 /** What the compiler reports of an example and of the setup beside it. */
@@ -59,8 +61,9 @@ const moduleId = projectModuleId(moduleName);
 /** What the compiler reports of `example`, on `setup`. */
 export function reportedOf(example: Code, setup: string): Reported {
   const { text, inCode } = composed(example);
-  const kept = example.form === 'module' ? withoutClashes(text, setup) : setup;
-  const diagnostics = diagnosed(text + kept);
+  const isTest = isTestModulePath(example.title ?? '');
+  const kept = example.form === 'module' ? withoutClashes(text, setup, isTest) : setup;
+  const diagnostics = diagnosed(text + kept, isTest);
   const alone = parsed(text).diagnostics.filter(
     (own) => !diagnostics.some((each) => compareDiagnostics(own, each) === 0),
   );
@@ -88,10 +91,10 @@ export function reportedOf(example: Code, setup: string): Reported {
 
 const parsed = (text: string) => parseSource(createSourceText(`${moduleName}.ista`, text));
 
-function diagnosed(text: string): readonly Found[] {
+function diagnosed(text: string, isTest: boolean): readonly Found[] {
   const program = buildProgram(
     {
-      roots: [{ id: moduleId, label: `${moduleName}.ista`, read: () => text }],
+      roots: [{ id: moduleId, label: `${moduleName}.ista`, isTest, read: () => text }],
       ...environment,
     },
     memo(bases, environment, () => buildProgram({ roots: [], ...environment })),
@@ -140,13 +143,13 @@ const clashCodes: ReadonlySet<number> = new Set(
  * `setup` without what the module `text` declares or imports in its place, its lines kept. A clash of
  * the setup with itself stays, to be reported.
  */
-function withoutClashes(text: string, setup: string): string {
+function withoutClashes(text: string, setup: string, isTest: boolean): string {
   const own = new Set(
     symbolsOf(parsed(text)).flatMap(({ kind, name, children }) =>
       kind === 'module' ? children.map((imported) => imported.name) : [name],
     ),
   );
-  const clashes = diagnosed(text + setup).filter(
+  const clashes = diagnosed(text + setup, isTest).filter(
     ({ code, span }) => clashCodes.has(code) && span.start >= text.length,
   );
   const isReplaced = ({ name, nameSpan }: DocumentSymbol) =>

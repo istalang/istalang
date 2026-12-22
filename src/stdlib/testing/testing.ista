@@ -19,24 +19,55 @@
 # The fakes' fields are functions, since a mock's replacement is a function value and a method
 # isn't one: `mock(time.now, clock.now)`. A field default sees the fields before it, so each fake
 # is built as a literal, and its state is a shared struct its copies share.
+"""
+Tests, with control over time, over what the outside world answers, and over workflows as they run.
+Only a file whose name ends in `.test.ista` can import it; `ista test` runs them.
+
+```ista title="reminders.test.ista"
+from '/std/testing' import *
+from '/std/time' import * as time
+
+ista async fn remind() -> String:
+  await time.delay(1d)
+  "reminded"
+
+@Suite{"reminders"}
+ista fn reminders() -> Array<Test>: [
+  test("reminds after a day", withClock, async fn(clock): {
+    const reminder = spawn remind()
+    await reminder.idle()
+    clock.advance(1d)
+    assertEq(await reminder.result(), Ok("reminded"))
+  })
+]
+```
+
+Each test runs in a workflow of its own. The function marked `@Suite` only builds the list.
+"""
 
 from '/std/json' import * as json, Encodable
 from '/std/time' import * as time, Duration, Time
 from '/std/inbox' import Inbox, Revertible
 from '/std/lifetimes' import Keeps, Sends
 
-# Marks a function returning a suite's tests: `@Suite{"purchase approval"}`.
-struct Suite { title: String }
+struct Suite:
+  """Marks the function that gives a suite's tests: `@Suite{"approvals"}`."""
+  title: String
 
 # A test, or a group of tests, as the library builds them (§18), with the marks `skip`, `only` and
 # `failing` give it, which a group's reach every test of.
 enum Test:
+  """A test, or a group of them. Make one with `test` or `group`."""
   Case(title: String, body: ista async fn() -> Unit, marks: Marks = Marks{})
   Group(title: String, tests: Array<Test>, marks: Marks = Marks{})
 
 # A test's or a group's marks: whether `skip` or `only` marks it, and why `failing` expects it to
 # fail, none for a test expected to pass.
-struct Marks { skipping: Bool = false, focusing: Bool = false, failing: String? = none }
+struct Marks:
+  """What `skip`, `only` and `failing` say about a test."""
+  skipping: Bool = false
+  focusing: Bool = false
+  failing: String? = none
 
 # `own` marks on top of `outer`'s, the one place marks combine: either skips or focuses, and
 # `own`'s reason to fail outranks `outer`'s.
@@ -47,8 +78,10 @@ fn _within(outer: Marks, own: Marks) -> Marks:
     failing: own.failing ?? outer.failing
   within
 
-# A test as the runner lists it: its full title and its marks, its groups' among them.
-struct Listed { title: String, marks: Marks }
+struct Listed:
+  """A test as `ista test` lists it, by its full title."""
+  title: String
+  marks: Marks
 
 # A listed test with its body.
 struct _Entry { listed: Listed, body: ista async fn() -> Unit }
@@ -84,16 +117,24 @@ fn _entries(title: String, tests: Array<Test>, outer: Marks) -> Array<_Entry>:
         entries = [...entries, ..._entries(title + " › " + own, inner, _within(outer, marks))]
   entries
 
-# A mock's handle (§18): while it is held, calls to its target run its replacement, and the
-# arguments of each are recorded.
-shared struct Mock<F> { _binding: Int, _calls: Shared<Array<_ArgsOf<F>>> }
+shared struct Mock<F>:
+  """
+  A replacement that is in place for as long as something holds this. Keep it in a variable: it ends
+  with the block.
+  """
+  _binding: Int
+  _calls: Shared<Array<_ArgsOf<F>>>
 
 # The arguments a call of a function of type `F` passes, a tuple of them (§4.6, §6.4).
 type _ArgsOf<F> = match F:
   case Fn<...infer A, infer R, infer M, infer S>: A
 
-# Unbinds the mock's replacement: its target's calls reach the binding before it, or the target.
-fn dispose<F>(self: Mock<F>): _unbind(self->_binding)
+fn dispose<F>(self: Mock<F>):
+  """
+  Called by the runtime once nothing holds the mock: the function is itself again, or the mock
+  before it.
+  """
+  _unbind(self->_binding)
 
 # Binds `bound` to the slot of the function `target` names, its calls running `bound` until it is
 # unbound; the binding's id.
@@ -109,6 +150,12 @@ fn mock<...A, R, M: Persistence = Never>(
   target: Fn<A, R, M>
   replacement: Fn<A, R, M>
 ) -> Mock<Fn<A, R, M>>:
+  """
+  Replaces a named function, one of the program's, the standard library's or a host's, for as long
+  as something holds what this gives: `const charging = mock(charge, fn(card: String): true)`. It
+  applies in the workflows the test spawns too. The replacement takes every parameter, those with
+  defaults included, and `calls` gives what it was called with.
+  """
   const recorded = new Shared<Array<A>>{value: []}
   M fn answer(...arguments: A) -> R:
     recorded->value.push(clone(arguments))
@@ -119,30 +166,47 @@ fn mock<...A, R, M: Persistence = Never>(
     _calls: recorded
   }
 
-# The arguments of every call so far, oldest first, a tuple per call: `(x,)` for a function of one
-# parameter, and `()`, the unit, for one of none.
-fn calls<F>(self: Mock<F>) -> Array<_ArgsOf<F>>: clone(self->_calls->value)
+fn calls<F>(self: Mock<F>) -> Array<_ArgsOf<F>>:
+  """
+  The arguments of every call so far, oldest first, each as a tuple: `(card, amount)`, or `(card,)`
+  for one parameter.
+  """
+  clone(self->_calls->value)
 
-# Where an instance stands, as its last commit says (§18).
 enum InstanceState:
+  """
+  Where a spawned workflow stands. A panicked one is frozen, and can be tried again by its operator.
+  """
   Running
   Waiting
   Panicked
   Finished
   Terminated
 
-# Spawns `f` as a new instance once the caller's segment commits (§17.1), with every segment run,
-# discarded and run again before it commits (§18).
 @Sends
 extern ista fn spawnCrashingEveryAwait<T>(f: sendable ista async fn() -> T) -> Instance<T>
+  """
+  As `spawn`, but every step of the workflow runs twice, as if it had crashed just before it was
+  saved. It finds steps that aren't safe to run again.
+  """
 
-# Resolves once every execution of the instance is waiting, or it has finished.
 extern ista fn idle<R>(self: Instance<R>) -> Future<Unit, Ista>
-# Resolves once an execution of the instance is suspended at waypoint `label`.
+  """
+  Waits until the workflow has done all it can for now: every part of it is waiting, or it has
+  ended.
+  """
+
 extern ista fn reaches<R>(self: Instance<R>, label: String) -> Future<Unit, Ista>
-# The waypoint of every wait of the instance, or its source location where it has none.
+  """Waits until the workflow stands at the `await` that `@Waypoint{"…"}` names `label`."""
+
 extern fn waitingAt<R>(self: Instance<R>) -> Array<String>
+  """
+  Where the workflow is waiting: the name of each waypoint, or the source line of an `await` that
+  has none.
+  """
+
 fn state<R>(self: Instance<R>) -> InstanceState:
+  """Where the workflow stands, as of its last save."""
   match self._stateName():
     case "waiting": Waiting
     case "panicked": Panicked
@@ -154,29 +218,40 @@ fn state<R>(self: Instance<R>) -> InstanceState:
 # `terminated`.
 extern fn _stateName<R>(self: Instance<R>) -> String
 
-# A value of extern type `T` equal to no other, for mocks that must return one (§18).
 extern fn handle<T>() -> T
+  """
+  A made-up value of a type the host provides, equal to no other, for a mock that has to give one.
+  """
 
-# A test of `body`, run in an instance of its own (§18).
 fn test(title: String, esc body: ista async fn() -> Unit) -> Test:
+  """A test that runs `body`. It passes unless `body`, or a workflow it spawned, panics."""
   Case(title: title, body: body)
 
-# A test of `body`, run inside the environment `setup` prepares (§18).
 fn test<E>(title: String, esc setup: Setup<E>, esc body: ista async fn(E) -> Unit) -> Test:
+  """
+  A test that runs `body` with what `setup` prepares: `test("expires", withClock, async fn(clock): {
+  … })`.
+  """
   test(title, async fn(): await setup(body))
 
 fn group(title: String, tests: Array<Test>) -> Test:
+  """Several tests under one title."""
   Group(title: title, tests: tests)
 
-# `entry`, reported but not run, even if `only` marks it too (§18).
-fn skip(entry: Test) -> Test: _marked(entry, Marks{skipping: true})
+fn skip(entry: Test) -> Test:
+  """Leaves out a test or a group, and reports it as skipped, even if `only` marks it."""
+  _marked(entry, Marks{skipping: true})
 
-# `entry`, which runs while every test of the run `only` doesn't mark is skipped (§18).
-fn only(entry: Test) -> Test: _marked(entry, Marks{focusing: true})
+fn only(entry: Test) -> Test:
+  """Runs just this test or group, and any other that `only` marks."""
+  _marked(entry, Marks{focusing: true})
 
-# `entry`, expected to fail for `reason` (§18): it passes while its body fails, and fails once its
-# body passes.
-fn failing(reason: String, entry: Test) -> Test: _marked(entry, Marks{failing: reason})
+fn failing(reason: String, entry: Test) -> Test:
+  """
+  Marks a test that is known to fail, and says why. It passes while it fails, and fails once the bug
+  is fixed, so the mark is taken off.
+  """
+  _marked(entry, Marks{failing: reason})
 
 # `entry` with `added` marks on top of its own.
 fn _marked(entry: Test, added: Marks) -> Test:
@@ -184,17 +259,23 @@ fn _marked(entry: Test, added: Marks) -> Test:
     case Case(title, body, marks): Case(title: title, body: body, marks: _within(marks, added))
     case Group(title, tests, marks): Group(title: title, tests: tests, marks: _within(marks, added))
 
-# An environment for tests (§18): prepares it, runs the test inside it, and tears it down after.
+# Prepares something for a test, runs the test with it, and cleans up after: an async function that
+# takes the test as a function and awaits it.
 type Setup<E> = ista async fn(ista async fn(E) -> Unit) -> Unit
 
-# Several environments as one (§18): the first outermost, the test receiving them as a tuple.
 fn setups<A, B>(esc a: Setup<A>, esc b: Setup<B>) -> Setup<(A, B)>:
+  """
+  Two setups as one, the test taking what they prepare as a tuple. The first starts first and cleans
+  up last.
+  """
   _joined(a, b, fn(x: A, y: B): (x, y))
 
 fn setups<A, B, C>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>) -> Setup<(A, B, C)>:
+  """Three setups as one, the first outermost."""
   _joined(setups(a, b), c, fn(p: (A, B), z: C): (p.0, p.1, z))
 
 fn setups<A, B, C, D>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>) -> Setup<(A, B, C, D)>:
+  """Four setups as one, the first outermost."""
   _joined(setups(a, b, c), d, fn(p: (A, B, C), z: D): (p.0, p.1, p.2, z))
 
 fn setups<A, B, C, D, E>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>, esc e: Setup<E>) -> Setup<(
@@ -204,6 +285,7 @@ fn setups<A, B, C, D, E>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc 
   D
   E
 )>:
+  """Five setups as one, the first outermost."""
   _joined(setups(a, b, c, d), e, fn(p: (A, B, C, D), z: E): (p.0, p.1, p.2, p.3, z))
 
 fn setups<A, B, C, D, E, G>(
@@ -214,6 +296,7 @@ fn setups<A, B, C, D, E, G>(
   esc e: Setup<E>
   esc g: Setup<G>
 ) -> Setup<(A, B, C, D, E, G)>:
+  """Six setups as one, the first outermost."""
   _joined(setups(a, b, c, d, e), g, fn(p: (A, B, C, D, E), z: G): (p.0, p.1, p.2, p.3, p.4, z))
 
 # `outer` around `inner`, the test receiving their environments as `join` makes one of them, called
@@ -223,21 +306,29 @@ fn _joined<O, I, J>(esc outer: Setup<O>, esc inner: Setup<I>, esc join: ista fn(
     async fn(o: O): await inner(async fn(i: I): await body(join(o, i)))
   )
 
-# Panics unless `condition` holds (§18).
 fn assert(condition: Bool):
+  """
+  Fails the test unless `condition` holds. Prefer `assertEq` for comparing, as it shows both values.
+  """
   assert(condition, "The assertion failed.")
 
 fn assert(condition: Bool, message: String):
+  """Fails the test with `message` unless `condition` holds."""
   if not condition: panic(message)
 
-# Panics unless `actual` equals `expected`, showing both as JSON (§18).
 fn assertEq<T: Encodable>(actual: T, expected: T):
+  """
+  Fails the test unless the two are equal, and shows both as JSON. For values that can't be written
+  as JSON, use `assert(a == b)`.
+  """
   if actual != expected:
     panic("expected " + json.stringify(expected) + ", found " + json.stringify(actual))
 
-# Spawns `f` as an instance of its own, since a panic freezes the instance it happens in (§14), and
-# waits for its end: the message it panics with. Panics if `f` returns instead (§18).
 ista async fn expectPanic<R: Sendable>(f: sendable ista async fn() -> R) -> String:
+  """
+  Runs `f` in a workflow of its own, expects it to panic, and gives the panic's message: `await
+  expectPanic withdraw(-1)`. Fails the test if `f` returns.
+  """
   await _panicOf(spawn(f))
 
 ista async fn _panicOf<R: Sendable>(instance: Instance<R>) -> String:
@@ -249,6 +340,10 @@ ista async fn _panicOf<R: Sendable>(instance: Instance<R>) -> String:
 # A clock standing still at `start` until `advance` moves it (§18): `now` and `at` replace
 # `time.now` and `time.at`.
 struct FakeClock:
+  """
+  A clock that stands still until `advance` moves it. Its `now` and `at` are to replace those of
+  `time`; `withClock` does that for you.
+  """
   start: Time
   _time: Shared<Time> = new Shared<Time>{value: start}
   _state: _Clock = new _Clock{time: _time}
@@ -283,15 +378,21 @@ ista fn _deadlineAt(clock: _Clock, deadline: Time) -> Slot<Unit>:
   ]
   passed
 
-# Moves the clock forward by `by`, passing every deadline it reaches (§18).
 ista fn advance(self: FakeClock, by: Duration):
+  """
+  Moves the clock forward, and wakes what was waiting for the times it passes, earliest first. They
+  run once the test awaits. Panics on a negative duration.
+  """
   if by < Duration{value: 0}:
     panic("A fake clock only moves forward, not by " + by + ".")
   self._time->value = self._time->value + by
   _passDue(self._state)
 
-# A setup installing a `FakeClock` starting at 0 as `time.now` and `time.at` (§18).
 ista async fn withClock(body: ista async fn(FakeClock) -> Unit):
+  """
+  A setup that replaces the time everywhere with a `FakeClock`, which starts at 1970-01-01 and
+  stands still: `test("expires", withClock, async fn(clock): { … })`.
+  """
   const clock = FakeClock{start: Time{value: 0}}
   const nowMock = mock(time.now, clock.now)
   const atMock = mock(time.at, clock.at)
@@ -317,6 +418,10 @@ ista fn _splitDue(deadlines: Array<_Deadline>, time: Time) -> (Array<_Deadline>,
 # job. Which queue a key opened is simple data, so `open` fakes a simple extern; a queue's inbox is
 # ista data, made the first time ista code reaches it (proposal 8, Rule 2).
 struct FakeQueue<Q, T, K = String>:
+  """
+  Stands in for queues a host provides, one for each key: `FakeQueue<Queue<Order>, Order>{make:
+  handle}`. Mock the program's own functions with its `open`, `send` and `receive`.
+  """
   make: fn() -> Q
   _opened: _Opened<Q, K> = new _Opened<Q, K>{}
   _inboxes: _Inboxes<Q, T> = new _Inboxes<Q, T>{}
@@ -340,18 +445,21 @@ shared struct _Inboxes<Q, T>:
   queues: Array<Q> = []
   inboxes: Array<Inbox<T>> = []
 
-# The messages waiting in the queue of `key`, oldest first.
 ista fn pending<Q, T, K>(self: FakeQueue<Q, T, K>, key: K) -> Array<T>:
+  """The messages waiting in the queue of `key`, oldest first."""
   _inboxOf(self._inboxes, self._opened, _queueOf(self._opened, self.make, clone(key))).pending()
 
-# Sends `message` into the queue of `key`.
 ista fn post<Q, T, K>(self: FakeQueue<Q, T, K>, key: K, message: T):
+  """Puts `message` in the queue of `key`, as someone outside would."""
   _inboxOf(self._inboxes, self._opened, _queueOf(self._opened, self.make, clone(key))).send(
     clone(message)
   )
 
-# Sends `message` into `queue` revertibly, for a program's own revertible send to answer with.
 ista fn sendRevertible<Q, T, K>(self: FakeQueue<Q, T, K>, queue: Q, message: T) -> Revertible<T>:
+  """
+  Puts `message` in `queue` so that it can be taken back, for mocking a program's own function that
+  does that.
+  """
   _inboxOf(self._inboxes, self._opened, clone(queue)).sendRevertible(clone(message))
 
 # The queue of `key`, made the first time.
@@ -379,6 +487,10 @@ ista fn _inboxOf<Q, T, K>(inboxes: _Inboxes<Q, T>, opened: _Opened<Q, K>, esc qu
 # replaces a revertible send into `queues`, and `dispose` replaces `R`'s `dispose`, retracting the
 # message the receipt stood for.
 struct FakeReceipts<R>:
+  """
+  Stands in for what a host gives when a message can still be taken back. Mock the sending function
+  with `revertibleSender` and the receipt's `dispose` with this one's.
+  """
   make: fn() -> R
   _entries: _Receipts<R> = new _Receipts<R>{}
   dispose: ista fn(R) -> Unit = fn(receipt: R): _disposeReceipt(_entries, receipt)
@@ -387,13 +499,13 @@ shared struct _Receipts<R> { held: Array<_Receipt<R>> = [] }
 
 struct _Receipt<R> { receipt: R, retract: ista fn() -> Unit }
 
-# A replacement for a host's revertible send into `queues`, returning a receipt `self.make` builds.
-# Retracting a message writes its queue's inbox, so the replacement and the receipt's `dispose` are
-# ista code.
 ista fn revertibleSender<R, Q, T, K>(self: FakeReceipts<R>, queues: FakeQueue<Q, T, K>) -> ista fn(
   Q
   T
 ) -> R:
+  """A replacement for a function that sends into a host's queue and gives a receipt."""
+  # Retracting a message writes its queue's inbox, so the replacement and the receipt's `dispose` are
+  # ista code.
   ista fn sendInto(queue: Q, message: T) -> R:
     const receipt = (self.make)()
     const held = new Shared<Revertible<T>?>:
