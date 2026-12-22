@@ -104,6 +104,21 @@ REOPEN 4 (merge review r19, zenuda), one commit per item:
 - korazo (r14): "VERDICT: approve ... QUALITY, must fix: none. ... CORRECTNESS: none found." It filed the `run-path` failure in debts.md, for the lead.
 - gilaze (r15): "recorded approve on p3b."
 
+REOPEN 5 (verify 5 regressed), 9b00a71c5, then main b71fd7980 merged in (eb0c119bc) and 9289a5d1b:
+- Ours, fixed (9b00a71c5), a P1 gap: `editor-corpus-5.sweep`, "renaming … rest-patterns.test email". A key given for a key set (`Pick<S, "email">`, `K: keyof(S)`) wasn't linked to its field. Reopen 4's new `rest-patterns` case exposed it. The same gap let another module write `Pick<Box, "_n">`; that is now 5031 (§5.2). `argumentKeyType` (`written/keys/key-types.ts`) is the one reading of a key given as a type argument. Conformance: `invalid-field-privacy-domains.ista`, `field-privacy-structural.ista`; editor: `rename.test.ts`.
+- Ours, fixed (9289a5d1b): merging main left `examples.slow.test.ts` importing `checkProgram` from where it no longer is, so typecheck failed. It takes `checkerOf`.
+- Main's, still failing there:
+  - Ownership sweeps and grid holders: every one that failed in verify 5 also fails on main (ee7949839; 9e0ae5fbc too). The chapter sampled (08) passes at 989fed85e, before main was merged. Fix: 6690118f5, on stable-persistence. Not rerun here.
+  - `implements-clauses.sweep`: its clauses are random per run, and main fails a different handful each time (7 files, 8 files), on a differing fingerprint. The files sampled pass at 989fed85e. No fix known: check it once stable-persistence is in.
+  - `15-concurrency > crashEveryAwait`: fails on main 9e0ae5fbc. 60cf2e2bd on stable-persistence looks like its fix, untested.
+  - `run-path`: fails on main. Fix: 312c168e1, on stable-persistence.
+- Load, not a regression. Each passes here when rerun with 2 workers: condition-rewrites, absorption, constraint-scope, the examples' "checks with no error", `purchase/request`, the prelude hover, `optimizing` for FormBuilder and 15-concurrency, and hosted-app's kitchen, views, showcase, scenario and web app.
+  - Showcase timed out in two of my runs (load average up to 111 when the second was queued) and passed in the third: 79.7s here, 84.0s on main ee7949839. Its build hook takes 60s of its 120s limit with the load at about 20, so a loaded verify can time out again.
+  - "showcase is read before its build" is that same timeout. The kit's top-level `beforeAll` binds to a worker's first file (`isolate: false`), so when that build times out, the later files in the worker fail at once. `host.test-kit.ts` is as on main.
+  - CPU time of `diagnose` on FormBuilder: 31s before the merge, 28s on main, 28s here.
+- Passing here with main merged in: `never.ista`, `drawing-nodes`, AN-05, `fmt-corpus.sweep`, revisions, release-size, bench-programs, signatures.
+- Checked on the merged branch: build, typecheck and lint clean; conformance 4470, checker 1580, editor navigation and completion 409, the keyed rename sweep 134. Not run since: lowering, the goldens, the whole sweeps, and the build/hosting slow tests (`lightningcss` was missing in verify 4 and 5).
+
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
 RISK:
