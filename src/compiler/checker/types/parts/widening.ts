@@ -27,14 +27,14 @@
  */
 
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import { differenceOf, optionalOf } from '../algebra/index.ts';
+import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { isBelow } from '../algebra/questions.ts';
-import { openTypeBoundOf, unionStoodFor } from '../conditions/reading/open-bounds.ts';
+import { literalSetOf, openTypeBoundOf, unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { optionalInner, sameNormalForm, sharedLiteralBase } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
-import { type NominalType, parameterType, type Type } from '../type/index.ts';
+import { membersOf, type NominalType, parameterType, type Type } from '../type/index.ts';
 import { baseOf } from '../type/literals.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -75,7 +75,23 @@ function convertedBase(type: Type, origin: WideningOrigin, rules: TypeRules): Ty
     return wide === inner ? type : optionalOf(wide, rules);
   }
   const union = unionStoodFor(type, rules);
-  return sharedLiteralBase(type) ?? (union === undefined ? undefined : sharedLiteralBase(union));
+  return (
+    sharedLiteralBase(type) ??
+    (union === undefined
+      ? undefined
+      : sharedLiteralBase(unionOf(literalsWithin(union, rules), rules)))
+  );
+}
+
+/**
+ * The members of `union`, each ranging over some literals (`literalSetOf`), as a field loop's key
+ * over `Pick<R, K>` stands for one of a key set's, read as those literals, at any depth.
+ */
+function literalsWithin(union: Type, rules: TypeRules): readonly Type[] {
+  return membersOf(union).flatMap((member) => {
+    const literals = literalSetOf(member, rules);
+    return literals === undefined ? [member] : literalsWithin(literals, rules);
+  });
 }
 
 function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): Type {
