@@ -10,22 +10,55 @@ tags: [design, docs, skill, benchmark, website]
 
 # Language docs: design
 
+## What must hold
+
+These outlive the phases; the merge review judges the branch against them.
+
+- Every `ista` example a reader sees is compiled, and wrong code can't pass unmarked.
+- One text has one home, and what can be generated is.
+- The docs and the skill stand alone: neither names, links to nor quotes `examples/`.
+- The skill's root is enough for daily work, and its claim to be so is measured.
+- The site is static, and `llms.txt` and the Markdown twins say what its pages say.
+
 ## Where each text lives
 
 - `docs/spec/`: the exact rules, for toolchain work. Unchanged by this task.
 - `skills/istalang/`: for agents writing Istalang.
-- `website/src/content/docs/`: for people. The site, `llms.txt` and the Markdown twins are all made from it.
+- `website/src/content/docs/`: for people.
 - `README.md`: the pitch, and links to the rest.
 - `docs/guide.md`: goes away. It overlaps the skill and the site docs, and a third copy would drift.
 
-**Every `ista` example is compiled by the root's tests.** `test/spec-examples.ts` lists the documents
-whose fences it reads; the skill, the site's pages and the README join that list. Fences keep today's
-words (`statements`, `fragment`). One is added: `error`, a module or statements that must be refused.
+**`examples/` is code, not documentation** (human, 2026-12-22). Its app kit isn't the std, so nothing teaches its API. What
+it rests on is taught with small programs: a durable process and its views, messages between instances, reactive state, checking roles.
 
-## Benchmark (`benchmarks/skill/`)
+## Examples and declarations (`src/documentation/`)
 
-A private workspace package, run by hand. It is no part of `verify`, except that the reference
-solutions pass their tests in the slow tier, so a language change can't silently break a task.
+A new top layer beside `editor/`, which it may import, along with `stdlib` and what they rest on. One export,
+`istalang/documentation`, meant for anyone documenting Istalang code, our site first:
+
+- `examplesOf(document)`: its `ista` fences, each with form, title, place and code. Other languages are skipped.
+- `checkExample(example, setup)`: its diagnostics, really checked.
+- `highlight(text)`: spans and their kinds, from `semanticTokensOf`. It needs only a parse.
+- `describeModule(module)`: its public declarations, each with its printed head, its comment and the type it belongs to.
+
+**A fence says what it is:** a whole module (no word), `statements`, `fragment`, or `error` with either of the first two, for
+code that must be refused. `title="…"` names a file. `fragment` and `…` placeholders stay the spec's own: elsewhere they are errors,
+since nothing checks them.
+
+**`statements` are checked inside a function,** beside a setup: declarations the page uses without showing. It is the
+file `<document>.setup.ista` beside the document, one mechanism for pages, skill and README alike. The npm package leaves the
+skill's out.
+
+**Programs of several files** are packages in `website/programs/<name>/`, with their tests in the suite. A page quotes a file or a
+named part of it, never a copy.
+
+**The spec keeps its own list** (`test/spec-examples.ts`), read through `examplesOf`. Pages, skill and README are a second list,
+which is checked but gives no goldens: goldens are keyed by heading and place, so every prose edit would re-key them.
+
+## Benchmark (`scripts/skill-bench/`)
+
+In `scripts/`, which every check already covers. Run by hand; only its reference solutions run in the slow tier, so a language
+change can't silently break a task.
 
 ```
 tasks/<name>/   prompt.md, start/ (a package), hidden/ (*.test.ista), solution/, wrong/
@@ -39,16 +72,22 @@ reports/        committed results, one file per run worth keeping
 1. The system prompt is the setup's text plus the answer format; the user prompt is the task and its package's files.
 2. The model answers with whole files. Only paths inside the package are accepted, and never a hidden test's.
 3. `ista check` runs. If it reports errors, its output goes back to the model, at most 3 times.
-4. When it checks clean, the hidden tests grade it. A failed test ends the task: test output is never sent
+4. When it checks clean, the hidden tests grade it. A failed test ends the task, and its output isn't sent
    back, so hidden tests stay hidden.
 
-**Setups:** `none`, `guide`, `root` (the root skill in the prompt), and `skill` (the root, with
-`references/` readable on request). `root` is the one the skill is tuned on. App tasks add the kit
-reference in every setup, `none` included, since no model can guess a library's API.
+**Setups:**
+- `none`: the task alone.
+- `guide`: `docs/guide.md`, read from a pinned commit.
+- `root`: the root skill. It is the one we tune.
+- `skill`: the root, and a model may answer `READ references/<file>` instead of files, at most 3 times. The tool sends the file and asks again.
+
+**App tasks use a library the way a real project does.** They link `examples/hosted-app`'s kit, and their prompt holds the
+declarations of the modules the task needs, from `describeModule`. It is the same text in every setup, so what is
+measured is the language, not the kit. Its hash goes in the report.
 
 **Models:**
 - `deepseek/deepseek-v4.1-flash-1214`, listed today at $0.034 in and $0.46 out per million tokens. My
-  estimate is about $0.05 for one setup over all 14 tasks. The dated id keeps runs comparable.
+  estimate is about $0.05 for one setup over all 14 tasks, so about $0.60 for all four setups at 3 samples. The dated id keeps runs comparable.
 - Claude through `claude -p --safe-mode --tools "" --no-session-persistence --system-prompt …
   --output-format json`. A probe with a one-line prompt counted 677 prompt tokens, so little beyond ours is sent.
 
@@ -60,8 +99,6 @@ error codes met, by count. That last list drives the skill's edits. Each report 
 and the tasks, the model id and the sample count: 1 while tuning, 3 for a result we quote.
 
 ### Tasks
-
-App tasks link the kit in `examples/hosted-app` by path, as `leave` does.
 
 | Set | Task | Exercises |
 | --- | --- | --- |
@@ -80,17 +117,17 @@ App tasks link the kit in `examples/hosted-app` by path, as `leave` does.
 | held out | fan-out | parallel calls, retries, cleaning up the losers |
 | held out | expression parser | recursive enums, `match`, strings, errors |
 
-P1 confirms how views and processes are tested: views by mounting them as `uikit/kit/mount.test.ista`
+P2 confirms how views and processes are tested: views by mounting them as `uikit/kit/mount.test.ista`
 does, processes by mocking externs and time.
 
 ## Skill (`skills/istalang/`)
 
 ```
 SKILL.md                    everything for daily work, at most 6,000 tokens
-references/hosted-apps.md   the app kit: processes, views, inputs, tables, pages, schedules
+references/apps.md          a durable process and its views, reactive state, context parameters, roles
 references/types.md         generics, traits, conditions, computed types, unions
-references/durability.md    segments, disposal, select, slots, inboxes, live code
-references/std.md           std modules, each with its functions' signatures
+references/durability.md    segments, disposal, select, slots, inboxes, live code, hosts
+references/std.md           std modules, each with its functions' heads (generated by `describeModule`)
 references/testing.md       suites, mocks, fake time
 references/packages.md      manifests, links, the CLI
 ```
@@ -98,29 +135,28 @@ references/packages.md      manifests, links, the CLI
 **The root's order:**
 1. What the language is, in two lines, and the check, format and test commands.
 2. "Like X, but Y" lines, one per construct, each with the smallest example that shows it.
-3. One complete small app, commented where it would surprise.
+3. One complete small app, written for the skill, commented where it would surprise.
 4. What you would wrongly assume: the mistakes the benchmark saw most, each as wrong and right.
-5. Which reference to open, and when.
+5. How to learn a library you're given: read its declarations before calling it.
+6. Which reference to open, and when.
 
 **A line stays only if it earns its tokens:** it prevents a mistake seen in the benchmark, or teaches a
-form marked "root" in the inventory. `references/std.md` is generated by the same reader as the
-site's std pages. The npm package ships `skills/`, and the site serves it at `/skill.md`.
+form marked "root" in the inventory. The npm package ships `skills/`, and the site serves the root at `/skill.md`, a stub until P3 merges.
 
 ## Website (`website/`)
 
 A private workspace package: Astro with Starlight, built to static files for Cloudflare at `istalang.com`.
-It imports the toolchain only as `istalang`, as the examples do.
-
-**What the toolchain exports for it,** each a thin entry over code the editor already has:
-- `istalang/highlight`: a text to its spans and their kinds, from `semanticTokensOf`. It needs only a
-  parse, so fragments are coloured too.
-- `istalang/module-docs`: a module to its public declarations, each with its printed head and its comment.
-  It also serves `references/std.md`.
+It imports the toolchain only as `istalang`.
 
 **Code blocks.** Starlight draws code through Expressive Code, whose plugins may annotate ranges of a line. Ours gives
-`ista` blocks the compiler's spans, keeping its frames, titles and copy button. P3's first step proves
+`ista` blocks the compiler's spans, keeping its frames, titles and copy button. P4's first step proves
 this. If it can't work, a rehype step draws `ista` blocks itself. An `error` block shows the diagnostics
-the compiler gives for it. The VS Code grammar isn't used.
+the compiler gives for it.
+
+*Rejected: the VS Code grammar in Starlight's own highlighter.* It is incomplete (human, 2026-12-22), and it guesses from
+patterns what the compiler knows.
+
+**The sidebar comes from the folders,** in `outline.md`'s order; P4 owns its config, and the docs phases only fill pages.
 
 **Look:** the design's dark palette, type and spacing as CSS variables over Starlight's. The icon
 and wordmark are Istalang's own. Nothing refers to Wise Ventures.
@@ -154,9 +190,13 @@ Until then the site isn't deployed.
 2026-12-22). The compiler puts the runtime and std into users' builds, so they need its patent grant, and
 the exception frees compiled programs from carrying the notice.
 
-## Shared files
+The VS Code extension installs only from a folder of this repository today. The editors page teaches `ista lsp`, which works in
+any editor, and names the extension once the human has published it.
 
-- `package.json` (workspaces, exports) and `tsdown.config.ts`: P1 adds its workspace, P3 its own and the two
-  exports. The later merge rebases.
-- `test/spec-examples.ts`: P2 adds the skill and the `error` word; P3 adds the site's pages.
-- `biome.jsonc`, `knip.jsonc`, `.dependency-cruiser.mjs`, `tsm.json`: each phase adds its own folder's lines.
+## Wiring
+
+A folder outside `src`, `test`, `scripts` and `examples` is checked by nothing until it is listed. P4 lists `website/` in
+the root's workspaces, `vitest.config.ts`, the `typecheck`, `lint` and `cohesion` scripts, `knip.jsonc`, `.dependency-cruiser.mjs` and `tsm.json`.
+P1 lists `src/documentation` in `dependency-layers.mjs`, `tsdown.config.ts` and the package's exports.
+
+**Shared while phases run in parallel:** `package.json` and its lock. P2 adds a tokenizer, P4 its workspace; the later merge rebases.

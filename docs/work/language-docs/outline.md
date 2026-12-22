@@ -1,5 +1,5 @@
 ---
-description: every page of the human docs, with the question each answers — read before writing or reviewing a docs page
+description: every page of the human docs, with the question each answers and the spec sections it covers — read before writing or reviewing a docs page
 owner: tech-lead
 status: active
 applies_to: website
@@ -10,100 +10,150 @@ tags: [docs, outline]
 
 # Docs outline
 
-Each page answers one question. Learn pages are read in order; look-up pages are landed on from search.
-Every page opens with its answer, then shows code. A rule that surprises gets a "watch out" note where
-it bites.
+- **One page, one subject.** Its slug is given here, and its title says what the page is about.
+- **Every page opens with its answer,** then shows code. A rule that surprises gets a "watch out" note where it bites.
+- **Every reference page opens with a short program** using its subject, then gives the rules. This is the
+  "teaching by example" the docs promise: there is no second page per subject.
+- **The docs stand alone.** They never name, link to or quote the repository's `examples/`. Ideas those apps
+  rest on (a process with views, reactive state, roles) are taught with small programs written for the page.
+- **"Context parameters"** always means values a function takes with `using`; a named running program is an "instance with a name".
 
-# Learn (P4a)
+# Learn (P5a)
 
-## Start
-- **What Istalang is:** is this for my problem, and what does it replace?
-- **Install:** how do I get `ista` and my editor working?
-- **Quickstart:** can I see a program sleep, be killed, and carry on?
-- **A tour of the language:** what does everyday code look like, on one page?
+## Start: `start/`
 
-## Tutorials
-- **An approval workflow:** how do I wait days for a person, with reminders and a deadline?
-- **A leave-request app:** how do I build pages, forms and a process people use? Grows into `examples/hosted-app`'s `leave`.
-- **A payment that undoes itself:** how do I undo finished steps when a later one fails?
-- **An agent that waits for people:** how do I call slow tools and pause for a review?
+| Slug | Page | Question |
+| --- | --- | --- |
+| `what-is-istalang` | What Istalang is | Is this for my problem, and what does it replace? |
+| `install` | Install | How do I get `ista` and my editor working? |
+| `coding-agents` | Set up your coding agent | How do I give my agent the skill and `llms.txt`? |
+| `quickstart` | Quickstart | Can I see a program sleep, be killed, and carry on? |
+| `tour` | A tour of the language | What does everyday code look like, on one page? |
 
-## Concepts
-- **Awaits and commits:** what is saved, when, and what runs again after a crash?
-- **Durable and live code:** what do `ista` and `live` mean, and which do I write?
-- **Values and handles:** when is something copied, and when is it shared?
-- **Lifetimes:** when is a timer, a request or a message cleaned up?
-- **Errors and panics:** what do I return, and what freezes an instance?
-- **The host:** how does a program reach databases, APIs and people?
-- **Instances and versions:** what happens to running work when I deploy?
-- **Types without ceremony:** how do unions, structural traits and inference fit together?
-- **Reactive views:** how do states, computed values and contexts work in an app's screens?
+## Tutorials: `tutorials/`
 
-## Coming from
-- **Python**, **TypeScript**, **Kotlin**, **Rust**, **Temporal and Step Functions:** what is the same, what differs, and what will trip me?
+| Slug | Page | Question |
+| --- | --- | --- |
+| `approval` | An approval workflow | How do I wait days for a person, with reminders and a deadline? |
+| `payment` | A payment that undoes itself | How do I undo finished steps when a later one fails? |
+| `agent` | An AI agent that waits for people | How do I call slow tools and pause for a review? |
+| `interactive-form` | A form that drives a workflow | How do a durable process and a live screen work together? A tiny view on `/std/reactives` and a tiny host, both written on the page. |
 
-# Look up (P4b)
+## Concepts: `concepts/`
 
-## How-to
-- Time out and set deadlines
-- Send reminders until something happens
-- Retry a failing call
-- Run work in parallel and gather it
-- Cancel work and clean up
-- Make an external call safe to repeat
-- Write a host in Node.js
-- Read and write JSON
-- Validate input
-- Test a workflow that takes days
-- Test that a crash changes nothing
-- Schedule recurring work
-- Split code into packages and share them
-- Use Istalang with a coding agent (the skill, `llms.txt`)
+| Slug | Page | Question |
+| --- | --- | --- |
+| `awaits-and-commits` | Awaits and commits | What is saved, when, and what runs again after a crash? |
+| `durable-and-live` | Durable and live code | What do `ista` and `live` mean, and which do I write? |
+| `values-and-handles` | Values and handles | When is something copied, and when is it shared? |
+| `lifetimes` | Lifetimes and cleanup | When is a timer, a request or a message cleaned up? |
+| `errors-and-panics` | Errors and panics | What do I return, and what freezes an instance? |
+| `instances-and-messages` | Instances and messages | How do running programs find, call and message each other? |
+| `host` | The host | How does a program reach databases, APIs and people? |
+| `versions` | Versions and deploys | What happens to running work when I deploy? |
+| `types` | How types fit together | How do unions, structural traits and inference work as one? |
+| `processes-and-views` | Processes and views | How do I split an app into a durable process and the screens people see? |
+| `reactive-state` | Reactive state | How do states and computed values keep a screen current? |
 
-## By example
-One short page per feature, a program first and three to five lines under it: variables, strings and
-templates, numbers, optionals, structs, enums and `match`, unions, arrays and maps, comprehensions,
-indented values, functions and overloads, lambdas and trailing lambdas, references, shared structs,
-generics, traits, operators, `Result` and `?`, `select`, `spawn`, slots and inboxes, `hold` and `drop`, contexts,
-annotations, tests.
+## Coming from: `coming-from/`
 
-## Language reference
-Complete for a developer, with nothing about how the toolchain does it:
-- Files, names and keywords
-- Literals and numbers
-- Indented values and brackets
-- Built-in types and conversions
-- Unions, optionals and literal types
-- Structs and anonymous structs
-- Enums
-- Shared structs and references
-- Variables and destructuring
-- Functions, parameters and overloads
-- Lambdas and trailing lambdas
-- Context parameters
-- Generics
-- Traits and `any`
-- Type conditions and shapes
-- Computed types and field loops
-- Marks: `ista`, `live`, `sendable`, `inert`
-- Operators and precedence
-- Conditionals and loops
-- Patterns
-- Errors and panics
-- Awaiting, committing and determinism
-- Futures, slots, inboxes and `select`
-- Lifetimes and disposal
-- Annotations
-- Modules and imports
-- Packages
-- Programs, externs and values at the boundary
-- Testing
+`python`, `typescript`, `kotlin`, `rust`, `workflow-engines` (Temporal, Restate, Step Functions). Each asks: what is
+the same, what differs, and what will trip me?
 
-## Standard library
-One generated page per public module, plus the prelude (built in P3; P4b adds each page's opening and one example).
+# Look up: reference (P5b): `reference/`
 
-## Tools
-- The `ista` command
-- Editors
-- The JavaScript API (`istalang/runtime`, `istalang/live`)
-- Compiler errors: how to read one, and the most common ones
+Each page answers "what exactly can I write, and what does it do?" for its subject. The spec column is the
+coverage check: every section of chapters 2 to 19 appears.
+
+| Slug | Page | Spec |
+| --- | --- | --- |
+| `files-and-names` | Files, names, comments and docstrings | 2.1, 2.2, 2.3, 5.1 |
+| `literals` | Literals and numbers | 3.1, 3.4 |
+| `indented-values` | Indented values and brackets | 3.2, 3.3 |
+| `built-in-types` | Built-in types and conversions | 4.1, 19.3 |
+| `unions-and-optionals` | Unions, optionals and literal types | 4.2, 4.3, 10.4 |
+| `annotations-and-aliases` | Type annotations and aliases | 4.4, 4.6 |
+| `structs-and-tuples` | Structs, anonymous structs and tuples | 4.5, 5.2 |
+| `enums` | Enums | 5.3 |
+| `shared-structs` | Shared structs | 5.4, 7.2 |
+| `variables-and-constants` | Variables, constants and destructuring | 5.1, 7.1 |
+| `references` | References | 7.3 |
+| `functions` | Functions and parameters | 6.1 |
+| `context-parameters` | Context parameters | 6.1 |
+| `methods` | Methods, static functions and callable structs | 6.2 |
+| `overloads` | Overloads and function aliases | 6.3, 5.5 |
+| `closures` | Function types, closures and lambdas | 6.4 |
+| `trailing-lambdas` | Trailing lambdas | 6.5 |
+| `generics` | Generics | 8.1 |
+| `traits` | Traits and `any` | 8.2, 8.3 |
+| `built-in-traits` | Built-in traits | 8.4 |
+| `type-conditions` | Type conditions and shapes | 8.5, 8.6 |
+| `computed-types` | Computed types and field loops | 4.6, 8.1, 11.2 |
+| `marks` | Marks: `ista`, `live`, `sendable`, `inert` | 7.4, 9.1, 9.2, 9.3 |
+| `operators` | Operators and precedence | 10.2, 10.3 |
+| `blocks-and-loops` | Blocks, conditionals and loops | 10.1, 11.1 |
+| `comprehensions` | Comprehensions | 10.5 |
+| `patterns` | Patterns and exhaustiveness | 11.3, 11.4 |
+| `errors` | `Result`, `?` and `panic` | 12 |
+| `awaiting` | Awaiting, committing, jobs and limits | 14 |
+| `futures` | Futures and resolvers | 15.2 |
+| `slots-and-inboxes` | Slots and inboxes | 15.1, 15.3 |
+| `select` | `select` | 15.4 |
+| `disposal` | Holding and disposal | 16 |
+| `annotations` | Annotations | 5.5 |
+| `modules` | Modules and imports | 13.1 |
+| `packages` | Packages | 13.2 |
+| `programs` | Programs and instances | 17.1 |
+| `externs` | Externs and values at the boundary | 17.2, 17.4 |
+| `testing` | Testing | 18 |
+| `glossary` | Glossary: instance, segment, commit, mark, handle, waypoint, host… | all |
+
+17.3 (the host interface) is covered by the JavaScript API pages below. Chapters 1, 20 and 21 hold no rules.
+
+## Standard library: `std/` (generated, P4)
+
+Readers look up the type they hold, so built-in types come first, each gathering its functions from whichever
+module declares them; then a page per public module. A page's opening is the module's own banner comment;
+P5b improves a weak one in the `.ista` source, never on the page.
+
+- **Types:** String, Array, Map, Range, Int and Float, Optional, Result and Error, Future, Slot, `Shared` and `WeakRef`, Instance.
+- **Modules** (19.1, 19.2): prelude, collections, crypto, decimal, fanout, futures, inbox, json, lifetimes, log, math,
+  package, random, reactives, regex, rpc, runtime, strings, testing, time.
+
+# Look up: how-to and tools (P5c)
+
+## How-to: `how-to/`
+
+| Slug | Question |
+| --- | --- |
+| `deadlines` | How do I stop waiting after a fixed time? |
+| `reminders` | How do I nudge someone until they act? |
+| `deliver-events` | How do I send an answer or event to a running workflow? |
+| `retry` | How do I retry a failing call, and give up? |
+| `parallel` | How do I run work in parallel and gather it? |
+| `cancel` | How do I cancel work and clean up? |
+| `idempotent-calls` | How do I make an external call safe to repeat? |
+| `schedule` | How do I run something every day or year? |
+| `json` | How do I read and write JSON? |
+| `validate` | How do I refuse bad input with a useful error? |
+| `money` | How do I calculate with money? |
+| `node-host` | How do I write a host in Node.js? |
+| `browser` | How do I run a program in the browser? |
+| `own-store` | How do I keep instances in my own database? |
+| `deploy` | How do I deploy a new version while old instances run? |
+| `fix-frozen` | How do I inspect, retry or end a frozen instance? |
+| `observe` | How do I log, and see where an instance waits? |
+| `test-time` | How do I test a workflow that takes days? |
+| `mock` | How do I replace an external call in a test? |
+| `test-crashes` | How do I test that a crash changes nothing? |
+| `share-code` | How do I split code into packages and share them? |
+
+## Tools: `tools/`
+
+| Slug | Page | Covers |
+| --- | --- | --- |
+| `cli` | The `ista` command | init, check, test, run, build, fmt, lsp, add, remove, update, vendor, verify |
+| `editors` | Editors | `ista lsp` in any editor, and the VS Code extension |
+| `runtime-api` | JavaScript API: running programs | `istalang/runtime`, `live`, `store`, `clock`, `stdlib`, `json`, `refusal` (17.3) |
+| `tooling-api` | JavaScript API: building tools | `istalang/formatter`, `istalang/documentation` |
+| `compiler-errors` | Compiler errors | How to read one, and the most common ones |

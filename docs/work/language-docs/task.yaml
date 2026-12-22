@@ -1,20 +1,28 @@
 phases:
   - id: p1
-    title: Benchmark
+    title: Examples and declarations
   - id: p2
-    title: Agent skill
+    title: Benchmark
     needs: [p1]
   - id: p3
+    title: Agent skill
+    needs: [p2]
+  - id: p4
     title: Website
+    needs: [p1]
     worktree: own
-  - id: p4a
+  - id: p5a
     title: "Docs: learn"
-    needs: [p2, p3]
+    needs: [p3, p4]
     worktree: own
-  - id: p4b
-    title: "Docs: look up"
-    needs: [p2, p3]
+  - id: p5b
+    title: "Docs: reference"
+    needs: [p3, p4]
     worktree: own
-  - id: p5
+  - id: p5c
+    title: "Docs: how-to and tools"
+    needs: [p3, p4]
+    worktree: own
+  - id: p6
     title: README and the guide's end
-    needs: [p4a, p4b]
+    needs: [p5a, p5b, p5c]

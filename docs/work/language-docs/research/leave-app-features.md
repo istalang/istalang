@@ -1,5 +1,5 @@
 ---
-description: every language and kit feature the leave app uses, sorted by where the skill teaches it — read before writing the skill, its references or a benchmark task
+description: every language feature the leave app uses, sorted by where the skill teaches it — read before writing the skill, its references or a benchmark task
 owner: tech-lead
 status: active
 applies_to: skills/istalang
@@ -52,15 +52,19 @@ Read from every `.ista` file of `examples/hosted-app/ista/leave`, plus the parts
 - `const` against `let`; a captured `let` can't cross a `spawn`.
 - Package manifest: `Package:` with `links`, `Source.Path`, `Source.Symlink`.
 
-## Reference: the app kit (`references/hosted-apps.md`)
+## The kit: given with the task, never taught
 
-- **App:** `run(app)`, `App`, `Page`, `Service`, `Schedule`, `Roles([…])`; `init` is the entry.
-- **Processes and views:** `show`, `keep`, `update`, `next`, `follow`, `ask` with `Audience` and `Remind`, `pages.page` with `load` and `serves`.
-- **Views:** `state`, `computed`, `state.field("x")`, reading a state by calling it; `responds`, `calls`, `runs`, `query` with `Loading`, `Failed`, `Ready`.
-- **Where states may be made:** in a view's setup, never in a `computed`; the compiler refuses it.
-- **Tables:** `find`, `first`, `insert`, `update`, `query`, `eq`, `patch(id).set(field, value)`.
-- **People:** `Viewer`, `holds(person, role)`. The app checks roles itself: `who` only decides what is listed.
-- **Components:** the index is `uikit/uikit.ista`; each component's use, behaviour and notes are in its generated `.ista`.
+The kit is example code, so neither the skill nor the docs explain its API (human, 2026-12-22). A benchmark task gives the
+declarations it needs. What the skill's `references/apps.md` teaches is what lies under it:
+
+| The kit's | The idea to teach, with the language and std alone |
+| --- | --- |
+| `run(app)`, `show`, `ask`, `follow` | a process that waits with `select`, and views as instances it spawns and messages |
+| `state`, `computed`, `state.field("x")` | `/std/reactives`: states, computed values, reading one by calling it |
+| `using ViewSetup` | context parameters: what a setup provides, and why a state can't be made in a `computed` |
+| `serves`, `holds` | the process checks who may do what; a view is never trusted |
+| tables | externs that the host provides, and a write that is safe to repeat |
+| `App:` with `pages`, `services` | a library taking a struct with one field per item, through a type condition |
 
 ## References: not used by leave, still taught
 
