@@ -69,13 +69,13 @@ withdrawn. So a variable is what keeps something running:
 ```ista
 from '/std/time' import * as time
 
-extern fn remind(person: String)
+extern fn nudge(person: String)
 extern fn unlock(door: String)
 
 ista async fn nag(person: String):
   while true:
     await time.delay(1d)
-    remind(person)
+    nudge(person)
 
 ista async fn visit(person: String, door: String, done: Future<Unit, Ista>):
   const nagging = nag(person)              # runs until visit returns

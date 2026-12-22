@@ -17,6 +17,7 @@ tags: [reuse, documentation, examples, highlighting]
 - print what a checked example reports as `ista check` prints it → `reportOf` (`src/documentation/index.ts`)
 - colour code as an editor on `ista lsp` does, from its text alone → `highlight` (`src/documentation/index.ts`); never the VS Code grammar, which guesses
 - describe a module for its users: its docstring, and each public declaration with its head, documentation and the type it belongs to → `describeModule`; several checked as one program → `describeModules`; every std module → `describeStd` (`src/documentation/index.ts`)
+- take a documentation's first sentence, to list a declaration by, and what follows it → `summarized` (`src/documentation/index.ts`)
 - print a function's or a declared type's declaration as code to read, at a glance or whole for documentation → `signatureCode`, `typeDeclarationCode` (`src/editor/language-service/signatures/declaration-code.ts`)
 
 - show a program, or a named part of its file, on a page of the site or the landing → `::program{file="…" part="…"}` in a page (`website/README.md`), `programPart` (`website/src/docs/program-parts.ts`); never a copy of its code
@@ -40,6 +41,7 @@ tags: [reuse, documentation, examples, highlighting]
 ### Change the skill
 
 1. Edit `skills/istalang/SKILL.md` or a file of its `references/`; what its examples use without showing is in the `.setup.ista` beside it. The root stays within 6,000 tokens (`tokensOf`, `scripts/skill-bench/tokens.ts`).
-2. `references/std.md` is written from the std's docstrings: `npm run skill-std`, after any change to them.
-3. `npx vitest run test/documents.test.ts scripts/skill-std.test.ts` checks both.
-4. `npm run skill-bench -- run --label <name> --setups root` says whether models write better for it, on the tuning tasks.
+2. Its examples have a domain and names of their own, never a benchmark task's (`scripts/skill-bench/setups.test.ts` compares the names), nor a library's in `examples/`. An error that names a library's declaration is the task's prompt's to prevent, not the skill's.
+3. `references/std.md` is written from the std's docstrings: `npm run skill-std`, after any change to them.
+4. `npx vitest run test/documents.test.ts scripts/skill-std.test.ts scripts/skill-bench/setups.test.ts` checks all of it.
+5. `npm run skill-bench -- run --label <name> --setups root` says whether models write better for it, on the tuning tasks.

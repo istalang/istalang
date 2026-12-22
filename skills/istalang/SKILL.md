@@ -16,36 +16,36 @@ in the references, or in the code around you. After each change run `ista check`
 A file holds declarations only: imports, types, functions, `extern`s and `const`s. Nothing runs at the top level.
 
 ```ista
-from '/std/time' import * as time, Duration    # path first. A file beside this one: './orders', never '/orders' or '.ista'
-from '/std/json' import (                       # from the package's root: '/pkg/shop/orders'
+from '/std/time' import * as time, Duration    # path first. A file beside this one: './parcels', never '/parcels' or '.ista'
+from '/std/json' import (                       # from the package's root: '/pkg/shop/parcels'
   Decodable, Encodable
 )
 
 const _limit = 3                              # `_`: private to this module; the value is known at compile time
 
-struct Order:                                 # fields one per line, or { a: Int, b: Int }
+struct Parcel:                                # fields one per line, or { a: Int, b: Int }
   id: String
-  lines: Array<Line> = []                     # a default
+  boxes: Array<Box> = []                      # a default
   note: String? = none                        # T? is T | None: no Some(…), no null
-struct Line { sku: String, qty: Int = 1, cents: Int }
+struct Box { label: String, count: Int = 1, grams: Int }
 
-enum Status:                                  # variants, with fields or without
+enum Journey:                                 # variants, with fields or without
   Waiting
   Sent(on: String)
-  Refused(by: String, reason: String)
+  Returned(by: String, reason: String)
 
-fn total(order: Order) -> Int:                # parameters are typed; a result can be inferred
-  order.lines.reduce(0) fn(sum, line): sum + line.qty * line.cents   # the last expression is the result
+fn weight(parcel: Parcel) -> Int:             # parameters are typed; a result can be inferred
+  parcel.boxes.reduce(0) fn(sum, box): sum + box.count * box.grams     # the last expression is the result
 
-fn describe(status: Status) -> String:
-  match status:                               # a value, so is `if`; every case is covered, or `case _:`
+fn describe(journey: Journey) -> String:
+  match journey:                              # a value, so is `if`; every case is covered, or `case _:`
     case Waiting: "waiting"
     case Sent(on): `sent on ${on}`            # a backtick template; variants are bare in patterns
-    case Refused(_, reason) if reason != "": `refused: ${reason}`
-    case Refused(...): "refused"              # `...` ignores the other fields
+    case Returned(_, reason) if reason != "": `returned: ${reason}`
+    case Returned(...): "returned"            # `...` ignores the other fields
 
-fn add(order: &Order, line: Line):            # `&`: changes the caller's variable
-  order.lines.push(line)
+fn pack(parcel: &Parcel, box: Box):           # `&`: changes the caller's variable; the call writes pack(&mine, box)
+  parcel.boxes.push(box)
 ```
 
 ```ista statements
@@ -172,8 +172,8 @@ ista async fn both(a: String, b: String) -> Array<String>:
   when something else wins is made in the `case` itself, `case ask(…) as answer:`, never in a variable before the `select`.
   When a block ends, what only it holds is cancelled, with no cleanup code.
 - Between two `await`s everything is saved together or, after a crash, runs again: an `extern` may be called twice.
-- `select` gives a value, as `match` does: `const did = await select:`.
-- There is no `sleep`, `timeout` or `Promise.race`: `await time.delay(1h)`, and `select`.
+- `select` gives a value, as `match` does: `const reply = await select:`.
+- There is no `sleep`: `await time.delay(1h)`. For a limit or a race, `select`, or `timeout`, `race`, `all` and `retry` of `/std/futures`.
 
 ## Apps: a process and its views
 
@@ -185,19 +185,19 @@ from '/std/reactives' import computed, state      # always from here, whatever U
 
 struct Article { title: String, body: String }
 enum Stage { Waiting, Published(note: String), Declined(note: String), Withdrawn }
-enum Did { Publish(note: String), Decline(note: String), Withdraw, Close }   # what buttons send
-struct Tracked { article: Article, stage: Stage }
+enum Reply { Publish(note: String), Decline(note: String), Withdraw, Close }   # what buttons send
+struct Progress { article: Article, stage: Stage }
 
 ista async fn publish(writer: String, editor: String, article: Article) -> Stage:
-  const mine = show(writer, _tracking, Tracked{article, stage: Stage.Waiting})   # held: shown until this ends
-  const did = await select:
-    case show(editor, _review, article).next() as did: did    # made in the case: gone once the writer withdraws
-    case mine.next() as did: did
-  const stage = match did:
+  const mine = show(writer, _progress, Progress{article, stage: Stage.Waiting})   # held: shown until this ends
+  const reply = await select:
+    case show(editor, _review, article).next() as reply: reply  # made in the case: gone once the writer withdraws
+    case mine.next() as reply: reply
+  const stage = match reply:
     case Publish(note): Stage.Published(note)
     case Decline(note): Stage.Declined(note)
     case _: Stage.Withdrawn
-  mine.update(Tracked{article, stage})
+  mine.update(Progress{article, stage})
   _ = await mine.next()
   stage
 
@@ -208,18 +208,18 @@ fn _review(article: Article):                     # a view: its types and contex
     input("Note", note)                           # the state itself, so the input can change it
     text(computed { `${note().length()} letters` })     # reading is calling: note(), only in a computed or a handler
     computed { if note() == "": text("Say why.") else: text("") }
-    button("Decline", computed { Did.Decline(note()) })  # sends what it holds when pressed
-    button("Publish", computed { Did.Publish(note()) })
+    button("Decline", computed { Reply.Decline(note()) })  # sends what it holds when pressed
+    button("Publish", computed { Reply.Publish(note()) })
   ]}
 
-fn _tracking(p: Tracked):
+fn _progress(p: Progress):
   column {[
     match p.stage:                                # `match`, `if` and `for` are items too
       case Waiting: text("With the editor")
       case Published(note) | Declined(note): [text("Decided"), text(note)]
       case Withdrawn: text("Withdrawn")
-    if p.stage == Stage.Waiting: button("Withdraw", Did.Withdraw)
-    else: button("Close", Did.Close)
+    if p.stage == Stage.Waiting: button("Withdraw", Reply.Withdraw)
+    else: button("Close", Reply.Close)
     [for word in p.article.title.split(" "): text(word)]
   ]}
 ```
@@ -243,13 +243,14 @@ from '/std/time' import * as time, Duration                    # `time.now()`
 struct Settings { remindAfter: Duration, limit: Int }
 extern settings: Settings                                       # a value the host gives
 
-enum Audience<R> { Person(id: String), Role(role: R) }
-enum Role { Editors, Writers }
+enum Filter<T> { First(count: Int), Only(value: T) }
+enum Color { Red, Green }
 
-fn ask<R, P: Encodable & Decodable>(to: Audience<R>, props: P, every: Duration? = none): ()
+fn report<T, P: Encodable & Decodable>(rows: Filter<T>, heading: P, every: Duration? = none): ()
 
-fn askThem():
-  ask(Audience.Role(Role.Editors), struct{title: "New"}, every: 1d)     # named arguments; `struct{…}` is unnamed data
+fn weekly():
+  report(Filter.Only(Color.Red), struct{title: "Red ones"}, every: 7d)     # a named argument; `struct{…}` is unnamed data
+  report(Filter.First<Color>(3), struct{title: "Top"})                     # a type argument nothing else gives
 
 struct Counter { count: State<Int>, label: Computed<String> }
 fn counter(start: Int) using ReactiveSetup -> Counter:          # needs a caller that provides the setup
@@ -265,9 +266,9 @@ ista async fn each(ids: Array<String>, load: ista async fn(String) -> Int) -> In
 
 - **A library you are given:** read its declarations before you call it, and import exactly the names they export. The
   last parameter, if a function, is written after the call: `card("Title") { … }`. `Reactive<T>` takes a plain `T`, a
-  state or a `computed`; `Editable<T>` a state or a `field`. `Children` takes one, a list, or `none`.
+  state or a `computed`; `Editable<T>` a state or a `field`.
 - **`T has no method 'f'`** means `f` isn't imported. A method declared in its type's own module comes with the type; one from
-  another module is imported by its name, beside the namespace: `from './queries' import * as queries, eq, patch`.
+  another module is imported by its name, beside the namespace: `from './names' import * as names, shortened`, then `user.name.shortened()`.
 - `inert fn(…)`: holds plain data only. `sendable fn(…)`: may move to another process; it captures no `let`.
 - `@Waypoint{"approval"}` on the line above an `await` names that wait for tests and operators.
 
@@ -310,13 +311,13 @@ Tests have no host: replace each `extern`, and the `ista` function around a `liv
 | `!a`, `a && b`, `a \|\| b`, `null`, `Some(x)` | `not a`, `a and b`, `a or b`, `none`, `x` |
 | `case Some(x)`, `match s:` on a String without `case _:` | `case x:`, and `case _:` last |
 | `{a: 1}` for data | `struct{a: 1}`; bare `{ … }` is a block of code, `["a": 1]` a Map |
-| `Waiting` as a value | `Status.Waiting`, `Status.Sent("today")`; bare only in a `case`, or where the type is expected |
+| `Waiting` as a value | `Journey.Waiting`, `Journey.Sent("today")`; bare only in a `case`, or where the type is expected |
 | `x: Int \| None` tested by truth | `if x != none`, `x ?? 0`, `match x:` with `case None:` first, then `case value:` |
 | changing a parameter | it is constant: `let mine = clone(xs)`, or take `&Array<Int>` and pass `&xs` |
 | `for i, x in enumerate(xs)` | `for i in 0..xs.length()` and `xs[i]`; `for (key, value) in map` |
 | `[*xs, 1]`, `a if c else b`, `x => x`, `() => x` | `[...xs, 1]`, `if c: a else: b`, `fn x: x`, `fn(): x` |
 | `if c: a` as an item or a value | it needs its `else`: `if c: a else: none` |
-| `Audience<Role>.Person("ada")` | `Audience.Person<Role>("ada")`, where nothing else says which `Role` |
+| `Filter<Color>.First(3)` | `Filter.First<Color>(3)`, and only where nothing else says which type |
 | importing `Slot`, `spawn`, `clone`, `Map` | the prelude has them, with `Result`, `Error`, `panic`, `holder`, `onExit`: no import |
 | `if a: b; c` | a block on one line is `if a: { b; c }`; otherwise break the line and indent |
 | a line starting with `or`, `+`, `.` | only inside ( ) or [ ] |
@@ -339,5 +340,5 @@ In the npm package: `node_modules/istalang/skills/istalang/references/`.
 - `references/apps.md`: context parameters, reactive state in depth, roles, tables, writing a component.
 - `references/durability.md`: what is saved when, retries, inboxes and slots, cleanup, `live` code, hosts.
 - `references/types.md`: traits, shapes, `keyof`, mapped types, unions, `esc`, `mut` and `clone`.
-- `references/testing.md`: mocks, clocks, crashes, waypoints. `references/std.md`: every std function.
+- `references/testing.md`: mocks, clocks, crashes, waypoints. `references/std.md`: the std's functions, to search.
 - `references/packages.md`: `package.ista`, dependencies, the CLI.

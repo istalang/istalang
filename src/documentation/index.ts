@@ -12,6 +12,7 @@
  * - `highlight` classifies code from its syntax alone, as an editor on `ista lsp` shows it.
  * - `describeModule` describes any module a package can import, a std one or a dependency's, by the
  *   units a hover uses, `describeModules` several as one program, and `describeStd` every std module.
+ *   `summarized` takes a documentation's first sentence, so every list of declarations says the same of one.
  *
  * What a caller got wrong, a fence's unknown word or a path naming no module, throws.
  */
@@ -141,6 +142,21 @@ export function describeModules(
 /** What each std module a program may use offers its users, the prelude included. */
 export function describeStd(): readonly DescribedModule[] {
   return describeModules(publicStdModules);
+}
+
+/** A documentation's first sentence, over as many lines as it takes. */
+const firstSentence = /^[^\n]+?(?:\n[^\n]+?)*?\.(?=\s|$)/u;
+
+/**
+ * `doc` as its summary, the first sentence on one line, and what follows it; the summary is undefined, and
+ * the rest whole, for one that opens with no sentence.
+ */
+export function summarized(doc: string): { summary: string | undefined; rest: string } {
+  const text = doc.trim();
+  const [first] = firstSentence.exec(text) ?? [];
+  return first === undefined
+    ? { summary: undefined, rest: text }
+    : { summary: first.replaceAll(/\s+/gu, ' '), rest: text.slice(first.length).trim() };
 }
 
 const importerId = unnamedModuleId('documentation');
