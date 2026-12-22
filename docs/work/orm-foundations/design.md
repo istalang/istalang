@@ -71,12 +71,11 @@ A top-level constant may call an unmarked function, generic ones included:
   builds through `ista build`. `package.ista` reading has none: a call in a manifest is an error. A
   program without a runner reports a call in a constant as needing one, never a partial value.
   **(D4, revised)**
-- **Called code must be checked first, at the grain of its reach:** evaluation needs the callee's
-  closed instance lowered, so the checker first checks the bodies that instance reaches (functions,
-  and the constants those bodies read), never whole modules: `const rules = rules<Leave>()` with
-  `rules` declared beside it in one module is no cycle. A reach that reads this constant back is
-  5027. Lowering a closed instance while checking is still in progress is the design's riskiest
-  assumption; P3a proves it first.
+- **Called code is checked as lowering reaches it:** evaluation lowers the callee's closed instance
+  while checking is still in progress, and lowering asks the checker for each body, which checks it
+  then, at the grain of functions and the constants they read, never whole modules:
+  `const rules = rules<Leave>()` with `rules` declared beside it in one module is no cycle. A reach
+  that reads this constant back asks for a value still computing, the checker's own cycle, 5027.
 - **Memoized by request:** an evaluation's result is derived from its side request (closed
   instance plus argument forms), so the evaluator memoizes each run's end by the lowered side
   Definition's bytes' hash (the run tables' hash, a program's identity, leaves code out, so it can't
@@ -86,17 +85,19 @@ A top-level constant may call an unmarked function, generic ones included:
   the checker's entries (`ConstantEvaluatorOf` is given them), not a memo of the evaluator's own: a
   snapshot takes over the runs its constants ask for from the one before it, and the rest go with
   that snapshot, so an editor holds two snapshots' runs however many edits it made.
-- **A reach holding a mistake runs nothing:** lowering, not the checker's reach walk, knows every
-  function a call lowers (those its arguments' values hold too: a named function, a field's, an
-  `any` value's witnesses), and checks each body it lowers within the constant's computation; so
-  as it reads each body, before writing any of it, it asks the checker whether all it checked holds
-  no error, nor the body's module's text or names (`CheckedClean`, the seam's third argument,
-  `LoweringOptions.checkedClean`), and stops at one that doesn't (`LoweredMistake`); a constant
-  read with no value stops it too, as does the error type a declaration with a mistake leaves where
-  lowering lays a type out (a type declared in a module not checked yet). One rule answers it, `checkedClean` (call-reaches.ts), which the
-  checker's own reach walk, keeping cycles (5027) and whole-item checks, asks as well. The call runs nothing then, and the mistake is reported
-  where it is; lowering itself still assumes code checked clean, as a build's does. An
-  annotation on code the call lowers that reads the constant back is an annotation cycle (5961).
+- **A reach holding a mistake runs nothing:** only lowering knows every function a call lowers
+  (those its arguments' values hold too: a named function, a field's, an `any` value's witnesses),
+  and each body it lowers is checked within the constant's computation; so as it reads each body,
+  before writing any of it, it asks the checker whether all it checked holds no error, a function's
+  whole item included, nor the body's module's text or names (`CheckedClean`, the seam's third
+  argument, `LoweringOptions.checkedClean`, answered by `checked-clean.ts` alone), and stops at one
+  that doesn't (`LoweredMistake`); a constant read with no value stops it too, as does the error
+  type a declaration with a mistake leaves where lowering lays a type out (a type declared in a
+  module not checked yet). The call runs nothing then, and the mistake is reported where it is;
+  lowering itself still assumes code checked clean, as a build's does. An annotation on code the
+  call lowers that reads the constant back is an annotation cycle (5961). Rejected: the checker
+  walking the call's reach first, by calls and named constants, a second answer to the same question
+  which missed what arguments' values hold.
 - **Failures are diagnostics at the call**, one per `ConstantFailure` variant (§4): a panic
   (`todo()` included) with its message and trace; a refused capability ("a constant's call can't
   read the clock"); running out of fuel; a result no form can hold. A constant reading a failed one

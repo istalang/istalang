@@ -2,10 +2,10 @@
  * A top-level constant's call of a function computes through the program's evaluator, asked once
  * with the closed instance and its arguments' forms, its answer the constant's value everywhere a
  * value is read; its failures are reported at the call, and nothing more where the failed constant
- * is read. A call is not run where what it reaches reads the constant back (5027) or has an error,
- * where its result holds a shared struct, or where its module is read as data; a checker made
- * without an evaluator reports each call as needing one. Calls in constants run by a real
- * evaluator are conformance tests (test/conformance/05-declarations/01-top-level-declarations/).
+ * is read. A call is not run where its result holds a shared struct, or where its module is read as
+ * data; a checker made without an evaluator reports each call as needing one. What a call reaches,
+ * read as lowering reaches it, is constant-call-reaches.test.ts's, and calls run by a real evaluator
+ * are conformance tests (test/conformance/05-declarations/01-top-level-declarations/).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -71,49 +71,6 @@ describe('a constant computed by a call', () => {
 });
 
 describe('a call not run', () => {
-  it.each([
-    ['directly', ['fn f() -> Int: x', 'const x: Int = f()']],
-    [
-      'through a function it calls',
-      ['fn h() -> Int: x', 'fn f() -> Int: h()', 'const x: Int = f()'],
-    ],
-    [
-      "through a constant's lambda",
-      ['const g = fn() -> Int: x', 'fn f() -> Int: g()', 'const x: Int = f()'],
-    ],
-  ])('reaching its own constant %s is a cycle (5027)', (_, lines) => {
-    const { codes, asked } = checkedWithEvaluator(
-      lines.join('\n'),
-      answering({ form: intForm(1) }),
-    );
-    expect(codes).toEqual([5027]);
-    expect(asked).toEqual([]);
-  });
-
-  it.each([
-    ['in a body', ['fn f() -> Int: "no"'], 5001],
-    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
-    ["of the item's whole check", ['@BlocksRelease', 'fn f() -> Int: 1'], 5958],
-    [
-      "of its module's names",
-      [
-        'enum E { A(n: Int) }',
-        'const n = 1',
-        'fn f() -> Int:',
-        '  match E.A(2):',
-        '    case A(n): n',
-      ],
-      4025,
-    ],
-  ])('reaching an error %s reports only the error', (_, callee, code) => {
-    const { codes, asked } = checkedWithEvaluator(
-      [...callee, 'const x = f()', 'const y = x'].join('\n'),
-      answering({ form: intForm(1) }),
-    );
-    expect(codes).toEqual([code]);
-    expect(asked).toEqual([]);
-  });
-
   it('giving a shared struct is refused at the call (5976)', () => {
     const { codes, asked } = checkedWithEvaluator(
       ['shared struct Box { n: Int }', 'fn make() -> Box: new Box{n: 1}', 'const x = make()'].join(

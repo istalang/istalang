@@ -43,7 +43,7 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { ownerModule, rootInstance } from './tables/instances/index.ts';
+import { ownerInstance, ownerModule, rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
@@ -106,7 +106,7 @@ function cleanBodiesOnly(
     ...declared,
     bodyOf: (owner) => {
       const body = declared.bodyOf(owner);
-      if (!checkedClean(ownerModule(checker, owner))) {
+      if (!checkedClean(ownerModule(checker, owner), ownerInstance(owner)?.declaration)) {
         throw new LoweredMistake('A body lowered holds a mistake checking reported.');
       }
       return body;

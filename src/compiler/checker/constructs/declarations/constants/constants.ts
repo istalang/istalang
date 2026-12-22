@@ -15,9 +15,9 @@
  * - A constant's type and its value are entries apart: a body reading a constant checks against
  *   its type alone (`constantTypeNamed`), so checking a body never computes a value, whose calls
  *   run at build time (orm-foundations design §2) and lower the code they reach, bodies included.
- * - A call computes once what it reaches is checked clean (call-reaches.ts), through the
- *   program's evaluator (`ConstantEvaluator`); its failure, or the lack of an evaluator, is
- *   reported at the call. A module an app reads as data computes no call (§13.2).
+ * - A call computes through the program's evaluator (`ConstantEvaluator`), which runs it only where
+ *   everything it reaches is checked clean (checked-clean.ts); its failure, or the lack of an
+ *   evaluator, is reported at the call. A module an app reads as data computes no call (§13.2).
  * - A constant is checked once, on first demand, and one defined through itself, directly or
  *   through others, its type or its value, a call's reach included, is reported at every constant
  *   of the cycle, which all stand unchecked (foundation/structures/memo/entries/); their
@@ -59,7 +59,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
-import { callReaches, checkedClean } from './call-reaches.ts';
+import { checkedCleanOf } from './checked-clean.ts';
 
 /** What ProgramChecker gives the unit: how to find a constant's module, and to check a value. */
 interface ConstantSeams {
@@ -128,8 +128,6 @@ export class ConstantChecks {
   readonly #bodies: BodyPasses<VariableDeclaration, ModuleId>;
   /** Each name checked as a value of its own (`namedValueType`), by its node. */
   readonly #namedValues: EntryTable<CheckerNote, Identifier, Type, ModuleId>;
-  /** Whether a constant's call may run, by what it reaches (call-reaches.ts). */
-  readonly #runsClean: (instance: FunctionInstance) => boolean;
 
   constructor(seams: ConstantSeams) {
     this.#seams = seams;
@@ -167,11 +165,6 @@ export class ConstantChecks {
     this.#namedValues = checker.entries.table({
       name: 'named values',
       compute: (name, module) => seams.checkValue(module, name).result,
-    });
-    this.#runsClean = callReaches(checker, {
-      constantDenoted: (module, name) => this.#binding(module, name)?.declaration,
-      valueOf: (declaration) => this.constantOf(declaration)?.form,
-      moduleOfItem: seams.moduleOfItem,
     });
   }
 
@@ -304,21 +297,16 @@ export class ConstantChecks {
   }
 
   /**
-   * What calling `instance` with `args` at `call` computes: nothing new where what it reaches
-   * can't run (call-reaches.ts), else what the program's evaluator gives, a failure reported at the
-   * call.
+   * What calling `instance` with `args` at `call` computes: what the program's evaluator gives, a
+   * failure reported at the call, or nothing new where what it reaches holds a mistake.
    */
   #run(call: Call, instance: FunctionInstance, args: readonly ConstantForm[]): Outcome {
-    if (!this.#runsClean(instance)) {
-      return unknown;
-    }
-    const evaluator = this.#seams.checker.constantEvaluator;
+    const { checker } = this.#seams;
+    const evaluator = checker.constantEvaluator;
     if (evaluator === undefined) {
       return refused(call, { kind: 'unevaluated' });
     }
-    const evaluation = evaluator.evaluate(instance, args, (module) =>
-      checkedClean(this.#seams.checker, [module]),
-    );
+    const evaluation = evaluator.evaluate(instance, args, checkedCleanOf(checker));
     if ('reachesMistake' in evaluation) {
       return unknown;
     }
