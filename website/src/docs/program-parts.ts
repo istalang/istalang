@@ -8,6 +8,8 @@
 
 const opening = /^\s*(?:#|\/\/) part: (?<name>\S+)$/u;
 const closing = /^\s*(?:#|\/\/) end$/u;
+/** The blank lines around a mark that is gone: one, as anywhere else. */
+const gap = /\n{3,}/gu;
 
 export function programPart(text: string, name?: string): string {
   const lines = text.trimEnd().split('\n');
@@ -40,5 +42,6 @@ function dedented(lines: readonly string[]): string {
   return lines
     .map((line) => line.slice(shared))
     .join('\n')
+    .replaceAll(gap, '\n\n')
     .trim();
 }
