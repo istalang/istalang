@@ -33,6 +33,23 @@ live async fn main() -> Result<Int>:
 `runtime.run("rates") rate("EUR")` would start `rate` anew at every start of the program, beside the one already waiting. What must
 happen once per store is an `ista const`, and `main` awaits it.
 
+**A job is for an answer that comes within minutes.** Under a host that wakes a workflow only when something happens, none of its
+timers fires, and no call reaches it, while its job runs. What may take days comes in through an inbox and a function the host
+calls in that workflow, by key and name:
+
+```ista
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+ista const _signatures = Inbox.create<String>()            # made once in each workflow
+ista fn signed(by: String): _signatures.send(by)           # the host's way in
+
+ista async fn contract() -> String?:
+  await select:
+    case _signatures.receive() as by: by
+    case time.delay(14d): none
+```
+
 A job's answer crosses as JSON, so it is plain data. `ista run main.ista --store ./data --host host.js` runs `main`; run again on the
 same store, unfinished workflows carry on. The host module exports the externs by key, `'/pkg/main.fetchRate(String)'`.
 

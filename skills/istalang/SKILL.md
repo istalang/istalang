@@ -130,28 +130,30 @@ changed, the compiler asks for `clone(x)`. State that several holders share is a
 ## Durable code
 
 ```ista
+from '/std/inbox' import Inbox
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
 enum Plan { Basic, Team(seats: Int) }
 
 extern fn sendEmail(to: String, text: String)                    # the host's: the only way to the outside
-extern fn openAccount(user: String, seats: Int) -> Result<String>
-extern live async fn planChosenBy(user: String) -> Plan          # answers later
+extern live async fn openAccount(user: String, seats: Int) -> Result<String>     # answers in seconds or minutes
+
+ista const _choices = Inbox.create<Plan>()                       # one in each running workflow
+ista fn choosePlan(plan: Plan): _choices.send(plan)              # the host calls it, whenever the user has chosen
 
 const _tips = ["Invite a colleague.", "Try the calendar."]
 
 ista async fn trial(user: String) -> String:                     # `ista async fn`, never a plain `async fn`
   const end = time.delay(30d)                                    # runs from here; durations: 30s 15m 2h 5d
-  const choice = runtime.delegate planChosenBy(user)             # how ista code calls a `live` one
   let next = time.delay(7d)
   let sent = 0
   while true:
     await select:                                                # the first ready case wins
-      case choice as plan:
+      case _choices.receive() as plan:
         return match plan:
           case Basic: "basic"
-          case Team(seats): match openAccount(user, seats):
+          case Team(seats): match await _opened(user, seats):
             case Ok(account): `team ${account}`
             case Err(error): `failed: ${error.message}`
       case next:
@@ -161,9 +163,12 @@ ista async fn trial(user: String) -> String:                     # `ista async f
       case end: return "left"
   panic("unreachable")                                           # a `while` gives no value
 
-ista async fn both(a: String, b: String) -> Array<String>:
-  const first = trial(a)                                         # called without `await`, it runs alongside
-  const second = trial(b)
+ista async fn _opened(user: String, seats: Int) -> Result<String>:
+  await runtime.delegate openAccount(user, seats)                # how ista code calls a `live` function: as a job
+
+ista async fn both(a: String, b: String) -> Array<Result<String>>:
+  const first = _opened(a, 1)                                    # called without `await`, it runs alongside
+  const second = _opened(b, 1)
   _ = spawn trial("later")                                       # a program of its own, outliving this one
   [await first, await second]
 ```
@@ -171,6 +176,7 @@ ista async fn both(a: String, b: String) -> Array<String>:
 - **What waits is held by a variable.** Made before a loop, a timer or call survives each round. A question that must go away
   when something else wins is made in the `case` itself, `case ask(…) as answer:`, never in a variable before the `select`.
   When a block ends, what only it holds is cancelled, with no cleanup code.
+- **A person or an outside event is waited for on an inbox,** never by a job: while a job runs, the workflow's timers may not fire.
 - Between two `await`s everything is saved together or, after a crash, runs again: an `extern` may be called twice.
 - `select` gives a value, as `match` does: `const reply = await select:`.
 - There is no `sleep`: `await time.delay(1h)`. For a limit or a race, `select`, or `timeout`, `race`, `all` and `retry` of `/std/futures`.

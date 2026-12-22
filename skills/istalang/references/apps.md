@@ -13,6 +13,7 @@
 ## A person decides, with reminders
 
 ```ista
+from '/std/inbox' import Inbox
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
@@ -20,14 +21,14 @@ enum Review { Accept, Return(why: String) }
 
 extern fn notify(person: String, text: String)
 extern fn mayReview(person: String) -> Bool
-extern live async fn reviewOf(draft: Int) -> (String, Review)
 extern live async fn keepReview(key: String, draft: Int, review: Review)
 
-ista async fn _reviewed(draft: Int) -> Review:
-  while true:
-    const (person, review) = await runtime.delegate reviewOf(draft)
-    if mayReview(person): return review                     # checked here, whatever the screen showed
-  panic("unreachable")
+ista const _reviews = Inbox.create<Review>()               # one in each running workflow
+
+ista fn review(person: String, given: Review) -> Bool:     # the host calls it, whenever someone has answered
+  if not mayReview(person): return false                   # checked here, whatever the screen showed
+  _reviews.send(given)
+  true
 
 ista async fn _reminding(reviewer: String, draft: Int):
   while true:
@@ -36,14 +37,14 @@ ista async fn _reminding(reviewer: String, draft: Int):
 
 ista async fn settle(draft: Int, reviewer: String) -> Review:
   const reminders = _reminding(reviewer, draft)             # stops by itself when settle returns
-  const review = await _reviewed(draft)
-  await runtime.delegate keepReview(`review-${draft}`, draft, review)     # may run twice: the key makes that harmless
-  review
+  const given = await _reviews.receive()
+  await runtime.delegate keepReview(`review-${draft}`, draft, given)     # a job: may run twice, and the key makes that harmless
+  given
 ```
 
 - **Read before you write.** Between showing a value and acting on it days passed: read the row again, and refuse what no longer
   fits.
-- A process that goes back a step is a loop: `let review = await _reviewed(draft)`, then `while review is Return(why):` around what asks again.
+- A process that goes back a step is a loop: `let given = await _reviews.receive()`, then `while given is Return(why):` around what asks again.
 - Every day at a time: compute the next `Time`, `await time.at(next)`, spawn the work, repeat.
 
 ## Reactive state
