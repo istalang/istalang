@@ -40,6 +40,8 @@
  * spellings, which stands alike entries together, and a frame's instructions left to the code
  * holding them (stable-persistence P4): 509,432 raw and 51,103 brotli bytes. Each shared struct's
  * cell stating its struct, from which the run works out how it is counted: 509,606 and 51,194.
+ * The reactive context passed through every read and closure (inferred-contexts, tracker P77):
+ * 541,528 and 53,150.
  */
 
 import { brotliCompressSync } from 'node:zlib';
