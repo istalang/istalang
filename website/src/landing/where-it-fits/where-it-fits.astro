@@ -1,0 +1,76 @@
+---
+import { landingLines } from '../landing-programs.ts';
+import Section from '../section.astro';
+import { LeaveCase } from './leave-case.tsx';
+import { OrderCase } from './order-case.tsx';
+import { ResearchCase } from './research-case.tsx';
+import { RolloutCase } from './rollout-case.tsx';
+---
+<Section
+  id="fits"
+  number="05"
+  label="Where it fits"
+  lead="These processes spend most of their life waiting: for a person, a warehouse, a model or a health check. Here the waiting costs nothing, and the code still reads top to bottom."
+>
+  <Fragment slot="heading">Built for anything <em>that waits.</em></Fragment>
+
+  <article class="use-case" id="approvals">
+    <header>
+      <p class="small-label">Apps and approvals</p>
+      <h3>The screens and the process, <em>in one program.</em></h3>
+      <p>
+        Dana gets a request, a reminder each morning, and five days to answer. Both screens show the
+        one process behind them. Try answering for her.
+      </p>
+      <p class="replaces">
+        <span>replaces</span> <s>state table</s> <s>reminder job</s> <s>timeout sweeper</s>
+      </p>
+    </header>
+    <LeaveCase client:visible lines={landingLines('leave.ista', 'leave')} />
+  </article>
+
+  <article class="use-case" id="payments">
+    <header>
+      <p class="small-label">Payments</p>
+      <h3>Orders that <em>undo themselves.</em></h3>
+      <p>
+        Each step is written beside what undoes it. When a later one fails, the finished ones are
+        undone in reverse, however many days have passed.
+      </p>
+      <p class="replaces">
+        <span>replaces</span> <s>saga orchestrator</s> <s>compensation queue</s> <s>retry job</s>
+      </p>
+    </header>
+    <OrderCase client:visible lines={landingLines('order.ista', 'fulfil')} />
+  </article>
+
+  <article class="use-case" id="agents">
+    <header>
+      <p class="small-label">AI agents</p>
+      <h3>Agents that wait for people, <em>mid-thought.</em></h3>
+      <p>
+        A slow tool takes an hour and a reviewer takes a day. The agent waits with everything it knows
+        saved, and carries on from the same line.
+      </p>
+      <p class="replaces">
+        <span>replaces</span> <s>job poller</s> <s>context store</s> <s>webhook glue</s>
+      </p>
+    </header>
+    <ResearchCase client:visible lines={landingLines('research.ista', 'research')} />
+  </article>
+
+  <article class="use-case" id="rollouts">
+    <header>
+      <p class="small-label">Infrastructure</p>
+      <h3>Rollouts that go back, <em>in order.</em></h3>
+      <p>
+        One region at a time, each behind a health check. At the first failure every region so far goes
+        back, even if the process running the rollout restarted halfway.
+      </p>
+      <p class="replaces">
+        <span>replaces</span> <s>pipeline graph</s> <s>rollback runbook</s> <s>lock file</s>
+      </p>
+    </header>
+    <RolloutCase client:visible lines={landingLines('rollout.ista', 'rollout')} />
+  </article>
+</Section>

@@ -42,7 +42,7 @@ function generatedPages(): readonly GeneratedPage[] {
       slug: `${typesFolder}/${slug}`,
       title,
       description,
-      body: typesText(types, shownOn(`${typesFolder}/${slug}`, placed)),
+      body: typesText(types, shownOn(`${typesFolder}/${slug}`, placed), true),
     })),
     ...modules.map((module) => modulePage(module, placed)),
   ];
@@ -99,7 +99,7 @@ function modulePage(module: DescribedModule, placed: readonly Placed[]): Generat
         : code(`from '${module.path}' import * as ${name}`),
       constantsText(others.filter(({ kind }) => kind === 'constant')),
       functions.length === 0 ? '' : `## Functions\n\n${functionsText(functions, 3)}`,
-      typesText(types, shown),
+      typesText(types, shown, false),
       elsewhereText(module, placed),
     ]),
   };
@@ -121,12 +121,19 @@ function introduced({ path, doc }: DescribedModule): { summary: string; rest: st
 }
 
 /** Each of `types` with its own declaration, then its functions among `shown`. */
-function typesText(types: readonly string[], shown: readonly Placed[]): string {
+function typesText(
+  types: readonly string[],
+  shown: readonly Placed[],
+  isWholePage: boolean,
+): string {
   return joined(
     types.map((type) => {
       const own = shown.filter(({ kind, name }) => kind === 'type' && name === type);
       const functions = shown.filter(({ belongsTo }) => belongsTo === type);
-      return joined([`## ${type}`, ...own.map(declarationText), functionsText(functions, 3)]);
+      // The one type of a page is its title already.
+      return types.length === 1 && isWholePage
+        ? joined([...own.map(declarationText), functionsText(functions, 2)])
+        : joined([`## ${type}`, ...own.map(declarationText), functionsText(functions, 3)]);
     }),
   );
 }

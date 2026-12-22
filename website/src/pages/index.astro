@@ -1,3 +1,54 @@
 ---
+/** The landing page. Each section is a folder of src/landing/, its programs in programs/landing/. */
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '../styles/theme.css';
+import '../landing/landing.css';
+import Capabilities from '../landing/capabilities/capabilities.astro';
+import Closing from '../landing/closing.astro';
+import Docs from '../landing/docs/docs.astro';
+import Hero from '../landing/hero/hero.astro';
+import HowItWorks from '../landing/how-it-works/how-it-works.astro';
+import Language from '../landing/language/language.astro';
+import Navigation from '../landing/navigation.astro';
+import Testing from '../landing/testing/testing.astro';
+import WhereItFits from '../landing/where-it-fits/where-it-fits.astro';
+import Why from '../landing/why/why.astro';
+import { site } from '../site.ts';
+
+const title = `${site.name}: durable workflows as ordinary code`;
+const description =
+  'A strongly typed language, shaped like Python, whose programs wait for days, survive restarts, and clean up after themselves.';
 ---
-<html lang="en"><head><title>Istalang</title></head><body><h1>Istalang</h1></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={site.url} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={site.url} />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Navigation />
+    <main id="main">
+      <Hero />
+      <HowItWorks />
+      <Why />
+      <Language />
+      <Capabilities />
+      <WhereItFits />
+      <Testing />
+      <Docs />
+    </main>
+    <Closing />
+  </body>
+</html>

@@ -51,6 +51,16 @@
   color: var(--quiet);
 }
 
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover {
+  background: oklch(0.8 0.11 220 / 0.12);
+  color: var(--ice);
+}
+
+.social-icons::after {
+  display: none;
+}
+
 .sl-markdown-content {
   line-height: 1.72;
 }
@@ -75,11 +85,11 @@
 }
 
 /* A tutorial's sections are its steps, so they are numbered. */
-[data-kind="Tutorial"] .sl-markdown-content {
+:root:has([data-page-kind="Tutorial"]) .sl-markdown-content {
   counter-reset: step;
 }
 
-[data-kind="Tutorial"] .sl-markdown-content h2::before {
+:root:has([data-page-kind="Tutorial"]) .sl-markdown-content h2::before {
   counter-increment: step;
   content: counter(step, decimal-leading-zero) "  ";
   font-family: var(--font-code);
@@ -114,4 +124,12 @@
 /* Code the compiler refuses, with its message right below it. */
 .sl-markdown-content .expressive-code:has(.refused) {
   --ec-brdCol: oklch(0.72 0.14 25 / 0.5);
+}
+
+/* The std's pages are long lists of functions, each a small heading over its declaration. */
+:root:has([data-page-kind="Standard library"]) .sl-markdown-content :is(h2, h3) {
+  margin-top: 2rem;
+  font-family: var(--font-code);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
 }

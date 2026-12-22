@@ -1,0 +1,18 @@
+---
+import { landingLines } from '../landing-programs.ts';
+import Section from '../section.astro';
+import { LanguageIdeas } from './language-ideas.tsx';
+import { ideas } from './ideas.ts';
+
+const shown = ideas.map((idea) => ({ ...idea, lines: landingLines('ideas.ista', idea.part) }));
+---
+<Section
+  id="language"
+  number="03"
+  label="The language"
+  lead="It reads like Python and is checked like Rust. With these nine you can follow most programs."
+>
+  <Fragment slot="heading">Nine ideas <em>to start with.</em></Fragment>
+  <LanguageIdeas client:visible ideas={shown} />
+  <p class="section-link"><a href="/start/tour/">The whole tour, on one page →</a></p>
+</Section>

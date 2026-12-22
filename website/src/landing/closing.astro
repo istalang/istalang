@@ -1,0 +1,21 @@
+---
+import { site } from '../site.ts';
+import { InstallCommand } from './hero/install-command.tsx';
+---
+<div class="closing">
+  <div class="wide">
+    <h2>Write the workflow. <em>Let it wait.</em></h2>
+    <InstallCommand client:visible />
+  </div>
+</div>
+<footer class="footer">
+  <div class="wide">
+    <span>{site.name}. Apache-2.0, with the runtime library exception.</span>
+    <ul>
+      <li><a href="/start/what-is-istalang/">Docs</a></li>
+      <li><a href="/llms.txt">llms.txt</a></li>
+      <li><a href="/skill.md">Agent skill</a></li>
+      <li><a href={site.repository}>GitHub</a></li>
+    </ul>
+  </div>
+</footer>
