@@ -6,7 +6,9 @@
  *   are, and its result is written or inferred. Being one value, neither a lambda nor a local `fn`
  *   can be generic or have default values or an array's rest parameter, which stand for overloads
  *   (§6.1). Its rest may be a pack of the function around it (§8.1), which each instantiation
- *   flattens into single parameters, so its type ends in that pack.
+ *   flattens into single parameters, so its type ends in that pack. Its context is its own, as a
+ *   declared function's is (constructs/declarations/functions/contexts/contexts.ts), while a lambda
+ *   takes its position's and reads the rest from around it.
  * - The function's own name, a local `fn`'s or a named lambda's, is declared before the body is
  *   checked when the result is known, so the body may call it; otherwise calling it is recursion
  *   needing a declared result (functions.ts).
@@ -74,14 +76,13 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
     context.report(checkerDiagnostics.nestedFunctionForm(node.name.span, 'type parameters'));
   }
   checkNamedMark(context.checker, context.module, node);
+  const reading = readingOf(context.provisional);
   if (body !== undefined) {
     checkNested(context, node, {
       name: node.name,
       parameters: nestedParameters(context, node.parameters, undefined),
-      // Its own, as a declared function's, where named only as a value
-      // (constructs/declarations/functions/contexts/value-only-functions.ts); else its clause's.
-      context: ownContextParameter(checker, module, node, readingOf(context.provisional)),
-      provides: ownProvided(checker, module, node, context.provisional),
+      context: ownContextParameter(checker, module, node, reading),
+      provides: ownProvided(checker, module, node, reading),
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),

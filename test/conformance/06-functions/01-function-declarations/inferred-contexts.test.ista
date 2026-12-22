@@ -12,6 +12,7 @@ fn reads() using{g: Int} -> Int: g * 10
 # Directly, and through two calls.
 fn direct() -> Int: reads() + 1
 fn twoCalls() -> Int: direct() + 1
+fn parenthesized() -> Int: (direct)()
 
 # Functions calling each other take their needs together.
 fn even(n: Int) -> Int: if n == 0: reads() else: odd(n - 1)
@@ -52,6 +53,7 @@ fn spreadInto() -> Int: direct(...struct{g: 5})
 fn tests() -> Array<Test>: [
   test("a function takes what its calls need", fn(): assertEq(Using{g: 2} { direct() }, 21))
   test("a need reaches through two calls", fn(): assertEq(Using{g: 2} { twoCalls() }, 22))
+  test("a call of its name in parentheses", fn(): assertEq(Using{g: 2} { parenthesized() }, 21))
   test("functions calling each other take their needs together", fn(): assertEq(Using{g: 3} { odd(3) }, 30))
   test("a block's context cuts a need", fn(): assertEq(aboveCut(), 30))
   test("a lambda's expected clause cuts a need", fn(): assertEq(cutByLambda(), 20))

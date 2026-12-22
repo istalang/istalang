@@ -15,6 +15,9 @@
  *   (wiring/body/scopes/constraint-scope/index.ts) is matched in it, so `f(id(1))` bounds `id`'s
  *   variable by `f`'s parameter; the call then joins the scope, and is fitted, or reported, once it
  *   settles, with every type as it settled.
+ * - A call of a local `fn` by its name is a direct call, though its name holds a value (§6.1): it
+ *   fills the function's own context, which a provisional pass may read as still inferred, and what
+ *   that needs is needed where the call is, as a declared function's call does.
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -28,6 +31,7 @@ import {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { readingOf } from '../../../contexts/body/pass-records.ts';
 import type { ValueCallRecord } from '../../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -52,7 +56,11 @@ import type {
   Inapplicability,
   Takes,
 } from '../../../resolution/choosing/binding/call-arguments.ts';
-import type { SignatureContext } from '../../../resolution/choosing/binding/signature-contexts.ts';
+import {
+  readContext,
+  type SignatureContext,
+  signatureContext,
+} from '../../../resolution/choosing/binding/signature-contexts.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { DeclaredContext } from '../../../surface/declared/parameters.ts';
@@ -131,18 +139,30 @@ export class ValueCalls implements ValueCallRecord {
     if (this.#localReads.size === 0) {
       return;
     }
-    const values = new Map(this.#localReads);
     for (const [site, made] of this.#calls.entries()) {
-      const callee = calledName(site);
-      if (callee.kind === 'Identifier') {
-        const local = this.#localReads.get(callee);
-        values.delete(callee);
-        if (local !== undefined && made.binding !== undefined) {
-          yield [site, local];
-        }
+      const local = this.localCalled(site);
+      if (local !== undefined && made.binding !== undefined) {
+        yield [site, local];
       }
     }
-    yield* values;
+    yield* this.localValues();
+  }
+
+  /** The local functions the body reads as values, by the name reading each, called by none. */
+  localValues(): ReadonlyMap<Identifier, FunctionDeclaration> {
+    const values = new Map(this.#localReads);
+    for (const [site] of values.size === 0 ? [] : this.#calls.entries()) {
+      const callee = calledName(site);
+      if (callee.kind === 'Identifier') {
+        values.delete(callee);
+      }
+    }
+    return values;
+  }
+
+  localCalled(node: Call): FunctionDeclaration | undefined {
+    const callee = calledName(node);
+    return callee.kind === 'Identifier' ? this.#localReads.get(callee) : undefined;
   }
 
   /** The calls as `pass` sees them. */
@@ -205,7 +225,7 @@ export function checkValueCall(
     takes: {
       typeParameters: [],
       parameters: valueSlotsOf(calleeType),
-      context: knownContext(calleeType.context),
+      context: takenContext(context, call.node, calleeType),
     },
     callee: calleeType,
     type: calleeType.result,
@@ -286,6 +306,7 @@ function takenFor(
     written: call.typeArguments,
     binder: bindArguments,
     scope,
+    contextReading: readingOf(context.provisional),
   });
 }
 
@@ -308,12 +329,14 @@ function completeValueCall(
   const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
   context.valueCalls.bind(node, taken.binding);
+  const local = context.valueCalls.localCalled(node);
   fillContext(context, {
     site: node,
     span: node.span,
     callee: valueNamed(calledName(node)),
-    through: 'value',
-    needed: valueContextOf(call.callee.context),
+    through: local === undefined ? 'value' : 'direct',
+    needed: readContext(call.takes.context, readingOf(context.provisional)),
+    inferred: local && { callee: local, substitution: noSubstitution },
     binding: taken.binding,
     argumentOf: (argument) => given[argument],
   });
@@ -347,6 +370,21 @@ function valueSlotsOf({ parameters, pack }: FunctionType) {
 /** The context `type`, one a function value's type takes, written in that type. */
 function valueContextOf(type: Type | undefined): DeclaredContext | undefined {
   return type && { kind: 'written', type };
+}
+
+/**
+ * The context a call by `node` of a value of `type` takes: a local function's called by its name,
+ * as a signature's (the banner); else the one its type says.
+ */
+function takenContext(
+  { checker, valueCalls }: BodyContext,
+  node: Call,
+  type: FunctionType,
+): SignatureContext | undefined {
+  const local = valueCalls.localCalled(node);
+  return local === undefined
+    ? knownContext(type.context)
+    : signatureContext(checker, local, noSubstitution);
 }
 
 /** A context known whole, `type`, one a function value's type takes: either reading is it. */

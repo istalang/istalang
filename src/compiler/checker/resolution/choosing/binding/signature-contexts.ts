@@ -1,6 +1,6 @@
 /**
  * The context a function a call may choose takes (§6.1), as the body checking the call reads it
- * (docs/work/inferred-contexts/design.md, "One context, two readings"): a provisional pass reads it
+ * (docs/work/done/inferred-contexts/design.md, "One context, two readings"): a provisional pass reads it
  * as declared, a written clause or `inferred`, one still being solved; every other check reads it
  * solved. Binding, noting a call's candidates and filling the chosen one's context each read it so
  * (choosing/binding/applicability.ts, calls/resolve/index.ts, applying/context-provisions.ts).

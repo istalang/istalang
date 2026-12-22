@@ -47,6 +47,7 @@ import { Parameters } from '../../constructs/declarations/functions/parameters.t
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
+import type { ContextRecords } from '../../contexts/body/pass-records.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -56,6 +57,7 @@ import type {
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
 import type { DeclaredOverloadSets } from '../../contexts/overload-sets.ts';
+import type { HeldBodies } from '../../contexts/passes/holding-body.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
 import { closureTypeOf } from '../../resolution/choosing/function-values.ts';
@@ -188,6 +190,15 @@ export class ProgramChecker implements CheckerContext {
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
 
+  /** What each body's provisional pass recorded; an annotation's value is checked in none. */
+  readonly #contextRecords: HeldBodies<ContextRecords> = {
+    functionBody: (declaration) => this.#functions.contextRecordsOf(declaration),
+    defaults: (declaration) => this.#parameters.contextRecordsOf(declaration),
+    constant: (declaration) => this.#constants.contextRecordsOf(declaration),
+    contextConstant: (declaration) => this.contextConstants.contextRecordsOf(declaration),
+    annotation: () => undefined,
+  };
+
   constructor(program: Program, options: CheckerOptions = {}) {
     this.program = program;
     this.entries = revisionEntries(options);
@@ -226,7 +237,7 @@ export class ProgramChecker implements CheckerContext {
       checker: this,
       withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
     });
-    this.#contexts = new FunctionContexts(this, (each) => this.#functions.contextRecordsOf(each));
+    this.#contexts = new FunctionContexts(this, this.#contextRecords);
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);

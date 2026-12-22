@@ -18,9 +18,8 @@ export function readingOf(records: FrameRecords | undefined): ContextReading {
 
 /**
  * What a provisional pass recorded (the banner): its own function's frame's records, each local
- * function's inferring a context of its own, and each function it named as a value taking a
- * context, which it typed as taking its written one, an inferred one none
- * (resolution/choosing/function-values.ts).
+ * function's, and each function it named as a value that may take a context, which it typed as
+ * taking its written one, an inferred one none (resolution/choosing/function-values.ts).
  */
 export interface ContextRecords extends FrameRecords {
   readonly locals: ReadonlyMap<FunctionDeclaration, FrameRecords>;
@@ -32,7 +31,7 @@ export const noRecords: ContextRecords = { needs: [], edges: [], locals: new Map
 
 /** Collects a pass's records as its body is checked: its own function's frame's, and the rest. */
 export interface ContextRecorder extends FrameRecorder, ContextRecords {
-  /** The recorder of `declaration`'s frame, a local function inferring a context of its own. */
+  /** The recorder of the frame of `declaration`, a local function. */
   readonly local: (declaration: FunctionDeclaration) => FrameRecorder;
   readonly value: (declaration: FunctionDeclaration) => void;
 }

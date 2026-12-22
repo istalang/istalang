@@ -243,6 +243,13 @@ export class Parameters {
       : undefined;
   }
 
+  /** What the provisional pass of `declaration`'s defaults recorded, if it has any. */
+  contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
+    return defaultValuesOf(declaration.parameters).length === 0
+      ? undefined
+      : this.#defaults.provisional(declaration).records;
+  }
+
   /** The provisional pass of `declaration`'s defaults (../body-passes.ts), if it has any. */
   #checkedDefaults(declaration: FunctionDeclaration): CheckedBody | undefined {
     return defaultValuesOf(declaration.parameters).length === 0

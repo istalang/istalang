@@ -2,8 +2,7 @@
  * Why a function value doesn't fit the function type expected of it, where one reason alone keeps
  * it out and a report can name it: what a closure captures beyond the sendability expected
  * (captured-sends.ts), or a field its context needs that the expected type's context doesn't give
- * (§6.1, §6.4), as a local function named only as a value, inferring its own, does
- * (constructs/declarations/functions/contexts/value-only-functions.ts). Each reports at the value,
+ * (§6.1, §6.4), as a function inferring its own from its body may. Each reports at the value,
  * naming it where it is written as a name; any other misfit is left to the plain one
  * (types/fitting/fit/index.ts).
  */

@@ -172,7 +172,7 @@ export class BodyChecker implements BodyContext {
     );
     const provides =
       kind.kind === 'function'
-        ? ownProvided(checker, module, kind.declaration, this.provisional)
+        ? ownProvided(checker, module, kind.declaration, kind.reading)
         : undefined;
     const root = rootScope({ ...ownScopeOf(this.checker, kind), provides }, returns);
     this.functions = new FunctionScopes(root, this.#passes);

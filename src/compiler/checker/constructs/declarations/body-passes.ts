@@ -1,6 +1,6 @@
 /**
- * A body checked in two passes, each an entry of its own (§6.1, docs/work/inferred-contexts/
- * design.md, "Two passes over a body"): a function's, a constant's initializer, a function's
+ * A body checked in two passes, each an entry of its own (§6.1, docs/work/done/
+ * inferred-contexts/design.md, "Two passes over a body"): a function's, a constant's initializer, a function's
  * defaults.
  *
  * - **Provisional:** it reads contexts as declared, recording what inferred ones leave open
@@ -134,8 +134,8 @@ function provisionalPass(entries: Entries<CheckerNote>, check: () => ReadBody): 
 
 /**
  * Whether no inferred context mattered to a provisional pass that recorded `records`, so the final
- * pass would check its body alike: no open frame in it, its own function's or a local function's
- * inferring its own, needed anything (`framesNothing`); and it typed each function it named as a
+ * pass would check its body alike: no frame in it, its own function's or a local function's,
+ * needed anything (`framesNothing`); and it typed each function it named as a
  * value as solved (`typesValuesAsSolved`).
  */
 function readsNoInferred(
@@ -149,7 +149,7 @@ function readsNoInferred(
 }
 
 /**
- * Whether an open frame that recorded `frame` came to take nothing a call doesn't give itself: it
+ * Whether a frame that recorded `frame` came to take nothing a call doesn't give itself: it
  * needed nothing of its own; and each function it called whose context was inferred took none but
  * `__caller`, which the call gives itself, with no struct spread as its context.
  */

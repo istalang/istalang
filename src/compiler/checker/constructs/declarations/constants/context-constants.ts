@@ -13,7 +13,7 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { ContextConstantQueries } from '../../../check.ts';
-import type { ContextReading } from '../../../contexts/body/pass-records.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
@@ -74,6 +74,11 @@ export class ContextConstantChecks implements ContextConstantQueries {
     const module = this.#checker.moduleOf(declaration);
     this.#types.get(declaration, module);
     return this.#bodies.final(declaration, module);
+  }
+
+  /** What the provisional pass of `declaration`'s initializer recorded. */
+  contextRecordsOf(declaration: ContextConstantDeclaration): ContextRecords {
+    return this.#bodies.provisional(declaration, this.#checker.moduleOf(declaration)).records;
   }
 
   /** The written type of `declaration`, if it has one. */

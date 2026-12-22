@@ -60,11 +60,11 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
 ) using ViewSetup as setup -> Computed<Fetched<R>>:
   const here = setup.asking
   const name = wireKey(run)
-  fn keyed() using ReactiveRunner -> (String, json.Json):
+  fn keyed() -> (String, json.Json):
     const given = json.encode(valueOf(arg))
     (`${name} ${json.stringify(given)}`, given)
 
-  fn unanswered() using ReactiveRunner -> (String, Ask)?:
+  fn unanswered() -> (String, Ask)?:
     const (key, given) = keyed()
     if here->asked.get(key) == none:
       (key, Ask{run: name, arg: given})

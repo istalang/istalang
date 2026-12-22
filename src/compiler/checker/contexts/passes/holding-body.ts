@@ -16,7 +16,9 @@ import {
 } from '../../../syntax/declarations/field-defaults.ts';
 import { isDefaultOf } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Annotation } from '../../../syntax/items.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { JoinedBody } from '../../surface/denotation.ts';
@@ -72,6 +74,15 @@ export function bodyDeclaring(
   return body === undefined ? undefined : passesAround(body, path, checker.typeRules);
 }
 
+/** What is kept of each body, by its owner (the banner): its checking, or what a pass recorded. */
+export interface HeldBodies<Kept> {
+  readonly functionBody: (declaration: FunctionDeclaration) => Kept | undefined;
+  readonly defaults: (declaration: FunctionDeclaration) => Kept | undefined;
+  readonly constant: (declaration: VariableDeclaration) => Kept | undefined;
+  readonly contextConstant: (declaration: ContextConstantDeclaration) => Kept | undefined;
+  readonly annotation: (module: ModuleId, annotation: Annotation) => Kept | undefined;
+}
+
 /**
  * The checked body holding the innermost of `path`, a node of `module` and the nodes holding it up
  * to its item, as checked: a field loop around it read as the body holding the loop.
@@ -81,36 +92,58 @@ function checkedBodyOn(
   module: ModuleId,
   path: readonly SyntaxNode[],
 ): CheckedBody | undefined {
-  const annotation = path.find((each): each is Annotation => each.kind === 'Annotation');
-  return annotation === undefined
-    ? bodyInItem(checker, path.toReversed())
-    : checker.annotations.bodyOf(module, annotation);
+  return keptOfBodyOn(
+    {
+      functionBody: (declaration) => checker.bodyOf(declaration),
+      defaults: (declaration) => checker.defaultsOf(declaration),
+      constant: (declaration) => checker.constantBodyOf(declaration),
+      contextConstant: (declaration) => checker.contextConstants.bodyOf(declaration),
+      annotation: (from, annotation) => checker.annotations.bodyOf(from, annotation),
+    },
+    module,
+    path,
+  );
 }
 
-/** The body holding the innermost of `inward`, an item and the nodes inside it down to a node. */
-function bodyInItem(
-  checker: BodyOwners,
+/**
+ * What `bodies` keeps of the body holding the innermost of `path`, a node of `module` and the nodes
+ * holding it up to its item; undefined outside every body.
+ */
+export function keptOfBodyOn<Kept>(
+  bodies: HeldBodies<Kept>,
+  module: ModuleId,
+  path: readonly SyntaxNode[],
+): Kept | undefined {
+  const annotation = path.find((each): each is Annotation => each.kind === 'Annotation');
+  return annotation === undefined
+    ? keptInItem(bodies, path.toReversed())
+    : bodies.annotation(module, annotation);
+}
+
+/** What is kept of the body holding the innermost of `inward`, an item and the nodes inside it. */
+function keptInItem<Kept>(
+  bodies: HeldBodies<Kept>,
   [item, part, inner, innermost]: readonly SyntaxNode[],
-): CheckedBody | undefined {
+): Kept | undefined {
   switch (item?.kind) {
     case 'FunctionDeclaration':
-      return bodyInFunction(checker, item, part, inner);
+      return keptInFunction(bodies, item, part, inner);
     case 'TraitDeclaration':
       return part?.kind === 'FunctionDeclaration'
-        ? bodyInFunction(checker, part, inner, innermost)
+        ? keptInFunction(bodies, part, inner, innermost)
         : undefined;
     case 'VariableDeclaration':
-      return part !== undefined && part !== item.type ? checker.constantBodyOf(item) : undefined;
+      return part !== undefined && part !== item.type ? bodies.constant(item) : undefined;
     case 'ContextConstantDeclaration':
-      return part === item.initializer ? checker.contextConstants.bodyOf(item) : undefined;
+      return part === item.initializer ? bodies.contextConstant(item) : undefined;
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
       return isDefaultOf(part, inner)
-        ? fieldDefaultsOf(checker, fieldsFunctionOf(item))
+        ? keptOfFieldDefaults(bodies, fieldsFunctionOf(item))
         : undefined;
     case 'EnumDeclaration':
       return part?.kind === 'Variant' && isDefaultOf(inner, innermost)
-        ? fieldDefaultsOf(checker, fieldsFunctionOf(item, part))
+        ? keptOfFieldDefaults(bodies, fieldsFunctionOf(item, part))
         : undefined;
     default:
       return undefined;
@@ -118,43 +151,25 @@ function bodyInItem(
 }
 
 /**
- * The body holding `inner` inside `part` of the function `declaration`: its body, the one block a
- * function holds, where a parameter's pattern is declared too (§6.1), or its defaults.
+ * What is kept of the body holding `inner` inside `part` of the function `declaration`: its body,
+ * the one block a function holds, where a parameter's pattern is declared too (§6.1), or its
+ * defaults.
  */
-function bodyInFunction(
-  checker: BodyOwners,
+function keptInFunction<Kept>(
+  bodies: HeldBodies<Kept>,
   declaration: FunctionDeclaration,
   part: SyntaxNode | undefined,
   inner: SyntaxNode | undefined,
-): CheckedBody | undefined {
-  if (inOwnBody(part, inner)) {
-    return checker.bodyOf(declaration);
+): Kept | undefined {
+  if (part?.kind === 'Block' || (part?.kind === 'Parameter' && inner === part.pattern)) {
+    return bodies.functionBody(declaration);
   }
-  return isDefaultOf(part, inner) ? checker.defaultsOf(declaration) : undefined;
+  return isDefaultOf(part, inner) ? bodies.defaults(declaration) : undefined;
 }
 
-/**
- * The function whose own body holds the innermost of `path`, a node and the nodes holding it up to
- * its item: a function's, a trait's default method's, through every lambda and local function
- * between; none for a node its defaults, a constant or a field's default hold.
- */
-export function functionBodyOn(path: readonly SyntaxNode[]): FunctionDeclaration | undefined {
-  const [item, part, inner, innermost] = path.toReversed();
-  const [declaration, block, pattern] =
-    item?.kind === 'TraitDeclaration' ? [part, inner, innermost] : [item, part, inner];
-  return declaration?.kind === 'FunctionDeclaration' && inOwnBody(block, pattern)
-    ? declaration
-    : undefined;
-}
-
-/** Whether `part` of a function, holding `inner`, is its body: its block or a parameter pattern. */
-function inOwnBody(part: SyntaxNode | undefined, inner: SyntaxNode | undefined): boolean {
-  return part?.kind === 'Block' || (part?.kind === 'Parameter' && inner === part.pattern);
-}
-
-function fieldDefaultsOf(
-  checker: BodyOwners,
+function keptOfFieldDefaults<Kept>(
+  bodies: HeldBodies<Kept>,
   fields: FieldsFunction | undefined,
-): CheckedBody | undefined {
-  return fields === undefined ? undefined : checker.defaultsOf(fields);
+): Kept | undefined {
+  return fields === undefined ? undefined : bodies.defaults(fields);
 }

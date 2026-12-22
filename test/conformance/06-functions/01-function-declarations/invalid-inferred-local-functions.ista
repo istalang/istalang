@@ -1,5 +1,5 @@
-# A local function named only as a value infers a context of its own (§6.1), so it fits no
-# function type giving less than it needs (5560).
+# A local function writing no clause infers a context of its own (§6.1), so it fits no function
+# type giving less than it needs (5560).
 
 fn reads() using{g: Int} -> Int: g
 fn giving(body: fn() using{h: Int} -> Int) -> Int: Using{h: 1} { body() }

@@ -11,6 +11,8 @@ fn calledWithNothing() -> Int: old()
 fn calledWrong() -> Int: old(true)
 #~^ 5001 `true`
 fn parenthesized() -> Int: (old)(true)
-#~^ 5915 `old` #~^ 5001 `true`
+#~^ 5001 `true`
+fn parenthesizedRight() -> Int: (old)(1)
+#~^ 5915 `(old)(1)`
 fn applied() -> Int: old<Int>(true)
 #~^ 5020 `old<Int>(true)`

@@ -16,10 +16,8 @@
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { FrameRecords } from '../../../contexts/body/context-records.ts';
-import type { ContextReading } from '../../../contexts/body/pass-records.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { functionBodyOn } from '../../../contexts/passes/holding-body.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { markOfFunction } from '../../../types/marks/function-marks.ts';
@@ -117,18 +115,9 @@ export class FunctionChecks {
     return this.#hasBody(declaration) ? this.#bodies.final(declaration) : undefined;
   }
 
-  /**
-   * What `declaration`'s frame recorded in the provisional pass checking it (the banner): its own
-   * pass's, or for a local function inferring its own context, the pass of the function it is
-   * written in; none for one without a body.
-   */
-  contextRecordsOf(declaration: FunctionDeclaration): FrameRecords | undefined {
-    if (!declaration.isLocal) {
-      return this.#provisionalOf(declaration)?.records;
-    }
-    const module = this.#checker.moduleOf(declaration);
-    const around = functionBodyOn(this.#checker.inputs.holdersOf(module, declaration));
-    return around && this.#provisionalOf(around)?.records.locals.get(declaration);
+  /** What the provisional pass of `declaration`'s body recorded; none for one without a body. */
+  contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
+    return this.#provisionalOf(declaration)?.records;
   }
 
   /** The provisional pass of a function with one; a function without, such as an extern, has none. */

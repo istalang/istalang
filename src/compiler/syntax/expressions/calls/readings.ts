@@ -7,16 +7,21 @@ import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import type { SyntaxNode } from '../../tree/index.ts';
 import { type Identifier, isMissingName, type NodeOf } from '../../tree/node.ts';
 import type { TypeNode } from '../../types/index.ts';
-import type { Expression } from '../index.ts';
+import { type Expression, unparenthesized } from '../index.ts';
 import type { Call, CallArgument } from './index.ts';
 
 /**
  * What `node` calls by name, without the type arguments written after it, which are the call's
- * (§8.1): `f` of `f<Int>(x)`. An optional call's callee is a value, type arguments and all (§10.4).
+ * (§8.1): `f` of `f<Int>(x)`, and of `(f)(x)`, as parentheses change nothing about a name. An
+ * optional call's callee is a value, type arguments and all (§10.4).
  */
 export function calledName(node: Call): Expression {
   const { callee } = node;
-  return callee.kind === 'TypeApplication' && !node.isOptional ? callee.target : callee;
+  if (callee.kind === 'TypeApplication' && !node.isOptional) {
+    return callee.target;
+  }
+  const bare = unparenthesized(callee);
+  return bare.kind === 'Identifier' ? bare : callee;
 }
 
 /** The name spelling the function `node` calls: a bare name, or a member's; undefined for any other callee. */
@@ -42,16 +47,13 @@ export function writtenArgumentsOf(node: Call): readonly CallArgument[] {
 
 /**
  * The call `node` is the callee of, among `holders`, the nodes holding it innermost first: as
- * written, or by name before type arguments that are the call's (`calledName`); undefined when it
- * is no callee.
+ * written, or by name (`calledName`); undefined when it is no callee.
  */
 export function callOfCallee(node: SyntaxNode, holders: readonly SyntaxNode[]): Call | undefined {
-  const [holder, ...outer] = holders;
-  if (holder?.kind === 'TypeApplication' && holder.target === node) {
-    const [call] = outer;
-    return call?.kind === 'Call' && calledName(call) === node ? call : undefined;
-  }
-  return holder?.kind === 'Call' && holder.callee === node ? holder : undefined;
+  const call = holders.find(({ kind }) => kind !== 'TypeApplication' && kind !== 'Parenthesized');
+  return call?.kind === 'Call' && (call.callee === node || calledName(call) === node)
+    ? call
+    : undefined;
 }
 
 /**

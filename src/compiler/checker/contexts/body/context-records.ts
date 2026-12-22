@@ -1,9 +1,8 @@
 /**
  * What a function's provisional pass records of the contexts it can't read yet (§6.1,
- * docs/work/inferred-contexts/design.md, "Two passes over a body"): what each open frame was asked
- * for, and the calls in it to functions whose contexts are still inferred. A body's own function's
- * frame is one; a local function named only as a value, which infers a context of its own, is
- * another, recorded apart (`locals`). Solving reads them
+ * docs/work/done/inferred-contexts/design.md, "Two passes over a body"): what each named function's
+ * frame, the body's own or a local function's, was asked for where its context is open, and the
+ * calls in it to functions whose contexts are still inferred (pass-records.ts). Solving reads them
  * (constructs/declarations/functions/contexts/context-needs.ts); the final pass, which reads every
  * context solved, records none.
  */
@@ -14,7 +13,7 @@ import type { Substitution } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** Where a need comes from: the call bringing it in, by where it is and how it names its callee. */
-export interface NeedOrigin {
+interface NeedOrigin {
   readonly span: AnchoredSpan;
   readonly callee: string;
 }
@@ -38,13 +37,13 @@ export interface ContextEdge {
   readonly origin: NeedOrigin;
 }
 
-/** What one open frame recorded (the banner): the fields it was asked for, and its calls. */
+/** What one frame recorded (the banner): the fields it was asked for, and its calls. */
 export interface FrameRecords {
   readonly needs: readonly ContextNeed[];
   readonly edges: readonly ContextEdge[];
 }
 
-/** Collects one open frame's records as its body is checked. */
+/** Collects one frame's records as its body is checked. */
 export interface FrameRecorder extends FrameRecords {
   readonly need: (need: ContextNeed) => void;
   readonly edge: (edge: ContextEdge) => void;
