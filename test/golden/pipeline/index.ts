@@ -33,6 +33,7 @@ import {
   type HostExterns,
 } from '../../../src/runtime/host/boundary/host-natives.ts';
 import type { WorldProgram } from '../../../src/runtime/host/program.ts';
+import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
@@ -90,6 +91,7 @@ export function compiledAt(
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
     buffers: [{ id, label: path, read: () => text }],
+    sideRunner: testSideRunner,
   });
   prepare?.(program, id);
   const compilation = compileProgram(program, id, { starts });

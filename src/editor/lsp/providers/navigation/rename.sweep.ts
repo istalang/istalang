@@ -16,8 +16,7 @@ import {
   type WorkspaceEdit,
 } from 'vscode-languageserver/node';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
-import { diagnoseModule } from '../../../../compiler/compile.ts';
+import { checkerOf, diagnoseModule } from '../../../../compiler/compile.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
@@ -29,6 +28,7 @@ import { structTypeFieldOf } from '../../../../compiler/syntax/types/structs.ts'
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
+import { testSideRunner } from '../../../../runtime/host/side-program.test-kit.ts';
 import type { NamePlace } from '../../../language-service/navigation/declarations.ts';
 import {
   isSamePlace,
@@ -204,9 +204,9 @@ async function renamingProblems(
     newName,
   });
   const { texts, moved } = applied(edit ?? {}, newName);
-  const renamed = projectProgramLoader(corpus.directory)(texts, corpusProgram);
+  const renamed = projectProgramLoader(corpus.directory, testSideRunner)(texts, corpusProgram);
   // Checked as the language server checks an edit: after the corpus, re-checking what it changed.
-  checkProgram(renamed, { previous: corpusProgram });
+  checkerOf(renamed, { previous: corpusProgram });
   const after = diagnosticsOf(renamed, (message) => message.replaceAll(newName, old));
   const declaringNow = moved.get(`${declaring.module} ${declaringAt.start}`);
   return [

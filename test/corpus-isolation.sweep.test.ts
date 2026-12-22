@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnoseModule } from '../src/compiler/compile.ts';
 import { idOf, programOf } from '../src/compiler/program/program.test-kit.ts';
 import type { Program } from '../src/compiler/program/program.ts';
+import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
 import { stdEnvironment } from '../src/stdlib/stdlib-loader.ts';
 import { sampledByChapter } from './conformance/harness/sample.ts';
 import { fitOf, markedIn } from './conformance/harness/stated.ts';
@@ -26,6 +27,7 @@ function project(): Program {
   loaded ??= programOf(conformanceModules, {
     ...stdEnvironment(),
     roots: Object.keys(conformanceModules),
+    sideRunner: testSideRunner,
   });
   return loaded;
 }
