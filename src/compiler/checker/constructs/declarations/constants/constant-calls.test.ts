@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { outOfFuelMessage } from '../../../../../foundation/language/failure-messages.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { reportedMessages } from '../../../check.test-kit.ts';
@@ -152,6 +153,23 @@ describe("a call's failure", () => {
       expect([constantValue('x'), constantValue('y')]).toEqual([undefined, undefined]);
     },
   );
+
+  it.each([
+    [
+      { kind: 'refused', capability: 'random', trace: '' },
+      "A constant's call can't use random values: the build runs it, and every build must compute the same value.",
+    ],
+    [
+      { kind: 'outOfFuel', trace: 'at f (main.ista:1)' },
+      `This call stopped while the build computed the constant: ${outOfFuelMessage}\nat f (main.ista:1)`,
+    ],
+  ] as const)('is said in the words a run says it in', (failure, message) => {
+    const { messages } = checkedWithEvaluator(
+      ['fn f() -> Int: 1', 'const x = f()'].join('\n'),
+      answering({ failure }),
+    );
+    expect(messages).toEqual([message]);
+  });
 
   it("names the panic's message and trace", () => {
     const { messages } = checkedWithEvaluator(
