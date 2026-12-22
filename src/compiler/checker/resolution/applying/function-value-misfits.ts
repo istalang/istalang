@@ -49,15 +49,16 @@ function explainedContext(
   context: BodyContext,
   node: Expression,
   found: Type,
-  { expected, unfound = new Set() }: Expectation,
+  { expected, unfound }: Expectation,
 ): boolean {
   if (found.kind !== 'function') {
     return false;
   }
   const fits = (from: Type, to: Type) => context.checker.fitOf(from, to) !== undefined;
+  const open = unfound?.() ?? new Set<OpenKey>();
   // Taking the expected context, it would fit: only then is its own why.
   const fitsButContext = (to: Type) =>
-    to.kind === 'function' && fits(withContextOf(found, to, unfound), to);
+    to.kind === 'function' && fits(withContextOf(found, to, open), to);
   const taken = memberTaken(expected, fitsButContext);
   if (taken.kind !== 'function' || !fitsButContext(taken)) {
     return false;

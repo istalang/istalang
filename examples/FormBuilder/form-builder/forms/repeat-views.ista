@@ -55,10 +55,10 @@ fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
       }
     )
   )
-  # The views of `shown`, each built as its row was made.
-  fn rowViews(shown: Array<ListRow<R>>) -> Array<_RowView<R>>:
+  # The views of the list's rows, each built as its row was made.
+  fn rowViews() -> Array<_RowView<R>>:
     let views: Array<_RowView<R>> = []
-    for row in shown:
+    for row in self.list.rows.read():
       if built->value.filter(fn b: b.row == row).at(0) is _RowView<R> as each:
         views.push(each)
     built->value = views
@@ -66,7 +66,7 @@ fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
 
   fn draw() -> Drawn:
     if not here.visible.read(): return hidden
-    const views = rowViews(self.list.rows.read())
+    const views = rowViews()
     let rows: Array<Row> = []
     let valid = true
     for each in views:
@@ -104,6 +104,6 @@ fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
           self.list.remove(row)
         true
       case _:
-        here.visible.read() and rowViews(self.list.rows.read()).some(fn each: each.view.route.eval(event))
+        here.visible.read() and rowViews().some(fn each: each.view.route.eval(event))
 
   View{drawn: here.graph.computed(draw), route}

@@ -55,7 +55,7 @@ bus.subscribe(fn(msg): {
 })
 ```
 
-**Functions are values.** A local `fn` declaration is the same as binding a lambda to a `const` at that point. There is no hoisting inside a function, so a local function can only be used after its declaration. These two are equivalent:
+**Functions are values.** A local `fn` declaration binds a function to a constant at that point, as binding a lambda to a `const` does, but for the context it takes (below). There is no hoisting inside a function, so a local function can only be used after its declaration. These two are equivalent:
 
 ```ista
 fn main():
@@ -67,7 +67,7 @@ fn main():
     fn result(): 5
 ```
 
-The only difference is that a lambda can also be bound with `let` and reassigned, while a named `fn` is always constant. Both can call themselves: a named `fn` through its name, and a lambda through its own name if it has one. Top-level functions are module declarations, so they may appear in any order (§2.1).
+They differ in two ways. A lambda can also be bound with `let` and reassigned, while a named `fn` is always constant. And a named `fn` takes its own context, the one its clause writes or its body needs, from where it is called, while a lambda takes the clause of the type it is expected as and reads the rest from around it, where it is written (§6.1). Both can call themselves: a named `fn` through its name, and a lambda through its own name if it has one. Top-level functions are module declarations, so they may appear in any order (§2.1).
 
 **What a lambda or local function may be.**
 

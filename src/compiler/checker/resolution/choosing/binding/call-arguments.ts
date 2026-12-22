@@ -97,17 +97,30 @@ export interface Misfit {
   readonly index: number;
   readonly expected: Type;
   /** The call's own type parameters `expected` still mentions, found nothing for: they refuse none. */
-  readonly unfound: ReadonlySet<OpenKey>;
+  readonly unfound: () => ReadonlySet<OpenKey>;
   /** Where `expected` is a member parameter, the union it stands for, as the call settled it. */
   readonly memberOf?: Type | undefined;
 }
 
-/** The parameters `inference` infers that `declared` mentions, nothing found for them so far. */
-export function unfoundIn(inference: Inference, declared: Type): ReadonlySet<OpenKey> {
+/**
+ * `declared` as `inference` has it so far, and what it hasn't found there: what a misfit there
+ * expects. What was found is kept, since the arguments matched after may find more.
+ */
+export function expectedNow(
+  inference: Inference,
+  declared: Type,
+): Pick<Misfit, 'expected' | 'unfound'> {
   const found = inference.substitution();
-  // A key opening leaves is none of the call's own.
-  const opened = inference.open(declared);
-  return new Set(openKeysIn(declared).filter((key) => !(found.has(key) || mentions(opened, key))));
+  return {
+    expected: inference.substituted(declared, found),
+    unfound: () => {
+      // A key opening leaves is none of the call's own.
+      const opened = inference.open(declared);
+      return new Set(
+        openKeysIn(declared).filter((key) => !(found.has(key) || mentions(opened, key))),
+      );
+    },
+  };
 }
 
 /** Why a candidate can't take a call's arguments. */
