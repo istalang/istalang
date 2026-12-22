@@ -1,13 +1,14 @@
 /**
  * A snapshot read as another program's (docs/arch/runtime.md, "Snapshots"): every number in it
  * renamed as plan.ts finds what it names, each value laid out as its type is now (values.ts), each
- * parked call moved to the same wait of the same code (frames.ts). The program's own snapshots are
- * its as they are.
+ * parked call moved to the same wait of the same code (frames.ts).
  *
  * - **Whole or not at all:** everything without a counterpart is gathered, then refused in one
  *   diagnostic, so nothing half-translated is ever run or written.
  * - **Objects keep their ids,** so what shared an object, a cell or a handle still does. Only what
  *   the instance still reaches is translated: an object a dropped field alone held goes with it.
+ * - **Every field is stated, none carried over unread** (`allOf`): a field added to the format fails
+ *   to compile here until it says how it is read, as one naming an entry or an object must be renamed.
  * - **What code alone can finish** is left to settle.ts: the fields a declaration computes, and what
  *   a dropped field held that disposing must see.
  */
@@ -15,6 +16,7 @@
 import type { Legend } from '../../../../definition/run/legend.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import { allOf } from '../../../../foundation/structures/stated-fields.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
 import {
@@ -22,27 +24,18 @@ import {
   type Snapshot,
   statusWith,
 } from '../../instances/snapshot/format.ts';
-import { translatedExecution } from './frames.ts';
+import { type ObjectOf, translatedExecution } from './frames.ts';
 import { planBetween } from './plan.ts';
-import { asItIs, type Translated } from './translated.ts';
+import type { Translated } from './translated.ts';
 import { ValueTranslation } from './values.ts';
 
-/** A program as a snapshot is read in it: its identity, and its legend, asked for by another's. */
-export interface ProgramMeaning {
-  readonly hash: string;
-  readonly legend: () => Legend;
-}
-
-/** `snapshot`, of program `from`, in the terms of `to`; refused naming all `to` has none of. */
+/** `snapshot`, of `from`'s program, in the terms of `to`'s; refused naming all it has none of. */
 export function translated(
   snapshot: Snapshot,
-  from: ProgramMeaning,
-  to: ProgramMeaning,
+  from: Legend,
+  to: { readonly hash: string; readonly legend: Legend },
 ): Translated {
-  if (from.hash === to.hash) {
-    return asItIs(snapshot);
-  }
-  const plan = planBetween(from.legend(), to.legend());
+  const plan = planBetween(from, to.legend);
   const values = new ValueTranslation(snapshot.objects, snapshot.serial, plan);
   const kept = keptIn(values, snapshot);
   const objects: PersistedObject[] = [];
@@ -64,34 +57,45 @@ export function translated(
   };
 }
 
-/** What `snapshot` keeps beside its objects, each it names reached. */
-function keptIn(values: ValueTranslation, snapshot: Snapshot): Omit<Snapshot, 'objects'> {
+/** What `snapshot` keeps beside its program and objects, each it names reached. */
+function keptIn(
+  values: ValueTranslation,
+  snapshot: Snapshot,
+): Omit<Snapshot, 'definition' | 'objects'> {
   const { value, object } = values;
-  const { encoder, live, timers, watches, ready, invocations, bindings } = snapshot;
-  return {
-    ...snapshot,
+  return allOf<Omit<Snapshot, 'definition' | 'objects'>>({
+    instance: snapshot.instance,
+    lineage: snapshot.lineage,
     status: statusWith(snapshot.status, value),
-    ...(encoder === undefined ? {} : { encoder: values.reference(encoder) }),
-    live: live.map(object),
-    timers: timers.map((each) => ({ ...each, future: object(each.future) })),
-    watches: watches.map((each) => ({ ...each, future: object(each.future) })),
-    ready: ready.map((each) =>
+    serial: snapshot.serial,
+    seed: snapshot.seed,
+    sequence: snapshot.sequence,
+    spawned: snapshot.spawned,
+    crashEveryAwait: snapshot.crashEveryAwait,
+    terminatesOnPanic: snapshot.terminatesOnPanic,
+    encoder: snapshot.encoder && values.reference(snapshot.encoder),
+    live: snapshot.live.map(object),
+    timers: snapshot.timers.map(({ at, future }) => ({ at, future: object(future) })),
+    watches: snapshot.watches.map(({ future, instance }) => ({ future: object(future), instance })),
+    ready: snapshot.ready.map((each) =>
       'execution' in each
         ? { execution: object(each.execution), decision: value(each.decision) }
         : { call: value(each.call), arguments: each.arguments.map(value) },
     ),
-    invocations: invocations.map(({ host, ...each }) => ({
-      ...each,
-      future: object(each.future),
-      ...(host === undefined ? {} : { host: { ...host, encoder: values.reference(host.encoder) } }),
-    })),
+    invocations: snapshot.invocations.map(({ future, root, host }) =>
+      allOf<Snapshot['invocations'][number]>({
+        future: object(future),
+        root,
+        host: host && { call: host.call, encoder: values.reference(host.encoder) },
+      }),
+    ),
     contextConstants: contextConstantsOf(values, snapshot),
-    bindings: bindings.map(({ target, bound, ...each }) => ({
-      ...each,
+    bindings: snapshot.bindings.map(({ id, target, bound }) => ({
+      id,
       target: values.instance({ function: target })?.runs.function ?? target,
       bound: value(bound),
     })),
-  };
+  });
 }
 
 /** The context constants the running program makes too; what any other holds is let go of. */
@@ -123,36 +127,41 @@ function written(
 }
 
 const translators: Handlers<ValueTranslation, PersistedObject, [], PersistedObject> = {
-  cell: (values, cell) => {
-    const { shared } = cell;
-    return shared === undefined
-      ? { ...cell, value: values.value(cell.value) }
-      : {
-          ...cell,
-          value: values.sharedValue(shared, cell.value),
-          shared: values.type(shared),
-        };
-  },
-  future: ({ value }, { waiting, ...future }) => ({
-    ...future,
-    value: value(future.value),
-    ...(waiting === undefined
-      ? {}
-      : {
-          waiting: {
-            waiters: value(waiting.waiters),
-            arrived: value(waiting.arrived),
-            disposed: value(waiting.disposed),
-            awaited: value(waiting.awaited),
-          },
-        }),
-  }),
+  cell: (values, { kind, id, disposed, value, shared }) =>
+    allOf<ObjectOf<'cell'>>({
+      kind,
+      id,
+      disposed,
+      value: shared === undefined ? values.value(value) : values.sharedValue(shared, value),
+      shared: shared === undefined ? undefined : values.type(shared),
+    }),
+  future: ({ value }, { kind, id, disposed, settled, value: given, waiting }) =>
+    allOf<ObjectOf<'future'>>({
+      kind,
+      id,
+      disposed,
+      settled,
+      value: value(given),
+      waiting: waiting && {
+        waiters: value(waiting.waiters),
+        arrived: value(waiting.arrived),
+        disposed: value(waiting.disposed),
+        awaited: value(waiting.awaited),
+      },
+    }),
   execution: translatedExecution,
-  endedCall: ({ object }, call) => ({ ...call, future: object(call.future) }),
-  weakReference: ({ object }, weak) => ({
-    ...weak,
-    ...(weak.whenDisposed === undefined ? {} : { whenDisposed: object(weak.whenDisposed) }),
-  }),
-  resource: (values, resource) => ({ ...resource, type: values.type(resource.type) }),
+  endedCall: ({ object }, { kind, id, disposed, future }) =>
+    allOf<ObjectOf<'endedCall'>>({ kind, id, disposed, future: object(future) }),
+  // What it watches isn't held by it, so not reached by it either (`written`).
+  weakReference: ({ object }, { kind, id, disposed, target, whenDisposed }) =>
+    allOf<ObjectOf<'weakReference'>>({
+      kind,
+      id,
+      disposed,
+      target,
+      whenDisposed: whenDisposed === undefined ? undefined : object(whenDisposed),
+    }),
+  resource: (values, { kind, id, disposed, type, payload }) =>
+    allOf<ObjectOf<'resource'>>({ kind, id, disposed, type: values.type(type), payload }),
   node: () => unreachable('A node is translated by what names it.'),
 };

@@ -13,7 +13,7 @@
  *   (codegen/calling-convention.ts `plainArityOf`).
  * - **A start states how many arguments it takes,** which a host is held to before anything runs.
  * - **A type is its facts** (../tables/types.ts `runType`): no entry's name, no field's
- *   annotations.
+ *   annotations, nor what completes an older value, its program's keys'.
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
  * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
  *   code (codegen/build/built-module.ts `embeddedOf`), which a browser receives
@@ -106,13 +106,19 @@ export function runTablesOf(definition: Definition): RunTables {
 
 function runTypeOf({ name: _entryName, ...entry }: TypeDefinition): RunType {
   switch (entry.kind) {
-    case 'struct':
-      return { ...entry, fields: entry.fields.map(runFieldOf) };
+    case 'struct': {
+      const { defaults: _defaults, ...rest } = entry;
+      return { ...rest, fields: entry.fields.map(runFieldOf) };
+    }
+    case 'shared': {
+      const { defaults: _defaults, ...rest } = entry;
+      return rest;
+    }
     case 'enum': {
       const { none: _none, ...rest } = entry;
       return {
         ...rest,
-        variants: entry.variants.map((variant) => ({
+        variants: entry.variants.map(({ defaults: _defaults, ...variant }) => ({
           ...variant,
           fields: variant.fields.map(runFieldOf),
         })),
@@ -161,7 +167,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 }
 
 /** The run tables' format version, bumped with every change to their shape. */
-const runTablesVersion = 9;
+const runTablesVersion = 10;
 
 export const runTablesFormat = defineFormat('istalang-run-tables', runTablesVersion, runTables);
 

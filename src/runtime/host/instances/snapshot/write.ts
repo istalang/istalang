@@ -276,8 +276,6 @@ function fieldsOf(object: RunObject, naming: Naming): PersistedObject {
       kind: 'cell',
       id,
       value: persisted(object.value),
-      valueCounted: object.valueCounted,
-      counted: object.counted,
       ...(object.shared === undefined ? {} : { shared: object.shared }),
     };
   }

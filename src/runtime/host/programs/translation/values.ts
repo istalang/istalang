@@ -179,10 +179,14 @@ export class ValueTranslation {
     }
   }
 
-  /** Notes that object `id` lost a holder; a cell whose holders nothing counts has none to lose. */
+  /** Notes that object `id` lost a holder; a shared struct's that nothing disposes just goes. */
   #release(id: number): void {
     const object = this.older.get(id);
-    if (!(object?.kind === 'cell' && !object.counted)) {
+    const plain =
+      object?.kind === 'cell' &&
+      object.shared !== undefined &&
+      !this.plan.disposable(object.shared);
+    if (!plain) {
       this.released.add(this.object(id));
     }
   }

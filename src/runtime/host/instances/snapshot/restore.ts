@@ -6,7 +6,7 @@
  * - A snapshot that doesn't fit its Definition is refused before anything of it resumes: one naming
  *   an object it doesn't hold, or an execution whose frame its entry couldn't have parked.
  * - Holders are counted again, as the run that wrote the snapshot counted them: what a counted
- *   register, a cell holding a counted value, a future, a call's arguments and a context constant
+ *   register, a cell, a future, a call's arguments and a context constant
  *   hold each count once (`Lifetimes.adopt`), a run object where its holders are counted. A node the snapshot wrote as an object comes back as one node, which each
  *   of its holders counts; any other composite comes back as a tree, under the one holder it is
  *   read under. A disposed object holds nothing, its disposal having let go of it.
@@ -169,9 +169,8 @@ const makers: Handlers<
   [],
   void
 > = {
-  cell: ({ objects }, cell) => {
-    const counting = { valueCounted: cell.valueCounted, counted: cell.counted };
-    objects.set(cell.id, new Cell(cell.id, null, counting, cell.shared));
+  cell: ({ run, objects }, cell) => {
+    objects.set(cell.id, new Cell(cell.id, null, run.tables.types, cell.shared));
   },
   future: ({ objects }, future) => {
     if (!objects.has(future.id)) {

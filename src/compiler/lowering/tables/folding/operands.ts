@@ -20,20 +20,22 @@
  * - **The passes of a field loop** share their code as instances do (field-loops/), each a member.
  */
 
+import {
+  type Building,
+  builtTypeOf,
+  sharedStructBuilt,
+} from '../../../../definition/analysis/built-types.ts';
 import type {
   Instruction,
   InstructionOf,
 } from '../../../../definition/instructions/instruction.ts';
 import type { Place } from '../../../../definition/instructions/places.ts';
-import type { TypeId } from '../../../../definition/table-ids.ts';
 import {
   type InstanceOperand,
   isSlot,
   type SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
-import { type Building, builtTypeOf } from '../../../../definition/tables/functions.ts';
 import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
-import { disposeOf } from '../../../../definition/tables/type-facts.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { allAlike, type MemberScope, type PassItem, type Sharing } from './sharing.ts';
 
@@ -137,15 +139,11 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     shared: ([first = unreachable('A class has members.')]) => first,
   },
   newCell: {
-    blanked: (i, scope) => ({ ...i, disposes: cellDispose(scope, i) !== undefined }),
+    blanked: (i, scope) => ({ ...i, ofStruct: structOfCell(scope, i) !== undefined }),
     shared: (each, sharing) => {
-      const [first] = each;
-      const own = first ?? unreachable('A class has members.');
-      const scopes = each.map((i, at) => [memberAt(sharing, at), i] as const);
-      const stated = sharing.typesCells
-        ? scopes.map(([scope, i]) => sharedStructOf(scope, i))
-        : scopes.map(([scope, i]) => cellDispose(scope, i));
-      return allAlike(stated) ? own : sharedBuiltType(each, sharing);
+      const [first = unreachable('A class has members.')] = each;
+      const structs = each.map((i, at) => structOfCell(memberAt(sharing, at), i));
+      return allAlike(structs) ? first : sharedBuiltType(each, sharing);
     },
   },
   switch: {
@@ -315,19 +313,9 @@ function builtTypeItem(sharing: Sharing): (instruction: Building, at: number) =>
   return (building, at) => ({ kind: 'type', type: builtTypeIn(memberAt(sharing, at), building) });
 }
 
-/** The shared struct a cell made in `dst` is the value of; none for a variable's cell. */
-function sharedStructOf({ entry, types }: MemberScope, building: Building): TypeId | undefined {
-  const type = builtTypeOf(entry, building);
-  return type === undefined || isSlot(type) || types[type]?.kind !== 'shared' ? undefined : type;
-}
-
-/** The `dispose` a cell made in `dst` runs: its named type's, if it declares one. */
-function cellDispose(
-  { entry, types }: MemberScope,
-  building: Building,
-): InstanceReference | undefined {
-  const type = builtTypeOf(entry, building);
-  return type === undefined || isSlot(type) ? undefined : disposeOf(types, type);
+/** The shared struct the cell `building` makes in a member is the value of, if of one. */
+function structOfCell({ entry, types }: MemberScope, building: Building) {
+  return sharedStructBuilt(types, entry, building);
 }
 
 /** The named type a member, lowered and never read from a slot, builds a value of. */

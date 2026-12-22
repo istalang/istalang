@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-16
+last_updated: 2026-12-22
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -31,6 +31,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - collect the edges a graph known node by node reaches from some roots, each node's edges once → `edgesReachedFrom`; the nodes it reaches → `nodesReachedFrom` (`src/foundation/structures/graphs/reachable.ts`)
 - order a rooted graph known node by node in reverse postorder, find its dominators (immediate, tree children, `dominates`) or the loops its back edges head and whether it is reducible → `reversePostorder`, `dominatorsOf`, `loopsOf` (`src/foundation/structures/graphs/dominators.ts`); never a walk of your own avoiding a node
 - give each of some items a slot it fits, some slots taking one item at most, by a memoized search → `assignedApart`, `Slots` (`src/foundation/structures/assignment.ts`); never a backtracking loop of your own
+- copy a value of a type by hand so that a field the type gains fails to compile, never passed on unread as a spread does → `allOf` (`src/foundation/structures/stated-fields.ts`)
 - fail on a broken toolchain invariant → `unreachable`, `Unreachable` (`src/foundation/structures/unreachable.ts`)
 
 ## One-way rules

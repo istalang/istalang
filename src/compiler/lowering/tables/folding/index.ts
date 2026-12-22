@@ -31,7 +31,6 @@
  *   so it stops once every class left needs its own.
  */
 
-import { makesInstances } from '../../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
 import { type ClosureTarget, referencesIn, renumbered } from '../../../../definition/references.ts';
@@ -158,13 +157,12 @@ function foldedBy(
       closure: ({ function: entry }) => closureOf(entry),
     },
   });
-  const typesCells = makesInstances(unfolded);
   const dictionaries: Dictionary[] = [];
   const dictionaryKeys: string[] = [];
   const shared = new Map<FoldClass, ClassEntry>();
   for (const members of classes) {
     const [own] = members;
-    const folding = classEntry(named, members, { instanceOf, numbering, typesCells });
+    const folding = classEntry(named, members, { instanceOf, numbering });
     const alone = {
       ...folding.entry,
       ...fingerprintOf(numbering, own),
@@ -257,7 +255,6 @@ function unsharedOf({ starts, purpose }: Pick<Unfolded, 'starts' | 'purpose'>): 
 interface ClassScope {
   readonly instanceOf: InstanceOf;
   readonly numbering: EntryNumbering;
-  readonly typesCells: boolean;
 }
 
 /** The entry a class's members share, and each slot's items, by member. */
@@ -270,7 +267,7 @@ interface ClassEntry {
 function classEntry(
   { functions, types }: Unfolded,
   members: FoldClass,
-  { instanceOf, numbering, typesCells }: ClassScope,
+  { instanceOf, numbering }: ClassScope,
 ): { readonly entry: FunctionDefinition; readonly items: readonly (readonly DictionaryItem[])[] } {
   const [own] = members;
   const ownEntry = functions[own] ?? unreachable(`No function ${String(own)}.`);
@@ -283,7 +280,7 @@ function classEntry(
     return entry?.kind === 'code' ? { entry, types, index } : unreachable('Only code folds.');
   });
   const { items, slot } = classSlots(ownItems.length);
-  const sharing: Sharing = { members: scopes, instanceOf, slot, alike: allAlike, typesCells };
+  const sharing: Sharing = { members: scopes, instanceOf, slot, alike: allAlike };
   const instructions = ownEntry.instructions.map((_, at) =>
     sharedOf(
       scopes.map(({ entry }) => entry.instructions[at] ?? unreachable('Members are alike.')),

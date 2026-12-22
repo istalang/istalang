@@ -6,7 +6,10 @@
  *   that runs it (../programs/known-programs.ts); one the store lacks is none. One read in
  *   another program than committed it is written so at once where it runs here, so what completing
  *   it did is done once, whatever the host's snapshot budget (§14), which its next segment's commit
- *   is held to; one read only for its end is left as it was, its outcome completed at each read.
+ *   is held to, and its log records leave with it, as a segment's do; one read only for its end is
+ *   left as it was, its outcome completed at each read, which so logs nothing.
+ * - **Read to be terminated** (`heldToEnd`), one the running program can't stand for is read for how
+ *   it panicked alone, so nothing blocks ending it; what it held isn't known, so isn't disposed.
  * - **Scope.** A scoped world runs one instance and those it spawns there, and reads any other only
  *   for its end (../durable-world.ts); any other world runs every one it holds.
  * - **Spawned, not yet made.** A spawn makes its child only as its parent's segment commits (§14),
@@ -15,6 +18,7 @@
  *   spawned it, so the store lost it, and waiting would hang for good.
  */
 
+import type { LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
@@ -27,6 +31,8 @@ import { type Snapshot, snapshotFormat } from './snapshot/format.ts';
 interface ReadBack {
   readonly program: WorldProgram;
   readonly committed: Snapshot;
+  /** The log records completing it wrote. */
+  readonly logs: readonly LogRecord[];
 }
 
 /** What the residents need of their world. */
@@ -36,6 +42,8 @@ export interface ResidentSeams {
   readonly read: (snapshot: Snapshot) => ReadBack;
   /** The same of an instance read only for how it ended (../programs/known-programs.ts). */
   readonly readEnd: (snapshot: Snapshot) => ReadBack;
+  /** Told of the log records an instance's completing wrote, once its snapshot is. */
+  readonly logged: (logs: readonly LogRecord[]) => void;
   /** A fresh run of a resident, read back as it last committed if it did. */
   readonly committedRun: (resident: Resident) => Run;
   /** Told of each resident made that hasn't ended, which begins a life (live-runs/open-runtimes.ts). */
@@ -92,6 +100,20 @@ export class Residents {
     return this.#byName.get(name) ?? this.load(name);
   }
 
+  /** The instance `name` as `held` gives it, or, untranslatable, holding nothing (the banner). */
+  heldToEnd(name: string): Resident | undefined {
+    try {
+      return this.held(name);
+    } catch (error) {
+      const snapshot = this.stored(name);
+      if (!(error instanceof Refusal && error.reason === 'untranslatable' && snapshot)) {
+        throw error;
+      }
+      const { program, committed } = this.#seams.readEnd(snapshot);
+      return this.made({ name, program, committed });
+    }
+  }
+
   /** The instance `name`, read from the store, or undefined when the store lacks it. */
   load(name: string): Resident | undefined {
     const snapshot = this.stored(name);
@@ -106,10 +128,11 @@ export class Residents {
   /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
   loaded(name: string, snapshot: Snapshot): Resident {
     const runsHere = this.runs({ name });
-    const { read, readEnd, store } = this.#seams;
-    const { program, committed } = runsHere ? read(snapshot) : readEnd(snapshot);
+    const { read, readEnd, store, logged } = this.#seams;
+    const { program, committed, logs } = runsHere ? read(snapshot) : readEnd(snapshot);
     if (runsHere && committed !== snapshot) {
       store.writeSnapshots(new Map([[name, snapshotFormat.write(committed)]]));
+      logged(logs);
     }
     return this.made({ name, program, committed });
   }

@@ -178,8 +178,8 @@ name: their program's hash.
     lowered alike for every program, so none is lowered for the few that persist.
   - what a removed field held is disposed as its type declares, so its type must still be in the
     program: one whose last use was that field isn't, declared or not, and the snapshot is refused.
-  - a type that comes to reach a disposable is refused: a cell persisted with its holders uncounted
-    could never dispose of it.
+  - a type that comes to reach a disposable, or no longer does, is as any other: a snapshot says
+    nothing of how holders are counted, which the running program's types decide as it is read back.
   - Objects keep their ids, so sharing, cells and handles keep their identity.
 - **Which program is running:** its own while the store can run it; else the one the host activates
   or starts, or, for `retry`, `terminate` and `inspect`, which name none, the one deployed last.
@@ -188,7 +188,10 @@ name: their program's hash.
 - **A map two of whose keys become equal,** their type having lost the field telling them apart,
   refuses the load: which value to keep isn't the runtime's to choose.
 - **Defaults and releases run in a run of the instance's own that reaches no other,** before anything
-  resumes, where the world runs the instance; it is then written at once, so they happen once.
+  resumes, where the world runs the instance; it is then written at once, so they happen once, and the
+  log records they wrote leave with it.
+- **Terminating needs no translation:** a panicked instance the running program can't stand for ends
+  as terminated, nothing it held disposed.
 - **Refusal.** Anything without a counterpart (a key, a changed fingerprint, a site, a keep key, a
   field without a default, a removed variant) refuses the instance's load (a failing default too), with one diagnostic
   naming each unmapped item by its key. Nothing is half-translated.

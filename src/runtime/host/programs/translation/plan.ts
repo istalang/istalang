@@ -8,18 +8,19 @@
  * - **A closure's captures by name,** a type change refused: the values carry no type to tell.
  * - **A row's fields by name:** one of another type is refused, one left out has no place, and one
  *   added holds what its declaration gives it (`defaults`), else `none` where its type admits it.
- * - **A type gaining a disposable is refused:** a cell persisted with its holders uncounted could
- *   never dispose of it. One losing its last is not.
+ * - **A type gaining a disposable, or losing its last, is as any other:** reading a snapshot back
+ *   counts its holders by the running program's types.
  * - **What has no counterpart** is an `Unmapped`, saying what by its name; a snapshot not holding it
  *   never asks.
  * - Kept per pair of legends, so the instances of one upgrade are planned once.
  */
 
-import type { ClosureTarget } from '../../../../definition/references.ts';
-import { type Legend, type LegendRow, sameType } from '../../../../definition/run/legend.ts';
+import { encodeJson } from '../../../../definition/formats/codec.ts';
+import { type ClosureTarget, renumbered } from '../../../../definition/references.ts';
+import type { Legend, LegendRow } from '../../../../definition/run/legend.ts';
 import type { DictionaryId, FunctionId, TypeId } from '../../../../definition/table-ids.ts';
 import type { FieldsEntry } from '../../../../definition/tables/instance-reference.ts';
-import type { TypeReference } from '../../../../definition/tables/types.ts';
+import { type TypeReference, typeReference } from '../../../../definition/tables/types.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { Refusal } from '../../../refusal.ts';
 import { Unmapped } from './unmapped.ts';
@@ -165,13 +166,14 @@ export class LegendPlan {
   type(type: TypeId): TypeId | Unmapped {
     const older = at(this.#from.types, type);
     const found = this.#types.get(older.key);
-    const now = found === undefined ? undefined : at(this.#to.types, found);
-    if (found === undefined || now?.kind !== older.kind) {
-      return new Unmapped(`type ${older.name}`);
-    }
-    return now.disposable && !older.disposable
-      ? new Unmapped(`type ${older.name}, which reaches a disposable now`)
+    return found === undefined || at(this.#to.types, found).kind !== older.kind
+      ? new Unmapped(`type ${older.name}`)
       : found;
+  }
+
+  /** Whether a value of the older `type` may reach a disposable, as its own program had it. */
+  disposable(type: TypeId): boolean {
+    return at(this.#from.types, type).disposable;
   }
 
   /** The struct a cell of the older shared struct `type` holds. */
@@ -284,13 +286,18 @@ export class LegendPlan {
       : new Unmapped(`${missing}, which the wait at ${older.site} in function ${name} keeps`);
   }
 
-  readonly #sameEntry = (first: TypeId, second: TypeId): boolean =>
-    at(this.#from.types, first).key === at(this.#to.types, second).key;
-
+  /** Whether `older` is `now`, once each entry it names is the running program's of its key. */
   #sameType(older: TypeReference | undefined, now: TypeReference | undefined): boolean {
-    return older !== undefined && now !== undefined && sameType(older, now, this.#sameEntry);
+    if (older === undefined || now === undefined) {
+      return false;
+    }
+    const type = (id: TypeId) => this.#types.get(at(this.#from.types, id).key) ?? noType;
+    return encodeJson(renumbered(typeReference, older, { type })) === encodeJson(now);
   }
 }
+
+/** What a type the running program lacks is numbered: as none of its own is. */
+const noType = -1;
 
 const plans = new WeakMap<Legend, WeakMap<Legend, LegendPlan>>();
 

@@ -28,7 +28,7 @@ import type { InstanceStore } from '../../store.ts';
 import { endAlone, type Snapshot } from '../instances/snapshot/format.ts';
 import type { KnownPrograms, ReadSnapshot } from './known-programs.ts';
 import type { WorldProgram } from './program.ts';
-import { type ProgramMeaning, translated } from './translation/index.ts';
+import { translated } from './translation/index.ts';
 import { asItIs } from './translation/translated.ts';
 
 /** The programs deployed to a runtime over `store`, and those the store keeps. */
@@ -88,38 +88,51 @@ export class DeployedPrograms implements KnownPrograms {
       return program;
     });
 
-  readonly read = (
-    snapshot: Snapshot,
-    running: WorldProgram | undefined = this.#last,
-  ): ReadSnapshot => {
+  readonly runs = (hash: string, running?: WorldProgram): WorldProgram =>
+    this.#runner(hash, running).program;
+
+  readonly read = (snapshot: Snapshot, running?: WorldProgram): ReadSnapshot => {
     const { definition: hash } = snapshot;
-    const own = this.#ownIfRunnable(hash);
-    if ('program' in own) {
-      const { program } = own;
-      return { program, ...translated(snapshot, meaningOf(program), meaningOf(program)) };
+    const { program, legend } = this.#runner(hash, running);
+    if (legend === undefined) {
+      return { program, ...asItIs(snapshot) };
     }
-    const kept = this.#store.readLegend(hash);
-    if (running === undefined || kept === undefined) {
-      throw own.refused;
-    }
-    const legend = memo(this.#olderLegends, hash, () => legendFormat.read(kept));
-    const from = { hash, legend: () => legend };
-    return { program: running, ...translated(snapshot, from, meaningOf(running)) };
+    const from = memo(this.#olderLegends, hash, () => legendFormat.read(legend));
+    const to = { hash: program.hash, legend: legendOfRunning(program) };
+    return { program, ...translated(snapshot, from, to) };
   };
 
-  readonly readEnd = (
-    snapshot: Snapshot,
-    running: WorldProgram | undefined = this.#last,
-  ): ReadSnapshot => {
-    if (running === undefined || 'program' in this.#ownIfRunnable(snapshot.definition)) {
+  readonly readEnd = (snapshot: Snapshot, running?: WorldProgram): ReadSnapshot => {
+    const { program, legend } = this.#runner(snapshot.definition, running);
+    if (legend === undefined) {
       return this.read(snapshot, running);
     }
     const end = endAlone(snapshot);
     // Only an outcome holds what the older program numbered.
     return end.status.kind === 'finished'
       ? { ...this.read(end, running), released: [] }
-      : { program: running, ...asItIs({ ...end, definition: running.hash }) };
+      : { program, ...asItIs({ ...end, definition: program.hash }) };
   };
+
+  /**
+   * The program running an instance the one of identity `hash` committed, and, where that is
+   * another, the older one's legend as the store keeps it; refused where there is no such program
+   * or legend.
+   */
+  #runner(
+    hash: string,
+    running: WorldProgram | undefined = this.#last,
+  ): { readonly program: WorldProgram; readonly legend?: string } {
+    const own = this.#ownIfRunnable(hash);
+    if ('program' in own) {
+      return own;
+    }
+    const legend = this.#store.readLegend(hash);
+    if (running === undefined || legend === undefined) {
+      throw own.refused;
+    }
+    return { program: running, legend };
+  }
 
   /** The program of identity `hash`, or why nothing here runs it: none kept, or none readable. */
   #ownIfRunnable(
@@ -141,15 +154,10 @@ function worldProgram(encoded: EncodedDefinition): WorldProgram {
   return { ...keyedTablesOf(encoded), code: compiledInProcess(encoded.definition) };
 }
 
-/** `program` as a snapshot is read in it; one making no instances can stand for none. */
-function meaningOf({ hash, tables, keys }: WorldProgram): ProgramMeaning {
-  return {
-    hash,
-    legend: () => {
-      if (keys === undefined) {
-        throw new Refusal('untranslatable', 'The program running makes no instances.');
-      }
-      return legendOf(tables, keys);
-    },
-  };
+/** The legend of `program`, another's snapshot is read by; one making no instances stands for none. */
+function legendOfRunning({ tables, keys }: WorldProgram): Legend {
+  if (keys === undefined) {
+    throw new Refusal('untranslatable', 'The program running makes no instances.');
+  }
+  return legendOf(tables, keys);
 }

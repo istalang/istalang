@@ -104,6 +104,11 @@ export class DurableWorld implements World {
         store: binding.store,
         read: (snapshot) => this.#whole(programs.read(snapshot, running)),
         readEnd: (snapshot) => this.#whole(programs.readEnd(snapshot, running)),
+        logged: (logs) => {
+          if (logs.length > 0) {
+            binding.reports?.logs(logs);
+          }
+        },
         committedRun: (each) => this.#committedRun(each),
         began,
       },
@@ -367,13 +372,14 @@ export class DurableWorld implements World {
     const { snapshot } = read;
     const { clock } = this.binding;
     const now = clock.now();
+    const logs: LogRecord[] = [];
     const made = {
       instance: new Instance(snapshot.instance, true, snapshot.lineage),
       clock: { now: () => now, until: clock.until },
       seed: hexToBytes(snapshot.seed),
-      log: () => undefined,
+      log: (record: LogRecord) => logs.push(record),
     };
-    return { program, committed: settled(read, () => this.#run(program, made, apartWorld)) };
+    return { program, committed: settled(read, () => this.#run(program, made, apartWorld)), logs };
   }
 
   /**
