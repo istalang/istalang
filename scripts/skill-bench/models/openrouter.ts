@@ -8,7 +8,7 @@
  *   in half its first replies, answering nothing, which measured the limit. Without, it is the weaker
  *   writer beside Claude, whose mistakes show what a text fails to teach, at a tenth of a cent an attempt.
  * - **A request refused or lost is asked again,** a few times, since neither is an answer. One the network lost
- *   may have been answered and paid for, so it stays booked in full.
+ *   may have been answered and paid for, so it stays booked in full, unless it never got a connection.
  */
 
 import { setTimeout as delay } from 'node:timers/promises';
@@ -63,6 +63,9 @@ export function deepSeek(key: string, ledger: Ledger, options: ClientOptions = {
       });
       text = await response.text();
     } catch (cause) {
+      if (neverConnected(cause)) {
+        booking.settle(0);
+      }
       return new Error('The network lost a request to OpenRouter.', { cause });
     }
     const read = response.ok ? responseSchema.safeParse(jsonOf(text)) : undefined;
@@ -92,6 +95,22 @@ export function deepSeek(key: string, ledger: Ledger, options: ClientOptions = {
       }
     },
   };
+}
+
+/** What Node calls the failures that come before a connection stands. */
+const connectionFailures: ReadonlySet<unknown> = new Set([
+  'UND_ERR_CONNECT_TIMEOUT',
+  'ECONNREFUSED',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+]);
+
+/** Whether `fetch` failed with `error` before anything of the request was sent. */
+function neverConnected(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause instanceof Error && 'code' in cause && connectionFailures.has(cause.code);
 }
 
 /** What a test replaces: how a request is sent, and how long the first pause after a failure is. */

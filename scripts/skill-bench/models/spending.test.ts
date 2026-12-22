@@ -88,6 +88,15 @@ describe('deepSeek', () => {
     expect(ledger.total()).toBeGreaterThan(0.005);
   });
 
+  it('books nothing for a request that never got a connection', async () => {
+    const ledger = ledgerAt(path, 1);
+    const send = answering(0.002);
+    const cause = Object.assign(new Error('timeout'), { code: 'UND_ERR_CONNECT_TIMEOUT' });
+    send.mockRejectedValueOnce(new TypeError('fetch failed', { cause }));
+    await deepSeek('key', ledger, { send, pause: 0 }).reply(conversation);
+    expect(ledger.total()).toBeCloseTo(0.002);
+  });
+
   it('gives up on a provider that keeps refusing, which costs nothing', async () => {
     const ledger = ledgerAt(path, 1);
     const send = vi.fn<typeof fetch>(() => Promise.resolve(new Response('busy', { status: 429 })));
