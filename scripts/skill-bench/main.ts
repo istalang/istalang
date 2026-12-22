@@ -2,7 +2,8 @@
  * The skill benchmark: how well models write Istalang, taught by one text or another
  * (docs/work/language-docs/design.md). `npm run skill-bench -- <command>`:
  *
- * - `verify [task…]`: whether the tasks measure what they say (verify-tasks.ts); no model is asked.
+ * - `verify [task…]`: whether the tasks measure what they say (verify-tasks.ts); no model is asked. No test runs
+ *   it, since checking the app tasks' kit takes minutes: run it before a run whose results you will quote.
  * - `run --label <name> --setups none,guide [--models deepseek,claude] [--tasks tuning|held-out|all|<names>]
  *   [--samples 1] [--width 6]`: asks the models, going on where a run of that label stopped.
  * - `report <label…> --out <name>`: writes `reports/<name>.md` from those runs.

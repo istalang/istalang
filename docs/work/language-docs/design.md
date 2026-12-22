@@ -59,8 +59,8 @@ which is checked but gives no goldens: goldens are keyed by heading and place, s
 
 ## Benchmark (`scripts/skill-bench/`)
 
-In `scripts/`, which every check already covers. Run by hand; only its reference solutions run in the slow tier, so a language
-change can't silently break a task.
+In `scripts/`, which every check already covers. Run by hand. The tests cover the tool alone, on the plain package; `verify` holds the tasks to
+what they say, before a run whose results are quoted, since checking the app tasks' kit takes minutes.
 
 ```
 tasks/<name>/   prompt.md, start/, solution/, hidden/ (*.test.ista), wrong.json: mistakes the tests must catch
