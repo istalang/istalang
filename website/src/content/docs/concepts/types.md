@@ -85,7 +85,7 @@ const doubled = amounts.map(fn n: n * 2)       # n is an Int
 const status: Status = "draft"                 # you said which set
 ```
 
-One thing is never worked out for you: a union. When two branches give different types, it may be what you want or a mistake, so the compiler asks:
+A value that may be missing is worked out too: `if known: 5 else: none` is an `Int?`. Any other union is not. When two branches give different types, it may be what you want or a mistake, so the compiler asks:
 
 ```ista error 5005
 fn label(count: Int):

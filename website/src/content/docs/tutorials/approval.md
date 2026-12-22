@@ -72,11 +72,22 @@ A call you neither await nor keep is an error, since nothing would hold it and i
 
 ## Test five days in a moment
 
-A test replaces the outside calls with `mock` and moves a fake clock forward:
+A test replaces the outside calls with `mock` and moves a fake clock forward. Put this in `leave.test.ista`:
 
 ::program{file="approval/leave.test.ista" part="test"}
 
 `run.idle()` waits until the workflow has nothing left to do but wait, so the test knows where it stands before time moves.
+
+Run it:
+
+```sh
+npx ista test
+```
+
+```text
+✓ leave › reminds daily, then expires
+1 passed, 0 failed, 0 skipped.
+```
 
 ## The finished program
 
