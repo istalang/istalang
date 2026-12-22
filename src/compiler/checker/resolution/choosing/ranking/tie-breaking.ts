@@ -15,7 +15,12 @@ import type { LowerBound } from '../../../types/inference/variable-bounds.ts';
 import { widened } from '../../../types/parts/widening.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Taken } from '../binding/applicability.ts';
-import type { CallArgument, Inapplicability } from '../binding/call-arguments.ts';
+import {
+  type CallArgument,
+  type Inapplicability,
+  type Misfit,
+  unfoundIn,
+} from '../binding/call-arguments.ts';
 import { numericLeaves } from './numeric-preferences.ts';
 
 /** Prefer an applicable signature that keeps all the same numeric bases and at least one more. */
@@ -110,13 +115,22 @@ export function unsettledMisfit(
     const instantiated = instantiatedFitOf(checker, taken, callArguments, index);
     return instantiated === undefined || instantiated.fit !== undefined
       ? []
-      : [{ index, expected: instantiated.expected }];
+      : [{ index, expected: instantiated.expected, unfound: instantiated.unfound() }];
   });
   return misfits.length === 0 ? undefined : { kind: 'arguments', misfits };
 }
 
 function subsetOf<Position>(some: ReadonlySet<Position>, all: ReadonlySet<Position>): boolean {
   return some.size <= all.size && [...some].every((position) => all.has(position));
+}
+
+/** An argument against its parameter as `instantiatedFitOf` reads them. */
+interface InstantiatedFit {
+  readonly type: Type;
+  readonly expected: Type;
+  /** `Misfit.unfound`, asked of a misfit alone. */
+  readonly unfound: () => Misfit['unfound'];
+  readonly fit: Fit | undefined;
 }
 
 /**
@@ -130,7 +144,7 @@ function instantiatedFitOf(
   { inference, slots }: Taken,
   callArguments: readonly CallArgument[],
   index: number,
-): { readonly type: Type; readonly expected: Type; readonly fit: Fit | undefined } | undefined {
+): InstantiatedFit | undefined {
   const argument = callArguments[index];
   const given = argument?.literal ?? argument?.type;
   const type = given === undefined ? undefined : tentativeIn(given, inference.reading);
@@ -140,7 +154,8 @@ function instantiatedFitOf(
   }
   const declared = inference.substituted(slot.type);
   const expected = tentativeIn(declared, inference.reading) ?? declared;
-  return { type, expected, fit: checker.fitValue({ type, numeric: argument?.numeric }, expected) };
+  const fit = checker.fitValue({ type, numeric: argument?.numeric }, expected);
+  return { type, expected, unfound: () => unfoundIn(inference, slot.type), fit };
 }
 
 /**

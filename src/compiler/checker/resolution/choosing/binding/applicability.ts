@@ -53,6 +53,7 @@ import {
   passedViewsOf,
   type SignatureSlot,
   type Takes,
+  unfoundIn,
 } from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
 import { readContext } from './signature-contexts.ts';
@@ -346,6 +347,7 @@ function judgedArgument(
     return {
       index,
       expected: inference.substituted(slot.type),
+      unfound: unfoundIn(inference, slot.type),
       memberOf: inference.unionStoodForNow(slot.type),
     };
   }

@@ -12,11 +12,18 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { memberTaken } from '../../types/fitting/expected/member-taken.ts';
 import { contextUnfilled } from '../../types/fitting/fit/conversions/contexts.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
-import type { FunctionType, Type } from '../../types/type/index.ts';
+import type { FunctionType, OpenKey, Type } from '../../types/type/index.ts';
+import type { Misfit } from '../choosing/binding/call-arguments.ts';
 import { explainedCaptures } from './captured-sends.ts';
+
+/**
+ * The type a value was expected as, with the type parameters in it the call taking the value found
+ * nothing for (`Misfit`); none where it is known whole.
+ */
+type Expectation = Pick<Misfit, 'expected'> & Partial<Pick<Misfit, 'unfound'>>;
 
 /**
  * Reports why the function value `node`, of type `found`, doesn't fit `expected`, where its
@@ -26,10 +33,11 @@ export function explainedFunctionValue(
   context: BodyContext,
   node: Expression,
   found: Type,
-  expected: Type,
+  expectation: Expectation,
 ): boolean {
   return (
-    explainedCaptures(context, node, expected) || explainedContext(context, node, found, expected)
+    explainedCaptures(context, node, expectation.expected) ||
+    explainedContext(context, node, found, expectation)
   );
 }
 
@@ -41,14 +49,15 @@ function explainedContext(
   context: BodyContext,
   node: Expression,
   found: Type,
-  expected: Type,
+  { expected, unfound = new Set() }: Expectation,
 ): boolean {
   if (found.kind !== 'function') {
     return false;
   }
   const fits = (from: Type, to: Type) => context.checker.fitOf(from, to) !== undefined;
   // Taking the expected context, it would fit: only then is its own why.
-  const fitsButContext = (to: Type) => to.kind === 'function' && fits(withContextOf(found, to), to);
+  const fitsButContext = (to: Type) =>
+    to.kind === 'function' && fits(withContextOf(found, to, unfound), to);
   const taken = memberTaken(expected, fitsButContext);
   if (taken.kind !== 'function' || !fitsButContext(taken)) {
     return false;
@@ -70,11 +79,15 @@ function explainedContext(
 }
 
 /**
- * `found` were its context `expected`'s, and each part a call's inference left open in `expected`,
- * one mentioning a type parameter it never found, as expected: no part of why it doesn't fit.
+ * `found` were its context `expected`'s, and each part of `expected` mentioning an `unfound`
+ * parameter as expected: what a call hasn't inferred is no part of why its argument doesn't fit.
  */
-function withContextOf(found: FunctionType, expected: FunctionType): FunctionType {
-  const part = (own: Type, wanted: Type) => (openKeysIn(wanted).length > 0 ? wanted : own);
+function withContextOf(
+  found: FunctionType,
+  expected: FunctionType,
+  unfound: ReadonlySet<OpenKey>,
+): FunctionType {
+  const part = (own: Type, wanted: Type) => (mentionsAnyOf(wanted, unfound) ? wanted : own);
   return functionType({
     ...found,
     context: expected.context,

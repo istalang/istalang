@@ -80,3 +80,12 @@ fn givenAnotherResult() -> Int:
   fn handler() -> Int: reads()
   asText(handler)
   #~^ 5001 `handler`
+
+# An enclosing function's type parameter is a type of its own, so one misfitting is why too.
+fn givenOwnParameter<T>(x: T) -> Int:
+  fn handler(n: Int) -> Int: reads() + n
+  const gives: fn(Int) -> T = handler
+  #~^ 5001 `handler`
+  const takes: fn(T) -> Int = handler
+  #~^ 5001 `handler`
+  1
