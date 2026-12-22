@@ -1,0 +1,13 @@
+# Runs one report, whose reader answers in the terminal. Running it again carries it on.
+
+# part: main
+from '/std/runtime' import * as runtime
+from './research' import research
+
+ista const report = research("Write one paragraph on Acme.")
+
+ista async fn outcome() -> String: await report
+
+live async fn main() -> String:
+  await runtime.run("acme") outcome()
+# end

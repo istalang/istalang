@@ -1,0 +1,24 @@
+# What a screen is to this program: parts to show, and what the person does with them.
+
+# part: imports
+from '/std/reactives' import ReactiveRunner, State
+
+# end
+# part: contract
+enum Part:
+  Text(text: String)
+  Input(label: String, key: String, value: String)
+  Button(label: String)
+
+enum Event:
+  Typed(key: String, value: String)
+  Pressed(label: String)
+
+extern fn show(person: String, parts: Array<Part>)
+extern live async fn nextEvent(person: String) -> Event
+# end
+
+# part: input
+fn input(label: String, edits: State<String>) using ReactiveRunner -> Part:
+  Part.Input(label, key: edits.key, value: edits())
+# end

@@ -1,0 +1,12 @@
+from '/std/runtime' import * as runtime
+
+struct Order { id: String, items: Array<String>, total: Int }
+
+extern fn reserveStock(id: String, items: Array<String>) -> Result<Unit>
+extern fn releaseStock(id: String)
+extern fn chargeCard(id: String, total: Int) -> Result<Unit>
+extern fn bookCourier(id: String) -> Result<String>
+extern live async fn warehousePacked(id: String) -> Unit
+
+ista async fn packed(id: String):
+  await runtime.delegate warehousePacked(id)

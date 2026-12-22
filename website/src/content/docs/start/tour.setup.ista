@@ -1,0 +1,16 @@
+from '/std/time' import * as time
+from '/std/runtime' import * as runtime
+
+struct Expense { what: String, amount: Int, currency = "EUR" }
+
+enum Decision:
+  Approved(by: String)
+  Rejected(by: String, reason: String)
+  Expired
+
+fn text(decision: Decision) -> String: ""
+
+extern fn sendEmail(to: String, text: String)
+extern live async fn nextAnswer(id: String) -> Decision
+
+ista async fn review(expense: Expense, manager: String) -> String: expense.what + manager

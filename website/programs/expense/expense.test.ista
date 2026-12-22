@@ -1,0 +1,76 @@
+# part: form
+from '/std/testing' import *
+from '/std/reactives' import EditTarget, Scope, scope
+from './expense' import claim, decisionOf, expenseFrom, keepShowing, pay
+from './form' import Expense, expenseForm
+from './screen' import Part, show
+
+@Suite{"the form"}
+fn form() -> Array<Test>: [
+  test("sends only what is filled in", fn(): {
+    const mounted = scope()
+    const form = Using{view: mounted} { expenseForm() }
+    const screen = mounted->graph
+    assertEq(screen.tracked { form.parts().at(2) }, Part.Text("Fill in both to send it."))
+    assert(mounted.edit("#0", EditTarget.Whole, "Train"))
+    assert(mounted.edit("#1", EditTarget.Whole, "900"))
+    assertEq(screen.tracked { form.parts().at(2) }, Part.Text("Dana has to approve it."))
+    assertEq(
+      screen.tracked { form.expense() }
+      Expense{what: "Train", amount: 900}
+    )
+  })
+]
+
+# end
+
+# part: claim
+ista async fn never<T>() -> T: await Slot.create<T>().take()
+
+@Suite{"the claim"}
+ista fn claims() -> Array<Test>: [
+  test("is too late after two days", withClock, async fn clock: {
+    const shown = mock(show, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    const waiting = mock(keepShowing, async fn(person, text): await never<Never>())
+    const filled = mock(
+      expenseFrom
+      async fn person: Expense{what: "Train", amount: 900}
+    )
+    const asked = mock(decisionOf, async fn(manager, expense): await never<Bool>())
+    const run = spawn claim("sam", "dana")
+    await run.idle()
+    assertEq(asked.calls().length(), 1)
+    clock.advance(2d)
+    assertEq(await run.result(), Ok("too late"))
+    assertEq(paid.calls().length(), 0)
+  })
+]
+
+# end
+
+@Suite{"the claim, decided"}
+ista fn decided() -> Array<Test>: [
+  ...[
+    for (title, amount, approves, outcome) in [
+      ("pays a small one at once", 90, false, "approved")
+      ("pays one Dana approves", 900, true, "approved")
+      ("pays nothing when she rejects", 900, false, "rejected")
+    ]: test(title, async fn(): {
+      const shown = mock(show, fn(person, parts): ())
+      const paid = mock(pay, fn(person, amount): ())
+      const waiting = mock(keepShowing, async fn(person, text): await never<Never>())
+      const filled = mock(
+        expenseFrom
+        async fn person: Expense{what: "Train", amount}
+      )
+      const asked = mock(decisionOf, async fn(manager, expense): approves)
+      const run = spawn claim("sam", "dana")
+      assertEq(await run.result(), Ok(outcome))
+      assertEq(
+        paid.calls().length()
+        if outcome == "approved": 1 else: 0
+      )
+    })
+  ]
+]

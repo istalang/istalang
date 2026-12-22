@@ -5,6 +5,15 @@ description: Build a leave request that waits days for a manager, reminds them e
 
 You will write one function that does the work of a state table, a reminder job and a timeout checker. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/).
 
+In the project where you installed `istalang`, make a folder for this program:
+
+```sh
+mkdir approval && cd approval
+npx ista init
+```
+
+The program goes in `leave.ista`, and its test in `leave.test.ista`.
+
 ## Describe the decision
 
 A request is a `struct`. It ends in one of three ways, which an `enum` lists, each with what it carries:
@@ -63,11 +72,22 @@ A call you neither await nor keep is an error, since nothing would hold it and i
 
 ## Test five days in a moment
 
-A test replaces the outside calls with `mock` and moves a fake clock forward:
+A test replaces the outside calls with `mock` and moves a fake clock forward. Put this in `leave.test.ista`:
 
 ::program{file="approval/leave.test.ista" part="test"}
 
 `run.idle()` waits until the workflow has nothing left to do but wait, so the test knows where it stands before time moves.
+
+Run it:
+
+```sh
+npx ista test
+```
+
+```text
+✓ leave › reminds daily, then expires
+1 passed, 0 failed, 0 skipped.
+```
 
 ## The finished program
 

@@ -1,0 +1,13 @@
+# One claim, Sam's, which Dana may have to approve. Running it again carries it on.
+
+# part: main
+from '/std/runtime' import * as runtime
+from './expense' import claim
+
+ista const claimed = claim("sam", "dana")
+
+ista async fn outcome() -> String: await claimed
+
+live async fn main() -> String:
+  await runtime.run("claim") outcome()
+# end

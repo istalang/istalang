@@ -1,0 +1,11 @@
+from '/std/time' import * as time
+
+extern fn lock(name: String)
+extern fn unlock(name: String)
+
+ista async fn quoteFrom(place: String, id: String) -> String: place + id
+ista async fn answerTo(claim: String) -> String: claim
+ista async fn opened(claim: String): await time.delay(1d)
+
+ista async fn remindDaily(person: String, claim: String):
+  await time.delay(1d)

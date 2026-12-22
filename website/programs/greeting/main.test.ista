@@ -1,0 +1,15 @@
+# part: test
+from '/std/testing' import *
+from './main' import countdown
+
+@Suite{"countdown"}
+ista fn suite() -> Array<Test>: [
+  test("takes twenty seconds", withClock, async fn clock: {
+    const run = spawn countdown()
+    for _ in 0..4:
+      await run.idle()
+      clock.advance(5s)
+    assertEq(await run.result(), Ok("finished after 4 steps"))
+  })
+]
+# end

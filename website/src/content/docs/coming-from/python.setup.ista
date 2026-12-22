@@ -1,5 +1,4 @@
 extern fn chargeCard(id: String) -> Result<String>
 extern fn archive(id: String)
 
-fn assert(condition: Bool):
-  if not condition: panic("The page is wrong.")
+ista async fn load(id: String) -> Int: id.length()
