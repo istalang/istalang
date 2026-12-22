@@ -54,7 +54,8 @@ Today no std module has a docstring, and many functions say nothing.
 2. Every public declaration says what it does, and what surprises: a panic, a cost, an edge. Operators and aliases need nothing
    unless they surprise. A test lists what is missing.
 3. That text names no spec section, no toolchain file and no native.
-4. No behaviour changes: the std's tests and the goldens pass unedited.
+4. No behaviour changes: the std's tests pass unedited, and goldens change only in std source positions.
+5. Every example in a docstring checks.
 
 ## P2 · Benchmark
 

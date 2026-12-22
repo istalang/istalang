@@ -36,7 +36,7 @@ it rests on is taught with small programs: a durable process and its views, mess
 A new top layer beside `editor/`, which it may import, along with `stdlib` and what they rest on. One export,
 `istalang/documentation`, meant for anyone documenting Istalang code, our site first:
 
-- `examplesOf(document)`: its `ista` fences, each with form, title, place and code. Other languages are skipped.
+- `examplesOf(text)`: the `ista` fences of a document or a docstring, each with form, title, place and code. Other languages are skipped.
 - `checkExample(example, setup)`: its diagnostics, really checked.
 - `highlight(text)`: spans and their kinds, from `semanticTokensOf`. It needs only a parse.
 - `describeModule(module)`: its public declarations, each with its printed head, its documentation and the type it belongs to; and the
