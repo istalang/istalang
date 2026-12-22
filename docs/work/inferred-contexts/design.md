@@ -82,7 +82,8 @@ Consumers:
 
 ### Two passes over a body
 Every body is checked in two passes (`constructs/declarations/body-passes.ts` `BodyPasses`): a
-function's, a constant's initializer, a context constant's, a function's defaults.
+function's, a constant's initializer, a context constant's, a function's defaults, an annotation's
+value.
 - **Provisional:** today's check on declared readings.
   - A function writing no clause has an open frame: a field a call needs that no nearer frame
     provides is recorded as a need (name, type, call), and nothing is reported for it. A read of
@@ -145,8 +146,6 @@ function's, a constant's initializer, a context constant's, a function's default
     it included. A lambda is the form that captures them.
   - One typed as a value in a result inferred from it takes that type from the final pass, as a
     module's function named as a value does (`typesValuesAsSolved`).
-  - One in an annotation's value infers none, annotations being checked once, solved: its call
-    reports 5553, and it writes a clause.
   - Rejected (P5): inferring only for one never called directly, leaving another's needs to its
     encloser. A use elsewhere then changed what it read, silently, and a handler calling a local
     helper did not compile.

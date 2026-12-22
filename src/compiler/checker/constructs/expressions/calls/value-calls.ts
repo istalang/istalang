@@ -63,7 +63,6 @@ import {
 } from '../../../resolution/choosing/binding/signature-contexts.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
-import type { DeclaredContext } from '../../../surface/declared/parameters.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -187,6 +186,9 @@ export function checkValueCall(
     return invoked;
   }
   context.valueCalls.record(call.node);
+  const local = context.valueCalls.localCalled(call.node);
+  const taken =
+    calleeType.kind === 'function' ? takenContext(context, local, calleeType) : undefined;
   if (calleeType.kind === 'function') {
     checkCallMark(context, {
       at: call.node.span,
@@ -194,7 +196,7 @@ export function checkValueCall(
       calleeMark: calleeType.mark,
       callee: valueNamed(callee),
     });
-    captureProviders(context, [valueContextOf(calleeType.context)]);
+    captureProviders(context, [readContext(taken, readingOf(context.provisional))]);
   } else {
     context.report(
       insideOptional(callee.span, calleeType, '(') ??
@@ -225,8 +227,9 @@ export function checkValueCall(
     takes: {
       typeParameters: [],
       parameters: valueSlotsOf(calleeType),
-      context: takenContext(context, call.node, calleeType),
+      context: taken,
     },
+    local,
     callee: calleeType,
     type: calleeType.result,
   });
@@ -242,6 +245,8 @@ interface MadeValueCall {
   /** Its type as a signature with no type parameters, its pack a rest parameter. */
   readonly takes: Takes;
   readonly callee: FunctionType;
+  /** The local function it calls by its name (the banner); none for any other value. */
+  readonly local: FunctionDeclaration | undefined;
   /** What the call gives. */
   readonly type: Type;
 }
@@ -320,7 +325,7 @@ function completeValueCall(
   given: readonly WrittenArgument[],
   taken: Taken | Inapplicability,
 ): Type | undefined {
-  const { node, name, typeArguments } = call;
+  const { node, name, typeArguments, local } = call;
   if (!('inference' in taken)) {
     explain(context, { site: node, name, arguments: given, typeArguments }, taken);
     return undefined;
@@ -329,7 +334,6 @@ function completeValueCall(
   const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
   context.valueCalls.bind(node, taken.binding);
-  const local = context.valueCalls.localCalled(node);
   fillContext(context, {
     site: node,
     span: node.span,
@@ -367,28 +371,18 @@ function valueSlotsOf({ parameters, pack }: FunctionType) {
   return [...fixed, ...packed];
 }
 
-/** The context `type`, one a function value's type takes, written in that type. */
-function valueContextOf(type: Type | undefined): DeclaredContext | undefined {
-  return type && { kind: 'written', type };
-}
-
 /**
- * The context a call by `node` of a value of `type` takes: a local function's called by its name,
- * as a signature's (the banner); else the one its type says.
+ * The context a call of a value of a type taking `context` takes: that of `local`, the local
+ * function it calls by its name, as a signature's (the banner); else `context`, known whole, so
+ * either reading is it.
  */
 function takenContext(
-  { checker, valueCalls }: BodyContext,
-  node: Call,
-  type: FunctionType,
+  { checker }: BodyContext,
+  local: FunctionDeclaration | undefined,
+  { context }: FunctionType,
 ): SignatureContext | undefined {
-  const local = valueCalls.localCalled(node);
-  return local === undefined
-    ? knownContext(type.context)
-    : signatureContext(checker, local, noSubstitution);
-}
-
-/** A context known whole, `type`, one a function value's type takes: either reading is it. */
-function knownContext(type: Type | undefined): SignatureContext | undefined {
-  const declared = valueContextOf(type);
-  return declared && { declared, solved: () => type };
+  if (local !== undefined) {
+    return signatureContext(checker, local, noSubstitution);
+  }
+  return context && { declared: { kind: 'written', type: context }, solved: () => context };
 }

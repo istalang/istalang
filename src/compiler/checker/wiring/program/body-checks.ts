@@ -10,9 +10,10 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Annotation } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
-import type { ReadBody } from '../../constructs/declarations/body-passes.ts';
+import type { PassedBodies, ReadBody } from '../../constructs/declarations/body-passes.ts';
 import type { DefaultsBody } from '../../constructs/declarations/functions/parameters.ts';
 import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type { ContextReading, ContextRecords } from '../../contexts/body/pass-records.ts';
@@ -22,9 +23,6 @@ import type { Type } from '../../types/type/index.ts';
 import { BodyChecker } from '../body/body-checker/index.ts';
 import type { BodyRoots } from '../body/body-checker/roots.ts';
 import type { BodyKind } from '../body/body-kinds.ts';
-
-/** What a value of its own is checked within: a function, its defaults, or a context constant. */
-type Within = FunctionDeclaration | ContextConstantDeclaration;
 
 export class BodyChecks {
   readonly #checker: CheckerContext;
@@ -65,19 +63,20 @@ export class BodyChecks {
     return this.#checked(module, { kind: 'value', ...value }, check);
   }
 
-  /**
-   * `value`, a value of its own in `module`, checked as `valueBody` says against `declared`,
-   * reading every context solved: it is checked once.
-   */
-  readonly checkValue = (
-    module: ModuleId,
-    value: Expression,
-    declared?: Type,
-    within?: Within,
-  ): CheckedBody =>
-    this.valueBody(module, { declaredResult: declared, within, reading: 'solved' }, (roots) =>
+  /** `value`, a name checked in `module` as a value of its own, once, every context solved. */
+  readonly checkValue = (module: ModuleId, value: Expression): CheckedBody =>
+    this.valueBody(module, { declaredResult: undefined, reading: 'solved' }, (roots) =>
       roots.checkValue(value),
     );
+
+  /** The values of annotations, each checked as `valueBody` says, nothing expected of it. */
+  readonly annotationBodies: PassedBodies<Annotation, ModuleId> = {
+    name: 'annotation bodies',
+    check: ({ value }, module, reading) =>
+      this.valueBody(module, { declaredResult: undefined, reading }, (roots) =>
+        read(roots, roots.checkValue(value)),
+      ),
+  };
 
   /** A context constant's initializer, in `module`, checked as `valueBody` says. */
   checkInitializer(

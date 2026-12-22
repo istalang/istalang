@@ -125,7 +125,7 @@ body alone; an expected type, however it comes (passed, assigned, returned, a un
 is an upper bound, never a source.
 - Every local `fn` writing no clause infers its own context from its body, as a module function
   does; a call of it by its name is a direct call, an edge, and `(f)()` is `f()` for every
-  function. P5's
+  function named bare (`(x.f)()` calls the field's value). P5's
   called/not-called split and the encloser-provider capture are removed; a `Using{}` around a local
   declaration provides nothing to it. Where it meets an expected type, a needed field the type lacks
   is an error there (5560). A lambda is unchanged: it takes what its expected type gives and reads

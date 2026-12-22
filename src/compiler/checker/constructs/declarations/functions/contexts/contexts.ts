@@ -105,8 +105,7 @@ export class FunctionContexts {
 
 /**
  * What `declaration`'s frame recorded in the provisional pass checking it, of `records`: its own
- * body's, or for a local function, that of the body it is written in; none for one no such pass
- * checks, bodiless or in an annotation's value, which is checked once, every context solved.
+ * body's, or for a local function, that of the body it is written in; none for one without a body.
  */
 function recordsOfFrame(
   { inputs, moduleOf }: Pick<CheckerContext, 'inputs' | 'moduleOf'>,

@@ -84,6 +84,14 @@ const held = fn() using{g: Int} -> Int: {
   handler() + withG(handler)
 }
 
+# So does a lambda in an annotation's value.
+struct Holding { f: fn() using{g: Int} -> Int }
+@Holding{f: fn() using{g: Int} -> Int: {
+  fn handler() -> Int: reads() + 1
+  handler() + withG(handler)
+}}
+fn annotated() -> Int: 1
+
 # In a generic function, it needs a field of the function's own type.
 fn ofType<T>() using{v: T} -> T: v
 fn generic<T>() -> T:

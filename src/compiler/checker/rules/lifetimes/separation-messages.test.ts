@@ -48,7 +48,8 @@ describe('the ownership messages, read off FormBuilder as a library shows them',
   const unclonedForms = formsWith(`clone(${uncloned})`, uncloned);
   const line = unclonedForms.slice(0, unclonedForms.indexOf(uncloned)).split('\n').length;
   // The report at the uncloned call alone: fixing B918 and B919 brings others elsewhere in the
-  // library (docs/work/done/inferred-contexts/research/5230-through-closures), which must not keep this failing.
+  // library (docs/work/done/inferred-contexts/research/5230-through-closures), which must not
+  // keep this failing.
   const reportThere = new RegExp(`forms\\.ista:${line}:\\d+: error 5230`, 'gu');
 
   // B918, B919: `validate` returns what it read through `tracked`, which calls its body inside a

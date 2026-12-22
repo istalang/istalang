@@ -37,7 +37,6 @@ import {
 } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -71,10 +70,10 @@ import {
 } from './placements.ts';
 import { annotationValue } from './value.ts';
 
-/** What ProgramChecker gives the unit: how to check an annotation's value as a value of its own. */
+/** What ProgramChecker gives the unit: each annotation's value, checked as a value of its own. */
 interface AnnotationSeams {
   readonly checker: CheckerContext;
-  readonly checkValue: (module: ModuleId, value: Expression) => CheckedBody;
+  readonly bodies: { readonly final: (annotation: Annotation, module: ModuleId) => CheckedBody };
 }
 
 export class Annotations implements AnnotationChecks {
@@ -86,7 +85,6 @@ export class Annotations implements AnnotationChecks {
     { readonly module: ModuleId; readonly place: AnnotationPlace }
   >;
   readonly #values: EntryTable<CheckerNote, Annotation, CheckedAnnotation | undefined, ModuleId>;
-  readonly #bodies: EntryTable<CheckerNote, Annotation, CheckedBody, ModuleId>;
 
   constructor(seams: AnnotationSeams) {
     this.#seams = seams;
@@ -109,14 +107,14 @@ export class Annotations implements AnnotationChecks {
       {
         name: 'annotation values',
         compute: (node, module) =>
-          annotationValue(seams.checker, { module, node, checked: this.#bodies.get(node, module) }),
+          annotationValue(seams.checker, {
+            module,
+            node,
+            checked: seams.bodies.final(node, module),
+          }),
         cyclic: { standIn: () => undefined },
       },
     );
-    this.#bodies = seams.checker.entries.table({
-      name: 'annotation bodies',
-      compute: (annotation, module) => seams.checkValue(module, annotation.value),
-    });
   }
 
   /** The annotations on `item` of `module`, standing at `place`, checked once. */
@@ -131,7 +129,7 @@ export class Annotations implements AnnotationChecks {
   bodyOf(module: ModuleId, annotation: Annotation): CheckedBody {
     // Make the value the first dependency even when an editor asks for its body first.
     this.#values.get(annotation, module);
-    return this.#bodies.get(annotation, module);
+    return this.#seams.bodies.final(annotation, module);
   }
 
   /** Which of the toolchain's own annotations `annotation` is; undefined for any other struct. */

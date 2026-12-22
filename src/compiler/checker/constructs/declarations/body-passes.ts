@@ -1,7 +1,7 @@
 /**
- * A body checked in two passes, each an entry of its own (§6.1, docs/work/done/
- * inferred-contexts/design.md, "Two passes over a body"): a function's, a constant's initializer, a function's
- * defaults.
+ * A body checked in two passes, each an entry of its own (§6.1,
+ * docs/work/done/inferred-contexts/design.md, "Two passes over a body"): a function's, a constant's
+ * initializer, a function's defaults, an annotation's value.
  *
  * - **Provisional:** it reads contexts as declared, recording what inferred ones leave open
  *   (contexts/body/context-records.ts), which solving reads
@@ -50,7 +50,7 @@ const unread: Provisional = {
 };
 
 /** What bodies of one kind are: their name, and how a pass checks one, reading as `reading` says. */
-interface PassedBodies<Key, Context> {
+export interface PassedBodies<Key, Context> {
   readonly name: string;
   readonly check: (key: Key, context: Context, reading: ContextReading) => ReadBody;
   readonly reportMember?: ((key: Key, context: Context) => void) | undefined;

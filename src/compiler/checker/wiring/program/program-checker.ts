@@ -31,11 +31,13 @@ import type { Program } from '../../../program/program.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
+import type { Annotation } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, TraitObjects } from '../../check.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
+import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
@@ -182,6 +184,8 @@ export class ProgramChecker implements CheckerContext {
   readonly #notedChecks: NotedChecks;
   readonly #moduleChecks: ModuleChecks;
   readonly annotations: Annotations;
+  /** Each annotation's value, checked in two passes as any body is. */
+  readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
   readonly functionAliasOf: CheckerContext['functionAliasOf'] = (declaration) =>
     this.#functions.functionAliasOf(declaration);
   readonly json: JsonForms;
@@ -190,13 +194,14 @@ export class ProgramChecker implements CheckerContext {
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
 
-  /** What each body's provisional pass recorded; an annotation's value is checked in none. */
+  /** What each body's provisional pass recorded. */
   readonly #contextRecords: HeldBodies<ContextRecords> = {
     functionBody: (declaration) => this.#functions.contextRecordsOf(declaration),
     defaults: (declaration) => this.#parameters.contextRecordsOf(declaration),
     constant: (declaration) => this.#constants.contextRecordsOf(declaration),
     contextConstant: (declaration) => this.contextConstants.contextRecordsOf(declaration),
-    annotation: () => undefined,
+    annotation: (module, annotation) =>
+      this.#annotationBodies.provisional(annotation, module).records,
   };
 
   constructor(program: Program, options: CheckerOptions = {}) {
@@ -247,7 +252,8 @@ export class ProgramChecker implements CheckerContext {
       this,
       moduleRulesOf(this, { notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
-    this.annotations = new Annotations({ checker: this, checkValue: this.#bodyChecks.checkValue });
+    this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
+    this.annotations = new Annotations({ checker: this, bodies: this.#annotationBodies });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
