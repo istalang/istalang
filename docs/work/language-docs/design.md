@@ -201,7 +201,8 @@ in a general-purpose language, shows the answer in code, and states its limit.
 
 1. **Waiting is part of the program.** A function waits days for a person or a timer, in the middle of a loop or a `match`, and
    carries on after a restart or a crash. No state table, queue or cron. It resumes from a saved snapshot and doesn't replay its history, so there
-   is no rule against reading the clock or a random number. *Limit:* an outside call can run again after a crash; an effect key makes that safe.
+   is no rule against reading the clock or a random number. *Limit:* an outside call can run again after a crash. Called directly by durable code, an extern gets an effect key that makes a repeat recognizable;
+   a delegated job's calls get none, so its safe form passes an id of its own.
 2. **The app and its workflow are one program.** Screens, state and the long process share types and functions, so a view shows what
    the process really waits for, and an app isn't confined to the forms a BPM suite offers. *Limit:* the host draws the screen.
 3. **Code reaches only what you give it.** The language has no files, network or environment variables: every
