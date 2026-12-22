@@ -43,7 +43,7 @@ A new top layer beside `editor/`, which it may import, along with `stdlib` and w
   module's own docstring. Banner comments are for maintainers and are never shown.
 
 **A fence says what it is:** a whole module (no word), `statements`, `fragment`, or `error <code>` with either of the first two, for
-code that must be refused with that diagnostic code, so a typo can't pass for the lesson. `title="…"` names a file. `fragment` and `…` placeholders stay the spec's own: elsewhere they are errors,
+code that must be refused with that diagnostic code, so a typo can't pass for the lesson. `title="…"` names a file, and one ending in `.test.ista` is checked as a test module. `fragment` and `…` placeholders stay the spec's own: elsewhere they are errors,
 since nothing checks them.
 
 **`statements` are checked inside an `ista async fn`,** where plain and durable code are both allowed; `statements live` puts them

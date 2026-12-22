@@ -24,7 +24,7 @@ export const writtenSections = [
     label: 'Start',
     folder: 'start',
     kind: 'Start here',
-    pages: ['what-is-istalang', 'install', 'coding-agents', 'quickstart', 'tour'],
+    pages: ['what-is-istalang', 'why-istalang', 'install', 'coding-agents', 'quickstart', 'tour'],
   },
   {
     label: 'Tutorials',
@@ -77,6 +77,7 @@ export const writtenSections = [
       'node-host',
       'browser',
       'own-store',
+      'limit-code',
       'deploy',
       'fix-frozen',
       'observe',

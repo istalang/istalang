@@ -1,6 +1,7 @@
 /** The host the integration section shows: it answers what purchase.ista declares `extern`. */
 
 // Stand-ins for a team's own services.
+import process from 'node:process';
 const chat = { post: (role, text) => process.stderr.write(`to ${role}: ${text}\n`) };
 const payments = { charge: (id) => ({ receipt: `rcpt_${id}` }) };
 const reviews = { next: async () => ({ role: 'cfo', ok: true }) };

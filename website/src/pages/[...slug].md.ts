@@ -1,7 +1,7 @@
 /** Each page of the docs as Markdown, at its own address with `.md`. */
 
-import type { APIRoute, InferGetStaticPropsType } from 'astro';
 import { getCollection } from 'astro:content';
+import type { APIRoute, InferGetStaticPropsType } from 'astro';
 import { markdownHeaders, pageMarkdown } from '../docs/markdown-twins.ts';
 
 export async function getStaticPaths() {

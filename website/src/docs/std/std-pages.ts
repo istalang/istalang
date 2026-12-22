@@ -34,7 +34,7 @@ const modulesFolder = 'std';
 const typesFolder = 'std/types';
 const operatorPrefix = 'op_';
 
-export function stdPages(): readonly GeneratedPage[] {
+function generatedPages(): readonly GeneratedPage[] {
   const modules = describeStd();
   const placed = placedDeclarations(modules);
   return [
@@ -45,31 +45,6 @@ export function stdPages(): readonly GeneratedPage[] {
       body: typesText(types, shownOn(`${typesFolder}/${slug}`, placed)),
     })),
     ...modules.map((module) => modulePage(module, placed)),
-  ];
-}
-
-/** The sidebar's sections for `pages`: the types, then the modules, by name. */
-export function stdSections(pages: readonly GeneratedPage[]): readonly Section[] {
-  const inFolder = (folder: string) =>
-    pages
-      .map(({ slug }) => slug)
-      .filter((slug) => slug.slice(0, slug.lastIndexOf('/')) === folder)
-      .map((slug) => slug.slice(folder.length + 1));
-  return [
-    {
-      label: 'Built-in types',
-      folder: typesFolder,
-      kind: 'Standard library',
-      collapsed: true,
-      pages: inFolder(typesFolder),
-    },
-    {
-      label: 'Standard modules',
-      folder: modulesFolder,
-      kind: 'Standard library',
-      collapsed: true,
-      pages: inFolder(modulesFolder).toSorted(),
-    },
   ];
 }
 
@@ -246,3 +221,31 @@ const docText = (doc: string | undefined, module: string) =>
 const code = (text: string) => `\`\`\`ista\n${text}\n\`\`\``;
 
 const joined = (parts: readonly string[]) => parts.filter((part) => part !== '').join('\n\n');
+
+/** Every page of the std, generated once: describing the std checks it whole. */
+export const stdPages = generatedPages();
+
+/** The sidebar's sections of the std's pages: the types, then the modules by name. */
+export const stdSections: readonly Section[] = [
+  {
+    label: 'Built-in types',
+    folder: typesFolder,
+    kind: 'Standard library',
+    collapsed: true,
+    pages: pagesIn(typesFolder),
+  },
+  {
+    label: 'Standard modules',
+    folder: modulesFolder,
+    kind: 'Standard library',
+    collapsed: true,
+    pages: pagesIn(modulesFolder).toSorted(),
+  },
+];
+
+function pagesIn(folder: string): readonly string[] {
+  return stdPages
+    .map(({ slug }) => slug)
+    .filter((slug) => slug.slice(0, slug.lastIndexOf('/')) === folder)
+    .map((slug) => slug.slice(folder.length + 1));
+}

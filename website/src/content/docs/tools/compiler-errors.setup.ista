@@ -1,0 +1,4 @@
+from '/std/time' import * as time
+
+extern fn chargeCard(id: String) -> Result<String>
+extern fn notify(id: String)

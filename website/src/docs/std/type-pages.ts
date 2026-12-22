@@ -17,7 +17,8 @@ export const typePages: readonly TypePage[] = [
   {
     slug: 'string',
     title: 'String',
-    description: 'Every function of String: searching, slicing, splitting, replacing and formatting.',
+    description:
+      'Every function of String: searching, slicing, splitting, replacing and formatting.',
     types: ['String'],
   },
   {
@@ -29,7 +30,8 @@ export const typePages: readonly TypePage[] = [
   {
     slug: 'map',
     title: 'Map',
-    description: 'Every function of Map: reading, writing and removing entries, and grouping items.',
+    description:
+      'Every function of Map: reading, writing and removing entries, and grouping items.',
     types: ['Map'],
   },
   {
@@ -41,7 +43,8 @@ export const typePages: readonly TypePage[] = [
   {
     slug: 'numbers',
     title: 'Int and Float',
-    description: 'Every function of Int and Float: arithmetic, comparing, rounding, parsing and converting.',
+    description:
+      'Every function of Int and Float: arithmetic, comparing, rounding, parsing and converting.',
     types: ['Int', 'Float'],
   },
   {

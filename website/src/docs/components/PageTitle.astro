@@ -1,14 +1,14 @@
 ---
 // A page's head: which kind of page it is, its title, and in one line what it answers.
 import { markdownPath } from '../markdown-twins.ts';
-import { sectionOf, sections } from '../sections.ts';
+import { sectionOf } from '../sections.ts';
 
 // The id Starlight's table of contents and skip link point at.
 const titleId = '_top';
 const { id, entry } = Astro.locals.starlightRoute;
 const { title, description, stub } = entry.data;
 const isPage = id !== '404';
-const kind = isPage ? sectionOf(id, sections()).kind : undefined;
+const kind = isPage ? sectionOf(id).kind : undefined;
 ---
 <div class="page-title" data-page-kind={kind}>
   {isPage && (

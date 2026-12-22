@@ -39,7 +39,7 @@ export function pagesLoader(): Loader {
       context.store.clear();
       await Promise.all([
         ...slugs.map((slug) => loadWritten(slug, folders, context)),
-        ...stdPages().map((page) => loadGenerated(page, folders, context)),
+        ...stdPages.map((page) => loadGenerated(page, folders, context)),
       ]);
       context.watcher?.on('change', async (path) => {
         const changed = slugs.filter(
