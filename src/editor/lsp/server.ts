@@ -58,7 +58,7 @@ const providers: readonly Provider[] = [
 export function serveLanguage(
   connection: Connection,
   cwd: string,
-  sideRunner?: ProjectOptions['sideRunner'],
+  sideRunner: ProjectOptions['sideRunner'],
 ): void {
   connection.onInitialize((params) => {
     const projects = servedProjects(projectRootOf(params, cwd), sideRunner);

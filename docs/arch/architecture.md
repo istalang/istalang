@@ -628,7 +628,7 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
   seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
   form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, so a later
   snapshot takes over those it asks for again and the rest go with their snapshot; a constant's call is read as a value, so no codec of
-  its result runs. A `Program` names its runner (`Program.sideRunner`, an app seam like its loaders), and
+  its result runs. A `Program` names its runner (`Program.sideRunner`, an app seam like its loaders, which `loadProject` makes every caller state), and
   `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made
   (`checker/wiring/program/program-checking.ts`, held to compile.ts by `.dependency-cruiser.mjs`), so every app checks alike; a program
   with no runner reports a constant's call as needing one.

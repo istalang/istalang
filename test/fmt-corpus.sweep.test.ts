@@ -17,9 +17,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ista, type Run } from '../src/cli/cli.test-kit.ts';
-import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
 import { problemsFormattingKeeps } from '../src/compiler/compile.test-kit.ts';
-import { diagnose } from '../src/compiler/compile.ts';
+import { checkerOf, diagnose } from '../src/compiler/compile.ts';
 import { parseText } from '../src/compiler/parser/parse.test-kit.ts';
 import type { Program } from '../src/compiler/program/program.ts';
 import { formattableInputs } from '../src/formatter/format.test-kit.ts';
@@ -27,6 +26,7 @@ import { formatTree } from '../src/formatter/format.ts';
 import { tempProject } from '../src/project/project.test-kit.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
+import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
 import { sampledWithImports } from './conformance/harness/sample.ts';
 import { runPrograms } from './conformance/harness/tree.ts';
 import { longTestTimeout } from './timeouts.ts';
@@ -49,7 +49,7 @@ function corpusCopy(): string {
 function projectAt(root: string, previous?: Program): Program {
   const programs = new Set(runPrograms.map(({ name }) => join(root, name)));
   const sources = findProjectSources(root).filter((source) => !programs.has(resolve(root, source)));
-  return loadProject(root, sources, { previous }).program;
+  return loadProject(root, sources, { sideRunner: testSideRunner, previous }).program;
 }
 
 /** A module with syntax errors, in line breaks and a tab that fmt would rewrite if it touched it. */
@@ -77,7 +77,7 @@ describe('ista fmt over the corpus', () => {
     diagnose(original);
     const run = await ista(root, 'fmt');
     const project = projectAt(root, original);
-    checkProgram(project, { previous: original });
+    checkerOf(project, { previous: original });
     formatted = {
       run,
       check: await ista(root, 'fmt', '--check'),

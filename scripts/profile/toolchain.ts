@@ -10,8 +10,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import { ProgramChecker } from '../../src/compiler/checker/wiring/program/program-checker.ts';
-import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
-import { compileTests, diagnose } from '../../src/compiler/compile.ts';
+import { checkerOf, compileTests, diagnose } from '../../src/compiler/compile.ts';
 import { lowerStarts } from '../../src/compiler/lowering/lower.ts';
 import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
@@ -29,6 +28,7 @@ import { loadProject } from '../../src/project/project.ts';
 import { diskFiles } from '../../src/project/project-files.ts';
 import { findProjectSources, findSources } from '../../src/project/sources.ts';
 import { ManualClock } from '../../src/runtime/clock.ts';
+import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { runTests } from '../../src/runtime/testing/run-tests.ts';
 import { stdNatives } from '../../src/stdlib/natives.ts';
 import { round, withCpuProfile } from './cpu-profile.ts';
@@ -125,7 +125,10 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
   };
 
   const fbCheckProf = await withCpuProfile(outDir, 'formbuilder-check', () => {
-    const { program } = loadProject(fbDir, fbSources, { buffers: [mainBuffer] });
+    const { program } = loadProject(fbDir, fbSources, {
+      sideRunner: testSideRunner,
+      buffers: [mainBuffer],
+    });
     diagnose(program);
     return program;
   });
@@ -134,7 +137,7 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
     uniqueTypeObjects: uniqueTypeObjects.size,
     uniqueTypeKeys: uniqueTypeKeys.size,
   };
-  const fbChecker = checkProgram(fbCheckProf.result);
+  const fbChecker = checkerOf(fbCheckProf.result);
   const fbMain = fbCheckProf.result.modules
     .get(mainId)
     ?.tree.root.items.find(
@@ -163,10 +166,11 @@ async function profileFormBuilderTools(outDir: string | undefined, fbDir: string
   const supId = projectModuleId('src/forms/supplier/supplier.gen');
   const supOrig = readFileSync(resolve(fbDir, 'src/forms/supplier/supplier.gen.ista'), 'utf8');
   const supEdited = supOrig.replace('120', '121');
-  const prog1 = loadProject(fbDir, fbSources).program;
+  const prog1 = loadProject(fbDir, fbSources, { sideRunner: testSideRunner }).program;
   const checker1 = new ProgramChecker(prog1);
   checker1.diagnosticsOf(supId);
   const prog2 = loadProject(fbDir, fbSources, {
+    sideRunner: testSideRunner,
     files: {
       ...diskFiles,
       read: (p) => (p.endsWith('supplier.gen.ista') ? supEdited : diskFiles.read(p)),
@@ -185,7 +189,7 @@ async function profileFormBuilderTools(outDir: string | undefined, fbDir: string
   });
   const refOffset = supOrig.indexOf('addressView') + refNameOffset;
   const fbRefsProf = await withCpuProfile(outDir, 'formbuilder-refs', () => {
-    const { program } = loadProject(fbDir, fbSources);
+    const { program } = loadProject(fbDir, fbSources, { sideRunner: testSideRunner });
     referencesAt(program, supId, refOffset);
   });
   return { fbIncProf, recomputedTables, fbRefsProf };
@@ -194,7 +198,7 @@ async function profileFormBuilderTools(outDir: string | undefined, fbDir: string
 function profileStdTests(outDir: string | undefined, root: string) {
   const stdTestFiles = findSources(resolve(root, 'src/stdlib'), '.test.ista');
   return withCpuProfile(outDir, 'std-tests', async () => {
-    const { program } = loadProject(root, stdTestFiles);
+    const { program } = loadProject(root, stdTestFiles, { sideRunner: testSideRunner });
     const compiled = compileTests(program);
     if (compiled.kind === 'compiled') {
       const encoded = encodeDefinition(compiled.definition);

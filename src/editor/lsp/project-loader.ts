@@ -132,7 +132,7 @@ function openFilesOf(open: OpenTexts, place: ProjectPlace): ReadonlyMap<string, 
 /** The loader of the project at `root`, its constants' calls run on `sideRunner` where given. */
 export function projectProgramLoader(
   root: string,
-  sideRunner?: ProjectOptions['sideRunner'],
+  sideRunner: ProjectOptions['sideRunner'],
 ): ProgramLoader {
   return (open, previous) => {
     const { files, packages, openFiles } = editorView(root, open);

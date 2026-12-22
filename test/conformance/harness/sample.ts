@@ -25,6 +25,7 @@ import { compareOrdered } from '../../../src/foundation/language/values/order.ts
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
+import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
 import { type ConformanceFile, chapterOf, conformanceDirectory, conformanceFiles } from './tree.ts';
 
 /** One in how many of a group's files a sample takes (the banner), unless its caller says. */
@@ -85,6 +86,7 @@ function importedBy(roots: readonly ConformanceFile[]): readonly ConformanceFile
   const { program } = loadProject(
     conformanceDirectory,
     roots.map(({ name }) => join(conformanceDirectory, name)),
+    { sideRunner: testSideRunner },
   );
   return conformanceFiles.filter(({ name }) =>
     program.modules.has(moduleIdIn(join(conformanceDirectory, name), conformanceDirectory)),

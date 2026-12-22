@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import {
@@ -37,6 +38,7 @@ function rootedCodesOf(root: string, files: readonly string[], module: string): 
   const { program } = loadProject(
     root,
     files.map((file) => join(root, file)),
+    { sideRunner: testSideRunner },
   );
   return codesIn(diagnose(program).get(module as ModuleId)?.diagnostics ?? []);
 }
