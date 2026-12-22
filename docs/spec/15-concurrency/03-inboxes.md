@@ -15,7 +15,7 @@ tags: [language, spec]
 ```ista statements
 const box = Inbox.create<Verdict>()
 box.send(v)                            # durable
-_ = box.sendRevertible(v)              # revertible: held until this block ends
+const sent = box.sendRevertible(v)     # revertible: held until this block ends
 const next: Verdict = await box.receive()
 ```
 
