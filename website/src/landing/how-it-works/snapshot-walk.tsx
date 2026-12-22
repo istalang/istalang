@@ -41,7 +41,7 @@ const steps: readonly Step[] = [
   },
   {
     mode: 'saved',
-    line: 'await replyTo',
+    line: 'await replies',
     machine: 'machine A',
     event: 'saved at the first await',
     from: start,
@@ -49,7 +49,7 @@ const steps: readonly Step[] = [
   },
   {
     mode: 'waiting',
-    line: 'await replyTo',
+    line: 'await replies',
     event: 'machine A restarts, and nothing is lost',
     from: start,
     until: answered,

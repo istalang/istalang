@@ -5,8 +5,8 @@ import process from 'node:process';
 
 const chat = { post: (role, text) => process.stderr.write(`to ${role}: ${text}\n`) };
 const payments = { charge: (id) => ({ receipt: `rcpt_${id}` }) };
-const reviews = { next: async () => ({ role: 'cfo', ok: true }) };
-const never = new Promise(() => undefined);
+const clicks = [{ role: 'cfo', ok: true }];
+const nextClick = async () => clicks.shift() ?? new Promise(() => undefined);
 
 // part: host
 export default {
@@ -20,8 +20,7 @@ export default {
     value: payments.charge(id, amount).receipt,
   }),
 
-  // A promise: the program may wait on it for days.
-  '/pkg/purchase.nextVerdict(String)': (id) => reviews.next(id),
-  // end
-  '/pkg/purchase.cancellation(String)': () => never,
+  // What somebody clicks next. main.ista hands it to the purchase.
+  '/pkg/main.nextVerdict()': () => nextClick(),
 };
+// end

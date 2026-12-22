@@ -20,13 +20,15 @@ An order has three steps, and two of them can be undone:
 
 ::program{file="payment/order.ista" part="externs"}
 
-A step that can fail returns a `Result`. The warehouse takes hours or days, so waiting for it is a `live async fn`: the host answers when the parcel is packed. The order must outlive that wait, so it hands it over as a job:
+A step that can fail returns a `Result`.
 
-::program{file="payment/order.ista" part="runtime"}
+Between the card and the courier, the warehouse packs. That takes hours or days, and it tells you when it is done. So the order gets an inbox, and a function that puts the parcel's number in it:
+
+::program{file="payment/order.ista" part="inbox"}
 
 ::program{file="payment/order.ista" part="packed"}
 
-The import goes at the top of the file.
+The import goes at the top of the file. Whoever hosts the program calls `packed` in the right order.
 
 ## Write the steps
 
@@ -36,8 +38,8 @@ Leave the undoing aside for now:
 ista async fn fulfil(order: Order) -> Result<String>:
   reserveStock(order.id, order.items)?
   chargeCard(order.id, order.total)?
-  await packed(order.id)
-  const label = bookCourier(order.id)?
+  const parcel = await parcels.receive()
+  const label = bookCourier(parcel)?
   Ok(label)
 ```
 
@@ -54,7 +56,7 @@ ista async fn fulfil(order: Order) -> Result<String>:
   const release = onExit {
     if not shipped: releaseStock(order.id)
   }
-  const label = bookCourier(order.id)?
+  const label = bookCourier(await parcels.receive())?
   shipped = true
   Ok(label)
 ```
@@ -81,7 +83,7 @@ Put this in `order.test.ista`. Each outside call is replaced by a `mock`, and th
 
 ::program{file="payment/order.test.ista" part="test"}
 
-`packed` is replaced too, since a test runs no jobs. Run it:
+`packed("box-1")` is the warehouse, reporting at once. Run it:
 
 ```sh
 npx ista test

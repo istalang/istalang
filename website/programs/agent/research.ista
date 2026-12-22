@@ -1,7 +1,8 @@
 # A research agent: a model drafts, a slow tool searches, and a person decides when it is good.
 
-# part: runtime
+# part: imports
 from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 
 # end
 # part: externs
@@ -10,7 +11,7 @@ struct Review { approved: Bool, question: String }
 
 extern live async fn callModel(prompt: String, draft: Draft) -> Draft
 extern live async fn searchFilings(question: String) -> String
-extern live async fn askAnalyst(draft: Draft) -> Review
+extern fn sendToAnalyst(draft: Draft)
 # end
 
 # part: jobs
@@ -23,8 +24,16 @@ ista async fn write(
 ista async fn search(question: String) -> String:
   await runtime.delegate searchFilings(question)
 
+# end
+
+# part: review
+ista const reviews = Inbox.create<Review>()
+
+ista fn reviewed(review: Review): reviews.send(review)
+
 ista async fn reviewOf(draft: Draft) -> Review:
-  await runtime.delegate askAnalyst(draft)
+  sendToAnalyst(draft)
+  await reviews.receive()
 
 # end
 

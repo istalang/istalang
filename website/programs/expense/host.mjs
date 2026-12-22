@@ -5,51 +5,46 @@ import { createServer } from 'node:http';
 import process from 'node:process';
 import { json } from 'node:stream/consumers';
 
-// part: screens
-// Each person's screen, the pages it is open in, what they did, and who waits for more of it.
+// Each person's screen, and the pages it is open in.
 const people = new Map();
 
 function person(name) {
   if (!people.has(name)) {
-    const parts = [{ _type: 'Text', text: 'Nothing yet.' }];
-    people.set(name, { parts, pages: new Set(), events: [], waiting: undefined });
+    people.set(name, { parts: [{ _type: 'Text', text: 'Nothing yet.' }], pages: new Set() });
   }
   return people.get(name);
 }
 
 const send = (open, parts) => open.write(`data: ${JSON.stringify(parts)}\n\n`);
 
-// Hands the oldest event to whoever waits for one.
-function deliver(of) {
-  if (of.waiting && of.events.length > 0) {
-    of.waiting(of.events.shift());
-    of.waiting = undefined;
+// What people did that the program hasn't taken yet, and its wait for more.
+const acts = [];
+let waiting;
+
+function deliver() {
+  if (waiting && acts.length > 0) {
+    waiting(acts.shift());
+    waiting = undefined;
   }
 }
-// end
 
-// part: externs
 export default {
-  '/pkg/screen.show(String, /std/prelude.Array</pkg/screen.Part>)': (name, parts) => {
+  '/pkg/screen.draw(String, /std/prelude.Array</pkg/screen.Part>)': (name, parts) => {
     const { pages } = Object.assign(person(name), { parts });
     for (const open of pages) {
       send(open, parts);
     }
-    return null;
   },
-  '/pkg/screen.nextEvent(String)': (name) =>
+  '/pkg/main.nextAct()': () =>
     new Promise((resolve) => {
-      person(name).waiting = resolve;
-      deliver(person(name));
+      waiting = resolve;
+      deliver();
     }),
   '/pkg/expense.pay(String, Int)': (name, amount) => {
     console.error(`Paid ${name} ${amount} euros.`);
-    return null;
   },
 };
-// end
 
-// part: server
 const page = readFileSync(new URL('page.html', import.meta.url));
 
 createServer(async (request, response) => {
@@ -62,9 +57,8 @@ createServer(async (request, response) => {
     request.on('close', () => person(name).pages.delete(response));
     send(response, person(name).parts);
   } else {
-    person(name).events.push(await json(request));
-    deliver(person(name));
+    acts.push([name, await json(request)]);
+    deliver();
     response.end();
   }
 }).listen(process.env.PORT ?? 3000);
-// end

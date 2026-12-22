@@ -13,7 +13,7 @@ In Istalang it stays one function:
 ista async fn expense(claim: Claim) -> String:
   askManager(claim)
   await select:
-    case answerTo(claim.id) as approved:
+    case answers.receive() as approved:
       if not approved: return "rejected"
       pay(claim.person, claim.amount)
       "paid"
@@ -28,7 +28,7 @@ At each `await`, the runtime saves the whole function: its variables and the lin
 | --- | --- |
 | A table of states and a job that moves rows along | The line the function stands on |
 | A cron job that looks for overdue rows | `time.delay(5d)` |
-| A handler that finds the right row when an answer comes | `await answerTo(id)` |
+| A handler that finds the right row when an answer comes | An [inbox](/how-to/deliver-events/) in each running claim |
 | Code that undoes the first steps when a later one fails | [`onExit`](/tutorials/payment/), beside the step it undoes |
 
 ## What it looks like

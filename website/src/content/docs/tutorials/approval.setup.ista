@@ -1,3 +1,4 @@
+from '/std/inbox' import Inbox
 from '/std/time' import * as time
 
 struct LeaveRequest { id: String, manager: String }
@@ -6,4 +7,4 @@ enum Decision { Approved(by: String), Expired }
 
 extern fn showOnScreen(person: String, request: LeaveRequest)
 
-ista async fn answerOf(id: String) -> Decision: Approved(by: id)
+ista const answers = Inbox.create<Decision>()

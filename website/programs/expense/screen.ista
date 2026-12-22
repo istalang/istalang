@@ -1,6 +1,7 @@
-# What a screen is to this program: parts to show, and what the person does with them.
+# What a screen is to this program: parts to show, what a person does with them, and both kept with the claim.
 
 # part: imports
+from '/std/inbox' import Inbox
 from '/std/reactives' import ReactiveRunner, State
 
 # end
@@ -14,8 +15,40 @@ enum Event:
   Typed(key: String, value: String)
   Pressed(label: String)
 
-extern fn show(person: String, parts: Array<Part>)
-extern live async fn nextEvent(person: String) -> Event
+extern fn draw(person: String, parts: Array<Part>)
+# end
+
+# part: show
+ista const screens = new Shared<Map<String, Array<Part>>>:
+  value: [:]
+
+ista fn show(person: String, esc parts: Array<Part>):
+  screens->value[person] = parts
+  draw(person, parts)
+
+ista fn showAgain():
+  for person, parts in screens->value: draw(person, parts)
+
+# end
+
+# part: events
+ista const inboxes = new Shared<Map<String, Inbox<Event>>>:
+  value: [:]
+
+ista fn did(person: String, event: Event):
+  _inboxOf(person).send(event)
+
+ista async fn nextEvent(person: String) -> Event:
+  await _inboxOf(person).receive()
+
+ista fn _inboxOf(person: String) -> Inbox<Event>:
+  match inboxes->value.get(person):
+    case None:
+      const inbox = Inbox.create<Event>()
+      inboxes->value[person] = inbox
+      inbox
+    case inbox: inbox
+
 # end
 
 # part: input

@@ -1,9 +1,23 @@
 # What the host below runs: one purchase, from its request to its answer.
 
-from '/std/runtime' import * as runtime
+from '/std/runtime' import * as runtime, Runtime
 from './purchase' import *
 
+extern live async fn nextVerdict() -> Verdict
+
+ista const purchased = purchase(
+  Purchase{id: "PR-0193", item: "laptop", amount: 48_000}
+)
+
+ista async fn ended() -> String: await purchased
+
 live async fn main() -> String:
-  await runtime.run(runtime.id()) purchase(
-    Purchase{id: "PR-0193", item: "laptop", amount: 48_000}
-  )
+  const listening = passOn()
+  await runtime.run("purchase-PR-0193") ended()
+
+# Hands each verdict the host hears of to the purchase.
+live async fn passOn():
+  const store = await Runtime.open(runtime.hostStore())
+  while true:
+    const verdict = await nextVerdict()
+    _ = await store.call("purchase-PR-0193") decide(verdict)

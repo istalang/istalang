@@ -4,34 +4,18 @@
  * over rows read and written around it.
  */
 
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
-import type { LiveProgram, LiveStart } from 'istalang/live';
-import { type InstanceStore, memoryStore } from 'istalang/store';
+import type { LiveProgram } from 'istalang/live';
+import { memoryStore } from 'istalang/store';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-
-const shop = import.meta.dirname;
-const ista = fileURLToPath(new URL('../../../dist/cli/main.js', import.meta.url));
-
-type HostExterns = NonNullable<LiveStart['externs']>;
-
-/** A module of the shop's, which is JavaScript a reader copies, as what these tests ask of it. */
-const module = <Exports>(name: string): Promise<Exports> => import(join(shop, name));
-
-/** Builds the program at `entry` of the package at `cwd` to the shop's `builds/<name>.mjs`. */
-async function build(cwd: string, entry: string, name: string): Promise<void> {
-  const out = join(shop, 'builds', `${name}.mjs`);
-  mkdirSync(dirname(out), { recursive: true });
-  await promisify(execFile)(process.execPath, [ista, 'build', entry, '--out', out], { cwd });
-}
+import { build, built, type HostExterns, type HostModule, module, shop } from './shop.test-kit.ts';
 
 /** A directory of the test's own. */
 function temporary(): string {
@@ -99,10 +83,6 @@ beforeAll(async () => {
   ]);
   rmSync(directory, { recursive: true });
 }, longTestTimeout);
-
-/** The program built at `path`. */
-const built = async (path: string): Promise<LiveProgram> =>
-  (await module<{ default: LiveProgram }>(path)).default;
 
 /** The externs of the family, its job done after `milliseconds`, and what it said. */
 function familyHost(milliseconds: number) {
@@ -181,23 +161,6 @@ describe('the shop’s server', () => {
     await expect(second.get('versions')).resolves.toEqual({});
   });
 });
-
-/** The host's methods these tests call. */
-interface Host {
-  readonly begin: (name: string, start: string, given?: readonly unknown[]) => Promise<void>;
-  readonly call: (name: string, start: string, given?: readonly unknown[]) => Promise<unknown>;
-  readonly resume: () => void;
-}
-
-interface HostModule {
-  // biome-ignore lint/style/useNamingConvention: a class.
-  readonly Host: new (options: {
-    readonly programs: readonly object[];
-    readonly externs: HostExterns;
-    readonly store: InstanceStore;
-    readonly report: Record<'logs' | 'frozen' | 'failed', (...said: unknown[]) => void>;
-  }) => Host;
-}
 
 describe('the shop’s host', () => {
   const familyRun = async (milliseconds: number) => {

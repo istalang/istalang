@@ -2,23 +2,18 @@
 from '/std/testing' import *
 from './leave' import *
 
-ista async fn nobodyAnswers(id: String) -> Decision:
-  await Slot.create<Decision>().take()
+const request = LeaveRequest:
+  id: "l1"
+  employee: "Sam"
+  manager: "Dana"
+  days: 3
 
 @Suite{"leave"}
 ista fn suite() -> Array<Test>: [
   test("reminds daily, then expires", withClock, async fn clock: {
     const shown = mock(showOnScreen, fn(person, request): ())
     const reminded = mock(remind, fn(person, id): ())
-    const answer = mock(answerOf, nobodyAnswers)
-    const run = spawn decide(
-      LeaveRequest{
-        id: "l1"
-        employee: "Sam"
-        manager: "Dana"
-        days: 3
-      }
-    )
+    const run = spawn decide(request)
     await run.idle()
     clock.advance(1d)
     await run.idle()
@@ -26,26 +21,14 @@ ista fn suite() -> Array<Test>: [
     clock.advance(4d)
     assertEq(await run.result(), Ok(Decision.Expired))
   })
-]
-
-# end
-
-@Suite{"leave, answered"}
-ista fn answered() -> Array<Test>: [
-  test("ends with the manager's answer, and its reminders", withClock, async fn clock: {
+  test("ends with the manager's answer", withClock, async fn clock: {
     const shown = mock(showOnScreen, fn(person, request): ())
     const reminded = mock(remind, fn(person, id): ())
-    const answer = mock(answerOf, async fn id: Decision.Approved(by: "Dana"))
-    const run = spawn decide(
-      LeaveRequest{
-        id: "l1"
-        employee: "Sam"
-        manager: "Dana"
-        days: 3
-      }
-    )
-    assertEq(await run.result(), Ok(Decision.Approved(by: "Dana")))
+    const deciding = decide(request)
+    answer(Decision.Approved(by: "Dana"))
+    assertEq(await deciding, Decision.Approved(by: "Dana"))
     clock.advance(2d)
     assertEq(reminded.calls().length(), 0)
   })
 ]
+# end

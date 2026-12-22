@@ -55,7 +55,7 @@ function standing(time: number, given: Answer | undefined): Standing {
 
 /** Words of the line that runs, or is waited at. */
 const words = {
-  answered: 'as answer: answer',
+  answered: 'as decision: decision',
   reminding: 'remind(req.manager',
   waiting: 'await select',
 } as const;

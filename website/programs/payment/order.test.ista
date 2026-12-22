@@ -13,12 +13,12 @@ ista fn suite() -> Array<Test>: [
     const undone = new Shared<Array<String>>{value: []}
     const reserve = mock(reserveStock, fn(id, items): Ok(()))
     const charge = mock(chargeCard, fn(id, total): Ok(()))
-    const pack = mock(packed, async fn id: ())
-    const courier = mock(bookCourier, fn id: refused())
+    const courier = mock(bookCourier, fn parcel: refused())
     const refund = mock(refundCard, fn id: undone->value.push("refund"))
     const release = mock(releaseStock, fn id: undone->value.push("release"))
-    const run = spawn fulfil(order)
-    assert(await run.result() is Ok(Err(_)))
+    const fulfilling = fulfil(order)
+    packed("box-1")
+    assert(await fulfilling is Err(_))
     assertEq(undone->value, ["refund", "release"])
   })
 ]
@@ -30,11 +30,11 @@ ista fn shipped() -> Array<Test>: [
   test("undoes nothing", async fn(): {
     const reserve = mock(reserveStock, fn(id, items): Ok(()))
     const charge = mock(chargeCard, fn(id, total): Ok(()))
-    const pack = mock(packed, async fn id: ())
-    const courier = mock(bookCourier, fn id: Ok("label-1"))
+    const courier = mock(bookCourier, fn parcel: Ok("label-1"))
     const refund = mock(refundCard, fn id: ())
-    const run = spawn fulfil(order)
-    assertEq(await run.result(), Ok(Ok("label-1")))
+    const fulfilling = fulfil(order)
+    packed("box-1")
+    assertEq(await fulfilling, Ok("label-1"))
     assertEq(refund.calls().length(), 0)
   })
 ]
@@ -45,9 +45,11 @@ ista fn crashing() -> Array<Test>: [
   test("asks for the charge again after a crash", async fn(): {
     const reserve = mock(reserveStock, fn(id, items): Ok(()))
     const charge = mock(chargeCard, fn(id, total): Ok(()))
-    const pack = mock(packed, async fn id: ())
-    const courier = mock(bookCourier, fn id: Ok("label-1"))
-    const run = spawnCrashingEveryAwait(async fn(): await fulfil(order))
+    const courier = mock(bookCourier, fn parcel: Ok("label-1"))
+    const run = spawnCrashingEveryAwait(async fn(): {
+      packed("box-1")
+      await fulfil(order)
+    })
     assertEq(await run.result(), Ok(Ok("label-1")))
     assertEq(charge.calls(), [("o1", 129), ("o1", 129)])
   })
