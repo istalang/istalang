@@ -134,6 +134,8 @@ REOPEN 6 (stable-persistence landed on main, 047573b3a), 29c8ab531 and 5ff9cd955
   - Asking only for the constant's own module, as proposed, would leave one crash: two lambdas imported by a clean module from one holding the duplicate.
   - Three fixed cases in `constant-call-reaches.test.ts`, red before the fix. korazo's seed passes, and so do 1500 runs of the property.
   - `keyOf` moved from `DefinitionTables` to `FunctionTable`, which already held what it reads.
+- korazo (r14), at 67d7fffd7: "VERDICT: approve ... CORRECTNESS: none open. The crash is fixed at the level that owned it ... NOT RUN BY ME: sweeps, slow tiers, goldens, build, the language server; your korazo-seed and 1500-run results are yours."
+- gilaze (r15), at 67d7fffd7: "recorded approve on p3b."
 
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
