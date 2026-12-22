@@ -15,8 +15,8 @@
  *   the platform's random bytes unless the host gives one.
  */
 
+import type { LiveEnd } from '../definition/run/live-ends.ts';
 import { type EmbeddedTables, embeddedTables } from '../definition/run/run-tables.ts';
-import type { LiveEnd } from '../definition/runs/live-ends.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { Budget, HostEntry } from '../runtime/host/binding.ts';
 import type { WorldProgram } from '../runtime/host/programs/program.ts';

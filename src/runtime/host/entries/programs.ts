@@ -13,18 +13,18 @@
  *   JSON can't hold refuses the start, once the run finished.
  * - A host's misuse of a resolver panics the run, even in the step its root returned in
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
- * - A start ends once, as a `LiveEnd` (definition/runs/live-ends.ts), its failure typed; a host
+ * - A start ends once, as a `LiveEnd` (definition/run/live-ends.ts), its failure typed; a host
  *   reads it as an instance's state (`Advanced`), and a live start (runtime/program.ts) as itself.
  * - A start of simple code may also run now (`startRunNow`), off a turn of its own: the build's
- *   side calls (definition/runs/side-programs.ts), which the checker runs while it checks, and
+ *   side calls (definition/run/side-programs.ts), which the checker runs while it checks, and
  *   checking is synchronous. Both run one body (`starting`), which yields its root call's outcome to
  *   settle: a host's start waits on it, one run now has nothing to wait on, simple code returning at
  *   once.
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { RunTables } from '../../../definition/run/run-tables.ts';
-import type { LiveEnd } from '../../../definition/runs/live-ends.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';

@@ -11,7 +11,7 @@
  * know which to clear.
  */
 
-import type { SideProgramRunner } from '../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import {
   compareDiagnostics,

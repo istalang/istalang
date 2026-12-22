@@ -9,7 +9,7 @@
  * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
- *   for. It ends as a `LiveEnd` (definition/runs/live-ends.ts): its value with the JSON its start
+ *   for. It ends as a `LiveEnd` (definition/run/live-ends.ts): its value with the JSON its start
  *   encoded, or its typed failure.
  */
 

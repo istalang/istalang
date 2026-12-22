@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../../../../test/broken.ts';
-import type { SideProgramRunner } from '../../../../../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../../../../../definition/run/side-programs.ts';
 import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';

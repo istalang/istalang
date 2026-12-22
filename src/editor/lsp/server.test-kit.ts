@@ -40,7 +40,7 @@ import {
   StreamMessageWriter,
 } from 'vscode-languageserver/node';
 import { whenFileDone } from '../../../test/teardowns.ts';
-import type { SideProgramRunner } from '../../definition/runs/side-programs.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';

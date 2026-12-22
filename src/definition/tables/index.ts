@@ -43,7 +43,7 @@ export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   /**
-   * None only for a build's side call whose result no codec writes (definition/runs/side-programs.ts):
+   * None only for a build's side call whose result no codec writes (definition/run/side-programs.ts):
    * the build reads it in process by its value, and a host never starts it.
    */
   encode: instanceReference.optional(),

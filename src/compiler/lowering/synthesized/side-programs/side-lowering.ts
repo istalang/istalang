@@ -1,5 +1,5 @@
 /**
- * A side program lowered (definition/runs/side-programs.ts): the closed calls a build runs, each a
+ * A side program lowered (definition/run/side-programs.ts): the closed calls a build runs, each a
  * start of its own (synthesized/side-programs/side-calls.ts), in a Definition beside the program's,
  * never into it, over the tables and the worklist every lowering shares (lower.ts): the interface's
  * leaves (described-program.ts) and a constant's call (constant-evaluator.ts).
@@ -10,7 +10,7 @@
  *   tables that wrote it (result-forms.ts).
  */
 
-import type { SideProgram } from '../../../../definition/runs/side-programs.ts';
+import type { SideProgram } from '../../../../definition/run/side-programs.ts';
 import type { Checker } from '../../../checker/check.ts';
 import type { Lowering } from '../../context.ts';
 import { type LoweringOptions, lowerReached, tablesOf } from '../../lower.ts';

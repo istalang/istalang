@@ -2,15 +2,15 @@
  * A built program's interface (`ista build --interface`, definition/formats/interface.ts): the
  * compilation describes it and assembles it; the build runs the one thing only a run can give, the
  * JSON each exported value's leaves are written as, by their own codecs, in one run of its side
- * program (definition/runs/side-programs.ts), so no part's JSON is spelled twice.
+ * program (definition/run/side-programs.ts), so no part's JSON is spelled twice.
  *
  * The side program runs in process on the build's runner (compile-entry.ts `loadedSideRunner`), as a constant's call
  * does: every leaf is a value compile time computed, so writing it calls no extern.
  */
 
 import type { DescribedBuild } from '../compiler/compile.ts';
-import type { LiveEnd } from '../definition/runs/live-ends.ts';
-import type { SideProgramRunner } from '../definition/runs/side-programs.ts';
+import type { LiveEnd } from '../definition/run/live-ends.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { failureMessage } from '../foundation/language/failure-messages.ts';
 
 /** The interface `described`, its leaves written by a run of their side program on `runner`. */

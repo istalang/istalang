@@ -389,7 +389,9 @@ src/
                         the function table, types and the facts read off them: type-facts.ts), operands, table ids (table-ids.ts);
                         run/ (what a run reads of a Definition, and a built module embeds, run-tables.ts and run-frames.ts;
                         what its snapshots mean to another build: the legend a store keeps, legend.ts, the program's keys
-                        it derives from, program-keys.ts, and the identity covering both, program-identity.ts);
+                        it derives from, program-keys.ts, and the identity covering both, program-identity.ts;
+                        how a live start ends, live-ends.ts: its value, or its typed failure; side programs and their
+                        runner seam, side-programs.ts, Build-time execution below);
                         keys/ (extern keys, and how a natives table spells them: native-keys.ts); values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
                         replaced: replacing.ts); formats/ (the canonical JSON codec and the versioned
@@ -405,9 +407,7 @@ src/
                         instances, instance-makers.ts); instructions/ (the instruction set, one
                         module per family: data, control, calls, places (cells, references, call and instance variables),
                         lifetimes, suspension, and the primitive operations every backend inlines: primitive-ops.ts; what
-                        each does to its registers' ownership and whether it may panic, effects.ts); runs/ (how a live
-                        start ends, live-ends.ts: its value, or its typed failure; side programs and their runner
-                        seam, side-programs.ts, Build-time execution below)
+                        each does to its registers' ownership and whether it may panic, effects.ts)
   runtime/
     natives/            the Natives seam and the context a native is called with (index.ts), its capabilities (run-capabilities.ts,
                         instance-capabilities.ts), and how it panics: the Panic it throws, `panicOf`, the engine's limits as
@@ -618,7 +618,7 @@ A seam is an interface owned by its consumer. Each app's composition root picks 
 
 ## Build-time execution
 
-The build runs compiled code in one way only: a **side program** (`definition/runs/side-programs.ts`), closed calls whose
+The build runs compiled code in one way only: a **side program** (`definition/run/side-programs.ts`), closed calls whose
 arguments are values compile time computed, each lowered as a start of its own into a Definition beside the program,
 never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram`). Its users: a top-level constant's call
 (§5.1), and the interface's leaves (`--interface`/`--const`).
@@ -627,7 +627,7 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
   implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start
   body (`host/entries/programs.ts`), **now**: a side call is simple code (a marked callee is refused), so it returns at
   once, and the checker runs it while it checks, which is synchronous. Each ends as its own `LiveEnd`
-  (`definition/runs/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
+  (`definition/run/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
   no encoder only for such a call), or a typed `RunFailure` (`foundation/language/run-failure.ts`, beneath every layer, as
   the language's outcomes: panics §12, fuel and refusals §14), never told apart by a message's text.
 - **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
