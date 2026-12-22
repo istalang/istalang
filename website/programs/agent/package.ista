@@ -1,0 +1,8 @@
+from '/std/package' import Package
+
+const package = Package:
+  name: "github.com/istalang/istalang/website/programs/agent"
+  version: "0.1.0"
+  ista: "^0.1"
+  license: "Apache-2.0 WITH Swift-exception"
+  description: "The research agent of the agent tutorial, which the landing page shows too"

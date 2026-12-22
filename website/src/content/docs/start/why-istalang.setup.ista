@@ -1,0 +1,12 @@
+from '/std/time' import * as time
+
+extern fn requestSignature(signer: String, contract: String)
+extern fn remind(person: String)
+
+ista async fn signatureOf(signer: String, contract: String) -> String: signer + contract
+ista async fn answerFrom(person: String, id: String) -> String: person + id
+ista async fn collect(contract: String, signers: Array<String>) -> Array<String>: signers
+
+ista async fn remindLater(person: String):
+  await time.delay(3d)
+  remind(person)

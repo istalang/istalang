@@ -1,0 +1,64 @@
+# An expense, from the form to the payment: the process, which outlives every screen it opens.
+
+# part: imports
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from './form' import askForExpense, Expense, needsApproval
+from './screen' import nextEvent, Part, show
+
+# end
+# part: externs
+extern fn pay(person: String, amount: Int)
+# end
+
+# part: jobs
+ista async fn expenseFrom(person: String) -> Expense:
+  await runtime.delegate askForExpense(person)
+
+ista async fn decisionOf(manager: String, expense: Expense) -> Bool:
+  await runtime.delegate askForDecision(manager, expense)
+
+ista async fn keepShowing(person: String, text: String):
+  await runtime.delegate showForever(person, text)
+
+# end
+
+# part: screens
+live async fn askForDecision(manager: String, expense: Expense) -> Bool:
+  while true:
+    show(manager, [
+      Part.Text(`${expense.what}: ${expense.amount} euros`)
+      Part.Button("Approve")
+      Part.Button("Reject")
+    ])
+    match await nextEvent(manager):
+      case Pressed("Approve"): return true
+      case Pressed("Reject"): return false
+      case _: ()
+
+live async fn showForever(person: String, text: String):
+  while true:
+    show(person, [Part.Text(text)])
+    _ = await nextEvent(person)
+
+# end
+
+# part: claim
+ista async fn claim(person: String, manager: String) -> String:
+  const expense = await expenseFrom(person)
+  const outcome = if needsApproval(expense):
+    await approval(person, manager, expense)
+  else: "approved"
+  if outcome == "approved": pay(person, expense.amount)
+  show(person, [Part.Text(`Your expense: ${outcome}.`)])
+  outcome
+
+ista async fn approval(person: String, manager: String, expense: Expense) -> String:
+  const waiting = keepShowing(person, `Waiting for ${manager}.`)
+  const outcome = await select:
+    case decisionOf(manager, expense) as approved:
+      if approved: "approved" else: "rejected"
+    case time.delay(2d): "too late"
+  show(manager, [Part.Text("Nothing waits for you.")])
+  outcome
+# end

@@ -1,0 +1,2 @@
+extern fn chargeCard(id: String) -> Result<String>
+extern fn archive(id: String)
