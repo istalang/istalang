@@ -1,7 +1,7 @@
-from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
 from '/std/runtime' import * as runtime
 from '/pkg/best-quote' import bestQuote
 from '/pkg/shops' import Best, quoteOf
+from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
 
 @Suite{"asking shops"}
 ista fn askingSuite() -> Array<Test>: [
@@ -17,14 +17,26 @@ ista fn askingSuite() -> Array<Test>: [
 ]
 
 # A shop: it fails the first `fails` asks at once, then answers `cents` after `after` minutes.
-struct Shop { name: String, after: Int = 0, cents: Int = 0, fails: Int = 0 }
+struct Shop:
+  name: String
+  after: Int = 0
+  cents: Int = 0
+  fails: Int = 0
 
 # What buying gave and in which minute, none while it goes on; each ask as `shop@minute`; and how many
 # asks were cancelled before their shop answered.
-struct Ran { outcome: (Best, Int)?, asked: Array<String>, stopped: Int }
+struct Ran:
+  outcome: (Best, Int)?
+  asked: Array<String>
+  stopped: Int
 
 # An ask a shop hasn't answered yet: when it will, by the minute, and what.
-struct _Ask { shop: String, due: Int, cents: Int?, answer: Slot<Result<Int>>, waiting: WeakRef<Future<Result<Int>, Ista>> }
+struct _Ask:
+  shop: String
+  due: Int
+  cents: Int?
+  answer: Slot<Result<Int>>
+  waiting: WeakRef<Future<Result<Int>, Ista>>
 
 # The street of shops asked: the minute it is, each ask as `shop@minute`, and those not answered.
 shared struct _Street:
@@ -58,9 +70,10 @@ ista fn _answerDue(street: _Street):
   street->asks = asks.filter(fn ask: ask.due > street->now)
   for ask in asks:
     if ask.due <= street->now:
-      const answered = ask.answer.put(match ask.cents:
-        case None: Err(Error{message: "closed", code: "closed"})
-        case cents: Ok(cents)
+      const answered = ask.answer.put(
+        match ask.cents:
+          case None: Err(Error{message: "closed", code: "closed"})
+          case cents: Ok(cents)
       )
       drop answered
 
@@ -78,14 +91,12 @@ ista async fn settled():
   for _ in 0..12: await runtime.commit()
 
 # What asking `shops` came to within `minutes` minutes.
-ista async fn ran(
-  clock: FakeClock
-  shops: Array<Shop>
-  wanted: Int
-  minutes: Int = 15
-) -> Ran:
+ista async fn ran(clock: FakeClock, shops: Array<Shop>, wanted: Int, minutes: Int = 15) -> Ran:
   const street = new _Street{shops: clone(shops)}
-  const quotes = mock(quoteOf, ista fn(shop: String, item: String) -> Future<Result<Int>, Ista>: _ask(street, shop))
+  const quotes = mock(
+    quoteOf
+    ista fn(shop: String, item: String) -> Future<Result<Int>, Ista>: _ask(street, shop)
+  )
   const bought = new _Bought{}
   const buying = _buy(street, bought, [for shop in shops: shop.name], wanted)
   await settled()
@@ -101,7 +112,14 @@ ista async fn ran(
   }
 
 ista async fn asksAtOnce(clock: FakeClock):
-  const got = await ran(clock, [Shop{name: "a", after: 2, cents: 9}, Shop{name: "b", after: 1, cents: 8}], 0)
+  const got = await ran(
+    clock
+    [
+      Shop{name: "a", after: 2, cents: 9}
+      Shop{name: "b", after: 1, cents: 8}
+    ]
+    0
+  )
   assertEq(got.asked.length(), 2)
   assertEq(got.asked.every(fn ask: ask.endsWith("@0")), true)
   assertEq(got.outcome, (Best.Quote("b", 8), 2))
@@ -127,26 +145,55 @@ ista async fn takesTheLowest(clock: FakeClock):
   assertEq(got.outcome, (Best.Quote("b", 20), 3))
 
 ista async fn takesTheFirstListed(clock: FakeClock):
-  const got = await ran(clock, [Shop{name: "a", after: 2, cents: 20}, Shop{name: "b", after: 1, cents: 20}], 10)
+  const got = await ran(
+    clock
+    [
+      Shop{name: "a", after: 2, cents: 20}
+      Shop{name: "b", after: 1, cents: 20}
+    ]
+    10
+  )
   assertEq(got.outcome, (Best.Quote("a", 20), 2))
 
 ista async fn asksAgain(clock: FakeClock):
-  const got = await ran(clock, [Shop{name: "a", fails: 2, cents: 7}, Shop{name: "b", after: 1, cents: 9}], 0)
+  const got = await ran(
+    clock
+    [
+      Shop{name: "a", fails: 2, cents: 7}
+      Shop{name: "b", after: 1, cents: 9}
+    ]
+    0
+  )
   assertEq(got.outcome, (Best.Quote("a", 7), 2))
   assertEq(got.asked.filter(fn ask: ask[0] == "a"), ["a@0", "a@1", "a@2"])
 
 ista async fn givesUp(clock: FakeClock):
-  const got = await ran(clock, [Shop{name: "a", fails: 3, cents: 7}], 10)
+  const got = await ran(
+    clock
+    [Shop{name: "a", fails: 3, cents: 7}]
+    10
+  )
   assertEq(got.outcome, (Best.NoQuote, 2))
   assertEq(got.asked, ["a@0", "a@1", "a@2"])
 
 ista async fn stopsAtTheDeadline(clock: FakeClock):
-  const got = await ran(clock, [Shop{name: "a", after: 20, cents: 1}, Shop{name: "b", after: 1, cents: 50}], 10)
+  const got = await ran(
+    clock
+    [
+      Shop{name: "a", after: 20, cents: 1}
+      Shop{name: "b", after: 1, cents: 50}
+    ]
+    10
+  )
   assertEq(got.outcome, (Best.Quote("b", 50), 10))
   assertEq(got.stopped, 1)
 
 ista async fn givesNoQuote(clock: FakeClock):
-  const got = await ran(clock, [Shop{name: "a", after: 20, cents: 1}], 10)
+  const got = await ran(
+    clock
+    [Shop{name: "a", after: 20, cents: 1}]
+    10
+  )
   assertEq(got.outcome, (Best.NoQuote, 10))
 
 ista async fn asksNobody(clock: FakeClock):

@@ -11,13 +11,21 @@ struct Problem { at: Int, message: String }
 struct _Reader { text: String, at: Int = 0 }
 
 fn _next(reader: &_Reader) -> String:
-  while reader.at < reader.text.length() and reader.text[reader.at] == " ": reader.at += 1
-  if reader.at < reader.text.length(): reader.text[reader.at] else: ""
+  while reader.at < reader.text.length() and reader.text[reader.at] == " ":
+    reader.at += 1
+  if reader.at < reader.text.length(): reader.text[reader.at]
+  else: ""
 
 fn parse(text: String) -> Result<Expr, Problem>:
   let reader = _Reader{text}
   const expr = _sum(&reader)?
-  if _next(&reader) != "": return Err(Problem{at: reader.at, message: "An operator is expected here."})
+  if _next(&reader) != "":
+    return Err(
+      Problem{
+        at: reader.at
+        message: "An operator is expected here."
+      }
+    )
   Ok(expr)
 
 fn _sum(reader: &_Reader) -> Result<Expr, Problem>:
@@ -52,25 +60,37 @@ fn _operand(reader: &_Reader) -> Result<Expr, Problem>:
   if next == "(":
     reader.at += 1
     const inner = _sum(&reader)?
-    if _next(&reader) != ")": return Err(Problem{at: reader.at, message: "A ) is expected here."})
+    if _next(&reader) != ")":
+      return Err(
+        Problem{at: reader.at, message: "A ) is expected here."}
+      )
     reader.at += 1
     return Ok(inner)
   if _isDigit(next):
     match Int.parse(_while(&reader, _isDigit)):
       case Ok(value): return Ok(Expr.Number(value))
-      case Err(error): return Err(Problem{at: reader.at, message: error.message})
+      case Err(error):
+        return Err(Problem{at: reader.at, message: error.message})
   if _isLetter(next):
-    return Ok(Expr.Name(_while(&reader, fn(c): _isLetter(c) or _isDigit(c))))
-  Err(Problem{at: reader.at, message: "A number, a name or a ( is expected here."})
+    return Ok(Expr.Name(_while(&reader, fn c: _isLetter(c) or _isDigit(c))))
+  Err(
+    Problem{
+      at: reader.at
+      message: "A number, a name or a ( is expected here."
+    }
+  )
 
 fn _while(reader: &_Reader, holds: fn(String) -> Bool) -> String:
   const start = reader.at
-  while reader.at < reader.text.length() and holds(reader.text[reader.at]): reader.at += 1
+  while reader.at < reader.text.length() and holds(reader.text[reader.at]):
+    reader.at += 1
   reader.text[start..reader.at]
 
-fn _isDigit(c: String) -> Bool: c != "" and "0123456789".includes(c)
+fn _isDigit(c: String) -> Bool:
+  c != "" and "0123456789".includes(c)
 
-fn _isLetter(c: String) -> Bool: c != "" and "abcdefghijklmnopqrstuvwxyz".includes(c.toLowerCase())
+fn _isLetter(c: String) -> Bool:
+  c != "" and "abcdefghijklmnopqrstuvwxyz".includes(c.toLowerCase())
 
 fn _rank(expr: Expr) -> Int:
   match expr:

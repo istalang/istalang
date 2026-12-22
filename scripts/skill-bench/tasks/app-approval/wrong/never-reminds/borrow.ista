@@ -1,5 +1,5 @@
-from '/lib/appkit/inbox/inbox' import ask, Audience, follow
 from '/lib/appkit/tables/tables' import * as tables, eq, patch, set
+from '/lib/appkit/inbox/inbox' import ask, Audience, follow
 from '/lib/appkit/views/show' import next, update
 from '/lib/contract/people' import Viewer
 from '/lib/uikit/uikit' import actions, button, ButtonVariant, card, responds, text, textArea
@@ -45,7 +45,8 @@ ista async fn _lent(loan: Loan, comment: String) -> LoanStatus:
     case row if row != none and row.data.left >= loan.quantity:
       _ = await tables.update(stock.patch(row.id).set("left", row.data.left - loan.quantity))
       LoanStatus.Lent(comment)
-    case row: LoanStatus.Refused(`Only ${row?.data.left ?? 0} left`)
+    case row:
+      LoanStatus.Refused(`Only ${row?.data.left ?? 0} left`)
 
 fn _asked(p: _Asked):
   const comment = state("")
@@ -64,6 +65,7 @@ fn _followed(p: _Followed):
       case Lent(comment): [text("Lent"), text(comment)]
       case Refused(comment): [text("Refused"), text(comment)]
       case Withdrawn: [text("Withdrawn")]
-    if p.status == LoanStatus.Waiting: button("Withdraw", responds(_Did.Withdraw))
+    if p.status == LoanStatus.Waiting:
+      button("Withdraw", responds(_Did.Withdraw))
     else: button("Done", responds(_Did.Done))
   ]}

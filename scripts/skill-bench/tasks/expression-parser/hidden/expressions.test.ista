@@ -1,5 +1,5 @@
-from '/std/testing' import assertEq, Suite, Test, test
 from '/pkg/expressions' import evaluate, Expr, Op, parse, show
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"expressions"}
 fn expressionsSuite() -> Array<Test>: [
@@ -42,7 +42,8 @@ fn tellsWhere():
     ("3x", 1)
   ]:
     match parse(text):
-      case Ok(expr): assertEq(show(expr), `a problem in "${text}"`)
+      case Ok(expr):
+        assertEq(show(expr), `a problem in "${text}"`)
       case Err(problem): assertEq((text, problem.at), (text, at))
 
 fn shown(text: String) -> String:

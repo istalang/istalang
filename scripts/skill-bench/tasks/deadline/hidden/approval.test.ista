@@ -1,8 +1,8 @@
-from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
 from '/std/runtime' import * as runtime
-from '/std/time' import Duration
 from '/pkg/approval' import approveInvoice
 from '/pkg/invoices' import Decision, decisionOn, Invoice, Outcome, pay, remind
+from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
+from '/std/time' import Duration
 
 @Suite{"approving an invoice"}
 ista fn approvalSuite() -> Array<Test>: [
@@ -15,7 +15,10 @@ ista fn approvalSuite() -> Array<Test>: [
 
 const invoice = Invoice{id: "i1", approver: "ada", amount: 120}
 
-struct Ran { outcome: Outcome?, reminders: Array<(String, String)>, paid: Array<(String, Int)> }
+struct Ran:
+  outcome: Outcome?
+  reminders: Array<(String, String)>
+  paid: Array<(String, Int)>
 
 # What approving came to with `decision` made after `after`, none for never, over `days` days.
 ista async fn ran(
@@ -30,7 +33,8 @@ ista async fn ran(
   const reminders = mock(remind, fn(person: String, text: String): ())
   const payments = mock(pay, fn(id: String, amount: Int) -> Result<String>: clone(paying))
   const outcome = new Shared<Outcome?>{value: none}
-  ista async fn approving(): outcome->value = await approveInvoice(invoice)
+  ista async fn approving():
+    outcome->value = await approveInvoice(invoice)
 
   const running = approving()
   await settled()
@@ -42,7 +46,11 @@ ista async fn ran(
       drop put
       await settled()
   drop running
-  Ran{outcome: clone(outcome->value), reminders: reminders.calls(), paid: payments.calls()}
+  Ran{
+    outcome: clone(outcome->value)
+    reminders: reminders.calls()
+    paid: payments.calls()
+  }
 
 ista async fn settled():
   for _ in 0..6: await runtime.commit()
@@ -55,7 +63,10 @@ ista async fn paysOnceApproved(clock: FakeClock):
 
 ista async fn tellsWhyPayingFailed(clock: FakeClock):
   const failure = Err(Error{message: "no funds", code: "funds"})
-  assertEq((await ran(clock, Decision.Approved, 1h, 1, failure)).outcome, Outcome.Failed("no funds"))
+  assertEq(
+    (await ran(clock, Decision.Approved, 1h, 1, failure)).outcome
+    Outcome.Failed("no funds")
+  )
 
 ista async fn paysNothingOnceRejected(clock: FakeClock):
   const got = await ran(clock, Decision.Rejected("twice"), 30h, 2)

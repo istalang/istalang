@@ -27,7 +27,8 @@ fn leave(list: &Waitlist, person: String) -> Bool:
 
 ista async fn offer(list: Waitlist, seat: String) -> String?:
   for person in list.people:
-    if person == list.people[0]: tell(person, `Seat ${seat} is free`)
+    if person == list.people[0]:
+      tell(person, `Seat ${seat} is free`)
     const taken = await select:
       case replyOf(person, seat) as reply: reply
       case time.delay(2h): false

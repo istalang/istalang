@@ -14,7 +14,9 @@ enum Refusal:
   BadLine(index: Int, why: String)
   UnknownCoupon(code: String)
 
-struct Imported { orders: Array<Order>, refused: Array<(Int, Refusal)> }
+struct Imported:
+  orders: Array<Order>
+  refused: Array<(Int, Refusal)>
 
 fn readOrder(text: String) -> Result<Order, Refusal>:
   const order = match json.parse<Order>(text):
@@ -23,7 +25,8 @@ fn readOrder(text: String) -> Result<Order, Refusal>:
   if order.lines.length() == 0: return Err(Refusal.Empty)
   for index in 0..order.lines.length():
     const line = order.lines[index]
-    if line.quantity < 1: return Err(Refusal.BadLine(index, "quantity"))
+    if line.quantity < 1:
+      return Err(Refusal.BadLine(index, "quantity"))
     if line.cents < 0: return Err(Refusal.BadLine(index, "price"))
   Ok(Order{...order, coupon: _couponOf(order.coupon)?})
 

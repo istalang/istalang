@@ -20,7 +20,8 @@ fn count<T>(self: Bag<T>, item: T) -> Int:
     if held == item: return count
   0
 
-fn size<T>(self: Bag<T>) -> Int: self._items.reduce(0) fn(sum, item): sum + item.1
+fn size<T>(self: Bag<T>) -> Int:
+  self._items.reduce(0) fn(sum, item): sum + item.1
 
 fn items<T>(self: Bag<T>) -> Array<(T, Int)>: clone(self._items)
 
@@ -30,7 +31,9 @@ fn map<T, R>(self: Bag<T>, f: fn(T) -> R) -> Bag<R>:
   bag
 
 fn keep<T>(self: Bag<T>, f: fn(T, Int) -> Bool) -> Bag<T>:
-  Bag{_items: clone(self._items).filter(fn((item, count)): f(clone(item), count))}
+  Bag{
+    _items: clone(self._items).filter(fn((item, count)): f(clone(item), count))
+  }
 
 fn op_add<T>(left: Bag<T>, right: Bag<T>) -> Bag<T>:
   let sum = clone(left)
@@ -41,7 +44,8 @@ fn op_index<T>(self: Bag<T>, item: T) -> Int: self.count(item)
 
 fn iterate<T>(self: Bag<T>): self.items().iterate()
 
-fn includes<T>(self: Bag<T>, item: T) -> Bool: self.count(item) > 0
+fn includes<T>(self: Bag<T>, item: T) -> Bool:
+  self.count(item) > 0
 
 fn total<T: Priced>(bag: Bag<T>) -> Int:
   let sum = 0

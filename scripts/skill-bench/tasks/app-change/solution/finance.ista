@@ -17,9 +17,13 @@ ista async fn financePage(viewer: Viewer):
   await pages.page(viewer, _financeView, load)
 
 fn _financeView(p: FinanceProps):
-  page() {[
+  page {[
     text(_totals(p.rows))
-    table([TableColumn{header: "Item"}, TableColumn{header: "Euros"}, TableColumn{header: "Status"}]) {[
+    table([
+      TableColumn{header: "Item"}
+      TableColumn{header: "Euros"}
+      TableColumn{header: "Status"}
+    ]) {[
       for row in p.rows: tableRow(row.item) {[
         text(row.item)
         text(`${row.euros}`)

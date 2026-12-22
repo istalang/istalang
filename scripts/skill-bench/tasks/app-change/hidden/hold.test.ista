@@ -1,12 +1,12 @@
-from '/std/testing' import assert, assertEq, Suite, Test, test
 from '/pkg/finance' import financePage
 from '/pkg/purchase' import purchase
 from '/pkg/purchases' import Purchase, purchases, Role, Status
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from './tables.test' import rowsOf, Stored, withTable
 from './platform.test' import (
-  fill, monday, open, pass, press, settle, shows, shownTo, viewer
+  fill, monday, open, pass, press, settle, shownTo, shows, viewer
   withPlatform
 )
-from './tables.test' import rowsOf, Stored, withTable
 
 @Suite{"buying something"}
 ista fn buyingSuite() -> Array<Test>: [
@@ -19,91 +19,100 @@ ista fn buyingSuite() -> Array<Test>: [
 
 const members = [(Role.Managers, ["mia"]), (Role.Finance, ["fin"]), (Role.Staff, ["ada"])]
 
-fn statusesOf(stored: Stored<Purchase>) -> Array<Status>:
-  [for row in rowsOf(stored, purchases): clone(row.status)]
+fn statusesOf(stored: Stored<Purchase>) -> Array<Status>: [
+  for row in rowsOf(stored, purchases): clone(row.status)
+]
 
-ista async fn decides(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(purchases, [], async fn(stored): {
-    for (button, status, shown) in [
-      ("Approve", Status.Approved("Fine"), "Approved")
-      ("Refuse", Status.Refused("Fine"), "Refused")
-    ]:
-      const buying = purchase(viewer("ada"), button, 300)
-      const mine = await platform.open("ada", button)
-      const mias = await platform.open("mia", button)
-      await platform.fill(mias, "Comment", "Fine")
-      await platform.press(mias, button)
-      assert(mine.shows(shown) and mine.shows("Fine"), `the buyer sees ${shown}`)
+ista async fn decides():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(purchases, [], async fn stored: {
+      for (button, status, shown) in [
+        ("Approve", Status.Approved("Fine"), "Approved")
+        ("Refuse", Status.Refused("Fine"), "Refused")
+      ]:
+        const buying = purchase(viewer("ada"), button, 300)
+        const mine = await platform.open("ada", button)
+        const mias = await platform.open("mia", button)
+        await platform.fill(mias, "Comment", "Fine")
+        await platform.press(mias, button)
+        assert(mine.shows(shown) and mine.shows("Fine"), `the buyer sees ${shown}`)
+        await platform.press(mine, "Done")
+        assertEq(await buying, status)
+        assertEq(statusesOf(stored).at(-1), status)
+        await platform.settle()
+    })
+  })
+
+ista async fn holds():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(purchases, [], async fn stored: {
+      const buying = purchase(viewer("ada"), "Desk", 300)
+      const mine = await platform.open("ada")
+      const mias = await platform.open("mia")
+      await platform.fill(mias, "Comment", "Next week")
+      await platform.press(mias, "Hold")
+      assert(
+        mine.shows("On hold") and mine.shows("Next week")
+        "the buyer sees it is on hold, and why"
+      )
+      assertEq(statusesOf(stored), [Status.OnHold("Next week")])
+      await platform.pass(71h)
+      assertEq(platform.shownTo("mia").length(), 0)
+      assert(mine.shows("On hold"), "it is still on hold")
+    })
+  })
+
+ista async fn asksAgain():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(purchases, [], async fn stored: {
+      const buying = purchase(viewer("ada"), "Desk", 300)
+      const mine = await platform.open("ada")
+      await platform.press(await platform.open("mia"), "Hold")
+      await platform.pass(73h)
+      assert(mine.shows("Waiting"), "it waits again")
+      assertEq(statusesOf(stored), [Status.Waiting])
+      await platform.press(await platform.open("mia"), "Hold")
+      assert(mine.shows("On hold"), "it is on hold again")
+      await platform.pass(73h)
+      await platform.press(await platform.open("mia"), "Approve")
       await platform.press(mine, "Done")
-      assertEq(await buying, status)
-      assertEq(statusesOf(stored).at(-1), status)
-      await platform.settle()
+      assertEq(await buying, Status.Approved(""))
+      assertEq(statusesOf(stored), [Status.Approved("")])
+    })
   })
-})
 
-ista async fn holds(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(purchases, [], async fn(stored): {
-    const buying = purchase(viewer("ada"), "Desk", 300)
-    const mine = await platform.open("ada")
-    const mias = await platform.open("mia")
-    await platform.fill(mias, "Comment", "Next week")
-    await platform.press(mias, "Hold")
-    assert(mine.shows("On hold") and mine.shows("Next week"), "the buyer sees it is on hold, and why")
-    assertEq(statusesOf(stored), [Status.OnHold("Next week")])
-    await platform.pass(71h)
-    assertEq(platform.shownTo("mia").length(), 0)
-    assert(mine.shows("On hold"), "it is still on hold")
+ista async fn withdraws():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(purchases, [], async fn stored: {
+      const buying = purchase(viewer("ada"), "Desk", 300)
+      const mine = await platform.open("ada")
+      await platform.press(await platform.open("mia"), "Hold")
+      await platform.press(mine, "Withdraw")
+      assert(mine.shows("Withdrawn"), "it is withdrawn")
+      assertEq(statusesOf(stored), [Status.Withdrawn])
+      await platform.pass(4d)
+      assertEq(platform.shownTo("mia").length(), 0)
+      await platform.press(mine, "Done")
+      assertEq(await buying, Status.Withdrawn)
+    })
   })
-})
 
-ista async fn asksAgain(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(purchases, [], async fn(stored): {
-    const buying = purchase(viewer("ada"), "Desk", 300)
-    const mine = await platform.open("ada")
-    await platform.press(await platform.open("mia"), "Hold")
-    await platform.pass(73h)
-    assert(mine.shows("Waiting"), "it waits again")
-    assertEq(statusesOf(stored), [Status.Waiting])
-    await platform.press(await platform.open("mia"), "Hold")
-    assert(mine.shows("On hold"), "it is on hold again")
-    await platform.pass(73h)
-    await platform.press(await platform.open("mia"), "Approve")
-    await platform.press(mine, "Done")
-    assertEq(await buying, Status.Approved(""))
-    assertEq(statusesOf(stored), [Status.Approved("")])
+ista async fn counts():
+  await withPlatform(members, monday(), async fn platform: {
+    const rows = [
+      for status in [
+        Status.Waiting
+        Status.OnHold("Later")
+        Status.OnHold("")
+        Status.Approved("Fine")
+        Status.Refused("No")
+        Status.Withdrawn
+      ]: Purchase{buyer: "Ada", item: "Desk", euros: 300, status}
+    ]
+    await withTable(purchases, rows, async fn stored: {
+      const page = financePage(viewer("fin"))
+      const view = await platform.open("fin")
+      assert(view.shows("1 waiting, 2 on hold, 3 decided"), "the totals count those on hold")
+      assert(view.shows("On hold"), "a request on hold shows so")
+    })
   })
-})
-
-ista async fn withdraws(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(purchases, [], async fn(stored): {
-    const buying = purchase(viewer("ada"), "Desk", 300)
-    const mine = await platform.open("ada")
-    await platform.press(await platform.open("mia"), "Hold")
-    await platform.press(mine, "Withdraw")
-    assert(mine.shows("Withdrawn"), "it is withdrawn")
-    assertEq(statusesOf(stored), [Status.Withdrawn])
-    await platform.pass(4d)
-    assertEq(platform.shownTo("mia").length(), 0)
-    await platform.press(mine, "Done")
-    assertEq(await buying, Status.Withdrawn)
-  })
-})
-
-ista async fn counts(): await withPlatform(members, monday(), async fn(platform): {
-  const rows = [
-    for status in [
-      Status.Waiting
-      Status.OnHold("Later")
-      Status.OnHold("")
-      Status.Approved("Fine")
-      Status.Refused("No")
-      Status.Withdrawn
-    ]: Purchase{buyer: "Ada", item: "Desk", euros: 300, status}
-  ]
-  await withTable(purchases, rows, async fn(stored): {
-    const page = financePage(viewer("fin"))
-    const view = await platform.open("fin")
-    assert(view.shows("1 waiting, 2 on hold, 3 decided"), "the totals count those on hold")
-    assert(view.shows("On hold"), "a request on hold shows so")
-  })
-})

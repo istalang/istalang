@@ -3,17 +3,20 @@ from './tickets' import Action, Event, Found, Order, pageSize, Query, Status, Ti
 fn act(ticket: &Ticket, by: String, action: Action, on: String) -> Result<Status, String>:
   const note = match action:
     case Assign(to):
-      if ticket.status == Status.Closed: return Err("The ticket is closed.")
+      if ticket.status == Status.Closed:
+        return Err("The ticket is closed.")
       ticket.assignee = to
       ticket.status = Status.Active
       `to ${to}`
     case Close(answer):
-      if ticket.status != Status.Active: return Err("Only an active ticket can be closed.")
+      if ticket.status != Status.Active:
+        return Err("Only an active ticket can be closed.")
       if answer.trim() == "": return Err("An answer is needed.")
       ticket.status = Status.Closed
       answer.trim()
     case Reopen:
-      if ticket.status != Status.Closed: return Err("The ticket isn't closed.")
+      if ticket.status != Status.Closed:
+        return Err("The ticket isn't closed.")
       ticket.assignee = none
       ticket.status = Status.Open
       "reopened"
@@ -29,20 +32,36 @@ fn _rank(urgency: Urgency) -> Int:
 fn _matches(ticket: Ticket, query: Query) -> Bool:
   const search = query.search.trim().toLowerCase()
   const named = (
-    search == ""
-    or ticket.title.toLowerCase().includes(search)
-    or ticket.from.toLowerCase().includes(search)
+    search ==
+      "" or
+      ticket.title.toLowerCase().includes(search) or
+      ticket.from.toLowerCase().includes(search)
   )
   named and (query.status == none or query.status == ticket.status)
 
 fn find(tickets: Array<Ticket>, query: Query) -> Found:
   let matching = [for ticket in tickets if _matches(ticket, query): clone(ticket)]
   match query.order:
-    case ByUrgency: matching.sort(fn(a, b): _rank(a.urgency) - _rank(b.urgency))
-    case ByOpened: matching.sort(fn(a, b): if a.opened > b.opened: -1 elif a.opened < b.opened: 1 else: 0)
+    case ByUrgency:
+      matching.sort(fn(a, b): _rank(a.urgency) - _rank(b.urgency))
+    case ByOpened:
+      matching.sort(
+        fn(a, b): if a.opened > b.opened: -1
+        elif a.opened < b.opened: 1
+        else: 0
+      )
   const total = matching.length()
-  const pages = if total == 0: 1 else: div(total + pageSize - 1, pageSize)
-  const page = if query.page < 1: 1 elif query.page > pages: pages else: query.page
+  const pages = if total == 0: 1
+  else: div(total + pageSize - 1, pageSize)
+  const page = if query.page < 1: 1
+  elif query.page > pages: pages
+  else: query.page
   const start = (page - 1) * pageSize
-  const end = if start + pageSize > total: total else: start + pageSize
-  Found{rows: matching[start..end], total: end - start, page, pages}
+  const end = if start + pageSize > total: total
+  else: start + pageSize
+  Found{
+    rows: matching[start..end]
+    total: end - start
+    page
+    pages
+  }

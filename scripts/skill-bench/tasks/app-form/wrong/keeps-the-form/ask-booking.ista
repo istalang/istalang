@@ -1,10 +1,10 @@
 from '/lib/appkit/views/show' import keep, next, show
 from '/lib/contract/people' import Viewer
+from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   button, ButtonVariant, card, datePicker, numberInput, responds
   switch, text, textArea, textInput
 )
-from '/std/reactives' import computed, state
 from './booking' import Booking, cateringCost, roomCost
 
 ista async fn askBooking(viewer: Viewer) -> Booking:
@@ -22,13 +22,17 @@ fn _form(_: Unit):
     textArea("Note", booking.field("note"))
     text(computed { `Cost: ${_costOf(booking())} EUR` })
     computed {
-      if booking().people > 10: text("A big group: the desk will call you.") else: text("")
+      if booking().people > 10:
+        text("A big group: the desk will call you.")
+      else: text("")
     }
     computed {
-      if booking().room.trim() == "": text("Name a room first.") else: text("")
+      if booking().room.trim() == "": text("Name a room first.")
+      else: text("")
     }
     button("Book", responds(booking), variant: ButtonVariant.Primary)
   ]}
 
 fn _costOf(booking: Booking) -> Int:
-  roomCost + if booking.catering: cateringCost * booking.people else: 0
+  roomCost + if booking.catering: cateringCost * booking.people
+  else: 0

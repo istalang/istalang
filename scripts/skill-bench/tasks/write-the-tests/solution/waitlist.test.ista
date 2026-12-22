@@ -42,7 +42,9 @@ ista async fn passesOver(clock: FakeClock):
   const silent = Slot.create<Bool>()
   const replies = mock(
     replyOf
-    async fn(person: String, seat: String): if person == "cy": true else: await silent.read()
+    async fn(person: String, seat: String): if person == "cy":
+      true
+    else: await silent.read()
   )
   const taker = offer(three, "4A")
   await settled()

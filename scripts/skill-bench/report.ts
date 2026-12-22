@@ -1,0 +1,191 @@
+/**
+ * A run's report: what each model did with each setup, task by task, the errors it met and why its answers
+ * failed. The errors by count are what an edit of the skill starts from.
+ *
+ * `reports/` keeps the reports of results we quote; what they are made from stays in `.runs/`.
+ */
+
+import type { CompileError } from './grading/protocol.ts';
+import { dollarsOf } from './models/spending.ts';
+import type { Attempt } from './run.ts';
+import { taskNamed, taskNames } from './tasks.ts';
+
+/** How many of the errors met most are listed. */
+const errorsListed = 40;
+/** How much of a failure's reason is shown. */
+const reasonLimit = 200;
+const percent = 100;
+
+/** The report of `attempts`, `spent` being the ledger's total, as Markdown. */
+export function reportOf(attempts: readonly Attempt[], spent: number): string {
+  const groups = grouped(attempts, ({ model, setup }) => `${model} · ${setup}`);
+  return `${[
+    frontMatter(attempts),
+    '# Skill benchmark',
+    `${attempts.length} attempts. Spent through OpenRouter so far, over every run: ${dollarsOf(spent)}.`,
+    '## By model and setup',
+    summaryTable(groups),
+    '## By task',
+    'Answers that passed, of the samples asked.',
+    taskTable(attempts, groups),
+    '## Errors met',
+    'Each error the compiler reported in an answer, repairs included.',
+    errorTable(groups),
+    '## Why answers failed',
+    failures(groups),
+    '## What was measured',
+    measuredTable(attempts),
+  ].join('\n\n')}\n`;
+}
+
+type Groups = ReadonlyMap<string, readonly Attempt[]>;
+
+function frontMatter(attempts: readonly Attempt[]): string {
+  const day =
+    attempts
+      .map(({ at }) => at)
+      .toSorted()
+      .at(-1)
+      ?.slice(0, 'yyyy-mm-dd'.length) ?? '';
+  const setups = [...new Set(attempts.map(({ setup }) => setup))].join(', ');
+  return [
+    '---',
+    `description: how models did on the skill benchmark with the setups ${setups} — read before editing the skill, or quoting its results`,
+    'owner: tech-lead',
+    'status: active',
+    'applies_to: skills/istalang',
+    `last_verified: ${day}`,
+    `last_updated: ${day}`,
+    'tags: [benchmark, skill]',
+    '---',
+  ].join('\n');
+}
+
+function summaryTable(groups: Groups): string {
+  return table(
+    [
+      'Model and setup',
+      'Attempts',
+      'Passed first try',
+      'Passed',
+      'Repairs',
+      'Tokens in',
+      'Tokens out',
+      'Cost',
+    ],
+    [...groups].map(([name, attempts]) => [
+      name,
+      `${attempts.length}`,
+      share(attempts, ({ outcome, repairs }) => outcome === 'passed' && repairs === 0),
+      share(attempts, ({ outcome }) => outcome === 'passed'),
+      mean(attempts, ({ repairs }) => repairs).toFixed(1),
+      mean(attempts, ({ inputTokens }) => inputTokens).toFixed(0),
+      mean(attempts, ({ outputTokens }) => outputTokens).toFixed(0),
+      dollarsOf(sum(attempts, ({ cost }) => cost)),
+    ]),
+  );
+}
+
+function taskTable(attempts: readonly Attempt[], groups: Groups): string {
+  return table(
+    ['Task', 'Set', ...groups.keys()],
+    taskNames
+      .filter((name) => attempts.some(({ task }) => task === name))
+      .map((task) => [
+        task,
+        taskNamed(task).set,
+        ...[...groups.values()].map((group) => {
+          const tried = group.filter((attempt) => attempt.task === task);
+          return `${tried.filter(({ outcome }) => outcome === 'passed').length}/${tried.length}`;
+        }),
+      ]),
+  );
+}
+
+function errorTable(groups: Groups): string {
+  const errorsOf = (attempts: readonly Attempt[]) =>
+    attempts.flatMap(({ rounds }) => rounds.flatMap(({ errors }) => errors));
+  const byCode = grouped([...groups.values()].flatMap(errorsOf), ({ code }) => `${code}`);
+  const counts = [...groups.values()].map((attempts) =>
+    grouped(errorsOf(attempts), ({ code }) => `${code}`),
+  );
+  return table(
+    ['Error', 'Such as', ...groups.keys(), 'All'],
+    [...byCode]
+      .toSorted(([, first], [, second]) => second.length - first.length)
+      .slice(0, errorsListed)
+      .map(([code, errors]) => [
+        code,
+        example(errors),
+        ...counts.map((count) => `${count.get(code)?.length ?? 0}`),
+        `${errors.length}`,
+      ]),
+  );
+}
+
+/** The message met most among `errors`. */
+function example(errors: readonly CompileError[]): string {
+  const [most] = [...grouped(errors, ({ message }) => message)].toSorted(
+    ([, first], [, second]) => second.length - first.length,
+  );
+  return most?.[0] ?? '';
+}
+
+function failures(groups: Groups): string {
+  return [...groups]
+    .map(([name, attempts]) => {
+      const failed = attempts.filter(({ outcome }) => outcome !== 'passed');
+      const lines = failed.map(
+        ({ task, sample, outcome, reasons }) =>
+          `- ${task} ${sample}, ${outcome}: ${inline(reasons.at(0) ?? '')}${reasons.length > 1 ? ` (and ${reasons.length - 1} more)` : ''}`,
+      );
+      return `### ${name}\n\n${lines.length > 0 ? lines.join('\n') : 'None did.'}`;
+    })
+    .join('\n\n');
+}
+
+/** The texts measured: a setup's length is of the text sent with every task. */
+function measuredTable(attempts: readonly Attempt[]): string {
+  const setups = attempts.map(({ setup, setupTokens, setupHash }) => [
+    `setup ${setup}`,
+    `${setupTokens}`,
+    setupHash,
+  ]);
+  const tasks = attempts.map(({ task, taskHash }) => [`task ${task}`, '', taskHash]);
+  const rows = [...setups, ...tasks];
+  return table(
+    ['What', 'Tokens', 'Hash'],
+    [...grouped(rows, (cells) => cells.join(' ')).values()].flatMap((same) => same.slice(0, 1)),
+  );
+}
+
+function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
+  const line = (cells: readonly string[]) => `| ${cells.map(inline).join(' | ')} |`;
+  return [line(head), `|${head.map(() => ' --- |').join('')}`, ...rows.map(line)].join('\n');
+}
+
+/** `text` as one line of Markdown that no table or tag breaks. */
+function inline(text: string): string {
+  const line = text.replaceAll(/\s+/gu, ' ').trim();
+  const short = line.length > reasonLimit ? `${line.slice(0, reasonLimit)}…` : line;
+  return short.replaceAll('|', '\\|').replaceAll('<', '&lt;');
+}
+
+function grouped<Item>(
+  items: readonly Item[],
+  keyOf: (item: Item) => string,
+): ReadonlyMap<string, readonly Item[]> {
+  return Map.groupBy(items, keyOf);
+}
+
+function share(attempts: readonly Attempt[], holds: (attempt: Attempt) => boolean): string {
+  return `${((attempts.filter(holds).length / attempts.length) * percent).toFixed(0)} %`;
+}
+
+function sum(attempts: readonly Attempt[], of: (attempt: Attempt) => number): number {
+  return attempts.reduce((total, attempt) => total + of(attempt), 0);
+}
+
+function mean(attempts: readonly Attempt[], of: (attempt: Attempt) => number): number {
+  return sum(attempts, of) / attempts.length;
+}

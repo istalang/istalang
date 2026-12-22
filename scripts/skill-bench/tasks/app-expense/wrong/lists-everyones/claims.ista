@@ -1,21 +1,25 @@
-from '/lib/appkit/inbox/inbox' import ask, Audience
 from '/lib/appkit/pages/page' import * as pages
 from '/lib/appkit/tables/tables' import * as tables, patch, query as rowsOf, set
+from '/lib/appkit/inbox/inbox' import ask, Audience
 from '/lib/appkit/views/show' import serve
 from '/lib/contract/people' import holds, Viewer
 from '/lib/contract/tables' import RowId
+from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   actions, button, ButtonVariant, calls, card, numberInput, page
   query, responds, stack, table, TableColumn, tableRow, text
   textInput
 )
-from '/std/reactives' import computed, state
 from './expenses' import Claim, Expense, expenses, Role, Status
 
 ista async fn sendClaim(viewer: Viewer, claim: Claim) -> Result<RowId, String>:
   if claim.what.trim() == "": return Err("Say what it was for.")
-  if claim.euros < 1: return Err("The amount must be 1 EUR or more.")
-  const expense = Expense{owner: viewer.person.id, what: claim.what, euros: claim.euros}
+  if claim.euros < 1:
+    return Err("The amount must be 1 EUR or more.")
+  const expense = Expense:
+    owner: viewer.person.id
+    what: claim.what
+    euros: claim.euros
   const id = await tables.insert(expenses, expense)
   const name = viewer.person.name
   _ = spawn settleClaim(id, name, claim)
@@ -52,7 +56,7 @@ ista async fn expensesPage(viewer: Viewer):
 fn _expensesView():
   const claim = state(Claim{})
   const mine = query(_claimsOf, ())
-  page() {[
+  page {[
     card("New claim") {[
       textInput("What for", claim.field("what"))
       numberInput("Amount", claim.field("euros"), min: 0)
@@ -62,12 +66,20 @@ fn _expensesView():
       match mine():
         case Loading: text("Loading…")
         case Failed(message): text(message)
-        case Ready(rows): stack {[_claimTable(rows), text(`Paid so far: ${_paid(rows)} EUR`)]}
+        case Ready(rows):
+          stack {[
+            _claimTable(rows)
+            text(`Paid so far: ${_paid(rows)} EUR`)
+          ]}
     }
   ]}
 
 fn _claimTable(rows: Array<Expense>):
-  table([TableColumn{header: "What for"}, TableColumn{header: "Amount"}, TableColumn{header: "Status"}]) {[
+  table([
+    TableColumn{header: "What for"}
+    TableColumn{header: "Amount"}
+    TableColumn{header: "Status"}
+  ]) {[
     for row in rows: tableRow(row.what) {[
       text(row.what)
       text(`${row.euros} EUR`)

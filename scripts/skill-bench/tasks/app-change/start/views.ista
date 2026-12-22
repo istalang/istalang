@@ -19,7 +19,11 @@ fn decision(p: Shown):
     textArea("Comment", comment)
     actions {[
       button("Refuse", responds(computed { Did.Refuse(comment()) }), variant: ButtonVariant.Danger)
-      button("Approve", responds(computed { Did.Approve(comment()) }), variant: ButtonVariant.Primary)
+      button(
+        "Approve"
+        responds(computed { Did.Approve(comment()) })
+        variant: ButtonVariant.Primary
+      )
     ]}
   ]}
 
@@ -28,6 +32,7 @@ fn tracking(p: Shown):
   card(`${p.purchase.item}, ${p.purchase.euros} EUR`) {[
     text(statusText(status))
     text(commentOf(status))
-    if status == Status.Waiting: button("Withdraw", responds(Did.Withdraw))
+    if status == Status.Waiting:
+      button("Withdraw", responds(Did.Withdraw))
     else: button("Done", responds(Did.Done))
   ]}

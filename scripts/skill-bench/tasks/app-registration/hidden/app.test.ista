@@ -1,16 +1,16 @@
 # The app's process runs in the test, the platform's calls mocked: what it registers, and what it runs
 # when the platform opens a page or starts a service, or when a schedule falls due.
 
-from '/lib/appkit/schedules/schedules' import Due, dueAfter, occursAfter, Schedule
-from '/lib/contract/app' import addPage, addRole, addService, setAppMetadata, ToApp
 from '/lib/contract/mailbox' import * as mailbox, Message
-from '/std/inbox' import Inbox
 from '/std/json' import * as json
 from '/std/runtime' import * as runtime
-from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test
 from '/std/time' import * as time, Time, Zone
+from '/lib/appkit/schedules/schedules' import Due, dueAfter, occursAfter, Schedule
+from '/lib/contract/app' import addPage, addRole, addService, setAppMetadata, ToApp
 from '/pkg/app' import init
 from '/pkg/library' import record, Role
+from '/std/inbox' import Inbox
+from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test
 from './platform.test' import viewer
 
 @Suite{"registering the library"}
@@ -26,10 +26,13 @@ ista fn dueIn(schedules: { reminders: Schedule, stocktake: Schedule }, after: Ti
   const yearly = occursAfter(schedules.stocktake.when, utc, after)
   match (daily, yearly):
     case (None, None): none
-    case (Time as at, None): Due{at, runs: [schedules.reminders.run]}
-    case (None, Time as at): Due{at, runs: [schedules.stocktake.run]}
+    case (Time as at, None):
+      Due{at, runs: [schedules.reminders.run]}
+    case (None, Time as at):
+      Due{at, runs: [schedules.stocktake.run]}
     case (Time as first, Time as second):
-      if second < first: Due{at: second, runs: [schedules.stocktake.run]}
+      if second < first:
+        Due{at: second, runs: [schedules.stocktake.run]}
       else: Due{at: first, runs: [schedules.reminders.run]}
 
 fn nameOf(role: Role) -> String:
@@ -45,7 +48,11 @@ fn namesOf(roles: Array<Role>?) -> String:
       names.sort()
       names.join("+")
 
-struct World { messages: Inbox<Message>, clock: FakeClock, registered: Shared<Array<String>>, ran: Shared<Array<String>> }
+struct World:
+  messages: Inbox<Message>
+  clock: FakeClock
+  registered: Shared<Array<String>>
+  ran: Shared<Array<String>>
 
 ista async fn running(from: String, body: ista async fn(World) -> Unit):
   const clock = FakeClock{start: Time.parse(from)!}
@@ -60,8 +67,18 @@ ista async fn running(from: String, body: ista async fn(World) -> Unit):
     mock(dueAfter<{ reminders: Schedule, stocktake: Schedule }>, dueIn)
     mock(setAppMetadata, fn(title: String, summary: String): note(`${title}: ${summary}`))
     mock(addRole<Role>, fn(role: Role, title: String): note(`role ${nameOf(role)} ${title}`))
-    mock(addPage<Role>, fn(name: String, title: String, roles: Array<Role>?): note(`page ${name} ${title} ${namesOf(roles)}`))
-    mock(addService<Role>, fn(name: String, title: String, description: String, roles: Array<Role>?): note(`service ${name} ${title}, ${description} ${namesOf(roles)}`))
+    mock(
+      addPage<Role>
+      fn(name: String, title: String, roles: Array<Role>?): note(
+        `page ${name} ${title} ${namesOf(roles)}`
+      )
+    )
+    mock(
+      addService<Role>
+      fn(name: String, title: String, description: String, roles: Array<Role>?): note(
+        `service ${name} ${title}, ${description} ${namesOf(roles)}`
+      )
+    )
     mock(record, fn(what: String, whom: String): ran->value.push(`${what} ${whom}`))
   )
   const app = init()
@@ -75,12 +92,11 @@ ista async fn settled():
 
 const newYear = "2027-01-01T06:00:00Z"
 
-ista async fn registers(): await running(newYear, async fn(world): {
-  let lines = clone(world.registered->value)
-  lines.sort()
-  assertEq(
-    lines
-    [
+ista async fn registers():
+  await running(newYear, async fn world: {
+    let lines = clone(world.registered->value)
+    lines.sort()
+    assertEq(lines, [
       "Library: Books, who has them, and when they are due"
       "page catalog Catalog everyone"
       "page desk Desk librarians"
@@ -88,40 +104,44 @@ ista async fn registers(): await running(newYear, async fn(world): {
       "role readers Readers"
       "service addBook Add a book, Puts a new book in the catalog librarians"
       "service borrow Borrow a book, Finds a book and lends it to you librarians+readers"
-    ]
-  )
-})
+    ])
+  })
 
-fn asked(what: ToApp) -> Message: Message{from: "platform", body: json.encode(what)}
+fn asked(what: ToApp) -> Message:
+  Message{from: "platform", body: json.encode(what)}
 
-ista async fn runsForPeople(): await running(newYear, async fn(world): {
-  world.messages.send(asked(ToApp.Open("desk", viewer("lin"))))
-  await settled()
-  world.messages.send(asked(ToApp.Open("catalog", viewer("ada"))))
-  await settled()
-  world.messages.send(asked(ToApp.Start("addBook", viewer("lin"))))
-  await settled()
-  world.messages.send(asked(ToApp.Start("borrow", viewer("ada"))))
-  await settled()
-  assertEq(world.ran->value, ["desk page lin", "catalog page ada", "add a book lin", "borrow a book ada"])
-})
+ista async fn runsForPeople():
+  await running(newYear, async fn world: {
+    world.messages.send(asked(ToApp.Open("desk", viewer("lin"))))
+    await settled()
+    world.messages.send(asked(ToApp.Open("catalog", viewer("ada"))))
+    await settled()
+    world.messages.send(asked(ToApp.Start("addBook", viewer("lin"))))
+    await settled()
+    world.messages.send(asked(ToApp.Start("borrow", viewer("ada"))))
+    await settled()
+    assertEq(world.ran->value, [
+      "desk page lin"
+      "catalog page ada"
+      "add a book lin"
+      "borrow a book ada"
+    ])
+  })
 
-ista async fn runsSchedules(): await running(newYear, async fn(world): {
-  world.clock.advance(2h)
-  await settled()
-  assertEq(world.ran->value, [])
-  world.clock.advance(30m)
-  await settled()
-  world.clock.advance(15h + 30m)
-  await settled()
-  world.clock.advance(9h)
-  await settled()
-  assertEq(
-    clone(world.ran->value)
-    [
+ista async fn runsSchedules():
+  await running(newYear, async fn world: {
+    world.clock.advance(2h)
+    await settled()
+    assertEq(world.ran->value, [])
+    world.clock.advance(30m)
+    await settled()
+    world.clock.advance(15h + 30m)
+    await settled()
+    world.clock.advance(9h)
+    await settled()
+    assertEq(clone(world.ran->value), [
       `remind readers ${Time.parse("2027-01-01T08:30:00Z")!}`
       `take stock ${Time.parse("2027-01-02T00:00:00Z")!}`
       `remind readers ${Time.parse("2027-01-02T08:30:00Z")!}`
-    ]
-  )
-})
+    ])
+  })

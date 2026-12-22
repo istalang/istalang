@@ -1,5 +1,5 @@
-from '/std/testing' import assert, assertEq, Suite, Test, test
 from '/pkg/bag' import *
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 struct Fruit { name: String, cents: Int }
 
@@ -33,7 +33,8 @@ fn addsCounts():
   bag.add(3, -1)
   assertEq(bag.items(), [(1, 2), (2, 5)])
 
-fn listsItems(): assertEq(bagOf(["b", "a", "b", "c"]).items(), [("b", 2), ("a", 1), ("c", 1)])
+fn listsItems():
+  assertEq(bagOf(["b", "a", "b", "c"]).items(), [("b", 2), ("a", 1), ("c", 1)])
 
 fn leavesCopies():
   const before = bagOf(["a"])

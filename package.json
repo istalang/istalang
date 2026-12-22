@@ -76,6 +76,7 @@
     "cohesion": "if command -v tsm >/dev/null; then tsm -p tsconfig.json -p examples/tsconfig.json cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
     "citations": "if command -v tsm >/dev/null; then stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }; else echo 'citations: skipped, no tsm on PATH'; fi",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
+    "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "examples": "npm run dev --workspace examples"
   },
   "devDependencies": {
@@ -87,6 +88,7 @@
     "decimal.js": "10.6.0",
     "dependency-cruiser": "18.7.0",
     "fast-check": "4.10.2",
+    "gpt-tokenizer": "4.1.2",
     "knip": "^6.43.0",
     "tsdown": "0.23.2",
     "typescript": "7.0.2",

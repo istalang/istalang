@@ -8,12 +8,8 @@ ista async fn init():
     summary: "Books, who has them, and when they are due"
     roles: [Role.Readers: "Readers", Role.Librarians: "Librarians"]
     pages:
-      catalog: Page<Role>:
-        title: "Catalog"
-        run: catalogPage
-      desk: Page<Role>:
-        title: "Desk"
-        run: deskPage
+      catalog: Page<Role>{title: "Catalog", run: catalogPage}
+      desk: Page<Role>{title: "Desk", run: deskPage}
     services:
       borrow: Service:
         title: "Borrow a book"

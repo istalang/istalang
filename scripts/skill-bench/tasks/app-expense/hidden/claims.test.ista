@@ -1,13 +1,13 @@
-from '/std/testing' import assert, assertEq, mock, Suite, Test, test
 from '/lib/contract/mailbox' import Place
 from '/lib/contract/tables' import RowId
 from '/pkg/claims' import expensesPage, sendClaim, settleClaim
 from '/pkg/expenses' import Claim, Expense, expenses, Role, Status
-from './platform.test' import (
-  fill, monday, open, press, settle, shows, shownTo, textsOf, viewer
-  withPlatform
-)
+from '/std/testing' import assert, assertEq, mock, Suite, Test, test
 from './tables.test' import rowsOf, withTable
+from './platform.test' import (
+  fill, monday, open, press, settle, shownTo, shows, textsOf
+  viewer, withPlatform
+)
 
 @Suite{"claiming expenses"}
 ista fn claimsSuite() -> Array<Test>: [
@@ -22,86 +22,127 @@ ista fn claimsSuite() -> Array<Test>: [
 const members = [(Role.Staff, ["ada", "bob"]), (Role.Approvers, ["cy", "dee"])]
 const train = Claim{what: "Train", euros: 42}
 
-ista async fn sends(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(expenses, [], async fn(stored): {
-    const settling = mock(settleClaim, async fn(id, name, claim): ())
-    assertEq(await sendClaim(viewer("ada"), train), Ok("r1"))
-    await platform.settle()
-    assertEq(rowsOf(stored, expenses), [Expense{owner: "ada", what: "Train", euros: 42}])
-    assertEq(settling.calls(), [("r1", "Ada", train)])
+ista async fn sends():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(expenses, [], async fn stored: {
+      const settling = mock(settleClaim, async fn(id, name, claim): ())
+      assertEq(await sendClaim(viewer("ada"), train), Ok("r1"))
+      await platform.settle()
+      assertEq(rowsOf(stored, expenses), [
+        Expense{owner: "ada", what: "Train", euros: 42}
+      ])
+      assertEq(settling.calls(), [("r1", "Ada", train)])
+    })
   })
-})
 
-ista async fn refuses(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(expenses, [], async fn(stored): {
-    const settling = mock(settleClaim, async fn(id, name, claim): ())
-    assertEq(
-      await sendClaim(viewer("ada"), Claim{what: "  ", euros: 0})
-      Err("Say what it was for.")
-    )
-    assertEq(
-      await sendClaim(viewer("ada"), Claim{what: "Train", euros: 0})
-      Err("The amount must be 1 EUR or more.")
-    )
-    await platform.settle()
-    assertEq(rowsOf(stored, expenses).length() + settling.calls().length(), 0)
+ista async fn refuses():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(expenses, [], async fn stored: {
+      const settling = mock(settleClaim, async fn(id, name, claim): ())
+      assertEq(
+        await sendClaim(
+          viewer("ada")
+          Claim{what: "  ", euros: 0}
+        )
+        Err("Say what it was for.")
+      )
+      assertEq(
+        await sendClaim(
+          viewer("ada")
+          Claim{what: "Train", euros: 0}
+        )
+        Err("The amount must be 1 EUR or more.")
+      )
+      await platform.settle()
+      assertEq(rowsOf(stored, expenses).length() + settling.calls().length(), 0)
+    })
   })
-})
 
-ista async fn settles(): await withPlatform(members, monday(), async fn(platform): {
-  const waiting = Expense{owner: "ada", what: "Train", euros: 42}
-  await withTable(expenses, [waiting, waiting], async fn(stored): {
-    const paying = settleClaim("r2", "Ada", train)
-    const cys = await platform.open("cy", "Ada spent 42 EUR")
-    assertEq(cys->place, Place.Todo())
-    assert(cys.shows("Train"), "the approver sees what it was for")
-    await platform.press(cys, "Pay")
-    await paying
-    assertEq([for row in rowsOf(stored, expenses): row.status], [Status.Waiting, Status.Paid])
-    await platform.settle()
-    assertEq(platform.shownTo("dee").length(), 0)
-    const refusing = settleClaim("r1", "Ada", train)
-    await platform.press(await platform.open("dee"), "Refuse")
-    await refusing
-    assertEq([for row in rowsOf(stored, expenses): row.status], [Status.Refused, Status.Paid])
+ista async fn settles():
+  await withPlatform(members, monday(), async fn platform: {
+    const waiting = Expense:
+      owner: "ada"
+      what: "Train"
+      euros: 42
+    await withTable(expenses, [waiting, waiting], async fn stored: {
+      const paying = settleClaim("r2", "Ada", train)
+      const cys = await platform.open("cy", "Ada spent 42 EUR")
+      assertEq(cys->place, Place.Todo())
+      assert(cys.shows("Train"), "the approver sees what it was for")
+      await platform.press(cys, "Pay")
+      await paying
+      assertEq([for row in rowsOf(stored, expenses): row.status], [Status.Waiting, Status.Paid])
+      await platform.settle()
+      assertEq(platform.shownTo("dee").length(), 0)
+      const refusing = settleClaim("r1", "Ada", train)
+      await platform.press(await platform.open("dee"), "Refuse")
+      await refusing
+      assertEq([for row in rowsOf(stored, expenses): row.status], [Status.Refused, Status.Paid])
+    })
   })
-})
 
 const filed = [
-  Expense{owner: "ada", what: "Train", euros: 42, status: Status.Paid}
-  Expense{owner: "bob", what: "Hotel", euros: 90, status: Status.Paid}
+  Expense{
+    owner: "ada"
+    what: "Train"
+    euros: 42
+    status: Status.Paid
+  }
+  Expense{
+    owner: "bob"
+    what: "Hotel"
+    euros: 90
+    status: Status.Paid
+  }
   Expense{owner: "ada", what: "Lunch", euros: 12}
-  Expense{owner: "ada", what: "Taxi", euros: 8, status: Status.Paid}
-  Expense{owner: "ada", what: "Wine", euros: 30, status: Status.Refused}
+  Expense{
+    owner: "ada"
+    what: "Taxi"
+    euros: 8
+    status: Status.Paid
+  }
+  Expense{
+    owner: "ada"
+    what: "Wine"
+    euros: 30
+    status: Status.Refused
+  }
 ]
 
-ista async fn lists(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(expenses, filed, async fn(stored): {
-    const page = expensesPage(viewer("ada"))
-    const view = await platform.open("ada")
-    for shown in ["42 EUR", "Waiting", "Paid", "Refused", "Paid so far: 50 EUR"]:
-      assert(view.shows(shown), `the page shows ${shown}`)
-    assert(not view.shows("Hotel"), "nobody sees another's claims")
-    const named = textsOf(view->drawing).filter(fn text: ["Train", "Lunch", "Taxi", "Wine"].includes(text))
-    assertEq(named.unique(), ["Wine", "Taxi", "Lunch", "Train"])
+ista async fn lists():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(expenses, filed, async fn stored: {
+      const page = expensesPage(viewer("ada"))
+      const view = await platform.open("ada")
+      for shown in ["42 EUR", "Waiting", "Paid", "Refused", "Paid so far: 50 EUR"]:
+        assert(view.shows(shown), `the page shows ${shown}`)
+      assert(not view.shows("Hotel"), "nobody sees another's claims")
+      const named = textsOf(
+        view->drawing
+      ).filter(fn text: ["Train", "Lunch", "Taxi", "Wine"].includes(text))
+      assertEq(named.unique(), ["Wine", "Taxi", "Lunch", "Train"])
+    })
   })
-})
 
-ista async fn sendsFromThePage(): await withPlatform(members, monday(), async fn(platform): {
-  await withTable(expenses, [], async fn(stored): {
-    const settling = mock(settleClaim, async fn(id, name, claim): ())
-    const page = expensesPage(viewer("bob"))
-    const view = await platform.open("bob")
-    await platform.fill(view, "What for", "Books")
-    await platform.fill(view, "Amount", 25)
-    await platform.press(view, "Send")
-    assertEq(rowsOf(stored, expenses), [Expense{owner: "bob", what: "Books", euros: 25}])
-    assert(view.shows("Waiting"), "the list shows the claim sent")
+ista async fn sendsFromThePage():
+  await withPlatform(members, monday(), async fn platform: {
+    await withTable(expenses, [], async fn stored: {
+      const settling = mock(settleClaim, async fn(id, name, claim): ())
+      const page = expensesPage(viewer("bob"))
+      const view = await platform.open("bob")
+      await platform.fill(view, "What for", "Books")
+      await platform.fill(view, "Amount", 25)
+      await platform.press(view, "Send")
+      assertEq(rowsOf(stored, expenses), [
+        Expense{owner: "bob", what: "Books", euros: 25}
+      ])
+      assert(view.shows("Waiting"), "the list shows the claim sent")
+    })
   })
-})
 
-ista async fn showsNothing(): await withPlatform(members, monday(), async fn(platform): {
-  const page = expensesPage(viewer("cy"))
-  await platform.settle()
-  assertEq(platform.shownTo("cy").length(), 0)
-})
+ista async fn showsNothing():
+  await withPlatform(members, monday(), async fn platform: {
+    const page = expensesPage(viewer("cy"))
+    await platform.settle()
+    assertEq(platform.shownTo("cy").length(), 0)
+  })
