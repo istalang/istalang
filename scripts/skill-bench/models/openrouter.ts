@@ -7,8 +7,8 @@
  * - **No reasoning,** in every setup alike. Reasoning, even at low effort, it passed the most a reply may hold
  *   in half its first replies, answering nothing, which measured the limit. Without, it is the weaker
  *   writer beside Claude, whose mistakes show what a text fails to teach, at a tenth of a cent an attempt.
- * - **A refused request is asked again,** a few times, since a busy provider is no answer. One the network
- *   lost may have been answered and paid for, so it stays booked in full.
+ * - **A request refused or lost is asked again,** a few times, since neither is an answer. One the network lost
+ *   may have been answered and paid for, so it stays booked in full.
  */
 
 import { setTimeout as delay } from 'node:timers/promises';
@@ -47,38 +47,57 @@ const responseSchema = z.object({
 });
 
 /** DeepSeek, asked with `key`, each request booked in `ledger` before it is sent. */
-export function deepSeek(key: string, ledger: Ledger, send: typeof fetch = fetch): Model {
+export function deepSeek(key: string, ledger: Ledger, options: ClientOptions = {}): Model {
+  const { send = fetch, pause = firstPause } = options;
+  /** The reply to one request, or why there is none. */
+  const asked = async (body: string): Promise<Reply | Error> => {
+    const booking = ledger.book(worstCostOf(body));
+    let response: Response;
+    let text: string;
+    try {
+      response = await send(endpoint, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(replyLimit),
+      });
+      text = await response.text();
+    } catch (cause) {
+      return new Error('The network lost a request to OpenRouter.', { cause });
+    }
+    const read = response.ok ? responseSchema.safeParse(jsonOf(text)) : undefined;
+    if (read?.success === true) {
+      booking.settle(read.data.usage.cost);
+      return replyOf(read.data);
+    }
+    if (!response.ok) {
+      booking.settle(0);
+    }
+    return new Error(`OpenRouter gave no reply: ${response.status} ${text.slice(0, shownLimit)}`);
+  };
   return {
     id,
     reply: async (conversation) => {
       const body = bodyOf(conversation);
       for (let attempt = 1; ; attempt += 1) {
-        const booking = ledger.book(worstCostOf(body));
         // biome-ignore lint/performance/noAwaitInLoops: an attempt follows the failure of the last.
-        const response = await send(endpoint, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-          body,
-          signal: AbortSignal.timeout(replyLimit),
-        });
-        const text = await response.text();
-        const read = response.ok ? responseSchema.safeParse(jsonOf(text)) : undefined;
-        if (read?.success === true) {
-          booking.settle(read.data.usage.cost);
-          return replyOf(read.data);
-        }
-        if (!response.ok) {
-          booking.settle(0);
+        const reply = await asked(body);
+        if (!(reply instanceof Error)) {
+          return reply;
         }
         if (attempt === attempts) {
-          throw new Error(
-            `OpenRouter gave no reply: ${response.status} ${text.slice(0, shownLimit)}`,
-          );
+          throw reply;
         }
-        await delay(firstPause * attempt ** 2);
+        await delay(pause * attempt ** 2);
       }
     },
   };
+}
+
+/** What a test replaces: how a request is sent, and how long the first pause after a failure is. */
+interface ClientOptions {
+  readonly send?: typeof fetch;
+  readonly pause?: number;
 }
 
 function replyOf({ choices: [choice], usage }: z.infer<typeof responseSchema>): Reply {

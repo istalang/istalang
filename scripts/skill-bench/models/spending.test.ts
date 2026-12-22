@@ -51,7 +51,7 @@ const answering = (cost: number) =>
 describe('deepSeek', () => {
   it('books what a reply cost', async () => {
     const ledger = ledgerAt(path, 1);
-    const reply = await deepSeek('key', ledger, answering(0.002)).reply(conversation);
+    const reply = await deepSeek('key', ledger, { send: answering(0.002) }).reply(conversation);
     expect(reply).toEqual({
       text: 'Done.',
       cutOff: false,
@@ -66,7 +66,7 @@ describe('deepSeek', () => {
     const send = answering(0);
     const ledger = ledgerAt(path, 1);
     ledger.book(0.995).settle(0.995);
-    await expect(deepSeek('key', ledger, send).reply(conversation)).rejects.toThrow(CapReached);
+    await expect(deepSeek('key', ledger, { send }).reply(conversation)).rejects.toThrow(CapReached);
     expect(send).not.toHaveBeenCalled();
     expect(ledger.total()).toBeCloseTo(0.995);
   });
@@ -75,14 +75,25 @@ describe('deepSeek', () => {
     const send = answering(0);
     const ledger = ledgerAt(path, 0.05);
     const long = { ...conversation, system: 'é'.repeat(1_000_000) };
-    await expect(deepSeek('key', ledger, send).reply(long)).rejects.toThrow(CapReached);
+    await expect(deepSeek('key', ledger, { send }).reply(long)).rejects.toThrow(CapReached);
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('keeps a request the network lost booked in full', async () => {
+  it('asks again when the network loses a request, which stays booked in full', async () => {
     const ledger = ledgerAt(path, 1);
-    const losing = vi.fn<typeof fetch>(() => Promise.reject(new Error('reset')));
-    await expect(deepSeek('key', ledger, losing).reply(conversation)).rejects.toThrow('reset');
+    const send = answering(0.002);
+    send.mockRejectedValueOnce(new Error('reset'));
+    const reply = await deepSeek('key', ledger, { send, pause: 0 }).reply(conversation);
+    expect(reply.text).toBe('Done.');
     expect(ledger.total()).toBeGreaterThan(0.005);
+  });
+
+  it('gives up on a provider that keeps refusing, which costs nothing', async () => {
+    const ledger = ledgerAt(path, 1);
+    const send = vi.fn<typeof fetch>(() => Promise.resolve(new Response('busy', { status: 429 })));
+    await expect(deepSeek('key', ledger, { send, pause: 0 }).reply(conversation)).rejects.toThrow(
+      '429 busy',
+    );
+    expect(ledger.total()).toBe(0);
   });
 });
