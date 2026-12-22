@@ -32,7 +32,7 @@ import {
 } from '../../../compiler/syntax/declarations/type-declarations.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
-import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
+import { extentIn, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { formatTextWithin } from '../../../formatter/format.ts';
 import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
@@ -121,15 +121,13 @@ function documented(tree: SyntaxTree, members: readonly ShownMember[]): readonly
   ];
 }
 
-const names = /[A-Za-z_]\w*/gu;
-
 /** A field's text with `…` for a default naming what is private; undefined for any other member. */
 function withoutPrivateDefault(tree: SyntaxTree, node: ShownMember['node']): string | undefined {
   if (node.kind !== 'DeclaredField' || node.defaultValue === undefined) {
     return undefined;
   }
-  const written = writtenText(tree, node.defaultValue);
-  if (!written.match(names)?.some(isPrivate)) {
+  const named = nodesUnder(tree, node.defaultValue);
+  if (!named.some((each) => each.kind === 'Identifier' && isPrivate(each.text))) {
     return undefined;
   }
   const { start } = extentIn(tree, node);
