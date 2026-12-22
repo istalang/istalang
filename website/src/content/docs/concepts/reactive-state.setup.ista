@@ -1,3 +1,4 @@
+from '/std/inbox' import Inbox
 from '/std/reactives' import (
   computed, Computed, EditTarget, ReactiveRunner, ReactiveSetup, Scope, scope
   state, State
@@ -12,5 +13,6 @@ fn cart() using ReactiveSetup -> Cart:
   const label = computed { `${count()} for ${total()} euros` }
   Cart{price, count, total, label}
 
-extern fn show(person: String, text: String)
-extern live async fn nextEdit(person: String) -> (String, String)
+extern fn draw(person: String, text: String)
+
+ista const edits = Inbox.create<(String, String)>()

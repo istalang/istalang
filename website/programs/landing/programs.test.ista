@@ -13,18 +13,18 @@ ista async fn never<T>() -> T: await Slot.create<T>().take()
 fn failed<T>() -> Result<T>:
   Err(Error{message: "no courier", code: "courier", trace: ""})
 
+ista async fn approvedAtOnce() -> String:
+  snapshot.answer(snapshot.Reply{ok: true, by: "cfo"})
+  await snapshot.approve(
+    snapshot.Request{id: "r1", amount: 48_000}
+  )
+
 @Suite{"the landing's programs"}
 ista fn programs() -> Array<Test>: [
   test("the snapshot's approval pays a day after the answer", withClock, async fn clock: {
     const asked = mock(snapshot.notify, fn(role, id): ())
-    const answer = mock(
-      snapshot.replyTo
-      async fn id: snapshot.Reply{ok: true, by: "cfo"}
-    )
     const paid = mock(snapshot.pay, fn(id, amount): ())
-    const run = spawn snapshot.approve(
-      snapshot.Request{id: "r1", amount: 48_000}
-    )
+    const run = spawn approvedAtOnce()
     await run.idle()
     assertEq(asked.calls(), [("cfo", "r1")])
     assertEq(paid.calls().length(), 0)

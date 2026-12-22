@@ -1,9 +1,10 @@
 /** The agent's host: a pretended model and search, and a real person at the terminal. */
 
-import { once } from 'node:events';
 import process from 'node:process';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
+
+console.error('Read each draft. Press Enter to approve it, or type a question.');
 
 export default {
   // Replace this with a call to your model's API.
@@ -19,12 +20,18 @@ export default {
     return `Found on "${question}"`;
   },
 
-  '/pkg/research.askAnalyst(/pkg/research.Draft)': async (draft) => {
-    const terminal = createInterface({ input: process.stdin, terminal: false });
+  '/pkg/research.sendToAnalyst(/pkg/research.Draft)': (draft) => {
     console.error(`\nDraft ${draft.revision}: ${draft.text}`);
-    console.error('Press Enter to approve, or type a question:');
-    const [question] = await once(terminal, 'line');
-    terminal.close();
-    return { approved: question === '', question };
+  },
+
+  // Answers once a line is typed, and lets go of the terminal when the program ends first.
+  '/pkg/main.nextReview()': (call) => {
+    const terminal = createInterface({ input: process.stdin, terminal: false });
+    const review = call.resolver();
+    review.onCancel(() => terminal.close());
+    terminal.once('line', (question) => {
+      terminal.close();
+      review.resolve({ approved: question === '', question });
+    });
   },
 };

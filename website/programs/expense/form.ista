@@ -50,7 +50,7 @@ fn ending(expense: Expense?) -> Array<Part>:
 # end
 
 # part: loop
-live async fn askForExpense(person: String) -> Expense:
+ista async fn askForExpense(person: String) -> Expense:
   const mounted = scope()
   const form = Using{view: mounted} { expenseForm() }
   while true:

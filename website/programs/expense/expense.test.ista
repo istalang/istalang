@@ -1,46 +1,31 @@
-# part: form
-from '/std/testing' import *
-from '/std/reactives' import EditTarget, Scope, scope
-from './expense' import claim, decisionOf, expenseFrom, keepShowing, pay
-from './form' import Expense, expenseForm
-from './screen' import Part, show
-
-@Suite{"the form"}
-fn form() -> Array<Test>: [
-  test("sends only what is filled in", fn(): {
-    const mounted = scope()
-    const form = Using{view: mounted} { expenseForm() }
-    const screen = mounted->graph
-    assertEq(screen.tracked { form.parts().at(2) }, Part.Text("Fill in both to send it."))
-    assert(mounted.edit("#0", EditTarget.Whole, "Train"))
-    assert(mounted.edit("#1", EditTarget.Whole, "900"))
-    assertEq(screen.tracked { form.parts().at(2) }, Part.Text("Dana has to approve it."))
-    assertEq(
-      screen.tracked { form.expense() }
-      Expense{what: "Train", amount: 900}
-    )
-  })
-]
-
-# end
-
 # part: claim
-ista async fn never<T>() -> T: await Slot.create<T>().take()
+from '/std/testing' import *
+from './expense' import claim, pay
+from './screen' import did, draw, Event, Part, screens
+
+# Sam fills in the form and sends it, before anyone looks at the claim.
+ista async fn sent(euros: String) -> String:
+  const claiming = claim("sam", "dana")
+  did("sam", Event.Typed("#0", "Train"))
+  did("sam", Event.Typed("#1", euros))
+  did("sam", Event.Pressed("Send"))
+  await claiming
 
 @Suite{"the claim"}
-ista fn claims() -> Array<Test>: [
-  test("is too late after two days", withClock, async fn clock: {
-    const shown = mock(show, fn(person, parts): ())
+ista fn suite() -> Array<Test>: [
+  test("asks Dana for more than 500 euros, and pays", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
     const paid = mock(pay, fn(person, amount): ())
-    const waiting = mock(keepShowing, async fn(person, text): await never<Never>())
-    const filled = mock(
-      expenseFrom
-      async fn person: Expense{what: "Train", amount: 900}
-    )
-    const asked = mock(decisionOf, async fn(manager, expense): await never<Bool>())
-    const run = spawn claim("sam", "dana")
+    did("dana", Event.Pressed("Approve"))
+    assertEq(await sent("900"), "approved")
+    assertEq(paid.calls(), [("sam", 900)])
+    assertEq(screens->value["sam"], [Part.Text("Your expense: approved.")])
+  })
+  test("is too late after two days", withClock, async fn clock: {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    const run = spawn sent("900")
     await run.idle()
-    assertEq(asked.calls().length(), 1)
     clock.advance(2d)
     assertEq(await run.result(), Ok("too late"))
     assertEq(paid.calls().length(), 0)
@@ -49,28 +34,26 @@ ista fn claims() -> Array<Test>: [
 
 # end
 
-@Suite{"the claim, decided"}
-ista fn decided() -> Array<Test>: [
-  ...[
-    for (title, amount, approves, outcome) in [
-      ("pays a small one at once", 90, false, "approved")
-      ("pays one Dana approves", 900, true, "approved")
-      ("pays nothing when she rejects", 900, false, "rejected")
-    ]: test(title, async fn(): {
-      const shown = mock(show, fn(person, parts): ())
-      const paid = mock(pay, fn(person, amount): ())
-      const waiting = mock(keepShowing, async fn(person, text): await never<Never>())
-      const filled = mock(
-        expenseFrom
-        async fn person: Expense{what: "Train", amount}
-      )
-      const asked = mock(decisionOf, async fn(manager, expense): approves)
-      const run = spawn claim("sam", "dana")
-      assertEq(await run.result(), Ok(outcome))
-      assertEq(
-        paid.calls().length()
-        if outcome == "approved": 1 else: 0
-      )
-    })
-  ]
+@Suite{"the claim, else"}
+ista fn others() -> Array<Test>: [
+  test("pays a small one at once", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    assertEq(await sent("90"), "approved")
+    assertEq(screens->value.has("dana"), false)
+  })
+  test("pays nothing when she rejects", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    did("dana", Event.Pressed("Reject"))
+    assertEq(await sent("900"), "rejected")
+    assertEq(paid.calls().length(), 0)
+  })
+  test("isn't sent before both fields are filled in", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    did("sam", Event.Pressed("Send"))
+    assertEq(await sent("90"), "approved")
+    assertEq(paid.calls(), [("sam", 90)])
+  })
 ]

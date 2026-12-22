@@ -9,7 +9,7 @@ An open socket can't be saved to a database. A five-day wait can't be kept in me
 | --- | --- | --- |
 | At an `await` | everything is saved | it waits in memory |
 | When the process stops | carries on later | is gone |
-| Good for | the process itself: approvals, orders, agents | one call to a service, a screen, a socket |
+| Good for | the process itself: approvals, orders, agents, and waiting for people | one call to a service, a socket, a listener |
 
 And a third kind, with no mark:
 
@@ -25,7 +25,7 @@ Most functions are like this. They compute something and don't wait, so both of 
 2. Must it still be there after a restart? Write `ista async fn`.
 3. Otherwise write `live async fn`.
 
-In practice the process is `ista`, and each thing it asks of the outside is a short `live` function.
+In practice the process is `ista`, and each call it makes to a slow service is a short `live` function.
 
 ## From durable to live: a job
 
@@ -52,6 +52,10 @@ That is a **job**. This is what happens:
 If the process stops during step 2, the job runs again when it is back. So the call can reach the service twice, but its result is used once. That is why `charge` takes the order's number: the service can tell that it has seen this one.
 
 The result crosses as JSON, so it must be data: a struct or a number, not a connection.
+
+:::caution[Watch out]
+A job is for a service that answers by itself, in seconds or minutes. Don't wait for a person with one. While a job runs, [many hosts](/how-to/node-host/) let nothing else happen in that workflow, so no deadline goes off. Someone who answers when they like puts the answer in an [inbox](/concepts/instances-and-messages/#talking-to-a-running-instance).
+:::
 
 ## From live to durable: `main`
 

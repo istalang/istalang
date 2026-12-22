@@ -1,9 +1,9 @@
 ---
 title: A form that drives a workflow
-description: Build an expense claim with a live form in the browser and a process that waits days for a manager. Restart it halfway, and both people see the right screen.
+description: Build an expense claim with a form in the browser and a process that waits days for a manager. Restart it halfway, and both people see the right screen.
 ---
 
-A form lives for minutes and belongs to a browser. A claim lives for days and must survive a restart. You will write both in one program, sharing their types and rules. It takes about half an hour, and it assumes you have [installed `ista`](/start/install/).
+A form changes with every key somebody presses. A claim waits for days. You will write both as one program, sharing their types and rules, and neither loses anything in a restart. It takes about half an hour, and it assumes you have [installed `ista`](/start/install/).
 
 In the project where you installed `istalang`, make a folder for this program:
 
@@ -16,11 +16,23 @@ You will write four `.ista` files, a host and a web page. There is no framework:
 
 ## Say what a screen is
 
-To this program a screen is a list of parts, and a person can do two things with it. Put this in `screen.ista`:
+To this program a screen is a list of parts, and a person can do two things with it. Begin `screen.ista` with it:
 
 ::program{file="expense/screen.ista" part="contract"}
 
-`show` replaces what a person sees. `nextEvent` waits for the next thing they do. The browser knows nothing about expenses, and the program knows nothing about HTML.
+`draw` is the browser's side: the host draws these parts for one person. The browser knows nothing about expenses, and the program knows nothing about HTML.
+
+## Keep what each person sees
+
+The program remembers every screen it draws. When a server restarts, it can then draw them all again:
+
+::program{file="expense/screen.ista" part="show"}
+
+An `ista const` is made once for each claim and saved with it. The other way round, a person does something, and the program must hear of it. Each person has an inbox:
+
+::program{file="expense/screen.ista" part="events"}
+
+`did` is the way in: the host calls it when somebody types or clicks. `nextEvent` waits for the next thing one person does, for a second or for days.
 
 ## Write the rules once
 
@@ -42,11 +54,11 @@ You never write "when the amount changes, update the button". Reading `amount()`
 
 `expenseForm` runs once, to set the form up. Its `using ReactiveSetup` says it may make states, which only a setup can. [Reactive state](/concepts/reactive-state/) explains the rule.
 
-An input must also say which state it edits. Add this to `screen.ista`:
-
-::program{file="expense/screen.ista" part="imports"}
+An input must also say which state it edits. Finish `screen.ista` with this, and put its imports at the top:
 
 ::program{file="expense/screen.ista" part="input"}
+
+::program{file="expense/screen.ista" part="imports"}
 
 It takes the state itself, not its value. Each state has a `key`, which goes to the browser and comes back with what was typed.
 
@@ -60,7 +72,9 @@ The form now needs a loop: show it, wait for an event, apply it, and show it aga
 - `tracked { … }` is where states may be read, outside a computed.
 - `edit` finds the state by its key and changes it.
 
-The loop ends when the person sends a filled form, and its result is the expense. Nobody can send an empty one, even by calling the server directly, since the program checks again here.
+The loop is `ista`, so it is saved at each `await`, its states included. A half-typed form survives a restart.
+
+It ends when the person sends a filled form, and its result is the expense. Nobody can send an empty one, even by calling the server directly, since the program checks again here.
 
 These are the file's imports:
 
@@ -68,31 +82,33 @@ These are the file's imports:
 
 ## Write the process
 
-`askForExpense` is `live`: it waits in memory. The claim is `ista`, so it hands the screen over as a job. Start `expense.ista`:
+The process opens a screen whenever it needs a person, and waits for what they say. Start `expense.ista`:
 
 ::program{file="expense/expense.ista" part="imports"}
 
 ::program{file="expense/expense.ista" part="externs"}
 
-::program{file="expense/expense.ista" part="jobs"}
+Dana's screen has no state, so it is a plain loop:
 
-**A screen is a job.** The process asks for it and waits for its result, as it would wait for any slow call. If the server restarts, the job starts again, so the screen comes back.
-
-The other two screens have no state, so they are plain loops:
-
-::program{file="expense/expense.ista" part="screens"}
+::program{file="expense/expense.ista" part="decision"}
 
 Now the claim itself:
 
 ::program{file="expense/expense.ista" part="claim"}
 
-`waiting` is Sam's screen while Dana decides. Nothing awaits it. It is kept in a variable, so it stays until `approval` returns, and then it is withdrawn. If the two days pass first, Dana's screen is withdrawn the same way.
+Asking Dana is a function call like any other, so a `select` can race it against two days. If the time runs out first, `askForDecision` is let go of where it waits, and the next line clears her screen.
 
 ## Start one claim
 
 Put this in `main.ista`:
 
 ::program{file="expense/main.ista" part="main"}
+
+`ista const claimed` makes the claim once. When you run the program again, it waits for that same claim. Beside it, `passOn` carries what people do to the claim. Add it below:
+
+::program{file="expense/main.ista" part="listen"}
+
+It is `live`, since it belongs to the web server and starts anew with it. The first thing it does is have the claim draw its screens again.
 
 Check what you have:
 
@@ -104,7 +120,7 @@ It prints nothing when all is well.
 
 ## Host it
 
-The host keeps each person's screen, sends it to their browser when it changes, and passes on what they do. Put this in `host.mjs`:
+The host sends each person's screen to their browser when it changes, and answers `nextAct` with what somebody did. Put this in `host.mjs`:
 
 ::program{file="expense/host.mjs"}
 
@@ -125,10 +141,10 @@ npx ista run --store saved --host host.mjs
 ```
 
 1. Open `http://localhost:3000/sam`, and `http://localhost:3000/dana` in a second window.
-2. As Sam, type `Train` and `90`. The form says it is paid at once. Add a `0`, and it says Dana has to approve it.
-3. Press **Send**. Sam now waits, and the claim is on Dana's screen.
-4. In the terminal, press Ctrl+C. Run the same command again.
-5. Both windows come back as they were. As Dana, press **Approve**.
+2. As Sam, type `Train`. In the terminal, press Ctrl+C, and run the same command again. `Train` is still there.
+3. Type `90`. The form says it is paid at once. Add a `0`, and it says Dana has to approve it.
+4. Press **Send**. Sam now waits, and the claim is on Dana's screen.
+5. Stop and start the server once more. Both windows come back as they were. As Dana, press **Approve**.
 
 The terminal shows the payment and the outcome:
 
@@ -139,24 +155,26 @@ Paid sam 900 euros.
 
 The web server keeps running after that. Stop it with Ctrl+C, and delete the folder `saved` before you start another claim.
 
-:::note
-A restart while Sam is still typing gives him an empty form. The form is live, so what he typed was never saved. What he *sent* is.
-:::
-
 ## Test it without a browser
 
-The form is ordinary code, so a test can fill it in. Put this in `expense.test.ista`:
-
-::program{file="expense/expense.test.ista" part="form"}
-
-`#0` and `#1` are the keys of the first and the second state. The process is tested with its jobs replaced, and time moved by hand. Add it to the same file:
+A test does what the browser does: it calls `did`. Put this in `expense.test.ista`:
 
 ::program{file="expense/expense.test.ista" part="claim"}
 
-`never` stands for a person who doesn't answer. Run both with `npx ista test`.
+`#0` and `#1` are the keys of the first and the second state. The events wait in the inboxes, so a test can send them all at once. Run it:
+
+```sh
+npx ista test
+```
+
+```text
+✓ the claim › asks Dana for more than 500 euros, and pays
+✓ the claim › is too late after two days
+2 passed, 0 failed, 0 skipped.
+```
 
 ## Where to go next
 
 - [Processes and views](/concepts/processes-and-views/) says how to grow this into an app, and who checks who may do what.
-- [Write a host in Node.js](/how-to/node-host/) replaces `ista run` with your own server.
+- [Write a host in Node.js](/how-to/node-host/) replaces `ista run` with your own server. There is no `passOn` then: a route calls `did`, as in [Deliver an event](/how-to/deliver-events/).
 - [`/std/reactives`](/std/reactives/) lists all of the functions used here.

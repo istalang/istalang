@@ -4,8 +4,8 @@ import { useState } from 'preact/hooks';
 import { useTimeline } from '../motion/use-timeline.ts';
 
 const lanes = [
-  { waits: 'verdictOn(req.id)', outcome: '"answered by cfo"' },
-  { waits: 'cancelled(req.id)', outcome: '"cancelled: changed my mind"' },
+  { waits: 'verdicts.receive()', outcome: '"answered by cfo"' },
+  { waits: 'cancels.receive()', outcome: '"cancelled: changed my mind"' },
   { waits: 'deadline', outcome: '"expired"' },
 ] as const;
 

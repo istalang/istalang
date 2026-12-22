@@ -3,21 +3,20 @@ title: Processes and views
 description: Split an app into a durable process that holds the facts and decides, and views that show them and ask. The process checks every answer, since a view can't be trusted.
 ---
 
-An app that people use has two halves with different lives. A request waits for days and must never be lost. A screen is open for minutes, in a browser you don't control. Write them as two things:
+An app that people use has two halves. A request waits for days, decides, and must never be lost. A screen changes with every key, in a browser you don't control. Write them as two things:
 
 | | The process | A view |
 | --- | --- | --- |
-| Is | an `ista async fn` | a live function, or a drawing your component library runs |
-| Lives | until the work is done | while somebody looks at it |
+| Is | one `ista async fn` per request | a function that draws, or a small loop around one |
 | Holds | the facts: who asked, what was decided | what isn't sent yet: a half-typed reason, an open tab |
 | Does | decides, and calls services | shows, and asks |
-| After a restart | carries on | is drawn again |
+| Ends | when the work is done | when the process no longer needs it |
 
 Both are Istalang, so they share the types and the rules. That is the point of having them in one program.
 
 ## The process opens the view
 
-It is tempting to begin with the screens, and let buttons change a table. Then no single place says what happens to a request. Turn it round: the process runs from start to end, and opens a view whenever it needs a person.
+It is tempting to begin with the screens, and let buttons change a table. Then no single place says what happens to a request. Turn it round: the process runs from start to end, and shows a view whenever it needs a person.
 
 ```ista
 ista async fn leave(request: Request) -> String:
@@ -25,43 +24,52 @@ ista async fn leave(request: Request) -> String:
   if answer.approved: "approved" else: `rejected: ${answer.reason}`
 ```
 
-To the process, asking a person is one more slow call. `askManager` hands the view over as a job and waits for its result:
+`askManager` draws the question, and waits at an inbox:
 
 ```ista
+ista const answers = Inbox.create<Answer>()
+
+ista fn answered(answer: Answer): answers.send(answer)
+
 ista async fn askManager(request: Request) -> Answer:
-  await runtime.delegate approvalView(request.manager, request)
+  show(request.manager, View.Question(request))
+  await answers.receive()
 ```
 
-If the server restarts, the job runs again and the view is back. [A form that drives a workflow](/tutorials/interactive-form/) builds exactly this, down to the web page.
+`show` is your host's: it keeps what it was given and draws it in that person's browser. When they press a button, the host [calls `answered`](/how-to/deliver-events/) in this request's instance.
+
+The wait is saved, so it can last for weeks. [A form that drives a workflow](/tutorials/interactive-form/) builds exactly this, down to the web page.
 
 ## Several people at once
 
-Everything you can do with a wait you can do with a view. The person who asked may change their mind while the manager thinks:
+The person who asked may change their mind while the manager thinks. Give that its own inbox, and wait for whichever comes first:
 
 ```ista
 ista async fn decided(request: Request) -> String:
-  await select:
+  const outcome = await select:
     case askManager(request) as answer:
       if answer.approved: "approved" else: "rejected"
-    case cancelled(request): "cancelled"
+    case cancels.receive(): "cancelled"
     case time.delay(5d): "expired"
+  show(request.manager, View.Nothing)
+  outcome
 ```
 
-When one of them answers, the other's view is withdrawn. There is no button left on a screen for a question that is already settled.
+What loses is let go of. The last `show` takes the question off the manager's screen, so there is no button left for something already settled.
 
 ## Showing what changes
 
-A view gets the facts as arguments. When they change, the process opens it again with the new ones. Keep the old view in a variable, and assign over it:
+A view gets the facts as arguments. When they change, the process shows it again with the new ones:
 
 ```ista
 ista async fn followed(request: Request) -> String:
-  let shown = statusView(request.employee, "Waiting for your manager.")
+  show(request.employee, View.Status("Waiting for your manager."))
   const answer = await askManager(request)
-  shown = statusView(request.employee, "Your manager answered. HR is next.")
+  show(request.employee, View.Status("Your manager answered. HR is next."))
   await askHr(request)
 ```
 
-What only the view cares about, such as which row is open, never goes to the process. It is a [state](/concepts/reactive-state/) of the view.
+What only the view cares about, such as which row is open, never goes into the process's decisions. It is a [state](/concepts/reactive-state/) of the view.
 
 ## Who may do what
 

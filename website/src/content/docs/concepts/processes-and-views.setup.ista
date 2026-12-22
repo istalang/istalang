@@ -1,5 +1,5 @@
+from '/std/inbox' import Inbox
 from '/std/log' import * as log
-from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
 struct Request { id: String, employee: String, manager: String }
@@ -7,15 +7,13 @@ struct Answer { by: String, approved: Bool, reason = "" }
 struct Person { id: String, roles: Array<String> }
 
 extern fn personOf(id: String) -> Person
-extern live async fn approvalView(person: String, request: Request) -> Answer
-extern live async fn waitForCancel(request: Request) -> Unit
-extern live async fn showStatus(person: String, text: String) -> Unit
 
-ista async fn askManager(request: Request) -> Answer:
-  await runtime.delegate approvalView(request.manager, request)
+enum View { Question(request: Request), Status(text: String), Nothing }
 
+extern fn show(person: String, view: View)
+
+ista const answers = Inbox.create<Answer>()
+ista const cancels = Inbox.create<Unit>()
+
+ista async fn askManager(request: Request) -> Answer: await answers.receive()
 ista async fn askHr(request: Request) -> String: request.id
-ista async fn cancelled(request: Request): await runtime.delegate waitForCancel(request)
-
-ista async fn statusView(person: String, text: String):
-  await runtime.delegate showStatus(person, text)

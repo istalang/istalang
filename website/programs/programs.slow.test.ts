@@ -6,15 +6,14 @@
 
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, globSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
-import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 
 const programs = import.meta.dirname;
@@ -58,11 +57,15 @@ function started(name: string, store: string, { port }: { readonly port?: number
   const outcome = written(child.stdout, '\n');
   // A run that is stopped gives none.
   outcome.catch(() => undefined);
+  let heard = '';
+  child.stderr.on('data', (chunk) => {
+    heard += String(chunk);
+  });
   return {
     /** What it prints once it ends. */
     outcome,
     /** What it has said to the terminal from its start, once that includes `wanted`. */
-    said: (wanted: string) => written(child.stderr.pipe(new PassThrough()), wanted),
+    said: (wanted: string) => holding(() => heard, wanted),
     answer: (line: string) => child.stdin.write(`${line}\n`),
     /** Stops it where it stands, as Ctrl+C does. */
     stop: async () => {
@@ -71,6 +74,20 @@ function started(name: string, store: string, { port }: { readonly port?: number
     },
   };
 }
+
+/** Once the instance `name` is saved in `store` with `text`: what it said before that may run again. */
+const saved = (store: string, name: string, text: string) =>
+  holding(() => readFileSync(join(store, 'instances', `${name}.json`), 'utf8'), text);
+
+/** What `read` gives, once it holds `wanted`. */
+const holding = (read: () => string, wanted: string): Promise<string> =>
+  vi.waitFor(() => {
+    const text = read();
+    if (!text.includes(wanted)) {
+      throw new Error(`Without '${wanted}': ${text}`);
+    }
+    return text;
+  }, longTestTimeout);
 
 /** What `output` has written once `wanted` is in it; its ending without it fails the test. */
 async function written(output: AsyncIterable<unknown>, wanted: string): Promise<string> {
@@ -109,36 +126,48 @@ it('the agent, stopped at its second draft, asks only its reader again', {
   await first.said('Draft 1');
   first.answer('Margins?');
   await first.said('Draft 2');
+  await saved(store, 'acme', '(Found on');
   await first.stop();
   const second = started('agent', store);
-  await expect(second.said('Draft 2')).resolves.not.toContain('[model]');
+  await second.said('ista: run');
   second.answer('');
   await expect(second.outcome).resolves.toContain('Found on \\"Margins?\\"');
+  await expect(second.said('')).resolves.not.toContain('[model]');
 });
 
-it('the expense, stopped while Dana decides, shows both their screens again', {
+it('the expense, stopped at each step, shows both their screens again', {
   timeout: longTestTimeout,
 }, async () => {
   const store = newStore();
   const port = await freePort();
   const { screen, tell } = pagesAt(port);
-  const first = started('expense', store, { port });
-  await first.said('ista: run');
+  const restarted = async () => {
+    const program = started('expense', store, { port });
+    await program.said('ista: run');
+    return program;
+  };
+  const first = await restarted();
   await screen('sam', '#0');
   await tell('sam', { _type: 'Typed', key: '#0', value: 'Train' });
+  await screen('sam', 'Train');
+  await saved(store, 'claim', 'Train');
+  await first.stop();
+
+  const second = await restarted();
+  await screen('sam', 'Train');
   await tell('sam', { _type: 'Typed', key: '#1', value: '900' });
   await screen('sam', 'Dana has to approve it.');
   await tell('sam', { _type: 'Pressed', label: 'Send' });
   await screen('dana', 'Train: 900 euros');
-  await first.stop();
+  await saved(store, 'claim', 'Waiting for dana.');
+  await second.stop();
 
-  const second = started('expense', store, { port });
-  await second.said('ista: run');
+  const third = await restarted();
   await screen('sam', 'Waiting for dana.');
   await screen('dana', 'Train: 900 euros');
   await tell('dana', { _type: 'Pressed', label: 'Approve' });
   await screen('sam', 'Your expense: approved.');
-  await expect(second.outcome).resolves.toBe('"approved"\n');
+  await expect(third.outcome).resolves.toBe('"approved"\n');
 });
 
 /** The expense's pages as a browser uses them: a person's screen, and what they do on it. */

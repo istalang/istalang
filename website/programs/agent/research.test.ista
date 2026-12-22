@@ -13,15 +13,12 @@ ista fn suite() -> Array<Test>: [
       }
     )
     const tool = mock(search, async fn question: "Q3 margin 41%")
-    const analyst = mock(
-      reviewOf
-      async fn draft: Review{
-        approved: draft.revision == 2
-        question: "Q3 margins?"
-      }
-    )
-    const run = spawn research("Acme")
-    assertEq(await run.result(), Ok("Acme.Q3 margin 41%."))
+    const sent = mock(sendToAnalyst, fn draft: ())
+    const researching = research("Acme")
+    reviewed(Review{approved: false, question: "Q3 margins?"})
+    reviewed(Review{approved: true, question: ""})
+    assertEq(await researching, "Acme.Q3 margin 41%.")
+    assertEq(sent.calls().length(), 2)
     assertEq(tool.calls(), [("Q3 margins?",)])
   })
 ]

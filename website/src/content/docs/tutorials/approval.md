@@ -30,13 +30,15 @@ A program has no network and no database of its own. It names what it needs with
 
 ::program{file="approval/leave.ista" part="externs"}
 
-`nextAnswer` is `live`: it waits in memory, inside the host's process. The workflow must outlive that process, so it hands the wait over as a job. That takes `/std/runtime`, imported at the top of the file:
+## Give the answer a way in
 
-::program{file="approval/leave.ista" part="runtime"}
+The manager answers days later, in another part of your application. The request needs a place where that answer can arrive. That is an inbox, imported at the top of the file:
+
+::program{file="approval/leave.ista" part="inbox"}
 
 ::program{file="approval/leave.ista" part="answer"}
 
-An `ista async fn` is saved each time it waits. If the process stops, the job starts again when it is back, and the workflow never notices.
+Each request runs as an instance of its own, and an `ista const` is made once in each. So every request has its own inbox. `answer` is the way in: whoever hosts the program calls it in the right request.
 
 ## Wait for the first of two things
 
@@ -50,11 +52,13 @@ The manager answers, or five days pass. Timers come from `/std/time`, so import 
 ista async fn decide(req: LeaveRequest) -> Decision:
   showOnScreen(req.manager, req)
   await select:
-    case answerOf(req.id) as answer: answer
+    case answers.receive() as decision: decision
     case time.delay(5d): Expired
 ```
 
-The case that loses is let go of: the timer is cancelled, or the job for an answer is withdrawn. You don't clean up either one.
+An `ista async fn` is saved each time it waits. If the process stops, it carries on from this line when it is back, whether that is after an hour or on day four.
+
+The case that loses is let go of. After an answer, the timer is cancelled. You don't clean it up.
 
 ## Remind every morning
 
@@ -76,7 +80,7 @@ A test replaces the outside calls with `mock` and moves a fake clock forward. Pu
 
 ::program{file="approval/leave.test.ista" part="test"}
 
-`run.idle()` waits until the workflow has nothing left to do but wait, so the test knows where it stands before time moves.
+`run.idle()` waits until the workflow has nothing left to do but wait, so the test knows where it stands before time moves. The second test answers, as your application would.
 
 Run it:
 
@@ -86,7 +90,8 @@ npx ista test
 
 ```text
 ✓ leave › reminds daily, then expires
-1 passed, 0 failed, 0 skipped.
+✓ leave › ends with the manager's answer
+2 passed, 0 failed, 0 skipped.
 ```
 
 ## The finished program
@@ -96,5 +101,5 @@ npx ista test
 ## Where to go next
 
 - [Awaits and commits](/concepts/awaits-and-commits/) explains what is saved, and what runs again after a crash.
-- [Write a host in Node.js](/how-to/node-host/) connects the `extern` functions to real services.
+- [Write a host in Node.js](/how-to/node-host/) connects the `extern` functions to real services, and [Deliver an event](/how-to/deliver-events/) calls `answer` when somebody clicks.
 - [A payment that undoes itself](/tutorials/payment/) handles a step that fails halfway.

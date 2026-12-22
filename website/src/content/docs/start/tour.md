@@ -143,8 +143,10 @@ A program can't reach anything by itself. It declares what it needs, and your ap
 
 ```ista
 extern fn sendEmail(to: String, text: String)
-extern live async fn nextAnswer(id: String) -> Decision
+extern live async fn askModel(prompt: String) -> String
 ```
+
+The second one takes a while, so it is `async`.
 
 More in [The host](/concepts/host/).
 
@@ -153,19 +155,22 @@ More in [The host](/concepts/host/).
 This is the part other languages don't have. An `ista async fn` is saved at every `await`, so it can wait for as long as it takes:
 
 ```ista
-ista async fn answerTo(id: String) -> Decision:
-  await runtime.delegate nextAnswer(id)
+ista const answers = Inbox.create<Decision>()
+
+ista fn answer(decision: Decision): answers.send(decision)
 
 ista async fn review(expense: Expense, manager: String) -> String:
-  sendEmail(manager, `Please review: ${expense.what}`)
+  const summary = await runtime.delegate askModel(`Summarize: ${expense.what}`)
+  sendEmail(manager, summary)
   const decision = await select:
-    case answerTo(expense.what) as answer: answer
+    case answers.receive() as given: given
     case time.delay(5d): Expired
   text(decision)
 ```
 
 - `select` waits for several things and takes the first. The others are cancelled.
-- `runtime.delegate` hands work to the running process, here waiting for an answer, and saves its result.
+- An `Inbox` is for what comes from people, whenever they like. Your application calls `answer` when the manager decides.
+- `runtime.delegate` is for a call that answers by itself. The running process makes it, and its result is saved.
 
 More in [Awaits and commits](/concepts/awaits-and-commits/) and [Durable and live code](/concepts/durable-and-live/).
 
@@ -189,6 +194,7 @@ A file holds declarations. Everything in it can be imported, unless its name sta
 ```ista
 from '/std/time' import * as time          # the standard library
 from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 ```
 
 Your own files are imported by path: `from './expense' import Expense`. More in [Modules](/reference/modules/).

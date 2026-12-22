@@ -1,7 +1,7 @@
 # An order whose finished steps are undone, newest first, when a later one fails.
 
-# part: runtime
-from '/std/runtime' import * as runtime
+# part: inbox
+from '/std/inbox' import Inbox
 
 # end
 # part: externs
@@ -11,13 +11,13 @@ extern fn reserveStock(id: String, items: Array<String>) -> Result<Unit>
 extern fn releaseStock(id: String)
 extern fn chargeCard(id: String, total: Int) -> Result<Unit>
 extern fn refundCard(id: String)
-extern fn bookCourier(id: String) -> Result<String>
-extern live async fn warehousePacked(id: String) -> Unit
+extern fn bookCourier(parcel: String) -> Result<String>
 # end
 
 # part: packed
-ista async fn packed(id: String):
-  await runtime.delegate warehousePacked(id)
+ista const parcels = Inbox.create<String>()
+
+ista fn packed(parcel: String): parcels.send(parcel)
 
 # end
 
@@ -36,8 +36,8 @@ ista async fn fulfil(order: Order) -> Result<String>:
     if not shipped: refundCard(order.id)
   }
 
-  await packed(order.id) # may take days
-  const label = bookCourier(order.id)? # an Err here undoes both
+  const parcel = await parcels.receive() # may take days
+  const label = bookCourier(parcel)? # an Err here undoes both
   shipped = true
   Ok(label)
 # end

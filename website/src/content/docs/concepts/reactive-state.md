@@ -107,14 +107,16 @@ fn contactForm() using ReactiveSetup -> Computed<Bool>:
 `/std/reactives` works out values. It draws nothing. Something must set a component up, read its drawing, and pass on what people type. That is the job of a component library, or of a short loop like the one in [A form that drives a workflow](/tutorials/interactive-form/):
 
 ```ista
-live async fn keepShown(person: String):
+ista async fn keepShown(person: String):
   const mounted = scope()                                   # holds the states
   const shown = Using{view: mounted} { cart() }             # runs the setup
   while true:
-    show(person, mounted->graph.tracked { shown.label() })  # reads the drawing
-    const (key, value) = await nextEdit(person)
+    draw(person, mounted->graph.tracked { shown.label() })  # reads the drawing
+    const (key, value) = await edits.receive()
     _ = mounted.edit(key, EditTarget.Whole, value)          # applies an edit
 ```
+
+This loop is `ista`, so the states are saved with it, and a half-typed form survives a restart. Written as `live`, it would start empty.
 
 In an app that has a component library, you never write these lines. You write the setup, and use `state`, `computed` and what the library draws with.
 

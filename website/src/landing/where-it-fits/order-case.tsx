@@ -25,7 +25,7 @@ const forward: readonly Stage[] = [
     name: 'warehouse packs',
     from: 2,
     to: 4.4,
-    line: 'await packed',
+    line: 'await parcels',
     done: 'packed',
     mode: 'waits',
   },

@@ -1,13 +1,26 @@
 # One claim, Sam's, which Dana may have to approve. Running it again carries it on.
 
 # part: main
-from '/std/runtime' import * as runtime
+from '/std/runtime' import * as runtime, Runtime
 from './expense' import claim
+from './screen' import did, Event, showAgain
 
 ista const claimed = claim("sam", "dana")
 
 ista async fn outcome() -> String: await claimed
 
 live async fn main() -> String:
+  const listening = passOn()
   await runtime.run("claim") outcome()
+
+# end
+# part: listen
+extern live async fn nextAct() -> (String, Event)
+
+live async fn passOn():
+  const store = await Runtime.open(runtime.hostStore())
+  _ = await store.call("claim") showAgain()
+  while true:
+    const (person, event) = await nextAct()
+    _ = await store.call("claim") did(person, event)
 # end

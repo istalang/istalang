@@ -1,22 +1,22 @@
 # The program the snapshot animation walks through: it stops twice, for days, and pays at the end.
 
-from '/std/runtime' import * as runtime
 from '/std/time' import * as time
+from '/std/inbox' import Inbox
 
 struct Request { id: String, amount: Int }
 struct Reply { ok: Bool, by: String }
 
 extern fn notify(role: String, id: String)
 extern fn pay(id: String, amount: Int)
-extern live async fn nextReply(id: String) -> Reply
 
-ista async fn replyTo(id: String) -> Reply:
-  await runtime.delegate nextReply(id)
+ista const replies = Inbox.create<Reply>()
+
+ista fn answer(reply: Reply): replies.send(reply)
 
 # part: approve
 ista async fn approve(req: Request) -> String:
   notify("cfo", req.id)
-  const reply = await replyTo(req.id) # saved here
+  const reply = await replies.receive() # saved here
   if not reply.ok: return "rejected"
   await time.delay(1d) # and here
   pay(req.id, req.amount)
