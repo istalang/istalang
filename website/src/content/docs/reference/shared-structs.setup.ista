@@ -1,0 +1,1 @@
+shared struct Counter { name: String, count: Int = 0 }

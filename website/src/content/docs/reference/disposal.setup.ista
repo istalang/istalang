@@ -1,0 +1,9 @@
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+from '/std/time' import * as time
+
+extern fn reserve(item: String)
+extern fn release(item: String)
+ista async fn ship(item: String): await time.delay(1h)
+ista async fn remindLater(item: String): await time.delay(2h)
+ista async fn report(item: String, done: Inbox<String>): done.send(item)
