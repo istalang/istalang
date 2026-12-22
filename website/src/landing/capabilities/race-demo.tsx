@@ -9,7 +9,13 @@ const lanes = [
   { waits: 'deadline', outcome: '"expired"' },
 ] as const;
 
-/** In seconds: the deadline is what it is, and the others take what chance gives them. */
+/**
+ * How long a race is shown for, in seconds, whoever wins it. The clock knows nothing of the cases, so
+ * a race just drawn is never timed by the one before.
+ */
+const raceLength = 2.4;
+
+/** How long each case takes: the deadline is what it is, and the others take what chance gives them. */
 const deadlineLength = 2.8;
 const drawn = () => [1.3 + Math.random() * 2, 1.7 + Math.random() * 2, deadlineLength];
 
@@ -19,8 +25,13 @@ const firstRace = [2, 3.4, deadlineLength];
 export function RaceDemo() {
   const [lengths, setLengths] = useState(firstRace);
   const end = Math.min(...lengths);
-  const { time, replay, ref } = useTimeline({ length: end, still: end, repeats: false });
-  const winner = time < end ? undefined : lengths.indexOf(end);
+  const { time, replay, ref } = useTimeline({
+    length: raceLength,
+    still: raceLength,
+    repeats: false,
+  });
+  const winner = time < raceLength ? undefined : lengths.indexOf(end);
+  const passed = (time / raceLength) * end;
   const raceAgain = () => {
     setLengths(drawn());
     replay();
@@ -46,7 +57,7 @@ export function RaceDemo() {
             <span>{waits}</span>
             <span class="lane-status">{status(index)}</span>
             <span class="track">
-              <span style={{ width: `${Math.min(1, time / (lengths[index] ?? 1)) * 100}%` }} />
+              <span style={{ width: `${Math.min(1, passed / (lengths[index] ?? 1)) * 100}%` }} />
             </span>
           </li>
         ))}

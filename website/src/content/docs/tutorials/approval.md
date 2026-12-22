@@ -21,7 +21,9 @@ A program has no network and no database of its own. It names what it needs with
 
 ::program{file="approval/leave.ista" part="externs"}
 
-`nextAnswer` is `live`: it waits in memory, inside the host's process. The workflow must outlive that process, so it hands the wait over as a job:
+`nextAnswer` is `live`: it waits in memory, inside the host's process. The workflow must outlive that process, so it hands the wait over as a job. That takes `/std/runtime`, imported at the top of the file:
+
+::program{file="approval/leave.ista" part="runtime"}
 
 ::program{file="approval/leave.ista" part="answer"}
 
@@ -29,7 +31,11 @@ An `ista async fn` is saved each time it waits. If the process stops, the job st
 
 ## Wait for the first of two things
 
-The manager answers, or five days pass. `select` waits for both and takes the first:
+The manager answers, or five days pass. Timers come from `/std/time`, so import it at the top as well:
+
+::program{file="approval/leave.ista" part="time"}
+
+`select` waits for both and takes the first:
 
 ```ista title="leave.ista"
 ista async fn decide(req: LeaveRequest) -> Decision:

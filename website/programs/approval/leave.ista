@@ -1,8 +1,13 @@
 # A leave request its manager answers: daily reminders, and five days to answer. The approval tutorial
 # builds it part by part, and the landing shows the part named leave.
 
+# part: runtime
 from '/std/runtime' import * as runtime
+# end
+# part: time
 from '/std/time' import * as time
+
+# end
 
 # part: request
 struct LeaveRequest:
