@@ -42,9 +42,10 @@ import { isPrivate, operatorNames } from '../foundation/language/names/naming.ts
 import { staticName } from '../foundation/language/names/static-names.ts';
 import { wellKnown } from '../foundation/language/well-known/index.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
+import { type Summarized, summarized } from './summaries.ts';
 
 /** A module as its users read it. */
-export interface DescribedModule {
+export interface DescribedModule extends Summarized {
   /** Its path, as an import writes it. */
   readonly path: string;
   /** The module's own docstring (§2.3), as Markdown; its banner comment is its maintainers'. */
@@ -53,7 +54,10 @@ export interface DescribedModule {
   readonly declarations: readonly DescribedDeclaration[];
 }
 
-interface DescribedDeclaration {
+interface DescribedDeclaration extends OfferedDeclaration, Summarized {}
+
+/** A declaration as the checker's program gives it. */
+interface OfferedDeclaration {
   readonly kind: 'function' | 'type' | 'constant';
   /** The name its users write: a static function's is `Duration.parse`. */
   readonly name: string;
@@ -76,12 +80,14 @@ export function describedModule(checker: Checker, module: ModuleId): DescribedMo
     ...[...exported].flatMap(([name, entity]) => describedEntity(checker, name, entity)),
     ...staticsOf(checker, module, exported),
   ];
+  const doc = programModule(checker.program, module).tree.root.doc?.value;
   return {
     path: module,
-    doc: programModule(checker.program, module).tree.root.doc?.value,
-    declarations: offered.filter(
-      ({ belongsTo }) => belongsTo === undefined || !isPrivate(belongsTo),
-    ),
+    doc,
+    ...summarized(doc),
+    declarations: offered
+      .filter(({ belongsTo }) => belongsTo === undefined || !isPrivate(belongsTo))
+      .map((each) => ({ ...each, ...summarized(each.doc) })),
   };
 }
 
@@ -90,7 +96,7 @@ function staticsOf(
   checker: Checker,
   module: ModuleId,
   exported: ReadonlyMap<string, Entity>,
-): readonly DescribedDeclaration[] {
+): readonly OfferedDeclaration[] {
   const { bindings, program } = checker;
   const types = new Map(
     [...exported].flatMap(([name, entity]) =>
@@ -131,7 +137,7 @@ function describedEntity(
   checker: Checker,
   name: string,
   entity: Entity,
-): readonly DescribedDeclaration[] {
+): readonly OfferedDeclaration[] {
   switch (entity.kind) {
     case 'functions':
       return entity.overloads.map((overload) => describedFunction(checker, name, overload));
@@ -170,7 +176,7 @@ function describedFunction(
   checker: Checker,
   name: string,
   declaration: FunctionDeclaration,
-): DescribedDeclaration {
+): OfferedDeclaration {
   const original = checker.functionAliasOf(declaration);
   return {
     kind: 'function',

@@ -10,7 +10,7 @@
  * - All text is the source's own docstrings and comments. An example there is checked as a page's is.
  */
 
-import { describeStd, summarized } from 'istalang/documentation';
+import { describeStd } from 'istalang/documentation';
 import { stdSections } from '../page-list.ts';
 import { readerText } from '../page-text.ts';
 import { typePages } from './type-pages.ts';
@@ -85,7 +85,6 @@ function modulePage(module: DescribedModule, placed: readonly Placed[]): Generat
   const slug = slugOfModule(module.path);
   const name = slug.slice(modulesFolder.length + 1);
   const shown = shownOn(slug, placed);
-  const { summary, rest } = introduced(module);
   const types = shown.filter(({ kind }) => kind === 'type').map((each) => each.name);
   const others = shown.filter(
     ({ kind, belongsTo }) =>
@@ -95,9 +94,9 @@ function modulePage(module: DescribedModule, placed: readonly Placed[]): Generat
   return {
     slug,
     title: name,
-    description: summary,
+    description: module.summary?.replaceAll('`', '') ?? `What ${module.path} offers.`,
     body: joined([
-      rest,
+      docText(module.details, module.path),
       name === 'prelude'
         ? 'Every file sees these names without importing them.'
         : code(`from '${module.path}' import * as ${name}`),
@@ -106,15 +105,6 @@ function modulePage(module: DescribedModule, placed: readonly Placed[]): Generat
       typesText(types, shown, false),
       elsewhereText(module, placed),
     ]),
-  };
-}
-
-/** A module's docstring as its page's description, the first sentence, and what follows it. */
-function introduced({ path, doc }: DescribedModule): { summary: string; rest: string } {
-  const { summary, rest } = summarized(doc ?? '');
-  return {
-    summary: summary?.replaceAll('`', '') ?? `What ${path} offers.`,
-    rest: docText(rest, path),
   };
 }
 

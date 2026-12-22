@@ -157,7 +157,7 @@ references/packages.md      manifests, links, the CLI
 6. Which reference to open, and when.
 
 **A line stays only if it earns its tokens:** it prevents a mistake seen in the benchmark, or teaches a
-form marked "root" in the inventory. The npm package ships `skills/`, and the site serves the root at `/skill.md`, a stub until P3 merges.
+form marked "root" in the inventory. The npm package ships `skills/`, and the site serves the root at `/skill.md`.
 
 ## Website (`website/`)
 

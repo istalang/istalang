@@ -98,6 +98,8 @@ describe('a module of a package', () => {
     const plain = {
       declaredIn: '/pkg/orders',
       doc: undefined,
+      summary: undefined,
+      details: '',
       belongsTo: undefined,
       aliasFor: undefined,
     };
@@ -108,6 +110,7 @@ describe('a module of a package', () => {
         name: 'Order',
         head: 'struct Order:\n  # Shown on the invoice.\n  id: String\n  label: String = "_x"\n  number: Int = …\n  # … private',
         doc: 'What a customer pays for.',
+        summary: 'What a customer pays for.',
       },
       { ...plain, kind: 'type', name: 'State', head: 'enum State:\n  Draft\n  # … private' },
       { ...plain, kind: 'type', name: 'Orders', head: 'type Orders = Array<Order>' },
@@ -118,6 +121,8 @@ describe('a module of a package', () => {
         declaredIn: '/pkg/orders',
         head: 'fn total(self: Order, tax: Float = …) -> Float',
         doc: 'Rounded down.',
+        summary: 'Rounded down.',
+        details: '',
         belongsTo: 'Order',
         aliasFor: undefined,
       },

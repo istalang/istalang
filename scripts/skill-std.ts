@@ -13,7 +13,7 @@ import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import type { DescribedModule } from '../src/documentation/declarations.ts';
-import { describeStd, summarized } from '../src/documentation/index.ts';
+import { describeStd } from '../src/documentation/index.ts';
 
 type Declaration = DescribedModule['declarations'][number];
 
@@ -57,8 +57,7 @@ const isCalled = ({ name, aliasFor }: Declaration) =>
 /** Not an example to check: a head alone is no program. */
 const code = (text: string) => `\`\`\`text\n${text}\n\`\`\``;
 
-function declarationText({ head, doc }: Declaration): string {
-  const { summary } = summarized(doc ?? '');
+function declarationText({ head, summary }: Declaration): string {
   return summary === undefined ? head : `# ${summary}\n${head}`;
 }
 
