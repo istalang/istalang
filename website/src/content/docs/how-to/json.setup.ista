@@ -1,2 +1,0 @@
-from '/std/json' import * as json
-from '/std/json' import Json

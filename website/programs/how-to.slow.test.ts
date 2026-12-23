@@ -53,7 +53,7 @@ ista fn seen() -> Array<Test>: [
   test("counts a payment the order has taken", async fn(): {
     const statuses = mock(setStatus, fn(id, status): ())
     const invoices = mock(sendInvoice, fn order: ())
-    const order = place(Order{id: "7", item: "lamp", euros: 40})
+    const order = place(Order{id: "7", item: "lamp", total: 40})
     paid("p1", 10)
     await runtime.commit()
     assertEq(paymentsSeen(), 1)

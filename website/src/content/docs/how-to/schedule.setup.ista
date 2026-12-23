@@ -1,5 +1,0 @@
-from '/std/runtime' import * as runtime
-from '/std/time' import * as time
-
-extern fn mail(report: String)
-ista async fn sendReport(day: String): mail(day)

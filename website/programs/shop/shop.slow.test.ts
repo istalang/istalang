@@ -139,7 +139,7 @@ describe('the shop’s server', () => {
   it('takes an order through a freeze and a restart', { timeout: longTestTimeout }, async () => {
     const file = join(temporary(), 'shop.db');
     const first = await served(file);
-    const placed = { id: '7', item: 'lamp', euros: 40 };
+    const placed = { id: '7', item: 'lamp', total: 40 };
     await first.post('orders', placed);
     await first.post('orders', placed);
     await first.post('payments', { order: '7', id: 'p1', euros: 10 });
@@ -253,7 +253,7 @@ describe('one activation over rows', () => {
         externs,
         call: { id, start: `/pkg/orders.${start}`, arguments: given, create },
       });
-    const placed = { id: '7', item: 'lamp', euros: 40 };
+    const placed = { id: '7', item: 'lamp', total: 40 };
     await called('a', 'place(/pkg/orders.Order)', [placed], true);
     await called('b', 'paid(String, Int)', ['p1', 40], false);
     expect(statuses).toEqual(['waiting for payment', 'shipped as parcel-7']);

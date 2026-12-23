@@ -1,3 +1,0 @@
-extern live async fn charge(user: String, amount: Int) -> Result<String>
-extern live async fn remind(user: String)
-ista async fn slow(n: Int) -> Int: n

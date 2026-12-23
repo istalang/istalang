@@ -1,4 +1,0 @@
-from '/std/runtime' import * as runtime
-from '/std/time' import * as time
-
-extern live fn showOnScreen(text: String)

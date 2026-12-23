@@ -1,2 +1,0 @@
-from '/std/time' import * as time
-from '/std/time' import Duration

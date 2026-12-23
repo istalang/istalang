@@ -1,6 +1,0 @@
-from '/std/inbox' import Inbox
-from '/std/reactives' import EditTarget, ReactiveRunner, scope
-
-extern fn draw(person: String, text: String)
-
-ista const edits = Inbox.create<(String, String)>()

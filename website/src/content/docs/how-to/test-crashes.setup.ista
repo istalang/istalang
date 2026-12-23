@@ -1,9 +1,0 @@
-from '/std/testing' import *
-from '/std/time' import * as time
-
-extern fn remind(person: String)
-
-ista async fn approve(person: String) -> String:
-  remind(person)
-  await time.delay(5d)
-  "expired"

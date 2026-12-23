@@ -19,8 +19,8 @@ export function shopExterns(database) {
     '/pkg/orders.setStatus(String, String)': (id, status) => {
       update.run(id, status);
     },
-    '/pkg/orders.sendInvoice(/pkg/orders.Order)': ({ id, euros }, { effect }) => {
-      post.run(`invoice ${effect} ${id} ${euros}`, `Order ${id}: please pay ${euros} euros.`);
+    '/pkg/orders.sendInvoice(/pkg/orders.Order)': ({ id, total }, { effect }) => {
+      post.run(`invoice ${effect} ${id} ${total}`, `Order ${id}: please pay ${total} euros.`);
     },
     '/pkg/orders.shelfOf(String)': (item) => shelf.get(item)?.shelf,
     '/pkg/orders.ship(String, String)': async (id, from) => {

@@ -7,7 +7,7 @@ from '/std/time' import * as time
 from './orders' import *
 
 # end
-const lamp = Order{id: "7", item: "lamp", euros: 40}
+const lamp = Order{id: "7", item: "lamp", total: 40}
 
 # part: env
 struct Env:

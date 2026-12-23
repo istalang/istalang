@@ -1,4 +1,0 @@
-extern live async fn callBank(amount: Int) -> Result<String>
-extern live fn ping()
-ista async fn report(count: Int): return
-fn consume<T>(value: T): return

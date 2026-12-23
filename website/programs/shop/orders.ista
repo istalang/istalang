@@ -7,7 +7,7 @@ from '/std/inbox' import Inbox
 
 # end
 # part: externs
-struct Order { id: String, item: String, euros: Int }
+struct Order { id: String, item: String, total: Int }
 
 extern fn setStatus(id: String, status: String)
 extern fn sendInvoice(order: Order)
@@ -31,7 +31,7 @@ ista async fn place(order: Order):
   sendInvoice(order)
   setStatus(order.id, "waiting for payment")
   const deadline = time.delay(14d)
-  let due = order.euros
+  let due = order.total
   while due > 0:
     await select:
       case payments.receive() as euros: due -= euros

@@ -72,7 +72,7 @@ Before the winning body runs, the `select` lets go of everything the losing case
 
 - A timer never fires.
 - An async call stops and [cleans up](/reference/disposal/).
-- A [revertible message](/reference/slots-and-inboxes/), one that is taken back if its sender lets go of it before it is read, is taken back.
+- A [revertible message](/reference/inboxes/), one that is taken back if its sender lets go of it before it is read, is taken back.
 - A `receive()` takes nothing, so its message stays in the inbox.
 
 A future in a variable declared outside the `select` survives, because the variable still holds it. A call started there continues after losing a round.

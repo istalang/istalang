@@ -1,1 +1,0 @@
-ista async fn ship(item: String) -> Result<String>: Ok(item)
