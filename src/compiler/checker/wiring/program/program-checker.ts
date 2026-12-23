@@ -6,8 +6,8 @@
  * - Checking is lazy. A function's body is checked the first time anything needs it: its module's
  *   diagnostics, lowering, or another function inferring a result from a call to it. Each entry
  *   keeps what it reported, and a module's diagnostics are read back from what its check read
- *   (constructs/declarations/module-checks.ts), so each is reported once and found by every module
- *   it is in.
+ *   (constructs/declarations/module-checks.ts), so each is reported once and found by every
+ *   module it is in.
  * - A top-level constant is checked the same lazy way, and one reached while it is being checked
  *   is defined through itself (§5.1).
  * - What one kind of declaration needs lives in a unit beside its rules, which this class composes

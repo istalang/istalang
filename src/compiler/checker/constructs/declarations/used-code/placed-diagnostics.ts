@@ -3,12 +3,12 @@
 import {
   compareDiagnostics,
   type Diagnostic,
-} from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../../../foundation/text/span.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
-import type { Program } from '../../../program/program.ts';
-import { type AnchoredSpan, diagnosticIn } from '../../../syntax/tree/positions.ts';
+} from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { Span } from '../../../../../foundation/text/span.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import { programModule } from '../../../../program/modules.ts';
+import type { Program } from '../../../../program/program.ts';
+import { type AnchoredSpan, diagnosticIn } from '../../../../syntax/tree/positions.ts';
 
 /**
  * `module`'s `diagnostics`, at text positions in its tree and in those of the modules its related

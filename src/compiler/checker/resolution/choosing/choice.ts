@@ -297,7 +297,8 @@ export function chooseAsValue(
  * those `ranking` as declared by them (ranking/specificity.ts). A witness search gives its own for
  * both (conformance/conformance.ts); a clash check prefers by goals taking its trial's type
  * parameters as meeting every bound, since they stand for any argument meeting both functions'
- * bounds, while its ranking judges them as declared (constructs/declarations/functions/clashes.ts).
+ * bounds, while its ranking judges them as declared
+ * (constructs/declarations/functions/clashes/index.ts).
  */
 interface BoundGoals {
   readonly preferring?: ArgumentGoals | undefined;

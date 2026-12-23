@@ -9,9 +9,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { codesOf } from '../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
+import { codesOf } from '../../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 
 /** Signatures of `f`, as written after its name. */
 const signatures = [

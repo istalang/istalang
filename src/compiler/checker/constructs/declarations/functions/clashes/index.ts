@@ -32,37 +32,40 @@
  * reported at the later declaration.
  */
 
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { directFunction } from '../../../../binder/function-names.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { searchSite } from '../../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { positionalCounts, takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
+import { directFunction } from '../../../../../binder/function-names.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { searchSite } from '../../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import {
+  positionalCounts,
+  takesTrailing,
+} from '../../../../resolution/choosing/binding/binding.ts';
 import type {
   ArgumentPassing,
   CallArgument,
   SignatureSlot,
-} from '../../../resolution/choosing/binding/call-arguments.ts';
-import type { Candidate } from '../../../resolution/choosing/candidates.ts';
+} from '../../../../resolution/choosing/binding/call-arguments.ts';
+import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
 import {
   type Choice,
   choose,
   chosenWithBudgetHolding,
   signatureOf,
-} from '../../../resolution/choosing/choice.ts';
-import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import { isEmpty } from '../../../types/algebra/questions.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { Inference } from '../../../types/inference/infer.ts';
-import { mentionsError } from '../../../types/parts/type-parts.ts';
-import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
-import type { RestSlot } from '../../../types/type/functions/function-types.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { unitType } from '../../../types/type/primitives.ts';
+} from '../../../../resolution/choosing/choice.ts';
+import { rootGoalsAt } from '../../../../resolution/conformance/witnesses/root-goals.ts';
+import { isEmpty } from '../../../../types/algebra/questions.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import { Inference } from '../../../../types/inference/infer.ts';
+import { mentionsError } from '../../../../types/parts/type-parts.ts';
+import { budgetReadingOf, mustHold } from '../../../../types/type/answers.ts';
+import type { RestSlot } from '../../../../types/type/functions/function-types.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { unitType } from '../../../../types/type/primitives.ts';
 import { clashGroups } from './clash-groups.ts';
 
 /** Checks each newly visible pair in the complete overload set at its declaration or re-export. */

@@ -1,8 +1,8 @@
 /**
  * A program checked by what it uses, as a build checks one (§17.3): no module whole, but each
  * top-level item once the build uses it, by the rules a whole check holds it to
- * (module-checks.ts). A mistake in code the build never uses is `ista check`'s and the editor's to
- * report.
+ * (module-checks.ts). A mistake in code the build never uses is `ista check`'s and the
+ * editor's to report.
  *
  * - **What is used is lowering's to say**: only lowering knows every function a build's starts
  *   reach, the witnesses its instances choose among them, so it names each declaration as it first
@@ -11,7 +11,8 @@
  *   misses what only an instance decides, such as a codec's.
  * - **What a constant's call ran is used with the constant**: it ran as the program was built, and
  *   lowering the program meets only the value. The checker notes it (`constantRun`).
- * - **A mistake deciding which code is used is one in used code** (unread-choices.ts).
+ * - **A mistake deciding which code is used is one in used code**
+ *   (unread-choices.ts).
  * - **A diagnostic is reported where its item is used.** Checking one item reads others no further
  *   than it needs: an overload's signature, the body an inferred result comes from. What that finds
  *   is kept by the item it stands in, and reported only once that item is used too. Checks noted
@@ -24,31 +25,32 @@
  *   checking a module at once does.
  */
 
-import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { WalkedEntries } from '../../../../foundation/structures/memo/entries/entry.ts';
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Span } from '../../../../foundation/text/span.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
-import type { Program } from '../../../program/program.ts';
+import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/entry.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Span } from '../../../../../foundation/text/span.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import { programModule } from '../../../../program/modules.ts';
+import type { Program } from '../../../../program/program.ts';
 import {
   fieldsDeclarationOf,
   functionsOf,
   isFieldsFunction,
-} from '../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import { type AnchoredSpan, type Segment, spanIn } from '../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import type { Hints } from '../../rules/annotations/hints/index.ts';
-import type { KeyedDeclaration } from '../../surface/durable-keys.ts';
-import type { UsedCode as UsedCodeQueries } from '../../surface/used-code.ts';
-import type { Expansion } from './expansion/functions.ts';
+} from '../../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { type AnchoredSpan, type Segment, spanIn } from '../../../../syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import type { Hints } from '../../../rules/annotations/hints/index.ts';
+import type { KeyedDeclaration } from '../../../surface/durable-keys.ts';
+import type { UsedCode as UsedCodeQueries } from '../../../surface/used-code.ts';
+import type { Expansion } from '../expansion/functions.ts';
+import type { NotedChecks } from '../noted-checks/index.ts';
 import {
   isMistakenText,
   itemAt,
@@ -56,7 +58,6 @@ import {
   type TextMistake,
   textMistakesIn,
 } from './mistaken-text.ts';
-import type { NotedChecks } from './noted-checks/index.ts';
 import { placedDiagnostics } from './placed-diagnostics.ts';
 import { UnreadChoices } from './unread-choices.ts';
 

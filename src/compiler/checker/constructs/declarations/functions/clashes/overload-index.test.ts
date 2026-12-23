@@ -1,11 +1,14 @@
-/** What an overload is looked at beside (overload-index.ts), so many overloads stay cheap to declare. */
+/**
+ * What an overload is looked at beside (clashes/overload-index.ts), so many overloads stay cheap to
+ * declare.
+ */
 
 import { expect, it } from 'vitest';
-import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { moduleAt } from '../../../../program/program.test-kit.ts';
-import { checkedApart, diagnosedMain } from '../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { lineMapOf } from '../../../../../../foundation/text/line-map.ts';
+import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { moduleAt } from '../../../../../program/program.test-kit.ts';
+import { checkedApart, diagnosedMain } from '../../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { OverloadIndex } from './overload-index.ts';
 
 /** For each function `f` of `text`, those it is looked at beside, by their places. */

@@ -19,7 +19,8 @@
  * whoever checks some modules no further than others use them, as a compile does the std's, asks
  * what the checks of those others reached there (`diagnosticsReachedIn`).
  *
- * A build checks no module whole, but the items it uses (used-code.ts), by the same rules.
+ * A build checks no module whole, but the items it uses (used-code/index.ts), by the same
+ * rules.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -38,11 +39,11 @@ import type { MockFits } from '../../rules/testing/mock-fits.ts';
 import type { Words } from '../../rules/words/words.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
-import { checkClashes } from './functions/clashes.ts';
+import { checkClashes } from './functions/clashes/index.ts';
 import { WitnessOverlaps } from './functions/witness-overlaps.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
-import { placedDiagnostics } from './placed-diagnostics.ts';
-import { UsedCode } from './used-code.ts';
+import { UsedCode } from './used-code/index.ts';
+import { placedDiagnostics } from './used-code/placed-diagnostics.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
 export interface ModuleRules {
@@ -166,7 +167,7 @@ export class ModuleChecks {
     return placedDiagnostics(this.#program, module, diagnostics);
   }
 
-  /** The program checked by what it uses, nothing used yet (used-code.ts). */
+  /** The program checked by what it uses, nothing used yet (used-code/index.ts). */
   usedCode(): UsedCode {
     return this.#usedCode();
   }

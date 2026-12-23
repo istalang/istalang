@@ -1,7 +1,7 @@
 /**
- * The program-wide rules a module's check runs (module-checks.ts), built once over the checker: the
- * expansion of functions, the noted checks, and the rules reading the lifetimes analysis (lends,
- * parameter words, mocks, copies), which all share its one `Lifetimes`.
+ * The program-wide rules a module's check runs (module-checks.ts), built once over the
+ * checker: the expansion of functions, the noted checks, and the rules reading the lifetimes
+ * analysis (lends, parameter words, mocks, copies), which all share its one `Lifetimes`.
  */
 
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';

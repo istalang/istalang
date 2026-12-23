@@ -13,17 +13,17 @@
  * What starts a host may start is asked alike (lowering's starts/unread-starts.ts).
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
-import { targetNames } from '../../../syntax/patterns/readings.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
-import { spanIn } from '../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
+import { targetNames } from '../../../../syntax/patterns/readings.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
+import { spanIn } from '../../../../syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { textMistakesIn } from './mistaken-text.ts';
 
 type Reading = Pick<

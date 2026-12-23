@@ -1,17 +1,17 @@
 /**
  * The errors a module's parse and its names hold, by the top-level item each stands in: what
- * checking the item doesn't report again, so whoever judges one item alone (used-code.ts,
- * constants/checked-clean.ts) asks here. One in no item, such as an import's, is every item's, since
- * nothing says what the module holds then.
+ * checking the item doesn't report again, so whoever judges one item alone
+ * (used-code/index.ts, constants/checked-clean.ts) asks here. One in no item, such as an
+ * import's, is every item's, since nothing says what the module holds then.
  */
 
-import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
-import { isModuleDirective } from '../../../syntax/declarations/module-directives.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
-import { extentIn } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
+import { isModuleDirective } from '../../../../syntax/declarations/module-directives.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
+import { extentIn } from '../../../../syntax/tree/traversal.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 
 /** An error of a module's text: the item it stands in, and where it starts. */
 export interface TextMistake {

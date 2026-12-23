@@ -14,8 +14,8 @@
  *   graphs replace an earlier one's; an identity's number is never reused, so a pre-key naming a
  *   graph gone finds nothing.
  * - A type's own key is memoized per type object, which is immutable. Comparing generic signatures
- *   up to the names of their type parameters (constructs/declarations/functions/clashes.ts) keys
- *   each of those parameters by its position, which is the same as substituting canonical
+ *   up to the names of their type parameters (constructs/declarations/functions/clashes/index.ts)
+ *   keys each of those parameters by its position, which is the same as substituting canonical
  *   parameters, without building them; such keys are computed afresh.
  */
 

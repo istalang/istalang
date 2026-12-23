@@ -42,8 +42,8 @@ export interface UseSite {
   /**
    * The type parameters taken here as meeting every trait and shape asked of them, and every
    * `within` bound sharing a type with their own, in every search asked here: a clash check's trial
-   * call's (constructs/declarations/functions/clashes.ts). A member union is judged as declared:
-   * inference fills one only so.
+   * call's (constructs/declarations/functions/clashes/index.ts). A member union is judged as
+   * declared: inference fills one only so.
    */
   readonly meetingEveryBound?: readonly TypeBinder[] | undefined;
   /**

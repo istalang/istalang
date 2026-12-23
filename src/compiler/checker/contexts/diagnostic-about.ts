@@ -7,8 +7,8 @@
  *   its note through many channels typed as plain diagnostics, so it carries what it is about
  *   itself: no channel has to pass it on, and one a later site adds carries it as well.
  * - Hints are read where diagnostics leave the checker, which drops what they are about
- *   (constructs/declarations/module-checks.ts), so reading them demands no annotation while a body
- *   is being checked, and nothing outside the checker sees it.
+ *   (constructs/declarations/module-checks.ts), so reading them demands no annotation while a
+ *   body is being checked, and nothing outside the checker sees it.
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';

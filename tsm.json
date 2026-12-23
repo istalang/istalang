@@ -168,8 +168,6 @@
       "src/compiler/syntax/declarations/module-directives.ts",
       // The scanner's entry, which the parser composes.
       "src/compiler/scanner/scan.ts",
-      // The compiler's entry the apps call (cli compile-entry, the editor's workspace).
-      "src/compiler/compile.ts",
       // The Definition IR lowering writes (architecture, Layers: definition/ is a contract).
       // The signature an extern's native is bound by, which the code bakes and the run reads.
       "src/definition/tables/extern-signature.ts",
@@ -537,12 +535,10 @@
       // The formatter's entry and printer seam, one printer module per family of constructs, its layout
       // and comment folders, and normalized code, the canonical text source identity is spelled from.
       "src/formatter=11",
-      // A folder per kind of declaration, beside the dispatcher, the module's checks and the two
-      // passes every kind of body is checked in (body-passes.ts), read by functions and constants.
-      "src/compiler/checker/constructs/declarations=11",
-      // A function's checks: its signature, parameters, result and context, its overloads and
-      // their clashes, its aliases, each a unit of its own.
-      "src/compiler/checker/constructs/declarations/functions=11",
+      // A folder per kind of declaration, beside the dispatcher, the module's checks, those of what
+      // a build uses (used-code/), and the two passes every kind of body is checked in
+      // (body-passes.ts), read by functions and constants.
+      "src/compiler/checker/constructs/declarations=12",
       // FormBuilder's renderer is one feature its consumers take whole: a view per node kind beside
       // the session and the styles they share.
       "examples/FormBuilder/form-builder/renderer=18",
@@ -554,6 +550,9 @@
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",
+      // Lowering's entry and its kinds, and what every part of it reads the checker through: as
+      // declared (declared-types.ts), and checking as it goes (checked-reading.ts).
+      "src/compiler/lowering=11",
       // The Definition: its contract files (references and the constants they keep among them),
       // one folder per family of tables, values and instructions, and one per kind of pass over
       // them (formats, validation, analysis), and runs/: what running it gives (how a start ends,
@@ -563,6 +562,9 @@
       "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
       "src/compiler/checker/types=13",
+      // One folder per phase, beside the coordinator: its entry, a compile by what a program uses,
+      // and the diagnostics both give.
+      "src/compiler=12",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
       // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18);
@@ -655,7 +657,12 @@
       "src/compiler/checker/types/type/index.ts=49",
       // One rule (§5.2, §5.3): fields read as one function's parameters, beside the written rows
       // they come from, all of them, a struct's one or a variant's by name.
-      "src/compiler/syntax/declarations/field-defaults.ts=11",
+      "src/compiler/syntax/declarations/field-defaults.ts=12",
+      // What an entry is, with every walk over what it read: replaying it, and the notes reached,
+      // all of them or those of entries no earlier walk took.
+      "src/foundation/structures/memo/entries/entry.ts=12",
+      // The checker's own contract: what its units ask of each other, and what an entry notes.
+      "src/compiler/checker/contexts/context.ts=11",
       // The declaration nodes beside a struct's, and the head clause each kind holds its own way,
       // which one reader reads with the word starting it.
       "src/compiler/syntax/declarations/type-declarations.ts=12",

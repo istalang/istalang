@@ -1,4 +1,7 @@
-/** What a build asks of a program checked by what it uses (constructs/declarations/used-code.ts). */
+/**
+ * What a build asks of a program checked by what it uses
+ * (constructs/declarations/used-code/index.ts).
+ */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';

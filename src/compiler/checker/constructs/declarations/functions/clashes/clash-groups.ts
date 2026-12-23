@@ -4,18 +4,18 @@
  * overload that may take its calls: a third, more specific candidate can resolve a tie.
  */
 
-import { introductionsOf } from '../../../../binder/bindings.ts';
-import type { Entity } from '../../../../binder/entities/index.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { boundName, importedNames } from '../../../../syntax/declarations/module-directives.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import type { FunctionsByName } from '../../../contexts/overload-sets.ts';
+import { introductionsOf } from '../../../../../binder/bindings.ts';
+import type { Entity } from '../../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import { boundName, importedNames } from '../../../../../syntax/declarations/module-directives.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import type { FunctionsByName } from '../../../../contexts/overload-sets.ts';
 import {
   argumentDependent,
   exportedFunctions,
-} from '../../../resolution/choosing/argument-homes.ts';
+} from '../../../../resolution/choosing/argument-homes.ts';
 import { OverloadIndex } from './overload-index.ts';
 
 interface ClashGroup {

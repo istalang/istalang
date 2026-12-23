@@ -15,12 +15,12 @@
  * call without it is one both functions take.
  */
 
-import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { type Component, componentOf } from '../../../types/algebra/emptiness/descriptors.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { isPrimitive } from '../../../types/type/primitives.ts';
+import { addToGroup } from '../../../../../../foundation/structures/collections/groups.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { type Component, componentOf } from '../../../../types/algebra/emptiness/descriptors.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { isPrimitive } from '../../../../types/type/primitives.ts';
 
 /** What of the checker tells a parameter's form. */
 type FormReading = Pick<CheckerContext, 'parametersOf' | 'fitting'>;

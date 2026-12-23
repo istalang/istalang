@@ -5,8 +5,8 @@
  * reaches, through a worklist (tables/tables.ts), each by its kind's row of the kind table
  * (entry-kinds.ts), and the runtime's loop serving jobs once it reaches `delegate` (§14), as the
  * program's job server. Lowering reads only code the checker accepted, checked beforehand or as
- * lowering names it (checked-reading.ts), so it reports nothing; anything else it can't lower is a
- * bug in an earlier phase and throws.
+ * lowering names it (checked-reading.ts), so it reports nothing; anything else it can't
+ * lower is a bug in an earlier phase and throws.
  *
  * An entry only the std decides is taken over from a program over the same std lowered before
  * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
