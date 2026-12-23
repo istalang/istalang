@@ -1,7 +1,7 @@
 /** The site's one collection, its docs. A page must say what it answers, and may be a stub. */
 
-import { existsSync } from 'node:fs';
 import { defineCollection } from 'astro:content';
+import { existsSync } from 'node:fs';
 import { docsSchema } from '@astrojs/starlight/schema';
 import { z } from 'astro/zod';
 import { pagesLoader } from './docs/pages-loader.ts';

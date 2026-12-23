@@ -80,16 +80,16 @@ Istalang has no hosted service and no dashboard, and its workflows are written i
 
 ## For coding agents
 
-Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,000 tokens. We measure it on 14 tasks, from small functions to apps with screens, each asked three times. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
+Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
 
 | Answers that passed | With nothing | With the skill's main file |
 | --- | --- | --- |
 | Claude Opus 5.6, the 10 tasks | 4 of 30 | 30 of 30 |
-| Claude Opus 5.6, the 4 kept aside | 0 of 12 | 10 of 12 |
-| DeepSeek V4.1 Flash, the 10 tasks | 1 of 30 | 15 of 30 |
-| DeepSeek V4.1 Flash, the 4 kept aside | 0 of 12 | 1 of 12 |
+| Claude Opus 5.6, the 4 kept aside | 0 of 12 | 12 of 12 |
+| DeepSeek V4.1 Flash, the 10 tasks | 1 of 30 | 50 of 90 |
+| DeepSeek V4.1 Flash, the 4 kept aside | 0 of 12 | 7 of 36 |
 
-[Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md).
+[Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md), and those with nothing in [the first one](scripts/skill-bench/reports/skill-first.md).
 
 ## Work on Istalang
 

@@ -13,7 +13,9 @@ in the references, or in the code around you. After each change run `ista check`
 
 ## The language in examples
 
-A file holds declarations only: imports, types, functions, `extern`s and `const`s. Nothing runs at the top level.
+A file holds declarations only: imports, types, functions, `extern`s, `const`s and `ista const`s. Nothing runs at the
+top level. A plain `const` is a compile-time value; `ista const` is made once per context at first read. Top-level
+names export unless `_`-prefixed; tests import them by name.
 
 ```ista
 from '/std/time' import * as time, Duration    # path first. A file beside this one: './parcels', never '/parcels' or '.ista'
@@ -44,8 +46,8 @@ fn describe(journey: Journey) -> String:
     case Returned(_, reason) if reason != "": `returned: ${reason}`
     case Returned(...): "returned"            # `...` ignores the other fields
 
-fn pack(parcel: &Parcel, box: Box):           # `&`: changes the caller's variable; the call writes pack(&mine, box)
-  parcel.boxes.push(box)
+fn pack(parcel: &Parcel, esc box: Box):       # `&`: changes the caller's variable; the call writes pack(&mine, box)
+  parcel.boxes.push(box)                      # `esc`: the function keeps the argument after the call
 ```
 
 ```ista statements
@@ -72,7 +74,8 @@ const half = div(7, 2)                        # Int division; 7 / 2 is a Float. 
 
 **Line breaks separate items.** In a broken list, call or struct each item takes a line of its own, without commas.
 On one line, `,` separates items and `;` statements. After `=`, `return` or a field's `:`, a type name and `:` open an
-indented struct. A nested one opens on its field's own line, its type named only where the field doesn't fix it:
+indented struct; a nested one opens on its field's line. Indent with spaces only. Every header ends with `:`—`fn f() {`
+and `if x {` are errors; a one-line body is one statement; a `name:` label only precedes a loop.
 
 ```ista
 struct Retry { times: Int, wait: Bool = true }
@@ -102,7 +105,8 @@ fn parsed(text: String) -> Result<Int, String>:       # Result<T> alone means Re
 fn doubled(text: String) -> Result<Int, String>: Ok(parsed(text)? * 2)
 ```
 
-A `Result`, future or other value that must be used can't be dropped silently: write `_ = f()`.
+`_ = e` acknowledges a `Result` with no disposable at any depth; a future or disposable must be `await`ed, stored,
+returned or `drop`ped.
 
 **Generics and traits.** A type meets a trait by having its functions. There is no `impl`, no class.
 
@@ -123,9 +127,10 @@ fn iterate<T>(self: Stack<T>): self._items.iterate()                    # `for x
 fn includes<T>(self: Stack<T>, item: T) -> Bool: item in self._items    # `item in stack`
 ```
 
-**Values are copied, never shared:** changing a copy leaves the original. Where one value is kept twice and one is then
-changed, the compiler asks for `clone(x)`. State that several holders share is a `shared struct`: made with
-`new Counter{n: 0}`, read and written as `c->n`.
+**Values are copied; handles are not.** Structs, arrays, maps and tuples copy on assignment, passing, returning and
+sending; a change leaves the original. Handles—`shared struct`/`new`, `Shared`, `Slot`, `Inbox`, `Future`, `WeakRef`,
+`Instance`—copy as handles: every copy sees one cell, `==` is identity, and a `const` handle can still be written
+through (`u->n += 1`). Keeping one value twice where one is then changed wants `clone(x)` at the second holder.
 
 ## Durable code
 
@@ -174,11 +179,19 @@ ista async fn both(a: String, b: String) -> Array<Result<String>>:
 
 - **What waits is held by a variable.** Made before a loop, a timer or call survives each round. A question that must go away
   when something else wins is made in the `case` itself, `case ask(…) as answer:`, never in a variable before the `select`.
-  When a block ends, what only it holds is cancelled, with no cleanup code.
-- **A person or an outside event is waited for on an inbox,** never by a job: while a job runs, the workflow's timers may not fire.
+  A block end releases what only it holds; cleanup registered with `onExit`, a `try` handler or `dispose` still runs.
+- **A person or outside event is waited for on an inbox, not a job:** a host may cut a job off and rerun it, and timers
+  may not fire meanwhile.
 - Between two `await`s everything is saved together or, after a crash, runs again: an `extern` may be called twice.
-- `select` gives a value, as `match` does: `const reply = await select:`.
-- There is no `sleep`: `await time.delay(1h)`. For a limit or a race, `select`, or `timeout`, `race`, `all` and `retry` of `/std/futures`.
+- `select` gives a value, as `match` does: `const reply = await select:`. Cases evaluate top to bottom and may `await`;
+  losers release before the winner body runs, a lost receive consumes nothing, and a future made in a case dies with it.
+- `spawn` copies its captures into a new instance, so they must be sendable (no handle, future or captured `let`);
+  `await inst.result()` gives `Result<R>`. `runtime.delegate` queues a job after the commit, may rerun it, and its
+  result crosses as JSON (`Encodable & Decodable`): make the host effect idempotent by a key.
+- There is no `sleep`: `await time.delay(1h)`. For a limit or race: `select`, or `timeout`, `race`, `all`, `retry` of `/std/futures`.
+- `try { work } catch fn(e): cleanup()` handles a `Result`, `none` or `Cancelled`; the handler is sync. `onExit { … }` runs
+  on normal exit or disposal, not after a panic. `holder()` keeps calls a loop starts until the block ends; `drop x`
+  releases early.
 
 ## Apps: a process and its views
 
@@ -231,11 +244,12 @@ fn _progress(p: Progress):
 
 - **Checks belong to the process,** never to a view: who may act, what is still allowed, what a table holds.
 - A view gets its data as one argument, a struct of plain data. A new one arrives by `update`, and states keep their values.
-- A `computed` in a view gives one component, never a list: put several in one, `computed { column {[ … ]} }`.
+- Creating states and computeds runs in `ReactiveSetup`, reading them in `ReactiveRunner`. Call `state(...)`
+  unconditionally and in order, never in an `if`, loop or `computed`; reading `note()` in a setup is an error.
+- Where a library takes one component, a `computed` gives one component, never a list: `computed { column {[ … ]} }`, not
+  `column { computed { [ … ] } }`.
 - One field of a struct state goes to an input as `form.field("email")`; `form().email` reads it.
 - What decides a button's answer when pressed goes in a `computed`; a fixed answer needs none.
-- The view's own lines run once, before anything is typed: they make states and `computed`s, and reading `note()` there is an
-  error. So `computed { … }`, a call with a block, wraps whatever depends on a state.
 - Where a library wants `fn(P)` and there is nothing to give, `P` is `Unit`: `fn _form(_: Unit)`, given `()`.
 
 ## Forms you will meet
@@ -257,7 +271,7 @@ fn weekly():
   report(Filter.Only(Color.Red), struct{title: "Red ones"}, every: 7d)     # a named argument; `struct{…}` is unnamed data
   report(Filter.First<Color>(3), struct{title: "Top"})                     # a type argument nothing else gives
 
-fn boxed<E: Inert = Never>(title: String, child: E?): ()        # a type parameter's condition, and its default
+fn boxed<E: Inert = Never>(title: String, child: E?) -> Unit: ()          # a type parameter's condition, and its default
 
 struct Counter { count: State<Int>, label: Computed<String> }
 fn counter(start: Int) using ReactiveSetup -> Counter:          # needs a caller that provides the setup
@@ -269,33 +283,42 @@ ista async fn each(ids: Array<String>, load: ista async fn(String) -> Int) -> In
   let sum = 0
   for id in ids: sum += await loaded(id)
   sum
+
+struct Page { title: String, open: sendable ista async fn(String) -> Unit }
+struct Site<P: { [_]: Page }> { title: String, pages: P }       # one field per item, each meeting Page
 ```
 
-- **A library you are given:** read its declarations before you call it, and import exactly the names they export. The
-  last parameter, if a function, is written after the call: `card("Title") { … }`. `Reactive<T>` takes a plain `T`, a
-  state or a `computed`; `Editable<T>` a state or a `field`.
-- **`T has no method 'f'`** means `f` isn't imported. A method declared in its type's own module comes with the type; one from
+- **A library you are given:** read its declarations and import exactly the names it exports. A function-typed last
+  parameter is written after the call: `card("Title") { … }`. `Reactive<T>` takes a plain `T`, state or `computed`;
+  `Editable<T>` a state or `field`. `P: { [_]: Entry }` needs every field to meet `Entry` (a `Screen<String>` fails
+  `{ [_]: Screen<Plan> }`). `/std/log` has `info`, `warn`, `debug`, `error`, not `log`.
+- **`T has no method 'f'`** often means `f` isn't imported. A method declared in its type's own module comes with the type; one from
   another module is imported by its name, beside the namespace: `from './names' import * as names, shortened`, then `user.name.shortened()`.
-- `inert fn(…)`: holds plain data only. `sendable fn(…)`: may move to another process; it captures no `let`.
+- `inert fn(…)` captures only inert values (inert handles allowed, nothing disposable); `sendable fn(…)` may move to
+  another instance, never the host or JSON, and captures no `let`.
 - `package.ista` mounts a dependency by `links:`, `"/lib/forms": Source.Path(dir: "../forms")`; import it from `/lib/forms/…`.
 - `@Waypoint{"approval"}` on the line above an `await` names that wait for tests and operators.
 
 ## Tests
 
-A file `<name>.test.ista`; only there may you import `/std/testing`.
+A file `<name>.test.ista`; only there may you import `/std/testing`. `idle`, `reaches`, `waitingAt`, `state`,
+`expectPanic`, `FakeQueue`, `handle` are functions there, imported by name—not methods on `Instance`; `result()` is
+prelude. Import `assert` too: `assertEq` needs `Encodable`.
 
 ```ista title="invite.test.ista"
-from '/std/testing' import assertEq, FakeClock, idle, mock, Suite, Test, test, withClock     # `idle` too: a method
-# and what it tests: from './invite' import answer, deliver, invite
+from '/std/testing' import assertEq, expectPanic, FakeClock, idle, mock, Suite, Test, test, withClock
 
 @Suite{"inviting"}
 ista fn invitingSuite() -> Array<Test>: [
   test("who says yes is coming", saysYes)
-  test("who stays silent for three days is silent", withClock, staysSilent)     # withClock: time is faked
+  test("who stays silent for three days is silent", withClock, staysSilent)
+  test("a panic is caught", catchesBug)
 ]
 
+fn broken() -> Int: panic("broken")
+
 ista async fn saysYes():
-  const sent = mock(deliver, fn(person, text): ())           # held by a variable, or the mock ends at once
+  const sent = mock(deliver, fn(person, text): ())           # held by a variable; `mock` is must-use
   const outcome = invite("ada")                              # called without `await`, it runs alongside
   answer(true)                                               # as the host would: it fills the inbox that invite waits on
   assertEq(await outcome, "coming")
@@ -307,9 +330,16 @@ ista async fn staysSilent(clock: FakeClock):
   await run.idle()                                           # let it reach its wait before the clock moves
   clock.advance(3d)
   assertEq(await run.result(), Ok("silent"))
+
+ista async fn catchesBug():
+  assertEq(await expectPanic(broken), "broken")
 ```
 
-Tests have no host: replace each `extern`, and the `ista` function around a `live` one, not the `live` one itself.
+Tests have no host: replace each `extern`, and the `ista` function around a `live` one, not the `live` one. Start the
+work, `await run.idle()` (or `await runtime.commit()`), advance `withClock`'s clock, await the result; never
+`new FakeClock`. A `runtime.delegate` job never completes in a test: mock the `ista` wrapper. A host queue is faked
+with `FakeQueue<Queue<T>, T>{make: handle}`; mocks apply to spawned instances; `spawnCrashingEveryAwait(fn(): …)` runs
+every step twice.
 
 ## What you would wrongly assume
 
@@ -328,10 +358,8 @@ Tests have no host: replace each `extern`, and the `ista` function around a `liv
 | importing `Slot`, `spawn`, `clone`, `Map` | the prelude has them, with `Result`, `Error`, `panic`, `holder`, `onExit`: no import |
 | `if a: b; c` | a block on one line is `if a: { b; c }`; otherwise break the line and indent |
 | a line starting with `or`, `+`, `.` | only inside ( ) or [ ] |
-| `def`, `var`, `class`, `self.x = …` | `fn`, `let`, `struct` with functions beside it, `fn f(self: &T)` |
 | `str(n)`, `int(s)` | `String(n)` or a template, `Int.parse(s)` which gives a Result |
-| `throw`, `try/except` | `return Err(…)`, `match` or `?` |
-| `n++`, `a // b`, `math.max(a, b)` | `n += 1`, `div(a, b)`, `max(a, b)`; also `min`, `abs`, `mod` without an import |
+| `a // b`, `math.max(a, b)` | `div(a, b)`, `max(a, b)`; also `min`, `abs`, `mod` without an import |
 
 - **Array:** `length() push pop at includes indexOf map filter flatMap find some every reduce sort reverse unique flat join`,
   `xs[1..3]`. `push`, `pop`, `sort` and `reverse` change it in place. `sort(fn(a, b): Int)` keeps equal items in order.

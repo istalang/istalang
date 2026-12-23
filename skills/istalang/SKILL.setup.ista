@@ -3,6 +3,7 @@
 
 from '/std/inbox' import Inbox
 from '/std/reactives' import Computed, Editable, Reactive, ReactiveRunner, ReactiveSetup, valueOf
+from '/std/time' import * as time
 
 struct User { name: String, email: String? = none, age: Int = 0 }
 
