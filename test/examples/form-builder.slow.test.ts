@@ -1,116 +1,22 @@
 /**
- * The example projects (examples/) check with no error and every test module of theirs passes under
- * `ista test`, each run in its package as its author runs it (a project of several packages, such as
- * hosted-app, checks and tests each package where it stands), one module a test so that no test
- * compiles a whole project's suites, each project holding one at least: they show the language as it
- * stands, so a change to it that breaks one fails here rather than leaving the example to rot. A
- * test module declaring no suite only helps those importing it (§18), so it is run through them.
- * FormBuilder's forms also run through their live functions as their hosts start them (`ista run
- * --host`): a suite's tests are ista code, which calls nothing live. Its generator, run as its
- * users run it (Node's type stripping, the built formatter), gives the generated modules checked
- * in, so they never drift from it, and its schema's types pass the type tests beside them; the rest
- * of the examples' TypeScript is the root `typecheck`'s (examples/tsconfig.json). The examples are
- * those examples/examples.ts finds, as their hosting serves them.
- *
- * Each package is loaded and checked once for the file, and its test modules compile from those checks.
+ * FormBuilder: what holds of every example (examples.test-kit.ts), and its forms run through their
+ * live functions as their hosts start them (`ista run --host`): a suite's tests are ista code, which
+ * calls nothing live. Its generator, run as its users run it (Node's type stripping, the built
+ * formatter), gives the generated modules checked in, so they never drift from it, and its schema's
+ * types pass the type tests beside them. A file of its own, about half of the examples' time.
  */
 
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { exampleFolders } from '../examples/examples.ts';
-import { ista, istaWith } from '../src/cli/cli.test-kit.ts';
-import { loadedSideRunner } from '../src/cli/compile-entry.ts';
-import { checkerOf, diagnose, suitesOf } from '../src/compiler/compile.ts';
-import { projectModuleId } from '../src/compiler/program/module-ids.ts';
-import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
-import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
-import { sourceExtension } from '../src/foundation/language/names/source-files.ts';
-import { testModuleSuffix } from '../src/foundation/language/well-known/testing.ts';
-import { memo } from '../src/foundation/structures/memo/index.ts';
-import { holdsManifestIn } from '../src/project/package-root.ts';
-import { loadProject, type Project } from '../src/project/project.ts';
-import { diskFiles } from '../src/project/project-files.ts';
-import { findProjectSources, findSources } from '../src/project/sources.ts';
-import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
-import { longTestTimeout } from './timeouts.ts';
+import { ista } from '../../src/cli/cli.test-kit.ts';
+import { formBuilder, sampleForm, sampleForms } from '../form-builder.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { checksExample } from './examples.test-kit.ts';
 
-const examples = fileURLToPath(new URL('../examples/', import.meta.url));
-const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
-
-const projects = exampleFolders(examples);
-
-/**
- * A package of an example: the example itself when it has a manifest, else each folder of it, or of
- * one of its folders, that has one (hosted-app's `ista/<package>`).
- */
-interface ExamplePackage {
-  readonly project: string;
-  readonly folder: string;
-}
-
-/** A test module of an example, and the package folder `ista test` runs it in. */
-interface ExampleSuite extends ExamplePackage {
-  readonly module: string;
-}
-
-/** The packages of example project `name`, as `ista check` and `ista test` run in them. */
-function packagesOf(name: string): readonly ExamplePackage[] {
-  const root = `${examples}${name}`;
-  const holdsManifest = holdsManifestIn(diskFiles);
-  const foldersIn = (folder: string) =>
-    readdirSync(folder, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => join(folder, entry.name));
-  const folders = holdsManifest(root)
-    ? [root]
-    : foldersIn(root).flatMap((folder) =>
-        holdsManifest(folder) ? [folder] : foldersIn(folder).filter(holdsManifest),
-      );
-  return folders.map((folder) => ({ project: name, folder }));
-}
-
-const sideRunner = await loadedSideRunner();
-const loaded = new Map<string, Project>();
-
-/**
- * The example package in `folder` as `ista check` run in it loads it, its checks starting from the
- * package's loaded before it: the std and the packages they share are checked once.
- */
-function examplePackage(folder: string): Project {
-  return memo(loaded, folder, () => {
-    const previous = [...loaded.values()].at(-1)?.program;
-    const project = loadProject(folder, findProjectSources(folder), { sideRunner, previous });
-    checkerOf(project.program, { previous, tentative: true });
-    return project;
-  });
-}
-
-/** The test modules of example project `name` declaring a suite, each in its package. */
-function suiteModulesOf(name: string): readonly ExampleSuite[] {
-  return packagesOf(name).flatMap(({ project, folder }) => {
-    const { program } = examplePackage(folder);
-    const checker = checkerOf(program);
-    const declaring = new Set(
-      suitesOf(program, checker).map(({ declaration }) => checker.moduleOf(declaration)),
-    );
-    return findSources(folder, testModuleSuffix)
-      .map((file) => relative(folder, file))
-      .filter((module) => declaring.has(projectModuleId(module.slice(0, -sourceExtension.length))))
-      .map((module) => ({ project, folder, module }));
-  });
-}
-
-/** What the example package in `folder` couldn't load, and the errors it reports. */
-function checked(folder: string) {
-  const { program, unloadable } = examplePackage(folder);
-  return { unloadable, errors: renderDiagnostics(diagnose(program), isError) };
-}
-
-const clean = { unloadable: [], errors: [] };
+const tsc = fileURLToPath(new URL('../../node_modules/typescript/bin/tsc', import.meta.url));
 
 /** How tsc ends, run with `args` in FormBuilder's folder. */
 function tscInFormBuilder(...args: readonly string[]) {
@@ -120,36 +26,10 @@ function tscInFormBuilder(...args: readonly string[]) {
 
 const cleanRun = { code: 0, out: '', err: '' };
 
-describe('the examples', () => {
-  it.each(projects.flatMap(packagesOf).map(({ folder }) => relative(examples, folder)))(
-    '%s checks with no error',
-    { timeout: longTestTimeout },
-    (folder) => {
-      expect(checked(join(examples, folder))).toEqual(clean);
-    },
-  );
+checksExample('FormBuilder');
 
-  it.each(projects)('%s holds suites', (name) => {
-    expect(suiteModulesOf(name)).not.toEqual([]);
-  });
-
-  it.each(projects.flatMap(suiteModulesOf))(
-    '$project passes $module',
-    {
-      timeout: longTestTimeout,
-    },
-    async ({ folder, module }) => {
-      const { code, err } = await istaWith(
-        { localRepositories: true, snapshot: examplePackage(folder).program },
-        folder,
-        'test',
-        module,
-      );
-      expect({ code, err }).toEqual({ code: 0, err: '' });
-    },
-  );
-
-  it('FormBuilder schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
+describe('FormBuilder', () => {
+  it('schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
     expect(
       tscInFormBuilder(
         '--ignoreConfig',
@@ -164,7 +44,7 @@ describe('the examples', () => {
     ).toEqual(cleanRun);
   });
 
-  it.each(sampleForms())('FormBuilder generates $generated from its JSON', (form) => {
+  it.each(sampleForms())('generates $generated from its JSON', (form) => {
     const run = spawnSync(execPath, ['form-builder/generator/generate.ts', form.json], {
       cwd: formBuilder,
       encoding: 'utf8',
@@ -173,7 +53,7 @@ describe('the examples', () => {
     expect(run.stdout).toBe(readFileSync(`${formBuilder}${form.generated}`, 'utf8'));
   });
 
-  it('FormBuilder serves and validates the order form through its live functions', {
+  it('serves and validates the order form through its live functions', {
     timeout: longTestTimeout,
   }, async () => {
     const { demo, host } = sampleForm('order');
@@ -202,7 +82,7 @@ describe('the examples', () => {
     });
   });
 
-  it('FormBuilder serves and validates the supplier form through its live functions', {
+  it('serves and validates the supplier form through its live functions', {
     timeout: longTestTimeout,
   }, async () => {
     const { demo, host } = sampleForm('supplier');

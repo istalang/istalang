@@ -20,6 +20,6 @@
     "../src/definition/formats/avro/avsc-entry.d.ts"
   ],
   // FormBuilder's schema declares its types globally, without the DOM's (`Node`, `Range`), and is
-  // checked on its own (test/examples.slow.test.ts).
+  // checked on its own (test/examples/form-builder.slow.test.ts).
   "exclude": ["**/node_modules", "dist", "*/build", "FormBuilder/form-builder/schema"]
 }

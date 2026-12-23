@@ -39,5 +39,5 @@ Nothing lists them: the conventions below are all there is.
 - **Scripts:** in this package's `package.json`, named `<folder>:<script>`. A `<folder>:prepare`
   script (a build of what the page imports, such as `ista build`) runs before `dev` and `build`.
 - **Istalang packages:** a `package.ista` at the folder's top, or in its direct sub-folders; every
-  test module in them runs in the root's suite (`test/examples.slow.test.ts`).
+  test module in them runs in the root's suite (`test/examples/`).
 - **Tests:** `*.test.ts` beside the code, in the root's suite like any other.
