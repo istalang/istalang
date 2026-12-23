@@ -15,9 +15,9 @@ fn isBlank(text: String) -> Bool:
   /^\s*$/.test(text)
 ```
 
-The syntax is RE2's: flags go inside, `(?i)`, named groups are `(?<name>…)`, and there is no
+The syntax is RE2's: flags follow the closing slash, `/^ab/i`, or stand inside, `(?i)`, named groups are `(?<name>…)`, and there is no
 lookaround and no reference back to a group. In exchange, matching takes time in proportion to the
-text, so no pattern can hang a workflow. Positions count code points, as in strings.
+text, so no pattern can hang a program. Positions count code points, as in strings.
 """
 
 from '/std/json' import * as json

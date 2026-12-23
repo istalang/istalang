@@ -23,7 +23,9 @@ Decided in one session, so that no two pages explain one thing and no page needs
   are uses of Ista: no concept or reference page presents one or relies on its words. One simplified app with a screen is
   a tutorial, and says it is one way to do it. `examples/` is never named.
 - **Every section says what it covers.** Its line holds the facts, the names and the values the section must give, so that
-  two writers would write the same section. A writer adds the explanation and the example, not another fact.
+  two writers would write the same section. A writer adds the explanation and the example, not another fact (but see rule 4 below).
+- **An example is compiled with the shop's own declarations before its page is written.** A form that works on an `Int` may be
+  refused for an `Order` with its list of items, and the reader meets the second.
 - `Example` is what the page's code is about. `Must warn` is a caution or a sentence that may not be left out. `Elsewhere` is
   what the page only names, with a link to the page that has it. `Leave out` is told nowhere.
 - `From` is the specification's sections (and other files) a page is written from.
@@ -39,7 +41,8 @@ Six rules, for whoever writes them:
 3. **What a writer is given:** `website/WRITING.md`; this whole outline; the references of the page (`From`, or its front
    matter); the older text it takes over (below); the finished pages of rule 2.
 4. **The older text is a source of facts, not a draft.** Its measured outputs, commands, warnings and checked examples are
-   kept; its order, length and wording aren't. Where it and the specification differ, the specification wins.
+   kept; its order, length and wording aren't. A fact it has and the block lacks stays only where a reader of that section
+   would otherwise be misled. Where it and the specification differ, the specification wins.
 5. **Checks before a page counts as written:** its sections are those of its block, in order; every fact its block names is
    there, and its warnings; every example compiles; every link leads somewhere; the words are those of the tables below. A
    writer who finds the block wrong or impossible asks the session that wrote it, and doesn't write around it.
@@ -148,6 +151,8 @@ ista async fn place(order: Order) -> String: …                          # invo
 
 - A page may leave out fields it doesn't use, and give an order a `customer: Customer` where it needs one. It never uses one of
   these names for anything else. An instance is named after its order: `order-17`.
+- An `Order` holds a list, so a function that keeps one, in an inbox or a job, writes `esc order` or takes the `id` and the
+  `total` it needs. Card charges go through `ista async fn askCard(id: String, total: Int) -> Result<String>`.
 - The hosting pages' program, `website/programs/shop`, sells one item an order: its `Order` has `item: String` in place of
   `items`, and its `euros` is renamed `total` before those pages are written.
 - `Priced` is a trait with `fn price(self: Self) -> Int`, met by `Ticket` and `Room`; the shape with a `price` field is
@@ -284,7 +289,7 @@ Example: one shop order, grown through the page with the declarations of "One wo
 Each section is one example of at most ten lines, two or three sentences, and a link to its page. No section gives a rule's exceptions.
 - **Values and variables**: `const` and `let`, a template with `${…}`; types are worked out; `5d` is a length of time.
 - **Functions**: parameters with types, a default, an argument by name; the last line is the result.
-- **Lists and maps**: `[…]` for both, `xs[0]` against `xs.at(0)`, a comprehension that keeps some.
+- **Lists and maps**: `[…]` for both, `xs[0]` against `xs.at(0)`, a comprehension that keeps some. A `for` over a map with two names, an `if` in it.
 - **Structs**: `Order` and `Item`, built with braces, a changed copy with `...order`; a function on it called with a dot.
 - **Enums and match**: `Payment` with its three variants, `match` giving a text; a missing case is an error.
 - **A value that may be missing**: `String?`, `none`, `??`, and `is not None` before using it.
@@ -342,7 +347,7 @@ Example: an order that is charged and then waits for its delivery.
 - **Two kinds of waiting**: a table: durable (`ista`) and live (`live`): what an `await` does, what is left after a restart, what each is for.
 - **Code without a mark**: calculates and never waits; both kinds call it. Most functions are this. The three questions that choose: does it wait? must it survive a restart? else live.
 - **The two never mix**: durable code can't call live code or hold what live code made, because it couldn't be saved. One refused example with a socket or a screen.
-- **Handing live work to durable code**: a **job**: `await runtime.delegate charge(…)`. Three numbered steps: saved with the job in it, called by the process, its result saved. It may run again if the process stops in between.
+- **Handing live work to durable code**: a **job**: `await runtime.delegate charge(…)`. Three numbered steps: saved with the job in it, called by the process, its result saved. It may run again if the process stops in between. The function that does it takes plain values, `askCard(id: String, total: Int)`, never the whole order (see reference/jobs).
 - **Starting durable work from live code**: `main` is live, since a process starts it; `runtime.run("order-17") …` runs durable code in the instance of that name. A host does the same from JavaScript.
 Must warn: a job is for a service that answers by itself, never for a person; a loop over thousands of items with an `await` in each saves thousands of times.
 Elsewhere: each mark's exact rules → reference/marks; code generic over the mark → reference/mark-parameters; jobs in full → reference/jobs.
@@ -374,7 +379,7 @@ Example: a card charge that is declined, and a shelf that should exist and doesn
 - **Opening**: a declined card is an ordinary day and code handles it; an index outside a list is a mistake in the code, and code can't handle its own mistakes. A table of the two: example, what you write, who deals with it, what happens.
 - **A failure is a value**: `Result<T>` is `Ok` or `Err`; `match` handles it, `?` hands it to the caller. The type shows it, and ignoring one is a compile error. There are no exceptions.
 - **A bug stops the instance**: `panic("…")`; the language panics by itself for an index outside, a missing key, a whole division by zero. Where a value may well be missing, ask for an optional: `xs.at(9)`.
-- **A frozen instance loses nothing**: it stands at its last save, with a message and the place in the code; nothing is half done and no cleanup ran. A person retries it, right when the cause was outside, or ends it. A state diagram: waiting, frozen, finished, ended.
+- **A frozen instance loses nothing**: it stands at its last save, with a message and the place in the code; nothing is half done and no cleanup ran. A person retries it, right when the cause was outside, or ends it. A state diagram: waiting, frozen, finished, ended. Instances it had spawned go on.
 - **Keeping a bug from spreading**: `runtime.isolate { … }` runs a part in an instance of its own and gives its panic as an `Err`.
 Must warn: a retry runs the same code, so a bug in the program meets itself again.
 Elsewhere: `try`, own error types, traces → reference/errors; what an operator does → how-to/fix-frozen.
@@ -399,7 +404,7 @@ From: 7.2, 7.3, 5.4
 Example: a cart of items, then a counter two calls raise.
 - **Opening**: in most languages a list given to a function may come back changed; here it can't, so a function can be read on its own.
 - **A value is yours alone**: numbers, text, structs, enums, arrays and maps are values; two are equal when their contents are. `const` holds all the way down. A changed copy: `Order{...order, total: 0}`.
-- **A copy is written as `clone`**: only when two holders remain and one of them changes; one refused example and its fix. The editor offers it.
+- **A copy is written as `clone`**: only when two names lead to one list or map and it is changed through one of them; one refused `push` and its fix. Setting a field of a struct's copy, `after.total = 0`, needs none. The editor offers it.
 - **A handle leads to one shared thing**: inboxes, futures and shared structs; copying the handle copies the way there. `new Counter{}` read with `->`. A small diagram: two names, one counter. `==` asks whether they are the same one.
 - **Changing the caller's variable is visible**: `&` in the parameter and at the call, for the length of the call only.
 - **Another instance always gets a copy**: so a handle can't be sent, and the compiler refuses it; send its value, or a message.
@@ -491,7 +496,8 @@ Elsewhere: every part of the library → std/reactives; writing a real host → 
 
 A reference page opens with what the thing is for and one example that shows the common use, then its sections. A section
 gives its rule, one small example where the sentence isn't enough, and the message or the panic a mistake meets. What a
-section names here is what it must say; it adds no other rule. `Leave out` is kept out even where the specification has it.
+section names here is what it must say; it adds no other rule. `errors`, `patterns`, `functions` and `type-conditions` may take
+1,000 words, since everyone returns to them; what a line gives as a refused form is one sentence, not an example each. `Leave out` is kept out even where the specification has it.
 
 ## Basics
 
@@ -500,10 +506,10 @@ Answers: what may a file hold, and how is it laid out?
 From: 2.1, 2.2, 2.3, 5.1
 Example: `orders.ista`: a docstring, an import, a constant, a struct and two functions, one calling the other above it.
 - **A file holds declarations**: imports, structs, enums, traits, functions, constants, externs; no statement runs by itself and there is no top-level `let`; their order means nothing.
-- **Indentation makes blocks**: spaces only, any width that agrees within the block, two by `ista fmt`; a line's end ends the statement; `;` puts two on one line; a long expression goes in parentheses, since nothing continues a line.
-- **Lists over several lines**: inside brackets a line's end separates items, so commas are optional there.
-- **How things are named**: a table of two rows: PascalCase for types and variants, camelCase for the rest. The compiler checks it, because the first letter decides how `Point{…}` and `each { … }` read. A leading `_` makes a name private to its file. One line with the reserved words.
-- **Comments and docstrings**: `#` to the line's end, no block comments; `"""…"""` as the first line of a file or a body is shown by editors; a declaration without a body has it on the next line, indented.
+- **Indentation makes blocks**: spaces only, any width that agrees within the block, two by `ista fmt`; a line's end ends the statement; `;` puts two on one line; a long expression goes in parentheses, since nothing continues a line. So does a chain of calls over several lines, each line beginning with its dot.
+- **Lists over several lines**: inside brackets a line's end separates items, so commas are optional there. A comma after the last item is fine. An item may be an `if` or a `match` with its block below it.
+- **How things are named**: a table of two rows: PascalCase for types and variants, camelCase for the rest. The compiler checks it, because the first letter decides how `Point{…}` and `each { … }` read. A leading `_` makes a name private to its file. One line with the reserved words. Names use a to z, digits and `_`: `café` is refused as a name, and fine in text.
+- **Comments and docstrings**: `#` to the line's end, no block comments; `"""…"""` as the first line of a file or a body is shown by editors; a declaration without a body has it on the next line, indented. Fields, variants, aliases and constants take no docstring: a `#` comment.
 - **What brackets mean**: one sentence each: `[…]` a collection or an index, `(…)` a call or a group, `{…}` a struct after a type's name and a function after anything else.
 Must warn: inside brackets, `- 1` with a space goes on with the line above; `-1` is a new item.
 Leave out: other glued signs, BOM and line-ending rules, words reserved only in their place.
@@ -513,9 +519,9 @@ Answers: how do I name a value, and may it change?
 From: 7.1, 5.1
 Example: a total over amounts with an upper limit: a constant of the file, a `let` that grows, a `const` in the loop.
 - **`let` changes, `const` doesn't**: a `const` can't be assigned again, nor anything inside it be changed; one refused `push`. A constant handle can't be pointed elsewhere, but what it leads to can change. A `let` that never changes gets a warning.
-- **The type is worked out**: write it where the value says too little: a union, an empty list nobody fills. A `let` takes the general type (`let s = "draft"` is a `String`), a `const` keeps `"draft"`.
-- **Where a name is visible**: in its block and those inside; each turn of a loop has fresh ones; an inner block may use an outer name anew; assigning to a name nobody declared is an error.
-- **Constants of a file**: worked out while the program is built. They hold literals, structs, lists and other constants, and what a plain function gives: `const users = tableOf("users")`. An operator isn't allowed (`60 * 1000`: write `60_000`), and the function can't read the clock, draw a random value, log or call the host.
+- **The type is worked out**: write it where the value says too little: a union, an empty list the function gives back, a variable that begins as `none`: `let found = none` can only ever be `none`, so `let found: Int? = none`. A `let` takes the general type (`let s = "draft"` is a `String`), a `const` keeps `"draft"`.
+- **Where a name is visible**: in its block and those inside; each turn of a loop has fresh ones; an inner block may use an outer name anew; assigning to a name nobody declared is an error. A block declares a name once, a local function too.
+- **Constants of a file**: worked out while the program is built. They hold literals, structs, lists and other constants, and what a plain function gives: `const users = tableOf("users")`. An operator isn't allowed (`60 * 1000`: write `60_000`), and the function can't read the clock, draw a random value, log or call the host. Nor a template with `${…}`, an `if`, or a field of another constant: let a plain function work it out.
 Elsewhere: several names at once → destructuring; `clone` → copies; `ista const` → instances; `transient let` → transient-variables.
 
 ### reference/built-in-types · Built-in types
@@ -535,7 +541,7 @@ Example: a bill of 100 euros split among three people: how much each, and what i
 - **`Int` is exact at any size, `Float` isn't exact**: an `Int` never overflows; a `Float` is the usual 64-bit number, so `0.1 + 0.2` isn't `0.3`.
 - **Division gives a `Float`**: `7 / 2` is `3.5`. For whole results a table with `-7` by `3`: `div` and `%` round toward zero (`-2`, `-1`), `floorDiv` and `mod` round down (`-3`, `2`). The four panic for a zero; `/` gives an infinity.
 - **Ways to write a number**: `1_000_000`, `0x1F`, `0b1010`, `1e9`; a digit stands on both sides of a point.
-- **Mixing and converting**: `Int + Float` works, `count == size` across the two is an error: convert one. A written number takes the type its place asks for (`const rate: Float = 2`); a variable doesn't. `Int ** Int` stays whole; a negative power of an `Int` panics.
+- **Mixing and converting**: `Int + Float` works, `count == size` across the two is an error: convert one. A written number takes the type its place asks for (`const rate: Float = 2`), and so does a constant that holds one with no type written (`const n = 2`, then `const rate: Float = n`); a `let` or a parameter doesn't: `Float(n)`. `Int ** Int` stays whole; a negative power of an `Int` panics.
 - **Exact decimals**: `Decimal` for money: imported, written `19.99` where a `Decimal` is expected, never mixed with a `Float`. Link to how-to/money.
 - **Rounding and the rest**: `math.round`, `floor`, `ceil`, `min`, `max` in a sentence, link to std/math.
 Leave out: representation limits, exact-destination rules of a literal beyond "a literal fits the type it goes into", bit operators.
@@ -544,12 +550,12 @@ Leave out: representation limits, exact-destination rules of a literal beyond "a
 Answers: how do I build, cut and search text?
 From: 3.1, 19.3, src/stdlib/strings/strings.ista, src/stdlib/regex/regex.ista
 Example: a message to a customer: their name tidied, an amount put in, a phone number checked.
-- **Strings and templates**: `"…"` and `'…'` on one line; backticks with `${…}`; numbers, text and optionals of them can stand in one, a missing value reads `none`; a struct can't until it has a `toString`, link to built-in-traits. `"Total: " + 3` works too. The usual escapes: `\n`, `\t`, `\"`, `\\`.
+- **Strings and templates**: `"…"` and `'…'` on one line; backticks with `${…}`; numbers, text and optionals of them can stand in one, a missing value reads `none`; a struct can't until it has a `toString`, link to built-in-traits. `"Total: " + 3` works too. The usual escapes: `\n`, `\t`, `\"`, `\\`. A list or a map has none either: `${names}` is refused, `${names.join(", ")}` works. Only backticks fill in `${…}`; `\${` writes the sign itself. An unknown escape is an error, so `"\d"` is refused: `"""\d"""`.
 - **Text over several lines**: in backticks; the first and last line break and the shared indentation go; the result shown beside it.
-- **Characters and slices**: counted in Unicode characters, some emoji are several; `s[0]` panics outside, `s.at(0)` gives `none`; `s[-3..]` for the end; text never changes in place.
+- **Characters and slices**: counted in Unicode characters, some emoji are several; `s[0]` panics outside, `s.at(0)` gives `none`; `s[-3..]` for the end; text never changes in place. `text.graphemes()` gives them as a reader sees them.
 - **Common functions**: `trim`, `split`, `join`, `includes`, `replaceAll`, `toUpperCase`, in one table with results; link to the String page.
-- **Raw text and tagged templates**: `"""…"""` has no escapes and no `${…}`; ``query`…${id}` `` calls `query` with the pieces and the values, for text that must be escaped, such as SQL.
-- **Regular expressions**: `/^\d+$/` with `i`, `m`, `s`, checked while compiling; `test`, `find`, `replaceAll` from `/std/regex`, one example.
+- **Raw text and tagged templates**: `"""…"""` has no escapes and no `${…}`; ``query`…${id}` `` calls `query` with the pieces and the values, for text that must be escaped, such as SQL. The function a tag needs: `fn query(parts: Array<String>, ...values: Array<any(Stringable)>) -> String`; there is one piece more than there are values.
+- **Regular expressions**: `/^\d+$/` with `i`, `m`, `s`, checked while compiling; `test`, `find`, `replaceAll` from `/std/regex`, one example. No `g`: `findAll` and `replaceAll` take every match. No lookahead and no `\1`, and so no pattern that runs for ever.
 Must warn: in a function whose body begins with `"""…"""`, that is its docstring: write `return` before it.
 Leave out: when a slash is a division, the rarer escapes.
 
@@ -557,9 +563,9 @@ Leave out: when a slash is a division, the rarer escapes.
 Answers: which operators are there, and what binds first?
 From: 10.2, 10.3
 Example: none beyond each section's lines.
-- **All of them**: one table by strength, tightest first, with an example of each. Not in it: `++`, `&&`, `? :`; write `and`, `if a: b else: c`. `-x ** 2` and `??` beside `and` or `or` need parentheses.
+- **All of them**: one table by strength, tightest first, with an example of each. Not in it: `++`, `&&`, `? :`; write `and`, `if a: b else: c`. `-x ** 2` and `??` beside `and` or `or` need parentheses. `??` comes last of all, after `>` and `+`: `(discount ?? 0) > 10`; without the parentheses it is refused.
 - **Equality compares contents**: structs, lists and maps alike, handles by which one they are. Types that can never be equal are refused: `count == name`. `NaN` isn't equal to itself.
-- **Comparisons chain**: `0 <= x < 10`, with `x` worked out once. `in` finds an item in a list, a key in a map, a piece in a text, a number in a range.
+- **Comparisons chain**: `0 <= x < 10`, with `x` worked out once. `in` finds an item in a list, a key in a map, a piece in a text, a number in a range. The opposites are `not in` and `is not`.
 - **`and`, `or` and `not`**: take only a `Bool`, and stop once the answer is known: `names.length() > 0`, not `names`.
 - **Changing in place**: `+=` and the like for each arithmetic operator; the left side is a `let` or something inside one.
 - **Bits**: `&`, `|`, `^`, `~`, `<<`, `>>` on `Int` only; one sentence.
@@ -569,22 +575,22 @@ Elsewhere: division → numbers; `?.`, `??`, `!` → optionals; `->` → shared-
 Answers: how do I declare a function and call it?
 From: 6.1, 4.4
 Example: an order's price with shipping: a default, a call by name, a list of discounts.
-- **What a function gives back**: the value of its last line; `return` leaves early. The result type may be left out, but a function that calls itself needs it; write it on functions others use. One with nothing to give returns `Unit`. A short one stands on one line after `:`.
+- **What a function gives back**: the value of its last line; `return` leaves early. The result type may be left out, but a function that calls itself needs it; write it on functions others use. One with nothing to give returns `Unit`. A short one stands on one line after `:`. One that calls itself deeper than 1,000 times may panic: use a loop.
 - **Arguments by position or by name**: by position first, then by name in any order: `price(100, count: 3)`; they are worked out in the order written.
-- **Defaults**: worked out at each call that leaves the argument out, and may use the parameters before; they come last.
-- **Any number of arguments**: `...discounts: Array<Int>` takes the rest as a list; `price(100, ...given)` spreads one.
+- **Defaults**: worked out at each call that leaves the argument out, and may use the parameters before; they come after the others. Only a function may follow them, so that it can be given as a block: `fn attempt(times: Int = 3, work: fn() -> Int)`, called `attempt { … }` or `attempt(5) { … }`; link to trailing-lambdas.
+- **Any number of arguments**: `...discounts: Array<Int>` takes the rest as a list; `price(100, ...given)` spreads one. It comes after the parameters with defaults, which single arguments fill first: with `count: Int = 1` before it, `price(100, 5, 10)` gives `count` the 5, `price(100, ...given)` leaves it 1. After a name the list is given by name too: `price(100, count: 3, discounts: given)`.
 - **Parameters don't change**: assigning to one is refused, and the caller's value is safe. To change your own copy → parameter-words; to change the caller's → references.
-- **Functions inside functions**: a local `fn` is seen after its line, and may use the variables around it; link to closures.
-- **Async functions**: `ista async fn` can wait; a call starts at once and gives a future, `await` its value; link to awaiting.
+- **Functions inside functions**: a local `fn` is seen after its line, and may use the variables around it; link to closures. It has no type parameters, defaults or `...` list: declare such a one at the top level.
+- **Async functions**: `ista async fn` can wait; a call starts at once and gives a future, `await` its value; link to awaiting. The head names what `await` gives, `-> String`, not the future.
 Elsewhere: `mut`, `esc` → parameter-words; `using`, `__caller` → context-parameters; patterns as parameters → destructuring; functions without a body → externs; `todo()` → own-messages.
 
 ### reference/blocks-and-conditions · Blocks and conditions
 Answers: how do I choose between values, and what is a block worth?
 From: 10.1, 11.1
 Example: a shipping price by weight, and a label for large orders.
-- **`if` gives a value**: `const size = if n < 10: "small" elif …: … else: …`; every branch gives one type, and `else` is needed when the value is used. Without `else` the body gives nothing. The condition is a `Bool`, never a number or a list.
+- **`if` gives a value**: `const size = if n < 10: "small" elif …: … else: …`; every branch gives one type, and `else` is needed when the value is used. Without `else` the last line must give nothing itself: `if full: items.pop()` is refused, since `pop` gives a value: `_ = items.pop()`. Branches must agree even where nobody uses the value, those of a `match` too. The body of a loop has no such rule. The condition is a `Bool`, never a number or a list.
 - **A block's last line is its value**: also of a block in braces inside an expression, whose variables stay inside. One ending in a statement gives `Unit`.
-- **On one line**: one statement after the colon; for more, braces: `if urgent: { alert(); save() }`. A `;` right after a one-line body is refused, since it would look like a part of it.
+- **On one line**: one statement after the colon; for more, braces: `if urgent: { alert(); save() }`. A `;` right after a one-line body is refused, since it would look like a part of it. Braces around a single expression are refused: `if urgent: alert()`.
 - **Leaving early**: `if x is None: return …`, and the rest of the function reads without nesting; that `x` is then no longer optional is told by optionals.
 - **Tests the compiler already knows**: a condition whose answer the types settle gets a warning, and the branch that can't run isn't checked.
 Elsewhere: `match` → patterns.
@@ -593,10 +599,10 @@ Elsewhere: `match` → patterns.
 Answers: how do I make, read and change a list?
 From: 19.3, 3.1, 3.3, 10.2, src/stdlib/collections, src/stdlib/prelude/prelude.ista
 Example: the items of an order: one added, one found, their prices summed, the dearest first.
-- **Making and joining**: `[1, 2]`, `[]` that learns its type from use, `[...a, ...b]`. All items have one type; a mixed list has its union written. No `concat`.
+- **Making and joining**: `[1, 2]`, `[]` that learns its type from use, `[...a, ...b]`. All items have one type; a mixed list has its union written. No `concat`. A spread takes whatever a `for` does: `[...1..=3]`.
 - **Reading**: `xs[i]` panics outside, `xs.at(i)` gives `none`; `xs[-1]` is the last; `length()`, `x in xs`, both by content.
-- **Changing**: `push`, `pop` (an optional), `xs[0] = v`; only in a `let`.
-- **Finding, mapping, sorting**: a table with results: `find`, `filter`, `map`, `some`, `every`, `reduce(0) fn(sum, x): …`, `sort`, `reverse`. `sort` and `reverse` change the list and give nothing; `sort() fn(a, b): b - a` for another order. No `forEach`: use `for`.
+- **Changing**: `push`, `pop` (an optional), `xs[0] = v`; only in a `let`. `items[0].price = 5` changes an item where it is.
+- **Finding, mapping, sorting**: a table with results: `find`, `filter`, `map`, `some`, `every`, `reduce(0) fn(sum, x): …`, `sort`, `reverse`. `sort` and `reverse` change the list and give nothing; `sort() fn(a, b): b - a` for another order. No `forEach`: use `for`. Text sorts by its characters' codes: `"Zoe"` before `"anna"`.
 - **Slices are copies**: `xs[1..3]`, `xs[..-1]`; ends outside are cut; assigning to a slice replaces that part, whatever its length.
 Elsewhere: building one from a loop → comprehensions; when a second holder needs `clone` → copies; every function → std/types/array.
 
@@ -604,8 +610,8 @@ Elsewhere: building one from a loop → comprehensions; when a second holder nee
 Answers: how do I keep values by key?
 From: 19.3, 3.1, 3.3
 Example: the shop's stock: a number for each product.
-- **Making one**: `["lamp": 4]`, `[:]` for an empty one with its type written; keys are expressions, so text is quoted; `[...stock, "desk": 2]`, where the later key wins.
-- **Reading**: `m[k]` panics when the key is missing, `m.get(k)` gives an optional, `k in m` tells. `m.get(k) ?? 0` is the usual form.
+- **Making one**: `["lamp": 4]`, `[:]` for an empty one with its type written; keys are expressions, so text is quoted; `[...stock, "desk": 2]`, where the later key wins. A spread makes a map only beside an entry: `[...stock]` alone is a list of pairs.
+- **Reading**: `m[k]` panics when the key is missing, `m.get(k)` gives an optional, `k in m` tells. `m.get(k) ?? 0` is the usual form. `size()` counts the entries; there is no `length()`.
 - **Adding and removing**: `m[k] = v` adds or replaces, `m[k] -= 1`, `m.delete(k)` says whether it was there.
 - **Going through one**: `for product, count in stock:` in the order keys were first set; `keys()`, `values()`.
 - **What can be a key**: any value, compared by content: a tuple, a struct, an enum. Two maps are equal whatever their order.
@@ -627,9 +633,9 @@ Answers: how do I repeat something, and stop?
 From: 11.1, 7.1, 8.4
 Example: the first order that is too large, then a table of prices.
 - **`for` goes through anything with items**: a list, a map with two names, text by character, a range; `for i in 0..xs.length():` for the position. A loop gives no value: to build a list, use a comprehension.
-- **`while`**: as long as the condition holds; `while true:` until a `break` or `return`.
+- **`while`**: as long as the condition holds; `while true:` until a `break` or `return`. A function that ends in a `while true:` without `break` needs no value after it.
 - **Leaving early**: `break`, `continue`, `return`; `outer: for …` and `break outer` for a loop around it.
-- **Changing what you loop over**: the loop goes through what the list was at its start, so a `push` inside doesn't lengthen it.
+- **Changing what you loop over**: a list or a map can't be changed inside a loop over it (5230): `for name in clone(names):` goes through what it was at the start. The loop's variable can't be changed either: `item.price += 1` is refused, so go by position: `for i in 0..items.length(): items[i].price += 1`.
 - **Waiting inside a loop**: in durable code each `await` saves, and after a restart the loop goes on in the same turn; for thousands of items, do many between two awaits.
 Elsewhere: your own types in a `for` → built-in-traits; over a struct's fields → field-loops.
 
@@ -647,20 +653,20 @@ Elsewhere: over a struct's fields → field-loops.
 Answers: how do files use each other's code?
 From: 13.1, 19.1
 Example: `orders.ista` and `prices.ista` in one folder.
-- **A file is a module**: `from './prices' import total, tax`; parentheses for several lines; `total as sum`; `import * as prices` for the whole file. Files may import each other.
-- **Paths**: a table: `/std/time` the standard library, `./prices` beside this file, `/pkg/shop/prices` from the package's root, `/lib/…` a package you added. No `.ista` at the end.
+- **A file is a module**: `from './prices' import total, tax`; parentheses for several lines; `total as sum`; `import * as prices` for the whole file. Files may import each other. One name imported twice is an error: rename one with `as`.
+- **Paths**: a table: `/std/time` the standard library, `./prices` beside this file, `/pkg/shop/prices` from the package's root, `/lib/…` a package you added. No `.ista` at the end. A row for `../billing/tax`, one folder up, never out of the package. Below the table one line with every module of the standard library, linked: `time`, `json`, `log`, `math`, `decimal`, `regex`, `random`, `crypto`, `futures`, `inbox`, `fanout`, `rpc`, `collections`, `runtime`, `reactives`, `testing`; the functions of text, numbers and lists need no import.
 - **What others can see**: everything at the top level but names with `_`; a file or folder with `_` stays in its package. A test file also sees the private names of what it imports, and only a test can import a test.
-- **What needs no import**: `Result`, `Error`, `panic`, `clone`, `spawn` and the rest of the prelude; and the functions in the file of a value's type, so `t + 5d` works for a `Time` in hand.
-- **Passing names on**: `from '/std/json' export encode`; it doesn't make them usable here.
+- **What needs no import**: `Result`, `Error`, `panic`, `clone`, `spawn` and the rest of the prelude; and the functions in the file of a value's type, so `t + 5d` works for a `Time` in hand. That holds for a struct or an enum only: a function on an alias such as `Status`, or on an `Array<Order>`, is imported by name, else "has no field or method" (5214). A prelude name can't name your own struct or constant of the file (`struct Error`, `const start`); a variable in a function may have one.
+- **Passing names on**: `from '/std/json' export encode`; it doesn't make them usable here. `export now as currentTime` under another name.
 Leave out: how clashing `*` imports and prelude overloads resolve, beyond "the compiler asks at the use".
 
 ### reference/dates-and-times · Dates, times and durations
 Answers: how do I add a week, and what is "nine in the morning" for this person?
 From: src/stdlib/time/time.ista, 3.1
 Example: a payment due in fourteen days, at nine in the morning in Berlin.
-- **Durations**: `500ms`, `30s`, `90m`, `2h`, `5d`, whole numbers only; added, compared, multiplied. The type is `time.Duration`.
+- **Durations**: `500ms`, `30s`, `90m`, `2h`, `5d`, whole numbers only; added, compared, multiplied. The type is `time.Duration`. The units are `ms`, `s`, `m`, `h`, `d`; a week is `7d`, and a month isn't a length of time. `5d` needs no import, only its type's name does.
 - **A point in time**: `time.now()`, `now + 14d`, the difference of two; it knows no zone. In durable code `now()` stands still between two awaits.
-- **What a clock on the wall shows**: `Zone` and `DateTime`: from a time to a date in a zone and back; adding a day keeps the hour across a clock change, `+ 24h` doesn't. Show both results.
+- **What a clock on the wall shows**: `Zone` and `DateTime`: from a time to a date in a zone and back; adding a day keeps the hour across a clock change, `+ 24h` doesn't. Show both results. The names: `Zone.parse("Europe/Berlin")`, a `Result`; `now.inZone(berlin)` gives a `DateTime`; `Time.of(date, berlin)` goes back; `date.addDays(1)`; `date.weekday()`, 1 for Monday. An hour the clocks skip moves later, one that comes twice is the first; 30 February panics.
 - **Reading and writing dates**: `parse` and the text form, with exact texts.
 Elsewhere: waiting for one → awaiting; repeating every day → how-to/schedule; every function → std/time.
 
@@ -670,11 +676,11 @@ Elsewhere: waiting for one → awaiting; repeating every day → how-to/schedule
 Answers: how do I put values that belong together into one?
 From: 5.2
 Example: `Item` and `Order`.
-- **Declaring and building one**: fields one per line, or in braces with commas; `Order{id: "7", items, total: 40}`, where `items` is short for `items: items`; order doesn't matter, and a missing field is an error. A struct with one field may leave its name out: `UserId{"u-1"}`; one without fields is written bare.
+- **Declaring and building one**: fields one per line, or in braces with commas; `Order{id: "7", items, total: 40}`, where `items` is short for `items: items`; order doesn't matter, and a missing field is an error. A struct with one field may leave its name out: `UserId{"u-1"}`; one without fields is written bare. An optional field is written too, `email: none`, unless it is declared with a default, `email: String? = none`.
 - **Defaults**: `currency = "EUR"` gives the type as well; a default may use the fields before it and is worked out for each value.
 - **A changed copy**: `Order{...order, total: 0}`; the spread comes first.
 - **Reading and changing fields**: `order.total`; assigned only in a `let`. `==` compares all fields.
-- **Private fields**: `_note` can be read, set and named only in its own file; it still counts for `==` and JSON. The way to make a value that only one function can build, link to how-to/validate.
+- **Private fields**: `_note` can be read, set and named only in its own file; it still counts for `==` and JSON. Two of them make a value that only its own file can build, link to how-to/validate; one isn't enough, since a struct with a single field takes its value without the name: `Email{"nonsense"}`.
 - **A struct that holds itself**: only inside an optional or a collection: `next: Node?`, since every value must end.
 - **Promising what it can do**: `implements Comparable` has the compiler check it and adds nothing; two sentences, link to traits.
 Must warn: `UserId{name}` means a field called `name`; for a variable write `UserId{value: name}`.
@@ -685,10 +691,10 @@ Answers: how do I give a type functions of its own?
 From: 6.2, 5.2, 13.1
 Example: a cart with `add`, `total` and `empty`.
 - **A function whose first parameter is `self`**: declared beside the type, not in it; `cart.total()` and `total(cart)` are one call. There are no classes.
-- **A method that changes its value**: `self: &Cart`; the call has no `&`, but `cart` must be a `let`.
-- **Getters**: `fn get isEmpty(self: Cart) -> Bool`, read without parentheses, worked out at each read; only `self`, never async, never assigned.
+- **A method that changes its value**: `self: &Cart`; the call has no `&`, but `cart` must be a `let`. `newCart().clear()` and `cart?.clear()` are refused, since the change would be lost.
+- **Getters**: `fn get isEmpty(self: Cart) -> Bool`, read without parentheses, worked out at each read; only `self`, never async, never assigned. It is no field: `==`, JSON, patterns and changed copies don't see it. A name on a type is a field, a getter or a method, only one of them.
 - **Functions of the type itself**: `fn Cart.empty() -> Cart`, called `Cart.empty()`; for a clear way to build one.
-- **Methods for types you didn't write**: `fn shout(self: String)` works in its file, and elsewhere once imported by name; those in the type's own file come along by themselves.
+- **Methods for types you didn't write**: `fn shout(self: String)` works in its file, and elsewhere once imported by name; those in the file of a struct or an enum come along by themselves; one on an alias or on a list of your type is imported. One the type already has, with the same parameters, can't be declared again: `fn trim(self: String)`.
 - **A method isn't a value**: `xs.map(cart.has)` is refused; write `xs.map { cart.has(it) }`.
 Elsewhere: calling a value like a function → operator-functions.
 
@@ -696,7 +702,7 @@ Elsewhere: calling a value like a function → operator-functions.
 Answers: how do I say "one of these, each with its own data"?
 From: 5.3
 Example: `Payment`: `Paid(by: String, amount: Int)`, `Declined(reason: String)`, `Expired`.
-- **One of several, each with its own fields**: a variant with fields lists them in parentheses, one without is its name. On one line in braces. Two are equal when variant and fields are.
+- **One of several, each with its own fields**: a variant with fields lists them in parentheses, one without is its name. On one line in braces. Two are equal when variant and fields are. `implements` works as on a struct.
 - **Building one**: `Paid("sam", 40)` or by name; `Expired` without parentheses. The type is the enum, never the variant.
 - **When the enum's name can be left out**: where a `Payment` is expected, or only one enum has that variant; else `Payment.Expired`. One example with a second enum that has an `Expired`.
 - **Defaults and lists in a variant**: `Declined(reason = "no reason given")`, still written `Declined()`; the last field may take the rest.
@@ -707,13 +713,13 @@ Elsewhere: taking apart, and the check for missing cases → patterns; a union i
 Answers: how do I choose by what a value is, and take it apart?
 From: 11.3, 11.4
 Example: the `Payment` of the page before.
-- **Every case, checked**: the first that fits runs and gives the value; a missing one is an error that names an example; numbers and text need `case _:` at the end. `case _:` on an enum hides the variants added later.
-- **Variants, structs and tuples**: `case Paid(by, amount):` in order, `case Paid(by, ...):` skips the rest, `case Order{total > 100}:`, `case Order{state is Paid(...)}:`, `case (0, _):`.
-- **Literals, ranges and alternatives**: `case "draft" | "sent":`, `case 1..=5:`; both sides of `|` give the same names.
+- **Every case, checked**: the first that fits runs and gives the value; a missing one is an error that names an example; numbers and text need `case _:` at the end. `case _:` on an enum hides the variants added later. Each case has its own line. `case other:` at the end names what is left, with the type that is left. A case nothing can reach, such as a misspelled `"snet"`, gets a warning.
+- **Variants, structs and tuples**: `case Paid(by, amount):` in order, `case Paid(by, ...):` skips the rest, `case Order{total > 100}:`, `case Order{state is Paid(...)}:`, `case (0, _):`. What stands in a struct's braces: `id` names a field, `customer as buyer` names it otherwise, `total == 0` tests it, `customer is Customer{…}` looks inside, `...rest` takes the others; a field not named is ignored. `total: 0` is a syntax error there; in a variant's parentheses `by: "Sam"` is right. A variant with fields is written `Paid(...)`, never bare. Two values at once: `match (first, second):`.
+- **Literals, ranges and alternatives**: `case "draft" | "sent":`, `case 1..=5:`; both sides of `|` give the same names. A range's ends are written numbers, never names.
 - **Arrays**: `[]`, `[one]`, `[first, ...rest]`, `[..._, last]`: a skipped rest is written `..._`.
 - **By type**: `case Int as n:` on a union; `as` names the whole of any pattern.
 - **A condition on a case**: `case Paid(by, amount) if amount > 100:`; such a case doesn't count as covering, since the condition may fail.
-- **One test with `is`**: `if payment is Paid(by, ...) and by != "": …`; the names can be used where the test holds. `is not` names nothing.
+- **One test with `is`**: `if payment is Paid(by, ...) and by != "": …`; the names can be used where the test holds. `is not` names nothing. They hold in the body and after an `and`, in a `while` too (`while stack.pop() is Int as top:`), never through an `or`.
 - **A name binds, it doesn't compare**: a lowercase name in a pattern makes a new variable; to compare with a constant write `case n if n == limit:`. The compiler stops you when a constant has that name.
 Elsewhere: what a test does to a variable's type → narrowing; matching on types → type-matches.
 
@@ -732,7 +738,7 @@ From: 4.5, 6.1, 11.3
 Example: a tuple of low and high, then an order.
 - **In a declaration**: `const low, high = …`; `const Order{id, total as sum} = order`, leaving out fields you don't need; `struct{…}` for a type without a name; `_` skips a part.
 - **The other fields**: `const struct{id, ...rest} = order`; `rest` is a struct of what wasn't named. In a list, `[first, ...rest]` belongs in a `match`, since the list may be empty.
-- **In a loop and in a parameter**: `for product, count in stock:`; `fn area((width, height): (Int, Int))`; such a parameter can't be given by name.
+- **In a loop and in a parameter**: `for product, count in stock:`; `fn area((width, height): (Int, Int))`; such a parameter can't be given by name. One that names its type needs no other: `fn total(Order{items, total}) -> Int`. In a lambda: `stock.entries().map fn((product, count)): …`, the inner parentheses being the tuple's.
 - **Assigning several at once**: `a, b = (b, a)` reads both first, so it swaps.
 - **Only what can't fail**: a variant or a literal is refused here: use `match` or `is`.
 
@@ -740,18 +746,18 @@ Example: a tuple of low and high, then an order.
 Answers: must every group of fields be a declared struct?
 From: 5.2, 4.6
 Example: an order's address, a type written in its field.
-- **A type written in place**: `address: { street: String, city: String }`, built with `struct{street: …, city: …}`.
+- **A type written in place**: `address: { street: String, city: String }`, built with `struct{street: …, city: …}`. In a declaration the fields may stand in a block below the name. `struct{…}` takes its type from its place, a declared struct's too.
 - **The same fields, the same type**: in any order and any file.
-- **A named struct fits one with exactly its fields**: `Point` where `{ x: Int, y: Int }` is asked; never the other way, and never with a field more. "At least these fields" is a shape: link.
+- **A named struct fits one with exactly its fields**: `Point` where `{ x: Int, y: Int }` is asked; never the other way, and never with a field more. "At least these fields" is a shape: link. One with an annotated field fits none.
 - **Naming one**: `type Point = { x: Int, y: Int }` can be built as `Point{…}`, but stays the same type as any other with its fields; a `struct` is a type of its own. Use a struct when it means something, has methods or annotations.
 
 ### reference/indented-values · Values over several lines
 Answers: how do I write a long nested value so it can be read?
 From: 3.2
 Example: a service's configuration: text, a list of ports, a map of settings, a nested struct.
-- **Structs, maps and arrays without brackets**: a table of the three lines that decide: `name: value`, `"key": value`, `- item`; beside each its bracket form. A map's keys are always quoted.
-- **Nesting them**: a field's `:` opens the next; an item may be a struct, its fields below the first; `- ...others` spreads. Defaults and `name` alone work as in braces.
-- **Where one can start**: after `=`, `return`, a field's `:` or an item's `-`, at the end of the line. Not inside brackets, so an argument is written in braces.
+- **Structs, maps and arrays without brackets**: a table of the three lines that decide: `name: value`, `"key": value`, `- item`; beside each its bracket form. A map's keys are always quoted. One with other keys is written in brackets.
+- **Nesting them**: a field's `:` opens the next; an item may be a struct, its fields below the first; `- ...others` spreads. Defaults and `name` alone work as in braces. An item of a named struct begins with it, `- Point:`, its fields deeper below.
+- **Where one can start**: after `=`, `return`, a field's `:` or an item's `-`, at the end of the line. A struct's name stands there with a colon, `const api = Service:`; a list or a map has only the `=`, its type on the constant: `const stock: Map<String, Int> =`. As a function's last line it needs `return`: `Item:` alone is read as a loop's label and refused. Not inside brackets, so an argument is written in braces.
 Must warn: `- 1` is an item, `-1` a number.
 Leave out: how an item's first token is told apart.
 
@@ -761,12 +767,12 @@ Leave out: how an item's first token is told apart.
 Answers: how do I say "maybe nothing", and use it safely?
 From: 10.4, 4.2, 11.3
 Example: a `Customer` who may have no email, an order whose customer may be unknown.
-- **`T?` and `none`**: `String?` is a `String` or `none`; there is no wrapper, so a `String` goes in as it is. Using one as a `String` is refused.
+- **`T?` and `none`**: `String?` is a `String` or `none`; there is no wrapper, so a `String` goes in as it is. Using one as a `String` is refused. A field of such a type is still written, unless it has a default.
 - **Test it, then use it**: `if email is not None: …`; or leave early with `if email is None: return …`, after which it is a `String`.
-- **A value in its place**: `email ?? "unknown"`; the right side is worked out only when needed.
-- **Reaching inside**: `order?.customer.email`: after `?.` the rest of the chain is skipped when it is missing, and a second `?.` is needed only where a part is optional itself. Lists and calls: `items?.[0]`. A chain reads; to change, test first.
+- **A value in its place**: `email ?? "unknown"`; the right side is worked out only when needed. It binds after `>` and `+`: `(discount ?? 0) + 1`.
+- **Reaching inside**: `order?.customer.email`: after `?.` the rest of the chain is skipped when it is missing, and a second `?.` is needed only where a part is optional itself. Lists and calls: `items?.[0]`. A chain reads; to change, test first. A function that may be missing: `button.onClick?.()`.
 - **Passing a missing value on**: `email?` gives the text or returns `none` from the function, whose result must be optional.
-- **When you are sure**: `email!` panics when it is missing, and gets a warning outside tests.
+- **When you are sure**: `email!` panics when it is missing, and gets a warning outside tests. `??`, `?.`, `?` or `!` on something never missing gets a warning too.
 - **There is no optional of an optional**: `T??` is `T?`, so `map.get(k)` can't tell a stored `none` from a missing key.
 Elsewhere: when a test isn't remembered → narrowing; a failure with a reason → errors.
 
@@ -774,13 +780,13 @@ Elsewhere: when a test isn't remembered → narrowing; a failure with a reason �
 Answers: how do I return a failure, handle one, or stop at a bug?
 From: 12, 10.4
 Example: `parseAmount`, then `pay`, which reads an amount and charges it.
-- **A function that can fail returns a `Result`**: `Ok(value)` or `Err(error)`; the error is an `Error` with `message` and `code` unless another type is named. A `Result` nobody uses is an error; `_ = save(x)` ignores one on purpose.
-- **Handling one**: one table with when to use each: `match` or `is Ok(x)`, `f()?`, `try { … } catch`, `f()!`.
-- **Passing a failure on**: `?` gives the value or returns the `Err`; the function's error type must take it; an `Err` never becomes a `none` by itself: a `match` of two lines does it. In a lambda, `?` leaves only the lambda.
-- **Your own error types**: a struct for each kind of failure and their union, `Result<Receipt, NotFound | Declined>`; `match` then covers each.
-- **`try` and `catch`**: a block whose `?` or last `Err` goes to the handler, whose value stands in its place; the block ends with `Ok(…)`. Of awaited work, `await try { … } catch fn(e): …` also gets `Cancelled`; link to cleanup.
-- **`panic`**: for what should never happen; the language's own panics in one list, with their safe forms. It freezes the instance, link to the concept; no `catch` sees it; `runtime.isolate` gives it as an `Err`.
-- **Where an error came from**: `error.trace` lists the functions running when it was made; a copy keeps it; empty in a release build.
+- **A function that can fail returns a `Result`**: `Ok(value)` or `Err(error)`; the error is an `Error` with `message` and `code` unless another type is named. A `Result` nobody uses is an error; `_ = save(x)` ignores one on purpose. An `Error` is made with both fields: `Err(Error{message: "Out of stock", code: "stock"})`, the message for people, the code for programs; `Err("…")` needs `Result<Int, String>`, and the message without it (5100) doesn't say so. One that only succeeds or fails returns `Result<Unit>` and ends with `Ok(())`.
+- **Handling one**: one table with when to use each: `match` or `is Ok(x)`, `f()?`, `try { … } catch`, `f()!`. A value in its place is `try { Int.parse(text) } catch { 1 }`: `??` is for a missing value and refuses a `Result`. `f()!` panics with the error's text, and gets a warning outside tests.
+- **Passing a failure on**: `?` gives the value or returns the `Err`; the function's error type must take it; an `Err` never becomes a `none` by itself: a `match` of two lines does it. In a lambda, `?` leaves only the lambda. Of awaited work the `await` stands in parentheses, `(await askCard(id, total))?`, since `?` binds first; `await askCard(id, total)?` gets warning 5406.
+- **Your own error types**: a struct for each kind of failure and their union, `Result<Receipt, NotFound | Declined>`; `match` then covers each. In one case: `case Err(NotFound{id}): …`.
+- **`try` and `catch`**: a block whose `?` or last `Err` goes to the handler, whose value stands in its place; the block ends with `Ok(…)`. No `return` in it, no `await` in the handler. Of awaited work, `await try { … } catch fn(e): …`, `e` may also be `Cancelled`, so `e.message` alone is refused: `match e:` with `case Cancelled:` and `case Error as error:`; link to cleanup.
+- **`panic`**: for what should never happen; the language's own panics in one list, with their safe forms. It freezes the instance, link to the concept; no `catch` sees it; `runtime.isolate` gives it as an `Err`. A function that calls itself too deeply is on that list.
+- **Where an error came from**: `error.trace` lists the functions running when it was made; a copy keeps it; empty in a release build. To say more on the way up, copy it: `Err(Error{...error, message: "Amount: " + error.message})`.
 Leave out: the table of `try`'s rows beyond `Result`, optional and awaited.
 
 ## Unions and narrowing
@@ -802,26 +808,26 @@ Answers: how do I say "only these words"?
 From: 4.3
 Example: `type Status = "draft" | "sent" | "paid"`.
 - **A text or number as a type**: whole numbers, text, `true` and `false`; a misspelled one is refused, and `match` over it needs no `case _`.
-- **When a literal keeps its exact type**: `const s = "draft"` fits a `Status`, `let s = "draft"` is a `String`: write its type.
-- **A status is a text, a text is no status**: turning input into one: a function that compares with each and gives a `Status?`.
+- **When a literal keeps its exact type**: `const s = "draft"` fits a `Status`, `let s = "draft"` is a `String`: write its type. In a list or a function's worked-out result it takes the general type even in a `const`: `const open: Array<Status> = ["draft", "sent"]`.
+- **A status is a text, a text is no status**: turning input into one: the function, whole: `fn statusOf(text: String) -> Status?: if text == "draft" or text == "sent" or text == "paid": text else: none`. A case with alternatives, `case "draft" | "sent": text`, and `text in [...]` leave it a `String` and are refused.
 - **A field that tells the members apart**: two structs with `kind: "card"` and `kind: "transfer"`; testing `payment.kind` narrows the whole. An enum is usually shorter.
 
 ### reference/narrowing · Narrowing
 Answers: why does the compiler know it is an `Int` here and not there?
 From: 11.3, 10.2
 Example: an order's optional discount, handled step by step.
-- **A test changes the type below it**: `is`, `== none`, `== "draft"` and `match`, joined with `and`, `or`, `not`; in the `else` the opposite holds.
+- **A test changes the type below it**: `is`, `== none`, `== "draft"` and `match`, joined with `and`, `or`, `not`; in the `else` the opposite holds. A stored field counts like a name: after `if customer.email is None: return …`, `customer.email` is a `String`; a tuple's `.0` too.
 - **After leaving early**: after an `if` that always leaves, the rest of the block has what is left.
-- **A variable forgets when it is assigned**: a `let` narrows until its next assignment; one that a closure assigns never does.
-- **What can't be narrowed**: what may change between the test and the use: a getter, a read through `->`, an item `xs[i]`, a call. Name it first: `const owner = desk->owner`, or `is String as owner`. One refused example and its fix.
-- **Reading a variant's fields after a test**: `if payment is Declined(...): payment.reason`; read, not changed.
+- **A variable forgets when it is assigned**: a `let` narrows until its next assignment; one that a closure assigns never does. And learns: after `found = 5` an `Int?` reads as an `Int`.
+- **What can't be narrowed**: what may change between the test and the use: a getter, a read through `->`, an item `xs[i]`, a call, a field of a `&` parameter, `self: &Cart` included (`const note = cart.note`, then test `note`). A test inside a function you call tells its caller nothing: `emails.filter { it is not None }` is still an `Array<String?>`, while `[for email in emails if email is not None: email]` is an `Array<String>`. Name it first: `const owner = desk->owner`, or `is String as owner`. One refused example and its fix.
+- **Reading a variant's fields after a test**: `if payment is Declined(...): payment.reason`; read, not changed. Ruling the others out is enough: after `if read is Err(...): return 1`, `read.value` is the `Ok`'s value.
 - **Reading a value at a wider type**: `5 as Int?`, for a type a value already fits; it never converts and never narrows.
 
 ### reference/type-aliases · Type aliases
 Answers: how do I give a type a shorter name?
 From: 4.6
 Example: `type Prices = Map<String, Int>`.
-- **Another name for the same type**: the two mix freely; with parameters: `type Entries<T> = Array<(String, T)>`. A function declared on the alias belongs to the type.
+- **Another name for the same type**: the two mix freely; with parameters: `type Entries<T> = Array<(String, T)>`. A function declared on the alias takes every value of the type; other files import it by name. An alias of a struct can't build it: `Order{…}`, not `Row{…}`.
 - **A new type, not a new name**: `struct OrderId { value: String }`, so an order's id can't be passed for a customer's; one refused example.
 - **Types that contain themselves**: `type Tree<T> = T | Array<Tree<T>>`; it must pass through a list, a map, a field or an optional, and every value must be able to end.
 Elsewhere: a type chosen by `match` → type-matches.
@@ -831,9 +837,9 @@ Answers: which types must I write, and where do the others come from?
 From: 4.4, 7.1, 8.1, 4.2
 Example: a function whose types are all left out but its parameters'.
 - **What you write and what is found**: a table: parameters and fields (unless a default gives them) yes; results, variables and the parameters of a lambda no; a function that calls itself needs its result.
-- **From how it is used**: `let names = []`, then `names.push("Ada")`: an `Array<String>`; one nobody fills is reported where it was made.
-- **From where it goes**: `const rate: Float = 2`, `const row: Array<Int | String> = [1, "a"]`, a lambda's parameters from the function it is given to.
-- **When branches differ**: one type must hold all; `none` makes an optional; anything else is an error, since a union is never invented.
+- **From how it is used**: `let names = []`, then `names.push("Ada")`: an `Array<String>`; one that is given back, or whose items are used, before anything says what it holds is an error at its `[]`.
+- **From where it goes**: `const rate: Float = 2`, `const row: Array<Int | String> = [1, "a"]`, a lambda's parameters from the function it is given to. Text or a number inside a generic value counts as its general type: `const b = Box{value: "draft"}` is a `Box<String>`: write `const b: Box<Status> = …`.
+- **When branches differ**: one type must hold all; `none` makes an optional; anything else is an error, since a union is never invented. Written numbers with and without a point are a `Float` together.
 - **When the compiler asks**: the message for a type it can't settle, and the one for two that disagree, each with the line to add.
 Leave out: the order inference settles in.
 
@@ -843,10 +849,10 @@ Leave out: the order inference settles in.
 Answers: how do I pass a function, and what does it remember?
 From: 6.4
 Example: a cart's items filtered and priced, then a counter that remembers.
-- **Writing one in place**: a table: `fn x: x * 2`, `fn(a, b): a + b`, `fn(x): { … }`, `async fn(x): await …`; parameter types are left out where a function type is expected. `return` leaves only the lambda.
+- **Writing one in place**: a table: `fn x: x * 2`, `fn(a, b): a + b`, `fn(x): { … }`, `async fn(x): await …`; parameter types are left out where a function type is expected. `return` leaves only the lambda. A lambda put in a constant has nothing to take them from, so there they are written: `const double = fn(x: Int): x * 2`. A row for one value taken apart: `fn((product, count)): …`.
 - **What it remembers**: a `const` or parameter is copied, a `let` is shared both ways, a loop's variables are fresh in each turn. A `&` parameter can't be taken along.
-- **Passing a named function**: `xs.map(double)`; a method can't, wrap it; an overloaded or generic one takes its type from its place, or is written `parse<Int>`.
-- **The type of a function**: `fn(Int) -> Bool`, `ista async fn(Order) -> Unit`; in a parameter and in a field, called `button.onClick()`. A plain function fits where an async one is asked, never the other way.
+- **Passing a named function**: `xs.map(double)`; a method can't, wrap it; an overloaded or generic one takes its type from its place, or is written `parse<Int>`. In a variable it takes all its arguments, by position: names and defaults belong to the declaration. Where a function of fewer parameters is asked, the defaults are filled in: `prices.map(total)`.
+- **The type of a function**: `fn(Int) -> Bool`, `ista async fn(Order) -> Unit`; in a parameter and in a field, called `button.onClick()`. A plain function fits where an async one is asked, never the other way. What follows `->` is the result's: `fn() -> Int?` gives an optional, a function that may be missing is `(fn() -> Int)?`. An `async fn` in a type says `ista` or `live`.
 - **One that calls itself**: `const fact = fn f(n: Int) -> Int: …`.
 Elsewhere: a function sent to another instance → sendable-values; keeping one that was passed (`esc`) → parameter-words; of any parameters → packs.
 
@@ -854,11 +860,11 @@ Elsewhere: a function sent to another instance → sendable-values; keeping one 
 Answers: what do braces after a call mean?
 From: 6.5
 Example: `retry(times: 5) { charge(order) }` and `orders.filter { it.total > 100 }`.
-- **The last argument as a block**: braces stand for a function given last; `it` is its one value. With none or several values there is no `it`. An inner block can't have a second `it`: name one.
+- **The last argument as a block**: braces stand for a function given last; `it` is its one value. A block given none or several values has no `it` of its own; inside another block, `it` is then still the outer one's: `orders.map { attempt { it.total } }`. To write such a function: the function parameter last, the options with defaults before it. An inner block can't have a second `it`: name one.
 - **With parameters**: `xs.reduce(0) fn(sum, x): sum + x`.
 - **One call, later**: `spawn place(order)` is `spawn { place(order) }`: `place` isn't called here, but by `spawn`. The same with `onExit`, `runtime.delegate`, `hold`. A variable is read when it runs.
-- **What a block can't do**: no `return`; `?` leaves the block, not your function; `break` can't leave it; `await` makes it async.
-- **A call inside takes braces**: `spawn place(find(id))` is refused, since `find` would seem to run now: write braces, or work it out first. One refused example.
+- **What a block can't do**: no `return`; `?` leaves the block, not your function; `break` can't leave it; `await` makes it async. To leave early, write the form with parameters: in `orders.map fn(order): { … }` a `return` gives that turn's value.
+- **A call inside takes braces**: `spawn place(find(id))` is refused, since `find` would seem to run now: write braces, or work it out first. One refused example. A `?`, an `await` and a variant with fields such as `Ok(x)` among the arguments ask for them too.
 Leave out: how `{` after a name is parsed, comma messages, the list of operands beyond the last section.
 
 ### reference/overloads · Several functions of one name
@@ -880,9 +886,9 @@ Example: a currency that every function printing a price needs.
 - **Providing it**: `Using{currency: "EUR"} { … }`; every call in the block gets it, through as many functions as lie between; the nearest wins.
 - **Leaving `using` out**: a function takes on what its calls need; the editor shows it. Write it on functions that other files use, so a new need is reported there. `using {}` says "nothing".
 - **When nobody provides it**: an error at the call, or `none` where the field is optional. One refused example.
-- **In a function's type**: `fn() using { currency: String } -> String`, for a block that is given something.
-- **Who called this function**: `__caller`, for a library that keeps something per caller; `none` through a function value.
-Must warn: `main` and test suites can't have one; what they call must be provided inside.
+- **In a function's type**: `fn() using { currency: String } -> String`, for a block that is given something. The function that is given the block provides the value: `fn receipt(line: fn() using { currency: String } -> String) -> String: Using{currency: "EUR"} { line() }`. One that needs a value can't be passed where the type gives none: `xs.map { price(it) }`, not `xs.map(price)`.
+- **Who called this function**: `__caller`, for a library that keeps something per caller; `none` through a function value. It stands for the calling function, not for the line: two calls in one function give the same key, and it changes when that function is renamed.
+Must warn: `main`, test suites and functions your host starts can't have one, unless its field is optional (a build then doesn't offer the last, without an error at the declaration); what they call must be provided inside.
 
 ### reference/transient-variables · One value for nested calls
 Answers: how does a recursive function share a table with itself?
@@ -897,11 +903,11 @@ Example: the number of ways to climb a stair, with a table of answers found.
 ### reference/copies · Copies and clone
 Answers: when must I write `clone`, and what does it cost?
 From: 7.2
-Example: a cart before and after a discount.
-- **Two holders and a change need a `clone`**: `let after = before` then `after.push(…)` is refused while `before` is still used; `clone(before)` allows it. The compiler asks, because a copy of a large list should be seen in the code.
+Example: a cart before and after an item is added.
+- **Two holders and a change need a `clone`**: `let after = before` then `after.push(…)` is refused while `before` is still used; `clone(before)` allows it. The compiler asks, because a copy of a large list should be seen in the code. A parameter's list is still the caller's: `let ys = xs`, then `ys.push(…)`, is refused in a function that was given `xs`: `clone(xs)`, or take it as `mut xs`. Where the compiler misses a copy, `ista test` fails at the line that makes it.
 - **`clone` costs nothing until a change**: both share the memory until one changes.
 - **Reading one out of another**: `let row = rows[0]` needs it before `row.push(…)`, since `rows` still holds it; and so does putting one value in two places.
-- **When it isn't needed**: the first name is never used again, nothing changes, or the value is a number, text or a handle. One that serves nothing gets a warning.
+- **When it isn't needed**: only a change to a list or a map asks for one: after `let after = cart`, `after.total = 0` is fine and `after.items.push(…)` isn't. Nor where the first name is never used again, nothing changes, or the value is a number, text or a handle. One that serves nothing gets a warning.
 Elsewhere: keeping an argument → parameter-words.
 Leave out: how holders are counted.
 
@@ -912,26 +918,26 @@ Example: `add(&cart, item)`.
 - **`&` in the parameter and at the call**: both sides say it; `cart.clear()` is the exception, where `self: &Cart` needs nothing at the call. By name: `add(cart: &cart)`.
 - **What can be passed**: a table: a `let`, its field, an item of a list or map, `&*counter`; not a constant, not a slice; the types match exactly, so an `Int` variable isn't a `&Int?`.
 - **Not two overlapping places**: `swap(&prices[i], &prices[j])` is refused, since `i` may be `j`; nor may the call change the same thing another way.
-- **It ends with the call**: it can't be stored, returned or used in a closure. An async function can't take an item or what a handle leads to: copy it into a `let`, pass that, write it back.
+- **It ends with the call**: it can't be stored, returned or used in a closure. An async function can't take an item or what a handle leads to: copy it into a `let`, pass that, write it back. A `let` can go to one: calls that run side by side change the same variable, and each sees what the others did.
 
 ### reference/parameter-words · Keeping and changing an argument
 Answers: what do `mut`, `esc` and `confined` before a parameter say?
 From: 6.1, 6.4
-Example: `sorted(mut names: …)`, which sorts its own copy, and `keep(log, esc line)`, which stores what it gets.
+Example: `sorted(mut names: …)`, which sorts its own copy, and `addOrder(day: &Array<Order>, esc order: Order)`, which puts the order it gets into the day's list.
 - **Opening**: a table of the words: none, `mut`, `esc`: what the function does with it, what the caller notices.
 - **`mut`: the function's own copy to change**: the caller never sees the change; it may have to write `clone` if it goes on using the value.
-- **`esc`: the function keeps the argument**: it goes into something that lives on, such as a shared struct; the caller may need a `clone`. Giving an argument back isn't keeping it, but for a function: `esc f`.
+- **`esc`: the function keeps the argument**: it goes into something that lives on: an inbox, a shared struct, a `&` parameter, a closure that does, another function's `esc`; the caller may need a `clone`. Asked only of a value that holds a list, a map, an `any(…)` or a value of a type parameter: an `Order` with its items needs it, an `Item` doesn't. The case everyone meets: `ista fn submit(esc order: Order): orders.send(order)`, error 5180 without it. Giving an argument back isn't keeping it, but for a function: `esc f`.
 - **`confined`: it changes nothing else**: before `fn`: a promise to change only its parameters.
-- **In a function's type**: `fn(mut Array<Int>)`, `fn(esc Order)` mean the same there.
+- **In a function's type**: `fn(mut Array<Int>)`, `fn(esc Order)` mean the same there. A lambda takes its words from the type it is given to; where that has no `esc`, one that keeps its value writes the copy: `day->value.push(clone(o))`.
 - **What the compiler tells you**: a missing `esc` is an error that offers it or a `clone`; one too many a warning; on a number, text or handle either word is an error.
 
 ### reference/shared-structs · Shared structs
 Answers: how do several parts of a program change one thing?
 From: 5.4, 10.2
 Example: a counter that two calls raise.
-- **Made with `new`, read with `->`**: `new Counter{name: "visits"}`, `visits->count += 1`; `visits.count` is refused, so each place that touches shared data can be seen. Methods are called with a dot. A `const` may hold one that changes.
+- **Made with `new`, read with `->`**: `new Counter{name: "visits"}`, `visits->count += 1`; `visits.count` is refused, so each place that touches shared data can be seen. Methods are called with a dot. A `const` may hold one that changes. Its field doesn't meet a trait's `fn get`, being read with `->`: declare a getter beside it.
 - **Every copy leads to the same fields**: giving it away shares it; `==` asks whether it is the same one.
-- **The whole value**: `*visits` is a plain copy of the fields, to compare, match, send or build another from.
+- **The whole value**: `*visits` is a plain copy of the fields, to compare, match, send or build another from. `*visits = struct{name: "visits", count: 0}` replaces every field at once.
 - **One shared value**: `new Shared{value: 0}` needs no struct of your own; `total->value`.
 - **It stays in its instance**: it can't be sent or given to the host: send `*visits`. It is saved with the instance, and every copy still leads to one after a restart.
 Elsewhere: cleaning up → disposable-types; two that hold each other → weak-references.
@@ -943,9 +949,9 @@ Answers: what does a program start with, and who starts it?
 From: 17.1, 13.2, 17.3
 Example: the usual `main` that runs one order.
 - **`main` starts a program**: one `live async fn main()` without parameters, in the entry file; `ista run` runs it and prints what it gives. It ends with the process.
-- **Running durable work from it**: `await runtime.run("order-17") outcome()`; `ista const placing = place(order)` holds the work and `outcome` awaits it, so a second run waits for the same order. Why it isn't `place` itself: each run would begin another.
+- **Running durable work from it**: `await runtime.run("order-17") outcome()`; `ista const placing = place(order)` holds the work and `outcome` awaits it, so a second run waits for the same order. Why it isn't `place` itself: each run would begin another. A panic of the instance panics `runtime.run` too; `rt.call` gives an `Err`.
 - **Keeping a runtime open**: `Runtime.open(runtime.hostStore())` carries on everything saved; `rt.call(name) f(x)` calls into an instance and gives a `Result`. The work runs only while the runtime is held.
-- **Without `main`**: a host of yours starts functions by name and calls into instances; link to node-host.
+- **Without `main`**: a host of yours starts functions by name and calls into instances; link to node-host. A store belongs to one of the two: a `main` that opens it, or a host that runs its instances.
 - **Several programs in one package**: `programs` in `package.ista`, then `ista run reindex`.
 Elsewhere: names, and calling in → instances.
 
@@ -954,9 +960,9 @@ Answers: which code may call which, and what do I do when a mark is asked for?
 From: 9.1
 Example: a plain function, an `ista` one that calls it and hands work over, a `live` one.
 - **Who may call whom**: one table of the three: plain calls plain; `ista` calls plain and `ista`; `live` calls plain and `live`. The bridges: `runtime.delegate` one way, a call into an instance the other.
-- **What code may hold**: a future, an inbox and a slot belong to durable code, a socket to live code, so a function that touches one needs the mark even if it never waits. A function *value* of either kind can be held by all. One refused example and the word to add.
+- **What code may hold**: a future, an inbox and a slot belong to durable code, a socket to live code, so a function that touches one needs the mark even if it never waits. A function *value* of either kind can be held by all. One refused example and the word to add. A struct with an inbox in it counts as one: `fn count(desk: Desk)` needs `ista`. A plain `const` of a file can hold none: `ista const`.
 - **What takes a mark, and what doesn't**: most functions need none; the mark is written, never guessed; the message names the call or value that asks for it.
-- **Async functions without a mark**: `async fn pause()` takes its caller's; it can call only plain code and other such functions, and can't have type parameters.
+- **Async functions without a mark**: `async fn pause()` takes its caller's; it can call only plain code and other such functions, and can't have type parameters. One declared inside another function writes its mark.
 - **Lambdas get theirs from where they stand**: a lambda in durable code is durable, so nothing is written on it.
 Elsewhere: writing code for both marks, marks in traits → mark-parameters.
 
@@ -965,10 +971,10 @@ Answers: what exactly happens at an `await`?
 From: 14, 6.1, src/stdlib/runtime/runtime.ista
 Example: a subscription: charge, wait thirty days, remind.
 - **`await` waits and saves**: only in an `async fn`; in durable code it saves every time, also when the value is already there; in live code it only waits.
-- **Waiting for a time**: `await time.delay(5d)`, `await time.at(due)`; a time that has passed is ready at once; the timer is saved, so a stopped process doesn't lengthen it.
-- **An async call starts at once**: it runs to its own first `await` before you go on; keep it and await it later to have two run side by side.
+- **Waiting for a time**: `await time.delay(5d)`, `await time.at(due)`; a time that has passed is ready at once; the timer is saved, so a stopped process doesn't lengthen it. The time counts from where the timer is made, not from its `await`.
+- **An async call starts at once**: it runs to its own first `await` before you go on; keep it and await it later to have two run side by side. That first `await` doesn't save by itself: your own next `await` saves both.
 - **Saving without waiting**: `await runtime.commit()`, after a call that must not be repeated needlessly.
-- **What a repeated stretch sees**: after a crash the code since the last save runs again with the same `time.now()` and the same random values; what the host answers may differ.
+- **What a repeated stretch sees**: after a crash the code since the last save runs again with the same `time.now()` and the same random values; what the host answers may differ. Random values come from `/std/random` (`random.uuid()`), so an id made this way may be sent outside.
 - **How large a save can be**: everything still in use is saved; 256 levels of nesting at most; a host may limit size and work, which panics beyond it.
 Elsewhere: the idea → awaits-and-commits; outside work → jobs; losing a wait → select.
 
@@ -976,11 +982,11 @@ Elsewhere: the idea → awaits-and-commits; outside work → jobs; losing a wait
 Answers: how do I start one, find it again and wait for it?
 From: 17.1, 7.1, src/stdlib/runtime/runtime.ista
 Example: one instance for each order, and a day's report that spawns one for each shop.
-- **Named by a key**: `rt.call("order-17") paid(40)`: the instance of that name, made if there is none; several calls can be in it at once, sharing its memory. No `/` in a name. An `Err` when the instance panics.
-- **Started from durable code**: `spawn place(order)`: exists once your code is saved, never started twice by a repeat, goes on after you return. What it is given is copied and must be sendable.
+- **Named by a key**: `rt.call("order-17") paid(40)`: the instance of that name, made if there is none; several calls can be in it at once, sharing its memory. No `/` in a name. An `Err` when the instance panics. A frozen one answers each call with that `Err`. Letting go of what `rt.call` gives stops nothing. `runtime.id()` is the instance's own name, for a service that must report back to it.
+- **Started from durable code**: `spawn place(order)`: exists once your code is saved, never started twice by a repeat, goes on after you return. What it is given is copied and must be sendable. Its name is its parent's with a number, `order-17/1`, which is why yours has no `/`.
 - **Waiting for its end**: `await child.result()` is a `Result`, whose `Err` is a panic; an `Instance` can be sent, so others can wait too.
 - **A panic as an error**: `runtime.isolate { … }` spawns, waits and ends it for you.
-- **A constant each instance has for itself**: `ista const payments = Inbox.create<Int>()`: made when first read, kept for the instance's life, the same in every call into it; it can't `await`. It holds inboxes, and work to begin only once.
+- **A constant each instance has for itself**: `ista const payments = Inbox.create<Int>()`: made when first read, kept for the instance's life, the same in every call into it; it can't `await`. It holds inboxes, and work to begin only once. Only `ista` code reads it, whatever it holds.
 Must warn: every `rt.call` starts the function it is given; after a restart, opening the store is enough.
 Elsewhere: which build runs it → concepts/versions.
 
@@ -999,17 +1005,17 @@ From: 17.2, 17.3
 Example: a card service, a support address, a folder.
 - **A function the host provides**: `extern fn findOrder(id: String) -> Order?`: no body; any code calls it; its answer is checked against the type. A failure you want to handle is a `Result`.
 - **One that takes time**: `extern live async fn charge(…) -> Result<Receipt>`: a promise in JavaScript; durable code calls it as a job. There is no `extern ista fn`.
-- **A value the host sets**: `extern supportEmail: String`; an instance reads it once and keeps it.
+- **A value the host sets**: `extern supportEmail: String`; an instance reads it once and keeps it. In JavaScript a function without arguments: `"/pkg/orders.supportEmail": () => "help@shop.example"`.
 - **A type only the host understands**: `extern sendable struct Folder`, given and taken by externs, opaque here. A table of `sendable`, `shared`, `live` and none: compared how, sendable or not, used for what.
 - **How the host names it**: the key: file, name, parameter types: `/pkg/orders.charge(String, Int)`; three examples, one with a type of your own; `ista build --interface` lists all.
-- **When a host function goes wrong**: a table: a wrong answer or a rejected promise panics the caller; an exception in a plain function fails the host's own call and saves nothing.
+- **When a host function goes wrong**: a table of three, the only one on this: a function called directly gives a wrong answer: the instance freezes; it throws: the host's own call fails, nothing is saved, nothing is frozen; a job's promise rejects or gives a wrong answer: the same, and the job runs again the next time the host runs the instance. So a failure that is an answer, such as a declined card, comes back as an `Err`. `ista run` ends at the last two.
 Elsewhere: what crosses → json-values; a host type that needs cleanup → disposable-types; the JavaScript side → how-to/node-host.
 
 ### reference/json-values · Values as JSON
 Answers: what does my value look like outside, and how do I change that?
 From: 17.4, src/stdlib/json/json.ista
 Example: an order and its exact JSON text.
-- **How each type is written**: one table: numbers (an `Int` is exact at any size), text, optionals as `null`, structs, an enum with `"_type"`, lists and tuples, maps, times and durations, `Unit`. Keys come out in alphabetical order.
+- **How each type is written**: one table: numbers (an `Int` is exact at any size), text, optionals as `null`, structs, an enum with `"_type"`, lists and tuples, maps, times and durations, `Unit`. Keys come out in alphabetical order. A `Float` that is `NaN` or infinite becomes `null`. A map is an object, so a key of your own type needs `toString`, and `parse` to be read.
 - **Another name, or not at all**: `@JsonName{"user_id"}`, `@JsonSkip` with a default, `@JsonBigInt` for a large number as text, above a field; the three in one struct with its text.
 - **What a missing field becomes**: its default, or `none`; else an error that names the place, `$.items[2].total`. An extra field is ignored. A `null` isn't missing.
 - **A form of your own**: `toJson` and `fromJson` beside the type, both or neither; for a type written as text, `json.encodeText` and `decodeText` with its `toString` and `parse`. One example, an order number.
@@ -1019,11 +1025,11 @@ Elsewhere: parsing in practice → how-to/json.
 ### reference/jobs · Outside work from durable code
 Answers: how does durable code use a service that takes time?
 From: 14, 17.2, 12
-Example: charging a card for an order.
-- **Hand it over, then wait**: `await runtime.delegate charge(order.id, order.total)`: live work, its result saved. Arguments must be sendable; the result crosses as JSON.
+Example: charging a card for an order, in `askCard`.
+- **Hand it over, then wait**: `await runtime.delegate charge(order.id, order.total)`: live work, its result saved. Arguments must be sendable; the result crosses as JSON. The function around it takes the plain values, `ista async fn askCard(id: String, total: Int) -> Result<String>: await runtime.delegate charge(id, total)`: the job remembers all it names, so `delegate charge(order.id, …)` of an order with a list is refused without `esc order` (5180); link to parameter-words.
 - **It starts after the save**: so code that a crash undoes sends nothing; but the job may run more than once, until its result is saved. It has no key of its own: give it an id, such as the order's.
-- **Letting go cancels it**: a job that lost a `select` is withdrawn if it hasn't begun, and told to stop if it has.
-- **When it fails**: an `Err` is a value like any other; a job that panics is tried again.
+- **Letting go cancels it**: a job that lost a `select` is withdrawn if it hasn't begun, and told to stop if it has. In a host of your own no timer of the instance goes off while its job runs, so a `select` can't cut a slow job short: give the request its limit in the host's function.
+- **When it fails**: an `Err` is a value like any other; one whose promise rejects runs again; the table is in externs.
 - **Or call directly?**: a table of `extern fn` against a job: how long it takes, when it runs, who knows a repeat (a direct call brings a key, a job doesn't), whether it can be called off.
 Must warn: never for a wait that a person ends: that is an inbox.
 Elsewhere: keys → how-to/idempotent-calls; trying again → how-to/retry.
@@ -1034,7 +1040,7 @@ From: 15.2, 6.1, src/stdlib/futures/futures.ista
 Example: three suppliers asked for a price at once.
 - **A value that arrives later**: calling an async function gives one, and so do `time.delay`, `receive()` and a job. Keep it, do something else, await it; await it twice and the value is the same.
 - **All of them, or the first**: a table: what it waits for, what it gives, what happens to the rest: `futures.all` (every `Ok`, or the first `Err`), `allSettled` (every value, whatever it is), `any` (the first `Ok`, or every `Err`), `race` (the first to arrive), `quorum` (a number of `Ok`s), `timeout` (the value, or `none` once the time is up).
-- **It must be used**: a bare `ask(supplier)` is an error, because letting go stops the call. One refused example. Keep it, hold it, or `spawn` it to outlive you.
+- **It must be used**: a bare `ask(supplier)` is an error, because letting go stops the call. One refused example. Keep it, hold it, or `spawn` it to outlive you. On a function's last line a forgotten `await` is reported at the caller instead, which gets a future where it expected a value.
 - **`Future<T, Ista>`**: how a message reads: the value, and the kind of code that may hold it; written only in fields and parameters.
 Elsewhere: waiting for the first of different things → select; your own kind of future → awaitables.
 
@@ -1043,7 +1049,7 @@ Answers: how does code hand messages to code that waits?
 From: 15.3, src/stdlib/inbox/inbox.ista
 Example: votes on a proposal: `vote` sends from outside, `decide` counts.
 - **Send never waits, receive does**: `Inbox.create<Vote>()`, `box.send(v)`, `await box.receive()`; any number can wait in it.
-- **Each message goes to one receiver, in order**: the oldest first; of several receivers, the one waiting longest. A receive that loses a `select` takes nothing.
+- **Each message goes to one receiver, in order**: the oldest first; of several receivers, the one waiting longest. A receive that loses a `select` takes nothing. For a message everyone gets, `/std/fanout`; for one that is answered, `/std/rpc`: a sentence and a link each.
 - **A message you can take back**: `const asked = desk.sendRevertible(q)`: it leaves the inbox when you let go of it unread; once read, it is final.
 - **Looking without taking**: `pending()`.
 - **How long an inbox lives**: as long as something holds it, saved with its instance; an `ista const` keeps one for the instance's life. It can't be sent: another instance or the host calls a function that sends.
@@ -1053,7 +1059,7 @@ Elsewhere: from outside → how-to/deliver-events.
 Answers: how do I hand over exactly one value?
 From: 15.1
 Example: one seat at a counter that two calls want.
-- **Room for one value**: a table: `put` waits until it is empty, `take` until it is full and empties it, `read` until it is full and leaves it.
+- **Room for one value**: a table: `put` waits until it is empty, `take` until it is full and empties it, `read` until it is full and leaves it. Made with `Slot.create<Int>()`. Each gives a future, so `await slot.put(name)`; without the `await` it is an error.
 - **Who gets it**: in the order they came. A `put` into an empty slot happens at once, a `take` only when awaited.
 - **A slot or an inbox?**: a slot makes the sender wait and holds one; an inbox never does. Most programs want an inbox; a slot suits a single answer, or a turn that one at a time may have.
 
@@ -1073,8 +1079,8 @@ From: 16, 7.1
 Example: an order whose reminder stops when the function returns.
 - **What gets cleaned up**: one table: value, what letting go does: a running call, a job, a timer, a revertible message, an inbox, `onExit`, your own. Plain values need nothing.
 - **Who holds a value**: variables to their block's end, fields, items, closures, messages not yet read; returning or storing it keeps it. A value nobody named goes at the end of its line.
-- **When it happens**: when the last holder lets go: at the block's end, newest first; when an instance finishes, all it still holds. A panic lets go of nothing.
-- **Letting go early**: `drop reminder`; it can't be used after that. For something others may reach too, keep it in a `Shared` and set that to `none`.
+- **When it happens**: when the last holder lets go: at the block's end, newest first; when an instance finishes, all it still holds. A panic lets go of nothing. Assigning lets go of what was held: `reminder = remind(id)` stops the old one.
+- **Letting go early**: `drop reminder`; it can't be used after that. For something others may reach too, keep it in a `Shared` and set that to `none`. For this variable only: what a list holds too goes on. It takes a variable of the function, not a plain parameter.
 - **Values you must use**: a future, a `Result` and what holds one; a bare one is error 5025. `_ = save(x)` ignores a `Result`, but not something that needs cleanup.
 Elsewhere: code of your own at the end → cleanup.
 
@@ -1084,14 +1090,14 @@ From: 16, 12, src/stdlib/lifetimes/lifetimes.ista
 Example: a seat reserved, and released unless it was paid for.
 - **At the end of a block**: `const release = onExit { … }`: at the normal end, a `return`, a `?` or when the call is cancelled. It reads variables as they are then, so a flag `paid` decides. The last made runs first. It must be kept in a name.
 - **When a call is cancelled**: `await try { … } catch fn(e): …` gets `Cancelled`; the call an instance started with is never cancelled, only ended with it.
-- **Keeping many things until later**: `const hold = holder()`, then `hold remind(person)` in a loop; `hold start { … }` for a block that waits, `hold onExit …` for cleanup; all go when `hold` does.
+- **Keeping many things until later**: `const hold = holder()`, then `hold remind(person)` in a loop; `hold start { … }` for a block that waits, `hold onExit …` for cleanup; all go when `hold` does. It can be returned or stored, as a `Holder<Ista>`, and what it keeps goes on as long.
 - **What cleanup can't do**: `await`; and it doesn't run after a panic, since the instance may be retried.
 
 ### reference/disposable-types · A resource of your own
 Answers: how do I give my own type a cleanup?
 From: 16, 5.4, 17.2
 Example: a lease on a table of the shop, released when nothing holds it.
-- **`dispose` beside a shared struct**: `fn dispose(self: Lease): …` in the type's file; it is called when the last holder lets go, never by you. A plain struct can't have one: its copies have no single end.
+- **`dispose` beside a shared struct**: `fn dispose(self: Lease): …` in the type's file; it is called when the last holder lets go, never by you. A plain struct can't have one: its copies have no single end. A type that holds an inbox needs the mark: `ista fn dispose(self: Seat)`.
 - **What `dispose` may do**: read `self->…`, call an extern with it, send a message; not wait, not keep `self` or pass it to your own functions.
 - **A host type the host must be told about**: `extern shared struct Upload` with `extern fn dispose(self: Upload)`; the host is told when the program is done with it.
 
@@ -1099,9 +1105,9 @@ Example: a lease on a table of the shop, released when nothing holds it.
 Answers: how do I refer to something without keeping it alive?
 From: 16, 15.3
 Example: a list of listeners, some of which have gone.
-- **`WeakRef` and `deref()`**: `WeakRef(inbox)` doesn't keep it; `deref()` gives it or `none`: `client.deref()?.send(…)`. For anything that needs cleanup, never sent to another instance.
+- **`WeakRef` and `deref()`**: `WeakRef(inbox)` doesn't keep it; `deref()` gives it or `none`: `client.deref()?.send(…)`. For anything with a cleanup of its own: an inbox, a call, a shared struct that has a `dispose`; never sent to another instance. To keep something about each value, `WeakMap` from `/std/collections`.
 - **Knowing when it is gone**: `disposed()` is a future, a case of a `select`.
-- **Parents and children**: a parent that holds its child and a child that holds its parent would never end, so where one of them holds something that needs cleanup, such as an inbox, the compiler refuses it; the child keeps a `WeakRef` to the parent. One refused example and its fix.
+- **Parents and children**: a parent that holds its child and a child that holds its parent would never end, so where one of them holds something that needs cleanup, such as an inbox, the compiler refuses it; the child keeps a `WeakRef` to what it needs of the parent, here its inbox: `struct Guest { name: String, news: WeakRef<Inbox<String>> }` beside a `Room` with `news` and `guests`. To the parent itself only if that has a `dispose`. One refused example and its fix.
 
 ## Testing and packages
 
@@ -1109,21 +1115,21 @@ Example: a list of listeners, some of which have gone.
 Answers: how do I write a test, and run it?
 From: 18, src/stdlib/testing/testing.ista
 Example: `total` of an order, in `orders.test.ista`.
-- **A test file and a suite**: `….test.ista`, a function with `@Suite{"orders"}` that gives a list of `test(title, …)`; `group` for a heading. The suite only lists them; each test runs alone, with its own memory and store.
-- **Checking**: a table: `assert(condition, message)`, `assertEq(actual, expected)` which shows both, `await expectPanic(…)`; `value!` is right in a test. A panic in the test, or in an instance it started, fails it.
-- **Setting something up**: a setup runs the test in its middle: `withClock` is one; your own as an `ista async fn withShop(body: …)`; the test gets what it passes; `setups(a, b)` joins several.
+- **A test file and a suite**: `….test.ista`, a function with `@Suite{"orders"}` that gives a list of `test(title, …)`; `group` for a heading. The suite only lists them; each test runs alone, with its own memory and store. It is an `ista fn` as soon as a test in it uses `withClock` or another durable setup (5609), and a body that waits an `async fn`: `ista fn orders() -> Array<Test>: [test("reminds", withClock, async fn(clock): …)]`.
+- **Checking**: a table: `assert(condition, message)`, `assertEq(actual, expected)` which shows both, `await expectPanic(…)`; `value!` is right in a test. A panic in the test, or in an instance it started, fails it. Two values without JSON, such as unions, are compared by `assert(a == b)`. What `expectPanic` runs is an instance of its own, so it can't use a `let` of the test. A test passes when its function returns; an instance still waiting then is dropped. An instance's panic doesn't fail the test when something waits for its `result()`.
+- **Setting something up**: a setup runs the test in its middle: `withClock` is one; your own as an `ista async fn withShop(body: …)`; the test gets what it passes; `setups(a, b)` joins several. The setup whole: `ista async fn withShop(body: ista async fn(Shop)): …; await body(Shop{…})`. Several give a tuple: `async fn((shop, clock)): …`.
 - **Many cases from a list**: `...[for total in [10, 500]: test(…)]`.
-- **Skipping, focusing, known failures**: `skip`, `only`, `failing(reason, …)`, which fails once it passes.
-- **Running them**: `ista test`, files or folders to run fewer, `--filter`, `--timeout` (5 seconds for a stuck test); the output's four signs and the exit code. Random values are the same each run.
+- **Skipping, focusing, known failures**: `skip`, `only`, `failing(reason, …)`, which fails once it passes. Each takes a group too.
+- **Running them**: `ista test`, files or folders to run fewer, `--filter`, `--timeout` (5 seconds for a stuck test); the output's four signs and the exit code. Random values are the same each run. `--filter` looks in the whole title, `orders › reminds`. An error in any file stops all.
 Elsewhere: replacing the outside → mocks; durable work → testing-instances.
 
 ### reference/mocks · Standing in for the outside
 Answers: how do I replace a function in a test?
 From: 18, src/stdlib/testing/testing.ista
 Example: a charge replaced, and its calls looked at.
-- **Replacing a function**: `const charges = mock(charge, fn(id, total): Ok("r-1"))`, for as long as `charges` is held, in the test and the instances it starts; any named function, private ones too. A second mock wins until it goes. It takes every parameter, defaults too.
+- **Replacing a function**: `const charges = mock(charge, fn(id, total): Ok("r-1"))`, for as long as `charges` is held, in the test and the instances it starts; any named function, private ones too. A second mock wins until it goes. It takes every parameter, defaults too. One that does nothing gives `()`: `mock(sendEmail, fn(to, text): ())`. A private one is imported by its name. Of several with one name the written types choose: `mock(area, fn(c: Circle): 1)`. To keep an argument, keep `clone(xs)`.
 - **What it was called with**: `charges.calls()`, a list of tuples; for one parameter `("7",)`.
-- **A clock you move**: `withClock` gives a clock that stands still; `clock.advance(3d)` sets off what is due, in order; `FakeClock{start: …}` for a certain day.
+- **A clock you move**: `withClock` gives a clock that stands still; `clock.advance(3d)` sets off what is due, in order; `FakeClock{start: …}` for a certain day. It begins at 1970-01-01. Without it, a test's time is real.
 - **A host's values and queues**: `handle<Folder>()` makes a value of a host type; `FakeQueue` stands for a host's queues, one sentence.
 - **Everything not replaced panics**: an extern without a mock panics, so no test reaches the real world. An extern value can't be replaced: read it in a function and replace that. No job runs in a test: replace the function that hands it over.
 Elsewhere: in practice → how-to/mock, how-to/test-time.
@@ -1132,8 +1138,8 @@ Elsewhere: in practice → how-to/mock, how-to/test-time.
 Answers: how do I watch durable work from a test?
 From: 18
 Example: `place(order)`: waiting, then paid.
-- **Start it, and wait until it waits**: `const run = spawn place(order)`, `await run.idle()`: goes on once everything in it waits or it is finished. Before it, nothing has happened yet.
-- **Naming a place**: `@Waypoint{"payment"}` above a line that waits; `await run.reaches("payment")`, `run.waitingAt()`. Operators see the same name.
+- **Start it, and wait until it waits**: `const run = spawn place(order)`, `await run.idle()`: goes on once everything in it waits or it is finished. Before it, nothing has happened yet. `idle`, `reaches`, `waitingAt` and `state` are imported from `/std/testing`, else "has no field or method 'idle'" (5214); `result()` needs none.
+- **Naming a place**: `@Waypoint{"payment"}` above a line that waits; `await run.reaches("payment")`, `run.waitingAt()`. Operators see the same name. A line without one is named by its place in the code, `/pkg/orders:29:3`.
 - **Its end and its state**: `await run.result()`; `run.state()`: `Running`, `Waiting`, `Panicked`, `Finished`, `Terminated`, a word for each.
 - **Crashing at every step**: `spawnCrashingEveryAwait(…)` runs every step, throws it away and runs it again; a call that comes twice shows in `calls()`.
 Elsewhere: in practice → how-to/test-crashes.
@@ -1142,20 +1148,20 @@ Elsewhere: in practice → how-to/test-crashes.
 Answers: how do I describe my package, and use another?
 From: 13.2, src/stdlib/package/package.ista
 Example: a `package.ista` with one dependency.
-- **The manifest**: the example, then a table of its fields: name (its Git address), version, `ista` range, license, `programs`, `links`. It is an ordinary file, checked like one.
-- **Adding another package**: `ista add /lib/router github.com/owner/router`, then `from '/lib/router/client' import open`; or a folder: `Source.Path(dir: "../shared")`.
-- **It is kept in your repository**: `vendor/` and `package-lock.ista`, both committed; a build downloads nothing and refuses to run when they don't match.
+- **The manifest**: the example, then a table of its fields: name (its Git address), version, `ista` range, license, `programs`, `links`. It is an ordinary file, checked like one. The package is the nearest folder, here or above, with one.
+- **Adding another package**: `ista add /lib/router github.com/owner/router`, then `from '/lib/router/client' import open`; or a folder: `Source.Path(dir: "../shared")`. What it writes: `Source.Git(url: "github.com/owner/router", ref: "v1.4.2")`, `ref` a tag, a branch or a commit; without `#ref` it picks the newest release. No version ranges: you get what is written until `ista update`. Only packages your own manifest links can be imported.
+- **It is kept in your repository**: `vendor/` and `package-lock.ista`, both committed; a build downloads nothing and refuses to run when they don't match. A file edited in `vendor/` is noticed by `ista verify` only: run it in CI.
 - **Updating and checking**: the commands in a table: `add`, `remove`, `update`, `vendor`, `verify`.
-- **What a package can't do**: it is source only: no scripts at install, no access but through externs that your host must give.
+- **What a package can't do**: it is source only: no scripts at install, no access but through externs that your host must give. `ista add` lists the externs of what it fetches, and refuses a package without a license file.
 
 ### reference/package-copies · Two copies of one package
 Answers: what if two packages need different versions of a third?
 From: 13.2
 Example: a router and a form library that both use `forms`.
 - **Each package gets what it asked for**: so two versions can stand side by side, and their types are different types: a value of one doesn't fit the other. How the message looks.
-- **Sharing one copy**: `ista add` and `update` share where versions are compatible and say so; written `Source.Symlink(path: "/lib/forms")`.
+- **Sharing one copy**: `ista add` and `update` share where versions are compatible and say so; written `Source.Symlink(path: "/lib/forms")`. Compatible: the same first number, or below 1.0 the same first two; the highest stays.
 - **Overriding a link of a dependency**: `"/lib/router:/lib/forms": Source.Git(…)`; only your own package can, for a link that exists.
-- **Names stay when versions change**: a running instance knows a package by its path, so updating is safe and moving it to another path isn't.
+- **Names stay when versions change**: a running instance knows a package by its path, so updating is safe and moving it to another path isn't. Sharing moves a copy too; `ista add` prints its new path.
 
 ## Generic code
 
@@ -1164,8 +1170,8 @@ Answers: how do I write code once for every type, and what may it do with one?
 From: 8.1
 Example: `Page<T>`: one page of results of anything, and `firstPage`, which cuts it from a list.
 - **A type left open**: first the function written for `Order`, then the same for `Customer`; `fn firstPage<T>(items: Array<T>, size: Int) -> Page<T>` is both. A union in its place would lose which one it was.
-- **The type is found at the call**: from the arguments, or from where the result goes; written when neither says it: `read<Int>("42")`. Several arguments for one `T` must agree; a union is never invented for them.
-- **Structs, enums and aliases take them too**: `struct Page<T> { items: Array<T>, next: String? }`; a type parameter's name is PascalCase.
+- **The type is found at the call**: from the arguments, or from where the result goes; written when neither says it: `read<Int>("42")`. Several arguments for one `T` must agree; a union is never invented for them. Only `none` joins by itself: `pair(1, none)` gives an `Array<Int?>`, `pair(1, "a")` is refused. Write all type arguments or none.
+- **Structs, enums and aliases take them too**: `struct Page<T> { items: Array<T>, next: String? }`; a type parameter's name is PascalCase. A function on one names the parameter again: `fn count<T>(self: Page<T>) -> Int`, called `page.count()`; one for `Page<Int>` alone: `fn sum(self: Page<Int>) -> Int`; one of the type itself: `fn Page.empty<T>() -> Page<T>`, called `Page.empty<String>()`.
 - **What the body may do**: keep, pass on, put in a list, compare with `==`. `item.total` or `a < b` is refused, since not every type has it; a condition allows it, `T: Comparable`, one line, link to the next page. Show the refusal and the fix.
 - **A default type**: `Result<T, E = Error>`, so `Result<Int>` is enough; trailing ones only.
 - **Checked once, compiled for each type**: a mistake in the body shows at the declaration, never at somebody's call; calls cost nothing extra.
@@ -1176,11 +1182,11 @@ Leave out: `<` read as a comparison, the order inference settles in, endless ins
 Answers: how do I say what a type must be, and what do `:`, `extends`, `within`, `in` and `exactly` each ask?
 From: 8.5, 8.1
 Example: the dearest of some items, whatever they are; then `Status`, and `Point` beside a `Point3` with one field more.
-- **After the colon**: one table with what each lets the body do: a trait (`T: Comparable`: its functions), a type (`T: Status`: use it as a `Status`), fields in braces (`T: { total: Int }`: read them).
+- **After the colon**: one table with what each lets the body do: a trait (`T: Comparable`: its functions), a type (`T: Status`: use it as a `Status`), fields in braces (`T: { total: Int }`: read them). Braces here ask for at least these fields; as the type of a parameter, `p: { x: Int }`, they mean exactly these.
 - **What the colon stands for**: it is short for one of two words, chosen by what follows. Before a trait or fields it is `extends`: the type *has* these. Before a type it is `within`: each of its values *is* one of these. `T: Comparable` is `T extends Comparable`, `T: Status` is `T within Status`; both spellings are accepted, `ista fmt` writes the colon, and the wrong word is an error that says so (`T extends Status`).
 - **Four questions about a type**: the page's main table, a row for each word, with what it asks, a type that passes, one that doesn't: `T extends Point` (has `Point`'s fields: `Point3` passes), `T within Status` (some of its values: `"draft"`, `"draft" | "sent"`, `Status`), `S in Status` (one member: `"draft"`, not `"draft" | "sent"`), `exactly Status` (that type and no other). Below it where each may stand: `extends`, `within` and `in` on a type parameter; `exactly` only on a shape's field or in a type `match`.
 - **When you must write the word**: `T: Point` means "a `Point`", which only `Point` is, and gets a warning; any struct with its fields is `T extends Point`. `in` and `exactly` have no short form.
-- **More than one**: `T: Comparable & Stringable` for both, `|` for either; between conditions with a word, `and` and `or`: `S in Status and Stringable`, `T: None or extends Point`. With `|` or `or` the body tests first.
+- **More than one**: `T: Comparable & Stringable` for both, `|` for either; between conditions with a word, `and` and `or`: `S in Status and Stringable`, `T: None or extends Point`. With `|` or `or` the body reads what all of them have, and tests first for the rest.
 - **What a caller sees**: the message for a type that doesn't fit, whole, and what to add to the type.
 - **Why not a plain parameter?**: `fn pick<T: Status>(a: T, b: T) -> T` gives back the caller's exact type, a plain `Status` parameter a `Status`. Where only the value matters, use the plain one.
 - **A condition between two parameters**: `<U, T: U>`: every `T` is a `U`; one example that widens a list's item.
@@ -1192,23 +1198,23 @@ Answers: how do I ask for what a type can do, and how does a type offer it?
 From: 8.2, 13.1
 Example: `Priced`: a `Ticket` and a `Room`, and a total over a list of either.
 - **A list of functions a type must have**: `trait Priced: fn price(self: Self) -> Int`; no bodies, no fields, no defaults. Shared code is an ordinary generic function.
-- **Meeting one is having the functions**: nothing to declare; `struct Ticket implements Priced` has it checked at the type. A function that takes more or gives something narrower also fits.
+- **Meeting one is having the functions**: nothing to declare; `struct Ticket implements Priced` has it checked at the type. A function that takes more or gives something narrower also fits. A list can meet one when its items do: `fn price<T: Priced>(self: Array<T>) -> Int`, in the trait's file. More parameters are fine when they have defaults.
 - **Reading a value**: `fn get name(self: Self) -> String`, met by a field or a getter; generic code reads it, never writes it.
 - **Functions without a value**: `fn Self.zero() -> Self`, called `T.zero()` in generic code; example: a sum that starts at zero.
 - **Traits with parameters, and `Self`**: `trait Source<T>`; `Self` is the type that meets it.
 - **One trait built on others**: `trait Ordered extends Comparable & Stringable:`; meeting it is meeting each.
 - **Where the functions must stand**: in the type's file or the trait's, so a type means the same everywhere. So you can give your trait to `String`, but not somebody's trait to somebody's type: pass a function there. The warning you get when it stands elsewhere.
-- **Unions meet a trait when every member does**: `x.toString()` on an `Int | String`; not for traits that compare two of one type.
+- **Unions meet a trait when every member does**: `x.toString()` on an `Int | String`. The trait must be in view: import `Priced` beside the union, though a call on a single `Ticket` needs no import; without it, "has no field or method" (5214). Not for a trait `any` can't take: link to any-types.
 
 ### reference/any-types · Values of different types together
 Answers: how do I keep an `Email` and an `Sms` in one list?
 From: 8.3, 11.3
 Example: `Notifier`, and everyone to be told of an order.
-- **`any(Notifier)`**: a value of any type that meets the trait; it goes in by itself; `Array<any(Notifier)>`; two traits with `&`, an optional as `any(Notifier)?`.
+- **`any(Notifier)`**: a value of any type that meets the trait; it goes in by itself; `Array<any(Notifier)>`; two traits with `&`, an optional as `any(Notifier)?`. A list of `Email`s fits an `Array<any(Notifier)>`. Fields can be asked for too, to be read: `any({ name: String })`.
 - **Generic or `any`?**: a table: one type for each call, known and given back, static functions work; or many types in one list, decided while it runs.
-- **Calling and reading through it**: the trait's functions and getters, nothing else; a getter can't be written.
-- **Finding out what is inside**: `match` with `case Email as email:`, always ending in `case _:`, since types are never all known. A generic type can't be tested for.
-- **Which traits can't be used so**: those that take a second `Self` (`Comparable`) or a static function (`Default`), since there is no one type to give. The message.
+- **Calling and reading through it**: the trait's functions and getters, nothing else; a getter can't be written. `==` works: the same type and equal values.
+- **Finding out what is inside**: `match` with `case Email as email:`, always ending in `case _:`, since types are never all known. A generic type can't be tested for. `if x is any(Priced) as p:` asks whether it meets another trait.
+- **Which traits can't be used so**: those whose functions name `Self` anywhere but as their first parameter: a second one (`Comparable`), a result (`fn copy(self: Self) -> Self`), a type inside it (`Self.Data?`), or no value at all (`Default`), since the type is known only while it runs. The message (5150), and the way out: a second trait whose functions name plain types.
 - **Sending one, and JSON**: `any(Notifier & Sendable)` to send it; it is never read from JSON.
 
 ### reference/associated-types · Types a trait asks for
@@ -1216,7 +1222,7 @@ Answers: how does a type name another type that belongs to it?
 From: 5.2, 8.2, 8.1
 Example: a form field and the data it gives: `TextField` gives a `String`, `NumberField` an `Int`.
 - **A type inside a struct**: `type Data = Int` among its fields, read `NumberField.Data`; with a parameter, `Field<Int>.Data`.
-- **A trait that asks for one**: `trait FormField: type Data` and `fn read(self: Self) -> Self.Data?`; generic code says `fn valueOf<F: FormField>(field: F) -> F.Data?`.
+- **A trait that asks for one**: `trait FormField: type Data` and `fn read(self: Self) -> Self.Data?`; generic code says `fn valueOf<F: FormField>(field: F) -> F.Data?`. Such a trait can't stand in `any(…)`, so there is no `Array<any(FormField)>`: link to any-types.
 - **With a condition**: `type Data: Stringable`, so the body can print it.
 - **A parameter or a type inside?**: a parameter when the user of the type chooses it, a type inside when the type itself does. A type has only one of each name.
 - **Give the type argument yourself**: `fn f<T>(x: Field<T>.Data)` can't find `T` from the argument: `f<Int>(5)`.
@@ -1225,11 +1231,11 @@ Example: a form field and the data it gives: `TextField` gives a `String`, `Numb
 Answers: how do I make `+`, `<` or `x[k]` work for my type?
 From: 10.2, 6.2, 8.4
 Example: `Money { amount: Decimal, currency: String }`.
-- **`+` is a function**: `fn op_add(left: Money, right: Money) -> Money` in the type's file. One table: operator, function, trait. `==` works already and can't be changed, nor can `and`, `or`, `=`; no new operators.
+- **`+` is a function**: `fn op_add(left: Money, right: Money) -> Money` in the type's file. One table: operator, function, trait. `==` works already and can't be changed, nor can `and`, `or`, `=`; no new operators. `+=` comes with it.
 - **Ordering**: `op_compare` gives a negative number, zero or a positive one, and with it `<`, `<=`, `>`, `>=` and `sort()`.
 - **Mixed types**: `op_multiply(left: Money, times: Int)` for `money * 3`; `3 * money` is another function.
-- **Reading and writing by key**: `op_index(self, key)`, `op_setIndex(self: &…, key, value)`.
-- **Calling a value**: `op_call`: a struct used like a function, still no function value.
+- **Reading and writing by key**: `op_index(self, key)`, `op_setIndex(self: &…, key, value)`. An item read so is a copy: `grid[0].push(1)` is refused: change a `clone` and assign it back. With a `default` function too, a map literal builds the type: `const shelf: Stock = ["lamp": 4]`.
+- **Calling a value**: `op_call`: a struct used like a function, still no function value. It takes a block: `Panel{title: "Leave"} { … }`.
 - **In generic code**: `T: Addable` for `a + b`; the sum of a list.
 Leave out: which operators can't be overloaded, beyond one sentence.
 
@@ -1253,16 +1259,16 @@ Example: a list, a printer that takes values, and an inbox, each of `Int` where 
 - **What only gives values fits a wider one**: every `Int` read from the list is an `Int?`, so `Array<Int>` fits `Array<Int?>`; also structs that hold a `T`.
 - **What only takes values goes the other way**: a printer that takes any `Int?` can stand where one for `Int` is asked.
 - **What does both must match exactly**: were an `Inbox<Int>` an `Inbox<Int?>`, someone could send a `none` that the receiver never expected; told step by step.
-- **Handles always match exactly**: `Slot`, `Inbox`, `Shared`, and a map's keys; what to do: make it with the wider type.
+- **Handles always match exactly**: `Slot`, `Inbox`, `Shared`, `Future`, and a map's keys; what to do: make it with the wider type.
 - **Functions and traits follow the same rule**: `fn(Int?) -> Int` fits `fn(Int) -> Int?`; `any(Source<Int>)` fits `any(Source<Int?>)`.
-- **Saying it**: the compiler works it out; `struct Source<gives T>` or `takes T` has it checked, for a type others rely on.
+- **Saying it**: the compiler works it out; `struct Feed<gives T> { next: fn() -> T }`, or `takes T`, has it checked, for a type others rely on; a trait takes neither word.
 
 ### reference/member-parameters · A type that is one of a few
 Answers: how do I write code for one member of a union, known at each call?
 From: 8.1
 Example: `Status`, and an entry of a report for one status.
-- **`S in Status`**: exactly one of its members; side by side with `S: Status`, which may be several: `label<S in Status>(s: S)` called with `"draft"` gives `S` the `"draft"`.
-- **Its value is its name**: where the members are literals, `S` is also that value in the body: `label<"draft">()` needs no argument.
+- **`S in Status`**: exactly one of its members; side by side with `S: Status`, which may be several: both take `"draft"` and keep it; `S: Status` also takes a plain `Status`, and then `S` is the whole union, while `S in Status` refuses it, so the body can count on one.
+- **Its value is its name**: where the members are literals, `S` is also that value in the body: `label<"draft">()` needs no argument. Not with `S: Status`: the compiler asks for `in` (5890).
 - **A union has to be narrowed first**: passing a `Status` is refused; in `case "draft" as s:` it fits.
 - **In a struct**: `struct Entry<S in Status> { state: S, count: Int }`, so an `Entry<"paid">` can't be mistaken for another.
 
@@ -1272,9 +1278,9 @@ Example: `Status`, and an entry of a report for one status.
 Answers: how do I write code for any struct that has certain fields?
 From: 8.6, 8.5
 Example: a total over anything with a `price`: a `Lamp` and a `Room`.
-- **The fields a struct must have**: `fn total<S: { price: Int }>(items: Array<S>) -> Int`; more fields are welcome; the caller's own type is kept. A shape is a condition, never the type of a variable: the message for `p: HasPrice`.
+- **The fields a struct must have**: `fn total<S: { price: Int }>(items: Array<S>) -> Int`; more fields are welcome; the caller's own type is kept. A shape is a condition, never the type of a variable: the message for `p: HasPrice`. `nick: String?` still asks for the field. A getter doesn't count: ask for it with a trait.
 - **Naming one**: `shape HasPrice { price: Int }`, `shape LineItem extends HasPrice { quantity: Int }`, `next: Self?` for the struct itself.
-- **Writing a field needs `exactly`**: `price: exactly Int`: without it the field may hold something narrower, such as only `5`, so writing is refused. One refused example and its fix.
+- **Writing a field needs `exactly`**: `price: exactly Int`: without it the field may hold something narrower, such as only `5`, so writing is refused. One refused example and its fix. A changed copy needs it too, and is written with `struct`: `fn raised<S: { price: exactly Int }>(item: S) -> S: struct{...item, price: item.price + 1}` keeps all other fields.
 - **A condition on every other field**: `[_]: Stringable`: what a loop over all fields needs; link to field-loops.
 - **Fields inside fields**: `address: { city: String }` in a shape; a trait as a field's condition: `id: Stringable`.
 - **A shape, a trait or a struct type?**: one table: one known struct, its functions, its stored fields. Only structs meet a shape, never an enum, a union or a shared struct: for those a trait with a `get`.
@@ -1297,7 +1303,7 @@ Example: a `Settings` struct and the half-filled form for it.
 - **A field for each field**: `type Draft<S: {}> = { [F in keyof(S)]: S[F]? }`; read it aloud once: for each name `F`, a field of that name with that type, made optional.
 - **Some of the fields**: `Pick<Order, "id" | "total">`, `Omit<Order, "items">`, both without an import.
 - **Extra fields beside them**: `{ id: String, [F in keyof(S)]: S[F] }`; over names of your own: `{ [K in "low" | "high"]: Int }`.
-- **Building one**: `struct{for name, value in ...settings: [name]: value}`: a struct from a loop; field-loops has the loop.
+- **Building one**: `struct{for name, value in ...settings: [name]: value}`: a struct from a loop; field-loops has the loop. Fields of your own come first: `struct{extra: 1, for name, value in …}`. From the type alone: `fn empty<S: { [_]: Default }>() -> S: struct{for K in keyof(S): [K]: S[K].default()}`.
 - **A struct that takes in another's fields**: `struct Saved<S: {}> { id: String, ...S }`, built with all the fields side by side.
 Elsewhere: changing each field's type by what it is → type-matches.
 
@@ -1305,7 +1311,7 @@ Elsewhere: changing each field's type by what it is → type-matches.
 Answers: how do I do something for every field of any struct?
 From: 11.2, 10.5, 5.5
 Example: a report of what changed between two orders.
-- **Each field with its name**: `for name, value in ...order:`, once for each field, in alphabetical order; the `...` tells it from a loop over items. `other[name]` is the same field of another.
+- **Each field with its name**: `for name, value in ...order:`, once for each field, in alphabetical order; the `...` tells it from a loop over items. `other[name]` is the same field of another. `result[name] = value` writes it, where `result` is a `let` of the same type.
 - **Each turn has its own type**: the body is checked for each field by itself, so `value` is an `Int` in one turn and a `String` in the next, and `match value: case Int as n:` picks code for that field alone.
 - **Without a value**: `for K in keyof(S):`; `K` is the name, `S[K]` the type, whose static functions can be called: `S[K].default()`; `annotation<Label, S, K>()` reads what is attached.
 - **In generic code**: `S: { [_]: Stringable }` says what every field can do, since the fields aren't known.
@@ -1318,12 +1324,12 @@ Example: a report of what changed between two orders.
 Answers: how do I say "for an array its item, else the type itself"?
 From: 4.6, 5.5
 Example: the data a form field gives, for a field, a list and a group of fields.
-- **A `match` on a type**: `type ItemOf<T> = match T:` with `case Array<infer I>: I` and `case _: T`; the first case that fits gives the type. A case takes any condition, with the same words and the same short form as a type parameter: `case Comparable:`, `case extends Point:`, `case in Status:`, `case { id: Int }:`, `case String:` (short for `within String`).
-- **Naming a part**: `infer I` in a list, a struct's field (`case { id: infer K }:`), a function's result.
+- **A `match` on a type**: `type ItemOf<T> = match T:` with `case Array<infer I>: I` and `case _: T`; the first case that fits gives the type. A case takes any condition, with the same words and the same short form as a type parameter: `case Comparable:`, `case extends Point:`, `case in Status:`, `case { id: Int }:`, `case String:` (short for `within String`). It stands only as the whole of an alias or of a type inside a struct.
+- **Naming a part**: `infer I` in a list, a struct's field (`case { id: infer K }:`), a function's result, or its parameters as a tuple (`case fn(...infer A) -> infer R: A`).
 - **A union goes through one member at a time**: so `ItemOf<Array<Int> | String>` is `Int | String`; a member that no case takes drops out, which filters a union: `case String: T`.
-- **Matching a union whole**: put it in a tuple: `match (T,):` with `case (exactly Status,):`, the one place `exactly` is needed here.
+- **Matching a union whole**: put it in a tuple: `match (T,):` with `case (exactly Status,):`, the one place `exactly` is needed here. A tuple also matches two types at once: `match (A, B):`.
 - **Types that go deep**: an alias that uses itself: the data of a form whose fields may be forms; it must end.
-- **What generic code can do with one**: inside a function it is unknown until the type is; it can't be worked out from an argument: give the type.
+- **What generic code can do with one**: inside a function it is unknown until the type is; it can't be worked out from an argument: give the type. A value of it can go where all its cases' types can go; making one there is refused.
 - **A better message for no match**: `@OnEmpty{"wants a list, given {T}"}`.
 
 ### reference/packs · Functions of any parameters
@@ -1331,8 +1337,8 @@ Answers: how do I wrap a function without knowing its parameters?
 From: 8.1, 6.4
 Example: `counted(f)`, a function that counts its calls and passes them on.
 - **`...A` stands for a list of types**: `fn counted<...A, R>(esc f: fn(...A) -> R) -> fn(...A) -> R`; for `area(width, height)` it is `(Int, Int)`.
-- **Taking them and handing them on**: `fn(...args: A) -> R: { …; f(...args) }`; `args` is a tuple that can be kept, compared and spread into the same list.
-- **Keeping the function's mark**: `Fn<A, R, M, S>` read part by part: parameters, result, mark, whether it can be sent; so a wrapper of a live function stays live.
+- **Taking them and handing them on**: `fn(...args: A) -> R: { …; f(...args) }`; `args` is a tuple that can be kept, compared and spread into the same list. Parameters of your own come before: `fn timed<...A, R>(label: String, f: fn(...A) -> R, ...args: A) -> R: f(...args)`.
+- **Keeping the function's mark**: `Fn<A, R, M, S>` read part by part: parameters, result, mark, whether it can be sent; so a wrapper of a live function stays live. `fn(Int, String) -> Bool` is short for `Fn<(Int, String), Bool>`; the long form is written only to name the mark or whether it can be sent.
 - **What can't be done with one**: no reading its parts, no condition on it, one for each function and last; types can't have one.
 
 ### reference/type-operators · The algebra of types
@@ -1373,7 +1379,7 @@ Leave out: the order of several that resolve together, who holds a resolver.
 Answers: how do I attach information to a field or a function, and read it?
 From: 5.5, 5.1
 Example: `@Column{"customer_name"}` on the fields of a row, and the list of columns made from it.
-- **A value attached to a declaration**: a struct value with `@`, on the line above or before it; its fields are known while compiling, as a file's constants are.
+- **A value attached to a declaration**: a struct value with `@`, on the line above or before it; its fields are literals, constants, variants, structs and lists of these. They can't call a function: name a constant that does.
 - **The ones the language has**: a table: annotation, stands on, what it does, its page.
 - **Your own**: any struct; on fields, functions, structs, enums and constants, each once; not on a field of a struct without a name. A host can read them from a built program.
 - **Reading one**: `annotation<Column, S, K>()?.name ?? K` for each field in a loop, `annotation<Table, S>()` for the type; `none` where there is none; worked out while compiling.
@@ -1383,7 +1389,7 @@ Example: `@Column{"customer_name"}` on the fields of a row, and the list of colu
 Answers: how does my library explain a mistake in its own words?
 From: 5.5
 Example: a trait `Row` for things a table can show.
-- **A trait that isn't met**: `@OnUnmet{message: "{Self} can't be shown in a table: …"}`; `{Self}` is the type, `{T}` a parameter, `{{` a brace. The message before and after.
+- **A trait that isn't met**: `@OnUnmet{message: "{Self} can't be shown in a table: …"}`; `{Self}` is the type, `{T}` a parameter, `{{` a brace. The message before and after. A `note:` adds a second line, for what to declare.
 - **A result left unused**: `@MustUse{"…"}` on a struct or enum makes ignoring it an error.
 - **A function to stay away from**: `@Warn{"Use 'charge'."}` warns wherever it is used; `@BlocksRelease` beside it makes a release build refuse.
 - **Code not written yet**: `todo()` stands for any body: it warns, panics when run, and a release build refuses it.
@@ -1417,7 +1423,7 @@ Elsewhere: what an inbox is → inboxes; building the host → node-host.
 ### how-to/deadlines · Set a deadline
 Answers: how do I stop waiting after a while?
 Example: an answer wanted within two days.
-- **Opening**: `select` with the wait and `time.delay`; the loser is withdrawn, so nothing is left to cancel.
+- **Opening**: `select` with the wait and `time.delay`; the loser is withdrawn, so nothing is left to cancel. In a host of your own a job isn't cut short this way: its limit belongs in the host's function.
 - **One deadline over several waits**: make the timer before the loop. The mistake, a timer made in each turn that never ends the loop, stands beside it.
 - **Until a time of day**: `time.at`; one that has passed is ready at once.
 - **Extending a deadline**: a `let` holding the timer, assigned anew when more time is given.
@@ -1501,7 +1507,7 @@ Example: an order with lines.
 - **Opening**: `json.parse<Order>(text)` and `json.stringify`; the struct is the schema; the place an `Err` names.
 - **Fields with other names**: the three annotations in one struct.
 - **Several shapes**: an enum and its `_type`; exact texts for two values.
-- **JSON whose shapes somebody else chose**: read `Json` and match on it.
+- **JSON whose shapes somebody else chose**: read `Json` and match on it. One is written as plain values: `const reply: Json = ["id": "17", "tags": ["new", none]]`. When read, a whole number is an `Int`, `3.0` too, so a price needs both cases.
 - **Numbers, unknown fields and order**: exact integers, ignored extras, sorted keys.
 Elsewhere: what each type becomes, forms of your own → json-values.
 
@@ -1510,7 +1516,7 @@ Answers: how do I check what a person typed, and say what to change?
 Example: a leave request's email and number of days.
 - **Opening**: turn input into a struct once, at the edge; an `Err` whose message says what to enter.
 - **Every problem at once**: a map from field to message.
-- **A value that can't be wrong**: a struct with a private field, made only by `parse`.
+- **A value that can't be wrong**: a struct with two private fields, `struct Email { _text: String, _checked: Unit }`, made only by `Email.parse`, and a getter to read it. One private field isn't enough: anyone could write `Email{"nonsense"}`.
 - **What is already checked for you**: types of what your host passes in; check only what a type can't say.
 Must say: bad input is no bug, so never a `panic`.
 
@@ -1518,7 +1524,7 @@ Must say: bad input is no bug, so never a `panic`.
 Answers: how do I add, tax and split amounts exactly?
 Example: an invoice.
 - **Opening**: `Decimal`, with the invoice's exact figures; `Float` doesn't mix with it.
-- **Round once, where a rule says so**: to the cent; ties away from zero or to even.
+- **Round once, where a rule says so**: to the cent; ties away from zero or to even. Only dividing rounds by itself, to 34 digits, and it panics for a zero.
 - **Split without losing a cent**: the remainder to the first ones.
 - **Keep the currency with the amount**: a struct.
 - **From text, to text, as JSON**: `Decimal.parse` takes a point, no comma and no currency sign; `toFixed(2)` always shows two digits where `toString()` drops zeros at the end; JSON is text, so no reader rounds it. An `Int` of cents is as exact, where a service wants one.
@@ -1652,7 +1658,7 @@ Example: `prices`, used by a till.
 - **Use it from a folder beside it**: the link, `ista vendor`, the import.
 - **Use it from Git**: a tag, `ista add`, what to commit; choosing, moving and checking a version.
 - **Functions it needs from the host**: their keys, and why to take a function as a parameter instead.
-- **Before others use it**: a short list.
+- **Before others use it**: a short list. A license file beside `package.ista` is on it.
 Elsewhere: the manifest and lockfile → packages; two versions → package-copies.
 
 # Tools · `tools/`
@@ -1706,7 +1712,7 @@ From: the current page's references
 - **createRuntime**: the call; a table of its options, one of its functions: `deploy`, `programOf`, `inspect`, `retry`, `terminate`.
 - **A deployed program**: `activate` with a table of its options and one of what it gives, and its two warnings (timers wait for jobs; never two activations of one instance at once); `start`; `outcomeText`; which functions a host can start and how they are named.
 - **States**: a table: `ready`, `waiting`, `finished`, `panicked`, `terminated`, and what each also has.
-- **Your functions**: how values arrive and go back; the last argument, about the call, in a table; those that answer later: `resolver()`, `resolve`, `tryResolve`, `onCancel`, with a button as the example.
+- **Your functions**: how values arrive and go back; the last argument, about the call, in a table; those that answer later: `resolver()`, `resolve`, `tryResolve`, `onCancel`, with a button as the example. What a function gets is frozen: copy it before changing it. A value given twice, unchanged, is the same object (`===`) while the instance is in memory, so a page can skip drawing it.
 - **ista/live**: `start` of a built program with nothing kept; its options and its three outcomes.
 - **ista/store**: the seven functions by name, and `memoryStore()`; what each does is in own-store.
 - **ista/clock**: `realTime`, and `ManualClock` for tests.
