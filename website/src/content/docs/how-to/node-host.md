@@ -125,16 +125,20 @@ node server.mjs
    curl localhost:3000/orders -d '{"id":"7","item":"lamp","total":40}'
    ```
 
+   The order now waits:
+
    ```json
    null
    {"id":"7","status":"waiting for payment"}
    ```
 
-2. Look at the mail that would go out. The invoice is there:
+2. Look at the mail that would go out:
 
    ```sh
    curl localhost:3000/outbox
    ```
+
+   The invoice is there:
 
    ```json
    [{"key":"invoice order-7#0 7 40","text":"Order 7: please pay 40 euros."}]
@@ -142,11 +146,13 @@ node server.mjs
 
 3. Stop the server with Ctrl+C, and start it again.
 
-4. Pay. The order was still waiting, and goes on:
+4. Pay:
 
    ```sh
    curl localhost:3000/payments -d '{"order":"7","id":"p1","euros":40}'
    ```
+
+   The order was still waiting, and goes on:
 
    ```json
    {"id":"7","status":"shipped as B4-7"}

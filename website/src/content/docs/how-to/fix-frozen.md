@@ -26,12 +26,14 @@ curl localhost:3000/orders -d '{"id":"9","item":"globe","total":25}'
 curl localhost:3000/payments -d '{"order":"9","id":"p1","euros":25}'
 ```
 
+Both answer the same:
+
 ```json
 {"id":"9","status":"waiting for payment"}
 {"id":"9","status":"waiting for payment"}
 ```
 
-It was paid and still waits. The server's terminal says why:
+The order is paid and still waits. The server's terminal says why:
 
 ```text
 order-9 froze: No shelf holds a globe.
@@ -45,6 +47,8 @@ This route lists what is frozen:
 ```sh
 curl localhost:3000/frozen
 ```
+
+The globe's order is there:
 
 ```json
 [{"name":"order-9","state":{"kind":"panicked","message":"No shelf holds a globe.","trace":"at /pkg/orders.place (/pkg/orders:31:40)"},"waitingAt":[{"location":"/pkg/orders:28:5"}]}]
@@ -69,6 +73,8 @@ curl localhost:3000/shelves -d '{"item":"globe","shelf":"C2"}'
 curl -X POST localhost:3000/retry/9
 curl localhost:3000/orders/9
 ```
+
+The order goes on and ships:
 
 ```json
 null

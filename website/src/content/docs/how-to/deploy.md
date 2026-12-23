@@ -24,7 +24,7 @@ Restart the server, and it has both:
 - **New orders** run the newest build, the last one by name.
 - **Orders that were waiting** go on with [the build they began with](/concepts/versions/), as long as its file is there. Each save names its build, and the host finds it with `runtime.programOf(name)`.
 
-So there is nothing to migrate, and no need to wait for old orders to finish.
+So there is nothing to migrate.
 
 :::caution[Watch out]
 Names sort as text, so `10.mjs` comes before `2.mjs` and wouldn't be the newest. Dates such as `2026-12-22.mjs` sort right.
@@ -36,8 +36,8 @@ While old instances run, the host works for them too:
 
 - **Keep the `extern` functions they call.** A function whose parameters change gets another key, so provide the old and the new one for a while.
 - **Keep what they mean.** An old program still sends what it always sent.
-- **Call only what the instance's build has.** If `paid` takes a third value in the new build, orders on the old one still take two. Give the changed function another name, and look in `runtime.programOf(name).tables.starts` for the one to call.
-- **Keep shared tables fit for both.** Old and new instances write to the same tables of yours, so a changed column has to suit both, as in any rolling deploy.
+- **Call only what the instance's build has.** If `paid` takes a third value in the new build, orders on the old one still take two. Give the changed function another name, and call the one that `runtime.programOf(name).tables.starts` lists.
+- **Keep shared tables fit for both.** Old and new instances write to the same tables of yours, so these have to suit both, as in any rolling deploy.
 
 ## Remove an old build
 
@@ -45,19 +45,15 @@ A build can go when no instance needs it. The host counts them:
 
 ::program{file="shop/host.mjs" part="versions"}
 
-It counts what still waits, and the server gives the numbers:
-
-```sh
-curl localhost:3000/versions
-```
+The server gives the numbers under `/versions`:
 
 ```json
 {"3b59f0e2…":2,"a81c44d0…":15}
 ```
 
-Each key is the hash of a build, which its module has as `program.compiled.hash`. Once the old hash is gone from the list, and [`/frozen`](/how-to/fix-frozen/) shows no order that you still want to retry, delete the file.
+Each key is a build's hash, which its module has as `program.compiled.hash`. Once the old hash is gone from the list, delete the file. An order that froze before its first save isn't counted, so look at [`/frozen`](/how-to/fix-frozen/) first.
 
-If you delete it too early, the newest build takes over the orders that it can. One that it can't take over stops the server from starting, with an error that names the order and what is missing:
+If you delete it too early, the newest build takes over the orders that it can. One that it can't stops the server from starting, and the error names what is missing:
 
 ```text
 The instance 'order-7' was committed by another program, which the one running can't stand for. It has no:
@@ -82,7 +78,7 @@ An instance that runs for years needs its build for years. So let each one do a 
 await host.begin('account-acme-2027-01', '/pkg/accounts.month(String)', ['acme']);
 ```
 
-A daily job in your host can do this, because `begin` starts an instance only if there is none of that name. Each month then runs the newest build. What one month hands to the next, such as a balance, goes through your database or an argument.
+A daily job in your host can do this, because `begin` starts an instance only if there is none of that name. Each month then runs the newest build. A balance goes to the next one through your database or an argument.
 
 The instance shouldn't `spawn` the next one itself, because what it spawns runs the same build.
 
@@ -92,4 +88,4 @@ The instance shouldn't `spawn` the next one itself, because what it spawns runs 
 npx ista build orders.ista --out builds/2.mjs --release
 ```
 
-A release build leaves out names and lines, so it is smaller, but the trace of a panic is empty. That suits a browser. On a server, the traces are worth more than the size.
+A release build leaves out names and lines, so the trace of a panic is empty. That suits a browser, where size matters. On a server, keep the traces.

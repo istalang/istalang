@@ -1,6 +1,6 @@
 ---
 title: Share code between packages
-description: How two programs use the same code: it becomes a package of its own, which each of them links by its folder or by its Git address.
+description: How two programs use the same code. It becomes a package of its own, which each of them links by its folder or by its Git address.
 references:
   - website/programs/prices/prices.ista
   - website/programs/prices/package.ista
