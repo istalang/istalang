@@ -7,7 +7,9 @@ website/programs/*/builds/
 coverage/
 *.tsbuildinfo
 .DS_Store
-.claude/worktrees/
+.claude/
+/CLAUDE.md
+/docs/work/done/
 
 # vitest json reporter output
 .vitest/
