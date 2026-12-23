@@ -2,8 +2,8 @@
 
 # part: imports
 from '/std/reactives' import (
-  Computed, computed, EditTarget, ReactiveSetup, Scope, scope
-  State, state
+  Computed, computed, EditTarget, ReactiveScope, ReactiveSetup
+  scope, State, state
 )
 from './screen' import Event, input, nextEvent, Part, show
 
