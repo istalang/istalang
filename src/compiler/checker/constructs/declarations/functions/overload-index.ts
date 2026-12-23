@@ -43,13 +43,13 @@ export class OverloadIndex {
     }
   }
 
-  /** The overloads that may take a call every one of `functions` takes. */
+  /**
+   * The overloads that may take a call every one of `functions` takes: where one of them has a form,
+   * such a call's first argument is of it, whatever the others take.
+   */
   beside(...functions: readonly FunctionDeclaration[]): readonly FunctionDeclaration[] {
-    const forms = functions.map((each) => this.#formOf(each));
-    const [form] = forms;
-    return form === undefined || forms.includes(undefined)
-      ? this.#all
-      : [...(this.#byForm.get(form) ?? []), ...this.#formless];
+    const form = functions.map((each) => this.#formOf(each)).find((each) => each !== undefined);
+    return form === undefined ? this.#all : [...(this.#byForm.get(form) ?? []), ...this.#formless];
   }
 
   #formOf(declaration: FunctionDeclaration): Form | undefined {
