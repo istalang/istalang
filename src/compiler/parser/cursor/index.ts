@@ -63,15 +63,13 @@ import {
 } from './regions.ts';
 import { type CursorMark, LastReading } from './states.ts';
 import {
+  type CursorToken,
   endsAngleList,
   type Indentation,
-  type LineBreak,
   lineHeadOf,
   restAfterAngle,
   tokenAt,
 } from './tokens.ts';
-
-export type CursorToken = Token | LineBreak;
 
 export type CursorKind = CursorToken['kind'];
 

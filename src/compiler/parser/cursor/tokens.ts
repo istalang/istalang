@@ -11,11 +11,14 @@ export interface Indentation {
 }
 
 /** What stands in for the next token where a line break ends the current construct. */
-export interface LineBreak {
+interface LineBreak {
   readonly kind: 'lineBreak';
   /** Empty, just after the last token consumed. */
   readonly span: Span;
 }
+
+/** What the next token reads as where the cursor stands. */
+export type CursorToken = Token | LineBreak;
 
 /** Whether `kind` ends the line: a line break, or the end of the text, which ends its last line. */
 export function endsLine(kind: TokenKind | 'lineBreak'): boolean {

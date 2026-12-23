@@ -8,7 +8,8 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Literal } from '../../../syntax/expressions/literals/literals.ts';
 import type { Unary } from '../../../syntax/expressions/operators/nodes.ts';
-import type { CursorKind, CursorToken } from '../../cursor/index.ts';
+import type { CursorKind } from '../../cursor/index.ts';
+import type { CursorToken } from '../../cursor/tokens.ts';
 import type { Parser } from '../../parser.ts';
 
 /** The literal a token denotes, or undefined if it denotes none. */
