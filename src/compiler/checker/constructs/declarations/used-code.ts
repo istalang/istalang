@@ -9,6 +9,9 @@
  *   asks for its entry. An item then uses every type, trait, alias and constant it names itself,
  *   which lowering meets only as laid out. Rejected: following the calls checked bodies make, which
  *   misses what only an instance decides, such as a codec's.
+ * - **What a constant's call ran is used with the constant**: it ran as the program was built, and
+ *   lowering the program meets only the value. The checker notes it (`constantRun`).
+ * - **A mistake deciding which code is used is one in used code** (unread-choices.ts).
  * - **A diagnostic is reported where its item is used.** Checking one item reads others no further
  *   than it needs: an overload's signature, the body an inferred result comes from. What that finds
  *   is kept by the item it stands in, and reported only once that item is used too. Checks noted
@@ -27,7 +30,6 @@ import type { EntryTable } from '../../../../foundation/structures/memo/entries/
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import type { Bindings } from '../../../binder/bindings.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
@@ -39,17 +41,18 @@ import {
 } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
-import { isModuleDirective } from '../../../syntax/declarations/module-directives.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type AnchoredSpan, type Segment, spanIn } from '../../../syntax/tree/positions.ts';
-import { extentIn, nodesUnder } from '../../../syntax/tree/traversal.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { Hints } from '../../rules/annotations/hints/index.ts';
 import type { KeyedDeclaration } from '../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../surface/used-code.ts';
 import type { Expansion } from './expansion/functions.ts';
+import { isMistakenText, itemAt, type TextMistake, textMistakesIn } from './mistaken-text.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
 import { placedDiagnostics } from './placed-diagnostics.ts';
+import { UnreadChoices } from './unread-choices.ts';
 
 /** The items declaring a value: a mistake in any other may leave a type with no end. */
 const valueItems: ReadonlySet<Declaration['kind']> = new Set([
@@ -61,7 +64,10 @@ const valueItems: ReadonlySet<Declaration['kind']> = new Set([
 
 /** What checking by use runs and reads of the checker. */
 interface UsedChecks {
-  readonly checker: Pick<CheckerContext, 'moduleOf' | 'inputs'> & { readonly bindings: Bindings };
+  readonly checker: Pick<
+    CheckerContext,
+    'moduleOf' | 'inputs' | 'bindings' | 'annotations' | 'parametersOf' | 'resultOf'
+  >;
   /** One item checked by every rule over it. */
   readonly items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   /** The rules over a module's functions together. */
@@ -90,7 +96,10 @@ export class UsedCode implements UsedCodeQueries {
   readonly #mistaken = new Set<Declaration>();
   /** The functions items used run, at any depth, whose instantiations are known to end. */
   readonly #run = new Set<FunctionDeclaration>();
-  readonly #mistakenText = new Map<ModuleId, ReadonlySet<Declaration | undefined>>();
+  readonly #textMistakes = new Map<ModuleId, readonly TextMistake[]>();
+  readonly #choices: UnreadChoices;
+  /** What the constants used ran, to be used with them. */
+  #constantsRan: UsedItem[] = [];
   #mistakes = 0;
   /** Items whose mistake may leave a type, or what is instantiated, with no end. */
   readonly #mistakenTypes = new Set<Declaration>();
@@ -101,15 +110,27 @@ export class UsedCode implements UsedCodeQueries {
   constructor(program: Program, checks: UsedChecks) {
     this.#program = program;
     this.#checks = checks;
+    const modules = [...program.modules.keys()];
+    this.#choices = new UnreadChoices(
+      checks.checker,
+      modules,
+      modules.filter((module) => !this.#isStd(module)),
+    );
   }
 
   readonly use = (...declarations: readonly (KeyedDeclaration | Declaration)[]): void => {
-    let pending = declarations.map((declaration) => this.#itemOf(declaration));
-    while (pending.length > 0) {
-      const added = this.#useItems(pending);
-      pending = this.#checkExpansion(added);
-    }
+    this.#useWhole(declarations.map((declaration) => this.#itemOf(declaration)));
   };
+
+  /** Uses `items`, and everything using them uses in turn. */
+  #useWhole(items: readonly UsedItem[]): void {
+    let pending = items;
+    while (pending.length > 0) {
+      const expanding = this.#checkExpansion(this.#useItems(pending));
+      pending = [...expanding, ...this.#constantsRan];
+      this.#constantsRan = [];
+    }
+  }
 
   /** Uses `items` and every item they name, checking each; those of the program's own used first now. */
   #useItems(items: readonly UsedItem[]): readonly Declaration[] {
@@ -135,14 +156,21 @@ export class UsedCode implements UsedCodeQueries {
 
   readonly holdsMistake = (): boolean => this.#mistakes > 0;
 
-  readonly usesModule = (module: ModuleId): boolean => this.#modules.has(module);
-
   readonly covers = (module: ModuleId, { start }: Span): boolean => {
-    const item = this.#itemAt(module, start);
+    const item = itemAt(programModule(this.#program, module).tree, start);
     return item === undefined || this.#used.has(item);
   };
 
   readonly diagnostics = () => {
+    const used: ReadonlySet<SyntaxNode> = this.#used;
+    const isUsed = (node: SyntaxNode) => used.has(node);
+    for (
+      let passed = this.#choices.passedOver(isUsed);
+      passed.length > 0;
+      passed = this.#choices.passedOver(isUsed)
+    ) {
+      this.#useWhole(passed);
+    }
     for (const module of this.#modules) {
       for (const rule of this.#checks.amongFunctions) {
         rule.get(module);
@@ -156,8 +184,13 @@ export class UsedCode implements UsedCodeQueries {
 
   /** Checks `item`, and takes what was found in it before. */
   #check(item: Declaration, module: ModuleId): void {
-    const inText = memo(this.#mistakenText, module, () => this.#mistakenTextOf(module));
-    if (inText.has(item) || inText.has(undefined)) {
+    const { checker } = this.#checks;
+    if (
+      isMistakenText(
+        memo(this.#textMistakes, module, () => textMistakesIn(checker, module)),
+        item,
+      )
+    ) {
       this.#mistake(item);
     }
     const { items } = this.#checks;
@@ -199,22 +232,14 @@ export class UsedCode implements UsedCodeQueries {
       const item = this.#itemOfNote(note);
       if (item !== undefined && !this.#used.has(item) && !this.#isStd(note.module)) {
         memo(this.#beside, item, (): CheckerNote[] => []).push(note);
+      } else if (note.kind === 'constantRun') {
+        this.#constantsRan.push(note.ran);
       } else if (note.kind !== 'check') {
         this.#take(note, item);
       } else if (!this.#isStd(note.module)) {
         pending.push(...this.#checks.notedChecks.run(note, this.#walked));
       }
     }
-  }
-
-  /**
-   * The items of `module` its parse or its names found a mistake in, which the coordinator reports;
-   * undefined among them for one in no item.
-   */
-  #mistakenTextOf(module: ModuleId): ReadonlySet<Declaration | undefined> {
-    const { tree } = programModule(this.#program, module);
-    const found = [...tree.diagnostics, ...this.#checks.checker.bindings.diagnosticsOf(module)];
-    return new Set(found.filter(isError).map(({ span }) => this.#itemAt(module, span.start)));
   }
 
   #mistake(item: Declaration | undefined): void {
@@ -227,27 +252,42 @@ export class UsedCode implements UsedCodeQueries {
     }
   }
 
-  #take(note: Exclude<CheckerNote, { kind: 'check' }>, item: Declaration | undefined): void {
+  #take(
+    note: Exclude<CheckerNote, { kind: 'check' | 'constantRun' }>,
+    item: Declaration | undefined,
+  ): void {
     this.#found.push(note);
     if (note.kind === 'diagnostic' && isError(note.diagnostic)) {
       this.#mistake(item);
     }
   }
 
-  /** The types, traits, aliases and constants `item`'s text names: every item but the functions. */
+  /**
+   * The types, traits, aliases and constants `item`'s text names, every item but the functions; and
+   * those a mistake keeps one of its names from giving (unread-choices.ts).
+   */
   #namedIn(item: Declaration, module: ModuleId): readonly UsedItem[] {
     const { bindings } = this.#checks.checker;
     const { tree } = programModule(this.#program, module);
-    const named = new Set(
-      nodesUnder(tree, item).flatMap((node) => {
-        const entity = node.kind === 'Identifier' ? bindings.entityOf(module, node) : undefined;
-        return entity === undefined || !bindings.isTopLevel(entity) ? [] : [entity];
-      }),
-    );
-    return [...named].flatMap((entity) => {
+    const named = new Map<Entity, string>();
+    for (const node of nodesUnder(tree, item)) {
+      const entity = node.kind === 'Identifier' ? bindings.entityOf(module, node) : undefined;
+      if (node.kind === 'Identifier' && entity !== undefined && bindings.isTopLevel(entity)) {
+        named.set(entity, node.text);
+      }
+    }
+    return [...named].flatMap(([entity, name]) => {
       const node = declaringNode(entity);
       const declaring = bindings.moduleOf(entity);
-      return node === undefined || declaring === undefined ? [] : [this.#holding(declaring, node)];
+      const redeclaring = [module, ...(declaring === undefined ? [] : [declaring])].flatMap((at) =>
+        this.#choices.redeclaring(at, name).map((each) => ({ item: each, module: at })),
+      );
+      const aliases = this.#choices.aliasesIn(entity).map((each) => this.#itemOf(each));
+      return [
+        ...(node === undefined || declaring === undefined ? [] : [this.#holding(declaring, node)]),
+        ...redeclaring,
+        ...aliases,
+      ];
     });
   }
 
@@ -276,20 +316,8 @@ export class UsedCode implements UsedCodeQueries {
     const { segment } = spanOf(note);
     return memo(this.#bySegment, segment, () => {
       const { tree } = programModule(this.#program, note.module);
-      return { item: this.#itemAt(note.module, spanIn(tree, spanOf(note)).start) };
+      return { item: itemAt(tree, spanIn(tree, spanOf(note)).start) };
     }).item;
-  }
-
-  /** The item of `module` holding `offset`: any but its imports and re-exports. */
-  #itemAt(module: ModuleId, offset: number): Declaration | undefined {
-    const { tree } = programModule(this.#program, module);
-    return tree.root.items.find((item): item is Declaration => {
-      if (item.kind === 'Invalid' || isModuleDirective(item)) {
-        return false;
-      }
-      const { start, end } = extentIn(tree, item);
-      return start <= offset && offset < end;
-    });
   }
 
   /** Whether `module` is the std's, and none the program names a root, which is checked as its own. */
@@ -329,6 +357,8 @@ function spanOf(note: CheckerNote): AnchoredSpan {
       return note.diagnostic.span;
     case 'annotatedUse':
       return note.span;
+    case 'constantRun':
+      return note.at;
     case 'check':
       return note.check.at;
     default: {

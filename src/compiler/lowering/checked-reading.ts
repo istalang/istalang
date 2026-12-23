@@ -5,14 +5,12 @@
  * mistaken body, so its own rules hold for what it does read; `LoweredMistake` stops it at one.
  */
 
-import { memo } from '../../foundation/structures/memo/index.ts';
 import type { CheckedConstant, Checker } from '../checker/check.ts';
 import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import type { UsedCode } from '../checker/surface/used-code.ts';
-import type { ModuleId } from '../program/module-ids.ts';
 import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
-import { ownerInstance, ownerModule, ownerNode } from './tables/instances/index.ts';
+import { ownerModule, ownerNode } from './tables/instances/index.ts';
 
 /** The readers and keys a lowering checking as it goes uses in place of the tables' own. */
 interface CheckedReading {
@@ -32,13 +30,12 @@ interface CheckedReading {
 export function cleanCodeOnly(checker: Checker, checkedClean: CheckedClean): CheckedReading {
   const declared = declaredTypesOf(checker);
   const keys = entryKeysOf(checker);
-  const cleanModules = new Map<ModuleId, boolean>();
   return {
     declared: {
       ...declared,
       bodyOf: (owner) => {
         const body = declared.bodyOf(owner);
-        if (!checkedClean(ownerModule(checker, owner), ownerInstance(owner)?.declaration)) {
+        if (!checkedClean.read(ownerModule(checker, owner), ownerNode(owner))) {
           throw new LoweredMistake('A body lowered holds a mistake checking reported.');
         }
         return body;
@@ -50,9 +47,8 @@ export function cleanCodeOnly(checker: Checker, checkedClean: CheckedClean): Che
     keys: {
       ...keys,
       declaration: (declaration) => {
-        const module = checker.moduleOf(declaration);
-        if (!memo(cleanModules, module, () => checkedClean(module))) {
-          throw new LoweredMistake('A declaration named stands in a module holding a mistake.');
+        if (!checkedClean.named(checker.moduleOf(declaration), declaration)) {
+          throw new LoweredMistake('A declaration named holds a mistake.');
         }
         return keys.declaration(declaration);
       },

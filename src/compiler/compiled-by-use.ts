@@ -4,15 +4,18 @@
  * doesn't use, whoever wrote it, is `ista check`'s and the editor's to report.
  */
 
-import { compareDiagnostics, type Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
+import type { Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { bindProgram } from './binder/bind.ts';
 import type { UsedCode } from './checker/surface/used-code.ts';
 import { LoweredMistake } from './lowering/declared-types.ts';
-import { asInRelease, hasErrors, type ProgramDiagnostics } from './module-diagnostics.ts';
+import {
+  asInRelease,
+  hasErrors,
+  moduleDiagnostics,
+  type ProgramDiagnostics,
+} from './module-diagnostics.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import type { Program } from './program/program.ts';
-import { literalDiagnostics } from './program/std-literals.ts';
 
 /** What compiling by use is given. */
 interface UseOptions {
@@ -22,6 +25,8 @@ interface UseOptions {
   readonly release: boolean;
   /** What the app's checks of a module's constants report. */
   readonly constantDiagnosticsOf: (module: ModuleId) => readonly Diagnostic<Span, ModuleId>[];
+  /** What a check of the whole program reports. */
+  readonly checkedWhole: () => ProgramDiagnostics;
 }
 
 /**
@@ -30,7 +35,7 @@ interface UseOptions {
  */
 export function compiledByUse<Made extends { readonly kind: string }>(
   program: Program,
-  { used, release, constantDiagnosticsOf }: UseOptions,
+  { used, release, constantDiagnosticsOf, checkedWhole }: UseOptions,
   lower: () => Made,
 ): { readonly diagnostics: ProgramDiagnostics } & (Made | { readonly kind: 'failed' }) {
   const lowered = loweredUnlessMistaken(used, lower);
@@ -48,6 +53,11 @@ export function compiledByUse<Made extends { readonly kind: string }>(
   const beside = diagnosticsIn(used.diagnosticsBeside());
   if (hasErrors(beside)) {
     return { kind: 'failed', diagnostics: beside };
+  }
+  // Nothing says which mistake it was: reporting each is better than an internal error.
+  const whole = checkedWhole();
+  if (hasErrors(whole)) {
+    return { kind: 'failed', diagnostics: whole };
   }
   throw lowered.error;
 }
@@ -67,35 +77,21 @@ function loweredUnlessMistaken<Made>(
   }
 }
 
-/**
- * Every module's diagnostics of the code `used` holds, beside `checked`, the checker's: a module
- * that doesn't parse, or imports what isn't there, is reported whole, since nothing says what it
- * holds; what stands in an item, only where the item is used.
- */
+/** Every module's diagnostics of the code `used` holds, beside `checked`, the checker's. */
 function usedDiagnostics(
   program: Program,
-  { used, constantDiagnosticsOf }: Omit<UseOptions, 'release'>,
+  { used, constantDiagnosticsOf }: Pick<UseOptions, 'used' | 'constantDiagnosticsOf'>,
   checked: ReturnType<UsedCode['diagnostics']>,
 ): ProgramDiagnostics {
   return new Map(
-    [...program.modules].map(([id, { tree, diagnostics }]) => {
-      const inItems = [
-        ...literalDiagnostics(tree, program.stdLiterals),
-        ...bindProgram(program).diagnosticsOf(id),
-      ].filter(({ span }) => used.covers(id, span));
-      return [
+    [...program.modules.keys()].map((id) => [
+      id,
+      moduleDiagnostics(
+        program,
         id,
-        {
-          source: tree.source,
-          diagnostics: [
-            ...tree.diagnostics,
-            ...diagnostics,
-            ...inItems,
-            ...(checked.get(id) ?? []),
-            ...constantDiagnosticsOf(id),
-          ].sort(compareDiagnostics),
-        },
-      ];
-    }),
+        [...(checked.get(id) ?? []), ...constantDiagnosticsOf(id)],
+        (span) => used.covers(id, span),
+      ),
+    ]),
   );
 }

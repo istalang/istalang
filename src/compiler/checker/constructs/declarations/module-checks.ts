@@ -55,6 +55,9 @@ export interface ModuleRules {
   readonly copies: Pick<Copies, 'check'>;
 }
 
+/** The rules run over any of a module's items, in order: a module's check and a build's run each. */
+const rulesOverItems = ['lifetimes', 'lends', 'words', 'mockFits', 'copies'] as const;
+
 /** The diagnostics a module's check reached, by the module they stand in (the banner). */
 type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
 
@@ -78,11 +81,8 @@ export class ModuleChecks {
   readonly #clashes: EntryTable<CheckerNote, ModuleId, void>;
   readonly #witnessOverlaps: EntryTable<CheckerNote, ModuleId, void>;
   readonly #expansions: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #lifetimes: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #lends: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #words: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #mockFits: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #copies: EntryTable<CheckerNote, ModuleId, void>;
+  /** The runs over all of a module's items of the rules asked item by item (`rulesOverItems`). */
+  readonly #overItems: readonly EntryTable<CheckerNote, ModuleId, void>[];
   readonly #diagnostics: EntryTable<CheckerNote, ModuleId, ReachedDiagnostics>;
   readonly #usedCode: () => UsedCode;
 
@@ -100,11 +100,9 @@ export class ModuleChecks {
         this.#witnessOverlaps.get(module);
         this.#expansions.get(module);
         rules.notedChecks.checkNoted(module);
-        this.#lifetimes.get(module);
-        this.#lends.get(module);
-        this.#words.get(module);
-        this.#mockFits.get(module);
-        this.#copies.get(module);
+        for (const rule of this.#overItems) {
+          rule.get(module);
+        }
       },
     });
     this.#items = itemChecks(checker);
@@ -121,11 +119,7 @@ export class ModuleChecks {
       name: 'expansions',
       compute: (module) => rules.expansion.check(module),
     });
-    this.#lifetimes = moduleRule(checker, 'lifetimes', rules.lifetimes);
-    this.#lends = moduleRule(checker, 'lends', rules.lends);
-    this.#words = moduleRule(checker, 'words', rules.words);
-    this.#mockFits = moduleRule(checker, 'mock fits', rules.mockFits);
-    this.#copies = moduleRule(checker, 'copies', rules.copies);
+    this.#overItems = rulesOverItems.map((name) => moduleRule(checker, name, rules[name]));
     const hints = new Hints(checker);
     this.#usedCode = usedCodeOf(checker, {
       rules,
@@ -216,13 +210,13 @@ function usedCodeOf(
     readonly amongFunctions: readonly EntryTable<CheckerNote, ModuleId, void>[];
   },
 ): () => UsedCode {
-  const { notedChecks, expansion, lifetimes, lends, words, mockFits, copies } = rules;
+  const { notedChecks, expansion } = rules;
   const items = checker.entries.table({
     name: 'used items',
     compute: (item: Declaration, module: ModuleId) => {
       checkItem(module, item);
-      for (const rule of [lifetimes, lends, words, mockFits, copies]) {
-        rule.check(module, [item]);
+      for (const name of rulesOverItems) {
+        rules[name].check(module, [item]);
       }
     },
   });

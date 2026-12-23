@@ -13,7 +13,6 @@
 
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
-import { compareDiagnostics } from '../foundation/diagnostics/diagnostic.ts';
 import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
@@ -41,13 +40,16 @@ import type {
   UnnamedStart,
 } from './lowering/synthesized/boundary/starts/start-names.ts';
 import { constantEvaluatorOf } from './lowering/synthesized/side-programs/constant-evaluator.ts';
-import type { ModuleDiagnostics, ProgramDiagnostics } from './module-diagnostics.ts';
+import {
+  type ModuleDiagnostics,
+  moduleDiagnostics,
+  type ProgramDiagnostics,
+} from './module-diagnostics.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
 import type { Program } from './program/program.ts';
-import { literalDiagnostics } from './program/std-literals.ts';
 import { isMain } from './syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
 import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
@@ -97,18 +99,11 @@ export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnost
 export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostics {
   const modules = memo(diagnosedModules, program, () => new Map<ModuleId, ModuleDiagnostics>());
   return memo(modules, id, () => {
-    const { tree, diagnostics } = programModule(program, id);
-    return {
-      source: tree.source,
-      diagnostics: [
-        ...tree.diagnostics,
-        ...literalDiagnostics(tree, program.stdLiterals),
-        ...diagnostics,
-        ...bindProgram(program).diagnosticsOf(id),
-        ...checkedDiagnosticsOf(program, id),
-        ...constantCheckDiagnostics(program, id),
-      ].sort(compareDiagnostics),
-    };
+    const checked = [
+      ...checkedDiagnosticsOf(program, id),
+      ...constantCheckDiagnostics(program, id),
+    ];
+    return moduleDiagnostics(program, id, checked);
   });
 }
 
@@ -231,7 +226,11 @@ function byUse<Made extends { readonly kind: string }>(
 ) {
   const used = checkerOf(program).usedCode();
   const constantDiagnosticsOf = (id: ModuleId) => constantCheckDiagnostics(program, id);
-  return compiledByUse(program, { used, release, constantDiagnosticsOf }, () => lower(used));
+  return compiledByUse(
+    program,
+    { used, release, constantDiagnosticsOf, checkedWhole: () => diagnose(program) },
+    () => lower(used),
+  );
 }
 
 /** What the app's checks of module `id`'s constants report. */

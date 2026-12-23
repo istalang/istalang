@@ -13,7 +13,7 @@
 import type { RunFailure } from '../../../../../foundation/language/run-failure.ts';
 import type { Entries } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
 import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
@@ -35,11 +35,15 @@ export type ConstantEvaluation =
 
 /**
  * Whether everything checked while computing the constant so far, the bodies lowering the call
- * checked among it, holds no error, nor `module`'s text or names: what lowering asks of each body
- * it reads, in `module`, before writing it, since only lowering knows every function the call
- * reaches. A body of the function `declaration` has its whole item checked first.
+ * checked among it, holds no error, nor does the text of the item `node`, of `module`, stands in:
+ * what lowering asks of all it reaches, since only it knows every function the call reaches.
  */
-export type CheckedClean = (module: ModuleId, declaration?: FunctionDeclaration) => boolean;
+export interface CheckedClean {
+  /** Asked before a declaration is named by its key. */
+  readonly named: (module: ModuleId, node: SyntaxNode) => boolean;
+  /** Asked as the body of `node` is read, before it is written; a function's item is checked first. */
+  readonly read: (module: ModuleId, node: SyntaxNode) => boolean;
+}
 
 /** Computes a constant's call of a function at build time. */
 export interface ConstantEvaluator {

@@ -22,8 +22,6 @@ export interface UsedCode {
   readonly holdsMistake: () => boolean;
   /** Whether `span` of `module`, in text positions, stands in no item, or in one used. */
   readonly covers: (module: ModuleId, span: Span) => boolean;
-  /** Whether any item of `module` is used. */
-  readonly usesModule: (module: ModuleId) => boolean;
   /** The checker's diagnostics in the items used, by module, once everything used is. */
   readonly diagnostics: () => ReadonlyMap<ModuleId, readonly Diagnostic<Span, ModuleId>[]>;
   /**

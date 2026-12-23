@@ -182,9 +182,7 @@ export function lowerProgram<Prepared>(
     reach: (lowerEntry) => tables.lowerFieldDefaults(lowerEntry),
     used,
   });
-  if (unread.size > 0) {
-    throw new LoweredMistake("A mistake hides whether something is a start, or a start's key.");
-  }
+  requireReadStarts(unread);
   const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
@@ -270,10 +268,15 @@ export function lowerTests(
   const { used } = options;
   const unread = used === undefined ? new Set() : unreadStarts(checker, undefined, used);
   lowerFromStarts(lowering, startables(lowering), used);
+  requireReadStarts(unread);
+  return tables.finish(purpose);
+}
+
+/** Stops a lowering a mistake hid starts of, once all it uses is lowered and so checked. */
+function requireReadStarts(unread: ReadonlySet<unknown>): void {
   if (unread.size > 0) {
     throw new LoweredMistake("A mistake hides whether something is a start, or a start's key.");
   }
-  return tables.finish(purpose);
 }
 
 /**

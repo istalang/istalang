@@ -1,52 +1,58 @@
 /**
  * Whether code a constant's call reaches may run (orm-foundations design §2): the one rule, which
- * lowering asks of each declaration's module before naming it by its key, and of each body it reads
- * before writing it (`CheckedClean`), since only lowering knows every function the call reaches,
- * those its arguments' values hold among them.
+ * lowering asks of each declaration before naming it by its key, and of each body before writing it
+ * (`CheckedClean`), since only lowering knows every function the call reaches, those its arguments'
+ * values hold among them.
  *
  * - A function is checked as its whole top-level item, so a mistake in its annotations or its
  *   signature stops the call as one in its body does. The item of a constant isn't: checking it
  *   computes its value, which lowering asks for itself where code reads it.
- * - A module's text and names count too: checking its code doesn't report a parse or binder error
- *   again.
+ * - The item's text and names count too (mistaken-text.ts). A mistake elsewhere in its module stops
+ *   nothing.
+ * - Only what lowering or a run would break on is asked. The rules over a function's flow (its
+ *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
+ *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
  * - The mistake is reported where it is, so the constant calling into it reports nothing more.
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { Declaration } from '../../../../syntax/declarations/index.ts';
+import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { itemHolding } from '../../../lookup/holders.ts';
 import type { CheckedClean } from '../../../surface/declared/constants/constant-evaluator.ts';
+import { isMistakenText, textMistakesIn } from '../mistaken-text.ts';
 
-/** What `checker` answers lowering of the entry computing. */
-export function checkedCleanOf(checker: CheckerContext): CheckedClean {
-  return (module, declaration) => {
-    const item = declaration && itemOf(checker, module, declaration);
-    if (item !== undefined) {
-      checker.checkItem(module, item);
+/** What `checker` answers lowering of the entry computing the value of `constant`, of `module`. */
+export function checkedCleanOf(
+  checker: CheckerContext,
+  module: ModuleId,
+  constant: VariableDeclaration,
+): CheckedClean {
+  const run = new Set<SyntaxNode>();
+  const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
+    const item = itemHolding(checker.inputs.treeOf(declaring), node);
+    if (item === undefined) {
+      return true;
     }
-    const written = [
-      ...checker.inputs.treeOf(module).diagnostics,
-      ...checker.bindings.diagnosticsOf(module),
-    ];
+    if (!run.has(item)) {
+      run.add(item);
+      const at = constant.initializer.span;
+      checker.entries.note({ kind: 'constantRun', module, at, ran: { module: declaring, item } });
+    }
+    if (isBody && node.kind === 'FunctionDeclaration') {
+      checker.checkItem(declaring, item);
+    }
     return !(
-      written.some(isError) ||
+      isMistakenText(textMistakesIn(checker, declaring), item) ||
       checker.entries
         .notesReached()
         .some((note) => note.kind === 'diagnostic' && isError(note.diagnostic))
     );
   };
-}
-
-/** The top-level item of `module` holding `declaration`, or `declaration` itself. */
-function itemOf(
-  checker: CheckerContext,
-  module: ModuleId,
-  declaration: FunctionDeclaration,
-): Declaration | undefined {
-  const outermost = checker.inputs.holdersOf(module, declaration).at(-1);
-  return checker.inputs
-    .itemsOf(module)
-    .find((item): item is Declaration => item.kind !== 'Invalid' && item === outermost);
+  return {
+    named: (declaring, node) => isClean(declaring, node, false),
+    read: (declaring, node) => isClean(declaring, node, true),
+  };
 }

@@ -5,11 +5,16 @@
 
 import { describe, expect, it } from 'vitest';
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { type BuildRequest, compileProgram, diagnose } from './compile.ts';
 import type { ProgramDiagnostics } from './module-diagnostics.ts';
+import type { Files } from './program/program.test-kit.ts';
 import { idOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
+
+/** `files` as an app loads them, its constants' calls run. */
+const programOf = (files: Files) => stdProgramOf(files, undefined, undefined, testSideRunner);
 
 /** The texts errors stand at, by module key. */
 function errorsIn(diagnostics: ProgramDiagnostics): Readonly<Record<string, readonly string[]>> {
@@ -40,6 +45,11 @@ describe('a mistake in code a build never uses', () => {
     ['an annotation', '@nope\nstruct Unused { value: Int }'],
     ['a name', 'fn unused<T>(x: T) -> Int: missing'],
     ['an endless instantiation', 'fn endless<T>(x: T) -> Int: endless([x])'],
+    ['a name declared twice', 'struct Twice { a: Int }\nstruct Twice { b: Int }'],
+    [
+      'a name, beside a constant whose call runs the module’s code',
+      'fn one() -> Int: 1\nconst held = one()\nfn unused<T>(x: T) -> Int: missing(held)',
+    ],
     ['a clash', 'fn clash<T>(x: T) -> Int: 1\nfn clash<U>(x: U) -> Int: 2'],
   ])(
     'is not reported, in %s, in a library or its own module, though a check reports it',
@@ -50,7 +60,7 @@ describe('a mistake in code a build never uses', () => {
         { main: `from '/pkg/lib' import used\n${own}`, lib },
         { main: `${lib}\n${own}` },
       ]) {
-        const program = stdProgramOf(files);
+        const program = programOf(files);
         expect(refusedFor(program, { starts: main })).toBeUndefined();
         expect(Object.keys(errorsIn(diagnose(program)))).toHaveLength(1);
       }
@@ -58,7 +68,7 @@ describe('a mistake in code a build never uses', () => {
   );
 
   it('is not reported in a start a build does not name', () => {
-    const program = stdProgramOf({
+    const program = programOf({
       main: 'fn broken(x: Int) -> Int: "no"\nfn odd(x: Missing) -> Int: 1\nlive async fn main() -> Int: 1',
     });
     expect(refusedFor(program, { starts: main })).toBeUndefined();
@@ -112,12 +122,73 @@ describe('a mistake in code a build uses', () => {
       'endless([x])',
     ],
   ])('is reported where it stands, in %s', (_, lib, text, at) => {
-    const errors = refusedFor(stdProgramOf({ main: text, lib }), { starts: main });
+    const errors = refusedFor(programOf({ main: text, lib }), { starts: main });
     expect(errors).toEqual({ [idOf('lib')]: [at] });
   });
 
+  const loop =
+    'trait Loop { fn step<X>(self: Self, x: Array<X>) -> Int }\nstruct Counter { n: Int }\nfn run<L: Loop, W>(l: L, x: W) -> Int: l.step([x])';
+
+  it.each([
+    [
+      'a name in what a constant’s call runs',
+      'fn f<T>(x: T) -> Int: missing\nconst held = f(1)\nlive async fn main() -> Int: held',
+      ['missing'],
+    ],
+    [
+      'an escape in what a constant’s call runs',
+      'fn keep(f: fn() -> Int) -> fn() -> Int: f\nfn f() -> Int: keep(fn(): 1)()\nconst held = f()\nlive async fn main() -> Int: held',
+      ['f: fn() -> Int'],
+    ],
+    [
+      'the signature of a witness it would pass over',
+      'from \'/std/json\' import Json\nstruct L<T> { text: String, secret: T }\nfn toJson<T>(self: L<T>, o: Missing) -> Json: self.text\nlive async fn main() -> L<Int>: L{text: "a", secret: 1}',
+      ['Missing'],
+    ],
+    [
+      'the result of a witness',
+      'struct L { a: Int }\nfn toJson(self: L) -> Jsn: none\nlive async fn main() -> L: L{a: 1}',
+      ['Jsn'],
+    ],
+    [
+      'a constant declared twice',
+      'const a = 1\nconst a = 2\nlive async fn main() -> Int: a',
+      ['a'],
+    ],
+    [
+      'a type declared twice',
+      'struct P { a: Int }\nstruct P { b: Int }\nlive async fn main() -> Int: P{a: 1}.a',
+      ['P'],
+    ],
+    [
+      'an instantiation only a witness grows',
+      `${loop}\nfn step<Y>(self: Counter, x: Y) -> Int: run(Counter{n: 0}, x)\nlive async fn main() -> Int: run(Counter{n: 2}, 1)`,
+      ['run(Counter{n: 0}, x)'],
+    ],
+  ])('is reported, and by a check too, in %s', (_, text, at) => {
+    const program = programOf({ main: text });
+    expect(refusedFor(program, { starts: main })).toEqual({ [idOf('main')]: at });
+    expect(errorsIn(diagnose(program))).toEqual({ [idOf('main')]: at });
+  });
+
+  it('is reported where an import and a declaration take one name', () => {
+    const program = programOf({
+      main: `${from('a')}fn a<T>(x: T) -> Int: 1\nlive async fn main() -> Int: a(1)`,
+      lib: 'fn a<T>(x: T, y: Int = 1) -> Int: 2',
+    });
+    const expected = errorsIn(diagnose(program));
+    expect(refusedFor(program, { starts: main })).toEqual(expected);
+  });
+
+  it('is a use a release refuses in what a constant’s call runs', () => {
+    const text =
+      'fn f(a: Bool) -> Int: if a: 1 else: todo()\nconst held = f(true)\nlive async fn main() -> Int: held';
+    const errors = refusedFor(programOf({ main: text }), { starts: main, release: true });
+    expect(errors).toEqual({ [idOf('main')]: ['todo()'] });
+  });
+
   it('is reported with every other one the build uses', () => {
-    const program = stdProgramOf({
+    const program = programOf({
       main: `${from('a, b, c')}live async fn main() -> Int: a(1) + b(1)`,
       lib: 'fn a<T>(x: T) -> Int: "a"\nfn b<T>(x: T) -> Int: "b"\nfn c<T>(x: T) -> Int: "c"',
     });
@@ -127,18 +198,18 @@ describe('a mistake in code a build uses', () => {
   it('is reported where it hides whether a function is a start, in a build of every start', () => {
     const text =
       'fn start(x: Missing) -> Int: 1\nconst held = nope()\nlive async fn main() -> Int: 1';
-    const errors = refusedFor(stdProgramOf({ main: text }));
+    const errors = refusedFor(programOf({ main: text }));
     expect(errors?.[idOf('main')]).toEqual(['Missing', 'nope()']);
   });
 
   it('is reported where it hides one from another item, whose result it gives', () => {
     const text = 'fn start(x: Int): broken(x)\nfn broken<T>(x: T): nope(x)';
-    const errors = refusedFor(stdProgramOf({ main: text }));
+    const errors = refusedFor(programOf({ main: text }));
     expect(errors).toEqual({ [idOf('main')]: ['nope(x)'] });
   });
 
   it('is reported where a build names the start it hides', () => {
-    const program = stdProgramOf({
+    const program = programOf({
       main: 'fn start(x: Missing) -> Int: 1\nfn odd(x: Gone) -> Int: 1',
     });
     expect(refusedFor(program, { starts: ['start'] })).toEqual({ [idOf('main')]: ['Missing'] });
@@ -147,8 +218,8 @@ describe('a mistake in code a build uses', () => {
   it('is a use a release build refuses only where it is used', () => {
     const text = 'fn later<T>(x: T) -> Int: todo()\nlive async fn main() -> Int: 1';
     const release = { starts: main, release: true };
-    expect(refusedFor(stdProgramOf({ main: text }), release)).toBeUndefined();
+    expect(refusedFor(programOf({ main: text }), release)).toBeUndefined();
     const using = text.replace('Int: 1', 'Int: later(1)');
-    expect(Object.keys(refusedFor(stdProgramOf({ main: using }), release) ?? {})).toHaveLength(1);
+    expect(Object.keys(refusedFor(programOf({ main: using }), release) ?? {})).toHaveLength(1);
   });
 });

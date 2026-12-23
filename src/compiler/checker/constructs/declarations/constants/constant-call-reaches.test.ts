@@ -195,9 +195,9 @@ describe("a constant's call", () => {
   );
 
   it.each(Object.entries(declaredTwice))(
-    'reports only the duplicate (4005) of a constant declared twice, %s, and runs nothing',
+    'reports only the duplicate (4005) of a constant declared twice, %s, and runs the first alone',
     (_, files) => {
-      expect(checkedAcross(files)).toEqual({ codes: [4005], runs: 0 });
+      expect(checkedAcross(files)).toEqual({ codes: [4005], runs: 1 });
     },
   );
 

@@ -100,8 +100,8 @@ export type NotedCheck =
 
 /**
  * What an entry notes while it computes (foundation/structures/memo/entries/): a diagnostic
- * reported in a module, or a check or annotated use to run once that module’s declarations
- * settle.
+ * reported in a module, a check or annotated use to run once that module’s declarations settle, or
+ * code a constant's value ran.
  */
 export type CheckerNote =
   | {
@@ -115,10 +115,19 @@ export type CheckerNote =
       readonly span: AnchoredSpan;
       readonly declaration: FunctionDeclaration;
     }
+  | ConstantRunNote
   | CheckNote;
 
 /** Top-level items of one module, in source order: all of them, or those a rule is asked of. */
 export type ModuleItems = SyntaxTree['root']['items'];
+
+/** An item whose code computing the constant at `at` of `module` lowered to run (§5.1). */
+export interface ConstantRunNote {
+  readonly kind: 'constantRun';
+  readonly module: ModuleId;
+  readonly at: AnchoredSpan;
+  readonly ran: { readonly module: ModuleId; readonly item: Declaration };
+}
 
 /** A noted check to run once `module` is checked. */
 export interface CheckNote {

@@ -47,7 +47,10 @@ import { computeConstant, computedValues } from '../../../rules/computation/inde
 import type { ConstantCalls } from '../../../rules/computation/scope.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
-import type { ConstantFailure } from '../../../surface/declared/constants/constant-evaluator.ts';
+import type {
+  CheckedClean,
+  ConstantFailure,
+} from '../../../surface/declared/constants/constant-evaluator.ts';
 import {
   type ConstantForm,
   formAt,
@@ -272,7 +275,7 @@ export class ConstantChecks {
       return undefined;
     }
     const checked = this.#bodies.final(declaration, module);
-    const calls = this.#callsIn(module);
+    const calls = this.#callsIn(module, declaration);
     const outcome = computeConstant(declaration.initializer, {
       checker,
       owner: { kind: 'constant', declaration },
@@ -296,24 +299,37 @@ export class ConstantChecks {
     return outcome.kind === 'computed' ? outcome.form : undefined;
   }
 
-  /** How `module`'s constants compute a call: as data, without running code, or run (calls.ts). */
-  #callsIn(module: ModuleId): ConstantCalls {
+  /** How `declaration`, of `module`, computes a call: as data, without running code, or run (calls.ts). */
+  #callsIn(module: ModuleId, declaration: VariableDeclaration): ConstantCalls {
     return this.#seams.checker.inputs.isDataModule(module)
       ? { kind: 'data' }
-      : { kind: 'run', run: (call, instance, args) => this.#run(call, instance, args) };
+      : {
+          kind: 'run',
+          run: (call, instance, args) =>
+            this.#run(
+              call,
+              instance,
+              args,
+              checkedCleanOf(this.#seams.checker, module, declaration),
+            ),
+        };
   }
 
   /**
    * What calling `instance` with `args` at `call` computes: what the program's evaluator gives, a
-   * failure reported at the call, or nothing new where what it reaches holds a mistake.
+   * failure reported at the call, or nothing new where what it reaches isn't `checkedClean`.
    */
-  #run(call: Call, instance: FunctionInstance, args: readonly ConstantForm[]): Outcome {
-    const { checker } = this.#seams;
-    const evaluator = checker.constantEvaluator;
+  #run(
+    call: Call,
+    instance: FunctionInstance,
+    args: readonly ConstantForm[],
+    checkedClean: CheckedClean,
+  ): Outcome {
+    const evaluator = this.#seams.checker.constantEvaluator;
     if (evaluator === undefined) {
       return refused(call, { kind: 'unevaluated' });
     }
-    const evaluation = evaluator.evaluate(instance, args, checkedCleanOf(checker));
+    const evaluation = evaluator.evaluate(instance, args, checkedClean);
     if ('reachesMistake' in evaluation) {
       return unknown;
     }
