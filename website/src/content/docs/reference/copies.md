@@ -38,7 +38,7 @@ fn withGift(before: Array<Item>, gift: Item) -> Array<Item>:
 - `let after = clone(before)`, as above.
 - `mut before` in the function's head, which makes the parameter [a copy of the function's own](/reference/parameter-words/). A caller that goes on using its list then writes the `clone`.
 
-Your editor offers to write the `clone` for you. If a copy ever escapes the compiler, `ista test` fails at the line that makes it.
+Your editor offers to write the `clone` for you. If a copy without one ever escapes the compiler, `ista test` fails at the line that makes it.
 
 ## `clone` costs nothing until a change
 
@@ -77,4 +77,4 @@ Only a change to a list or a map asks for a `clone`. None is needed in these cas
 - **Nothing changes.** Any number of names can read one list.
 - **The value is a number, a text or a [handle](/concepts/values-and-handles/).** A number or text never changes in place, and a copy of a handle is meant to lead to the same thing.
 
-A `clone` that serves nothing gets a warning, so each one you read in a program stands for a copy that may happen.
+A `clone` that serves nothing gets a warning, such as one of a list that nobody else holds.

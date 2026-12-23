@@ -104,14 +104,14 @@ fn next(self: &Countdown) -> Int?:
   self.left -= 1
   self.left
 
-fn firstOf<T, S: Source<T>>(source: &S) -> T?: source.next()
+fn nextOr<T, S: Source<T>>(source: &S, other: T) -> T: source.next() ?? other
 
-fn example() -> Int?:
+fn example() -> Int:
   let launch = Countdown{left: 3}
-  firstOf(&launch)                           # 2
+  nextOr(&launch, 0)                         # 2
 ```
 
-`Self` is the type that meets the trait, here `Countdown`. `T` is what it gives, here `Int`, which the compiler reads from its `next`. The `&` lets a function [change the caller's variable](/reference/references/), since counting down changes `launch`.
+`Self` is the type that meets the trait, here `Countdown`. `T` is what it gives, here `Int`. A call finds `T` from an argument such as `0` or from where the result goes, but not from the condition. The `&` lets a function [change the caller's variable](/reference/references/), since counting down changes `launch`.
 
 ## One trait built on others
 

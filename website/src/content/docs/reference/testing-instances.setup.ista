@@ -1,0 +1,9 @@
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+extern fn sendInvoice(order: Order)
+
+const lamp = Order{id: "17", items: [Item{name: "Lamp", price: 40}], total: 40}

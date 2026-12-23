@@ -24,11 +24,11 @@ fn example() -> Int:
 
 ## `&` in the parameter and at the call
 
-Both sides say it. `cart: &Cart` in the head means that `add` changes what it is given, and `&cart` at the call means that you know. A call without any `&` therefore leaves your variables alone.
+Both sides say it. `cart: &Cart` in the head means that `add` changes what it is given, and `&cart` at the call means that you know. A reader finds each change of a variable by looking for the sign.
 
 - By name, the `&` stands before the value: `add(cart: &cart, item: lamp)`.
 - A function that hands its `&` parameter on writes the `&` again: `add(&cart, item)`.
-- A [method](/reference/methods/) with `self: &Cart` is the one exception. `cart.clear()` needs no sign, so its name should tell.
+- A [method](/reference/methods/) with `self: &Cart` is the one exception. `cart.clear()` changes `cart` and shows no sign of it.
 
 ## What can be passed
 

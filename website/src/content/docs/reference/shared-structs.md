@@ -11,7 +11,7 @@ next:
 
 Structs and lists are values: whoever is given one has a value of their own. That keeps code apart that should stay apart, but sometimes several parts of a program must change one thing. For that, a struct is declared `shared`.
 
-Here two calls run side by side and raise the same counter:
+Here two calls run side by side and raise the same counter after a minute:
 
 ```ista
 shared struct Counter:
@@ -19,8 +19,9 @@ shared struct Counter:
   count: Int = 0
 
 ista async fn visit(page: String, visits: Counter):
-  log.info(page)
+  await time.delay(1m)                   # who stays for a minute counts
   visits->count += 1
+  log.info(page)
 
 ista async fn example() -> Int:
   const visits = new Counter{name: "visits"}
@@ -31,7 +32,7 @@ ista async fn example() -> Int:
   visits->count                          # 2
 ```
 
-With an ordinary struct, neither call could change the counter of `example`.
+An ordinary struct would give each call a constant counter of its own, and the one in `example` would stay at 0.
 
 ## Made with `new`, read with `->`
 

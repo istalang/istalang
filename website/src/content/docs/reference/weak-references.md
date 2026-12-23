@@ -16,11 +16,11 @@ ista const visitors = new Shared<Array<WeakRef<Inbox<String>>>>{value: []}
 ista fn join(news: Inbox<String>): visitors->value.push(WeakRef(news))
 
 ista fn announce(text: String):
-  for visitor in visitors->value:
+  for visitor in clone(visitors->value):
     visitor.deref()?.send(text)       # nothing happens for one who has left
 ```
 
-`visitors` is a list that the whole instance shares. Each visitor's own code holds its inbox. When that code lets go, the inbox is gone, although the list still has its reference.
+`visitors` is a list that the whole instance shares. Each visitor's own code holds its inbox. When that code lets go, the inbox is gone, although the list still has its reference. The compiler asks for `clone` because it can't rule out that a call in the loop changes the list.
 
 ## `WeakRef` and `deref()`
 
@@ -53,7 +53,7 @@ If the value has already gone, `disposed()` is ready at once.
 
 A room keeps a list of its guests, and each guest wants to reach the room. If both hold each other, neither ever loses its last holder, and what they hold is never cleaned up. Where that includes something that needs cleanup, such as an inbox, the compiler refuses the code that would close the circle:
 
-```ista error 5700
+```ista error 5721
 shared struct Hall { news: Inbox<String>, guests: Array<Visitor> = [] }
 shared struct Visitor { name: String, hall: Hall }
 

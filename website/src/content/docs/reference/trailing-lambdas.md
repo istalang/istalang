@@ -72,7 +72,7 @@ ista async fn pack(id: String):
   state = "packed"
 ```
 
-`onExit` runs its call when `pack` ends, so after an hour the log says `packed`. To keep a value as it is now, put it in a `const` first.
+`onExit` runs its call when `pack` ends, so after an hour the log says `packed`. To keep a value as it is now, put it in a `const` first. `spawn` and `runtime.delegate` accept only that, because work elsewhere can't share your `let`.
 
 ## What a block can't do
 

@@ -92,18 +92,18 @@ fn afterSale() -> Int:
 
 `["lamp": 4]` builds a `Stock` because the type also has a `default`: the compiler starts from that and sets each key. This happens when the program runs, so such a value can't be a `const` outside a function.
 
-What `op_index` gives is a copy, made by your function. Changing that copy in place would be lost, so it is refused:
+What `op_index` gives is a copy, made by your function. This grid keeps all its cells in one list and gives a row of them. Changing that row would leave the grid as it was, so it is refused:
 
 ```ista error 5311
-struct Grid { rows: Array<Array<Int>> }
+struct Grid { width: Int, cells: Array<Int> }
 
-fn op_index(self: Grid, row: Int) -> Array<Int>: self.rows[row]
-fn op_setIndex(self: &Grid, row: Int, esc cells: Array<Int>): self.rows[row] = cells
+fn op_index(self: Grid, row: Int) -> Array<Int>:
+  self.cells[row * self.width..(row + 1) * self.width]
 
-fn extend(grid: &Grid): grid[0].push(1)
+fn clear(grid: &Grid): grid[0][0] = 0
 ```
 
-Take the item out, change it, and assign it back: `let row = clone(grid[0])`, then `row.push(1)` and `grid[0] = row`.
+With an `op_setIndex` beside it, you take the row out, change it and put it back: `let row = grid[0]`, then `row[0] = 0` and `grid[0] = row`. If your `op_index` gives a list that the value still holds, the first step is `let row = clone(grid[0])`, [as with any list](/reference/copies/).
 
 If the keys are a fixed list of names, a [parameter that is one of them](/reference/member-parameters/) makes each readable with a dot as well. Here `row.name` works, and `row.nmae` is an error:
 
