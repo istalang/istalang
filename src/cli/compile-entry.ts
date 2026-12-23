@@ -27,6 +27,7 @@ import type { Program } from '../compiler/program/program.ts';
 import { defaultSideFuel, type SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { isProgramName } from '../packages/manifest.ts';
 import { fileOfModule } from '../project/file-loader.ts';
 import { packageRootOf } from '../project/package-root.ts';
@@ -176,13 +177,18 @@ function entryFileOf(
   return { path: relative(cwd, file), root };
 }
 
+/** Each fuel's runner, one a process, so programs checked on it can start from each other's checks. */
+const sideRunners = new Map<number | undefined, SideProgramRunner>();
+
 /** The runner of a command's side programs, each start spending `fuel` at most, if given. */
 export async function loadedSideRunner(fuel?: number): Promise<SideProgramRunner> {
   const [{ sideProgramRunner }, { stdNatives }] = await Promise.all([
     import('../runtime/host/side-program.ts'),
     import('../stdlib/natives.ts'),
   ]);
-  return sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel });
+  return memo(sideRunners, fuel, () =>
+    sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel }),
+  );
 }
 
 /** What every command compiling a program takes of its constants' calls (§17.3). */

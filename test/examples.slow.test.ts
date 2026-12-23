@@ -12,7 +12,7 @@
  * of the examples' TypeScript is the root `typecheck`'s (examples/tsconfig.json). The examples are
  * those examples/examples.ts finds, as their hosting serves them.
  *
- * Each package is loaded once for the file.
+ * Each package is loaded and checked once for the file, and its test modules compile from those checks.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -22,7 +22,8 @@ import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { exampleFolders } from '../examples/examples.ts';
-import { ista } from '../src/cli/cli.test-kit.ts';
+import { ista, istaWith } from '../src/cli/cli.test-kit.ts';
+import { loadedSideRunner } from '../src/cli/compile-entry.ts';
 import { checkerOf, diagnose, suitesOf } from '../src/compiler/compile.ts';
 import { projectModuleId } from '../src/compiler/program/module-ids.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
@@ -34,7 +35,6 @@ import { holdsManifestIn } from '../src/project/package-root.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
 import { diskFiles } from '../src/project/project-files.ts';
 import { findProjectSources, findSources } from '../src/project/sources.ts';
-import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
 import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { longTestTimeout } from './timeouts.ts';
 
@@ -73,13 +73,20 @@ function packagesOf(name: string): readonly ExamplePackage[] {
   return folders.map((folder) => ({ project: name, folder }));
 }
 
+const sideRunner = await loadedSideRunner();
 const loaded = new Map<string, Project>();
 
-/** The example package in `folder` as `ista check` run in it loads it. */
+/**
+ * The example package in `folder` as `ista check` run in it loads it, its checks starting from the
+ * package's loaded before it: the std and the packages they share are checked once.
+ */
 function examplePackage(folder: string): Project {
-  return memo(loaded, folder, () =>
-    loadProject(folder, findProjectSources(folder), { sideRunner: testSideRunner }),
-  );
+  return memo(loaded, folder, () => {
+    const previous = [...loaded.values()].at(-1)?.program;
+    const project = loadProject(folder, findProjectSources(folder), { sideRunner, previous });
+    checkerOf(project.program, { previous, tentative: true });
+    return project;
+  });
 }
 
 /** The test modules of example project `name` declaring a suite, each in its package. */
@@ -132,7 +139,12 @@ describe('the examples', () => {
       timeout: longTestTimeout,
     },
     async ({ folder, module }) => {
-      const { code, err } = await ista(folder, 'test', module);
+      const { code, err } = await istaWith(
+        { localRepositories: true, snapshot: examplePackage(folder).program },
+        folder,
+        'test',
+        module,
+      );
       expect({ code, err }).toEqual({ code: 0, err: '' });
     },
   );
