@@ -77,8 +77,14 @@ function outcomeOf(text: string, kind: 'whole' | 'suite' | 'checked') {
   const key = kind === 'suite' ? 'main.test.ista' : 'main.ista';
   const program = stdProgramOf({ [key]: text });
   const { diagnostics } = diagnoseModule(program, idOf(key));
-  const built = () =>
-    kind === 'suite' ? testDefinitionOf(text) : compileProgram(program, idOf(key));
+  const built = () => {
+    if (kind === 'suite') {
+      return testDefinitionOf(text);
+    }
+    // What it reports is compared apart, over texts that differ in the clauses alone.
+    const { diagnostics: _reported, ...compiled } = compileProgram(program, idOf(key));
+    return compiled;
+  };
   return { diagnostics, built };
 }
 
