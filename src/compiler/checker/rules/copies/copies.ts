@@ -22,13 +22,7 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import {
-  bodyFlowOf,
-  codeBodiesOf,
-  codeFlowsOf,
-  defaultsFlows,
-  nestedFlowsOf,
-} from '../flow/function-code.ts';
+import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
@@ -105,7 +99,7 @@ export class Copies {
    */
   #subjectsOf(declaration: FunctionDeclaration): readonly Subject[] {
     const checker = this.#checker;
-    const own = bodyFlowOf(checker, declaration);
+    const own = checker.bodyFlowOf(declaration);
     const bodies = codeBodiesOf(checker, declaration);
     const nested = codeFlowsOf(checker, declaration).flatMap((flow) =>
       nestedFlowsOf(flow).map((inner): Subject => {
@@ -118,7 +112,7 @@ export class Copies {
       }),
     );
     const parameters = checker.parametersOf(declaration);
-    const defaults = defaultsFlows(checker, declaration).map(({ flow }) => ({ flow, parameters }));
+    const defaults = checker.defaultFlowsOf(declaration).map(({ flow }) => ({ flow, parameters }));
     return [...(own === undefined ? [] : [{ flow: own, parameters }]), ...defaults, ...nested];
   }
 

@@ -52,6 +52,7 @@ import type {
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
+import type { FunctionFlows } from '../surface/flow/function-flows.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
@@ -192,7 +193,7 @@ export interface CheckedModule {
  * program only through `inputs`, which records each read in the entry making it, so the program
  * itself is no member here.
  */
-export interface CheckerContext extends Omit<Checker, 'program'> {
+export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows {
   /**
    * The tables every program-wide result is kept in, each entry with what it read and reported,
    * so an answer never depends on what was asked before it.

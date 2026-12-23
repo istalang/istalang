@@ -20,7 +20,6 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
-import { defaultsFlows } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
@@ -68,7 +67,7 @@ export function defaultsFound(
   { declaration, own }: { readonly declaration: FunctionDeclaration; readonly own: Summary },
   recursive: boolean,
 ): DefaultsFound {
-  const flows = defaultsFlows(checker, declaration);
+  const flows = checker.defaultFlowsOf(declaration);
   if (flows.length === 0) {
     return noDefaults;
   }

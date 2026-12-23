@@ -47,7 +47,7 @@ import { bodyValueOf } from '../../types/type/functions/function-qualifiers.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
 import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import type { Type } from '../../types/type/index.ts';
-import { bodyFlowOf, codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
@@ -102,7 +102,7 @@ export class Words {
 
   #report(declaration: FunctionDeclaration, module: ModuleId): void {
     const checker = this.#checker;
-    const flow = bodyFlowOf(checker, declaration);
+    const flow = checker.bodyFlowOf(declaration);
     // A requirement's words are its witnesses' to keep to, and a fields function writes none; the
     // lambdas their defaults make are checked all the same.
     const own: Subject | undefined =

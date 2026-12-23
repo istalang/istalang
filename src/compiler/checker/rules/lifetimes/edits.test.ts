@@ -164,3 +164,20 @@ describe('after an edit inside a callee', () => {
     expect(checkedAfter(linked.checker, third)).toMatchObject({ codes: [], asFresh: true });
   });
 });
+
+describe('after an edit, in a module checked only as far as another used it', () => {
+  it('reads what the closures its functions make do, as their analyses taken over say', () => {
+    const lib = [
+      'shared struct Keeper { kept: Array<fn() -> Int> }',
+      'fn keep(self: Keeper, n: Int):',
+      '  self->kept.push(fn(): n)',
+      '',
+    ].join('\n');
+    const textOf = (n: number) =>
+      `from '/pkg/lib' import *\nfn used(keeper: Keeper): keeper.keep(${n})\n`;
+    const first = stdProgramOf({ 'main.ista': textOf(1), 'lib.ista': lib });
+    const second = stdProgramOf({ 'main.ista': textOf(2), 'lib.ista': lib }, first);
+    const checker = checkedApart(second, { previous: checkedFirst(first) });
+    expect(checker.diagnosticsOf(idOf('lib.ista'))).toEqual([]);
+  });
+});

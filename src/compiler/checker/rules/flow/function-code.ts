@@ -4,6 +4,10 @@
  * runs what that default does. A rule asking what a function's code does reads both, here, and
  * the closures a flow makes, whose code it runs or hands on. An extern or a fields function has no
  * body of its own, told by its declaration, so asking never reads a body entry for it.
+ *
+ * A flow is an entry (`programFlows`): what a rule finds in one names its values, operations and
+ * closures by the flow's own objects, so an analysis a later checker takes over must find the flow
+ * it was made of there, and one made of a flow built again must be made again.
  */
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
@@ -11,16 +15,11 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FlowChecker } from '../../surface/body/checked-body.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import type { DefaultFlow, FunctionFlows } from '../../surface/flow/function-flows.ts';
 
 type CodeReader = Pick<CheckerContext, 'bodyOf' | 'defaultsOf'>;
 
 type FlowReader = FlowChecker & CodeReader & Pick<CheckerContext, 'inputs' | 'moduleOf'>;
-
-/** A default's flow, of the parameters before it, and its parameter's position. */
-interface DefaultFlow {
-  readonly index: number;
-  readonly flow: FlowFunction;
-}
 
 /**
  * Whether `declaration` is written with a body: neither an extern nor a fields function. Read off
@@ -40,20 +39,38 @@ export function codeBodiesOf(
   return [body, checker.defaultsOf(declaration)].filter((each) => each !== undefined);
 }
 
+/** The flows of `checker`'s functions, each an entry (the banner). */
+export function programFlows(checker: FlowReader & Pick<CheckerContext, 'entries'>): FunctionFlows {
+  // On a cycle, a default typing its own function, a function reads as having no code.
+  const bodies = checker.entries.table({
+    name: 'body flows',
+    compute: (declaration: FunctionDeclaration) => builtBodyFlow(checker, declaration),
+    cyclic: { standIn: () => undefined },
+  });
+  const defaults = checker.entries.table({
+    name: 'default flows',
+    compute: (declaration: FunctionDeclaration) => builtDefaultFlows(checker, declaration),
+    cyclic: { standIn: () => [] },
+  });
+  return {
+    bodyFlowOf: (declaration) => bodies.get(declaration),
+    defaultFlowsOf: (declaration) => defaults.get(declaration),
+  };
+}
+
 /** The flows of `declaration`'s code: its body's, then each default's. */
 export function codeFlowsOf(
-  checker: FlowReader,
+  checker: FunctionFlows,
   declaration: FunctionDeclaration,
 ): readonly FlowFunction[] {
-  const body = bodyFlowOf(checker, declaration);
+  const body = checker.bodyFlowOf(declaration);
   return [
     ...(body === undefined ? [] : [body]),
-    ...defaultsFlows(checker, declaration).map(({ flow }) => flow),
+    ...checker.defaultFlowsOf(declaration).map(({ flow }) => flow),
   ];
 }
 
-/** The flow of `declaration`'s body, if it has one, as checking built it. */
-export function bodyFlowOf(
+function builtBodyFlow(
   checker: FlowReader,
   declaration: FunctionDeclaration,
 ): FlowFunction | undefined {
@@ -63,8 +80,7 @@ export function bodyFlowOf(
   return block === undefined ? undefined : checker.bodyOf(declaration)?.flowOf(block, checker);
 }
 
-/** The flows of the defaults `declaration`'s parameters or fields compute. */
-export function defaultsFlows(
+function builtDefaultFlows(
   checker: FlowChecker & CodeReader,
   declaration: FunctionDeclaration,
 ): readonly DefaultFlow[] {
