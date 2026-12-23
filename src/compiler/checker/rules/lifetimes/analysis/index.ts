@@ -22,7 +22,13 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { keptParameters, referenceParameters } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
+import {
+  type ForwardRule,
+  leadsOn,
+  reachedBlocks,
+  runForward,
+  runInOrder,
+} from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';
 import { inputKey } from '../input.ts';
 import type { Summary } from '../summaries/summary.ts';
@@ -146,7 +152,10 @@ function analyzedToFixpoint(
     : lazilySeparated(separated, () => run(false).found, context.facts.keyOf);
 }
 
-/** A function's analysis run forward to its fixed point, then once more recording what it finds. */
+/**
+ * A function's analysis run forward to its fixed point, then once more recording what it finds; one
+ * with no loop records on its one run, whose states are the fixed point's.
+ */
 function runToFixpoint(
   context: AnalysisContext,
   nodes: Nodes,
@@ -165,15 +174,25 @@ function runToFixpoint(
     enter: clonedState,
   };
   const entry = entryState(analysis);
-  const reaching = runForward(nodes.flow, rule, entry);
-  analysis.record();
   const ends = noEnds();
-  nodes.flow.blocks.forEach((block, index) => {
-    const start = reaching[index];
-    if (start !== undefined) {
-      runRecording(analysis, { block, state: clonedState(start), ends, isAsync: options.isAsync });
-    }
-  });
+  const recorded = (block: FlowBlock, reached: FlowState): FlowState => {
+    const state = clonedState(reached);
+    runRecording(analysis, { block, state, ends, isAsync: options.isAsync });
+    return state;
+  };
+  if (leadsOn(nodes.flow)) {
+    analysis.record();
+    runInOrder(nodes.flow, rule, { entry, run: recorded });
+  } else {
+    const reaching = runForward(nodes.flow, rule, entry);
+    analysis.record();
+    nodes.flow.blocks.forEach((block, index) => {
+      const start = reaching[index];
+      if (start !== undefined) {
+        recorded(block, start);
+      }
+    });
+  }
   return {
     found: analysisFound(analysis, { nested, entry, ends, isAsync: options.isAsync }),
     separations: [...analysis.separations.values()],

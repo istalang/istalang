@@ -1,8 +1,9 @@
 /** Running a rule forward: how often it runs a block, and what reaches each. */
 
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { runForward } from './solve.ts';
+import type { FlowBlock, FlowFunction } from '../../surface/flow/flow-ir.ts';
+import { leadsOn, runForward, runInOrder } from './solve.ts';
 
 /** A loop whose body tests `arms` conditions in turn, each going back to the top where it holds. */
 function loopOfArms(arms: number): FlowFunction {
@@ -51,5 +52,45 @@ describe('runForward', () => {
     const { runs, reaching } = passedThrough(flow);
     expect(reaching.map((state) => state?.size)).toEqual(flow.blocks.map(() => flow.blocks.length));
     expect(runs).toBeLessThanOrEqual(3 * flow.blocks.length);
+  });
+});
+
+/** Flows of blocks leading on, each to one or two later ones, by how far; the last returns. */
+const loopless = fc
+  .array(fc.tuple(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 })), { maxLength: 8 })
+  .map((steps): FlowFunction => {
+    const last = steps.length;
+    const blocks = steps.map(([near, far], block) => ({
+      operations: [],
+      exit: { kind: 'branch', to: [Math.min(block + near, last), Math.min(block + far, last)] },
+    }));
+    return {
+      blocks: [...blocks, { operations: [], exit: { kind: 'return', value: undefined } }],
+    } as unknown as FlowFunction;
+  });
+
+describe('runInOrder', () => {
+  it('runs each block reached once, from what reaches it settled', () => {
+    fc.assert(
+      fc.property(loopless, (flow) => {
+        const reached = new Map<FlowBlock, ReadonlySet<number>>();
+        const join = (states: readonly ReadonlySet<number>[]) =>
+          new Set(states.flatMap((state) => [...state]));
+        const run = (block: FlowBlock, state: ReadonlySet<number>) => {
+          expect(reached.has(block)).toBe(false);
+          reached.set(block, state);
+          return new Set([...state, flow.blocks.indexOf(block)]);
+        };
+        expect(leadsOn(flow)).toBe(true);
+        runInOrder<ReadonlySet<number>>(flow, { join }, { entry: new Set(), run });
+        expect(flow.blocks.map((block) => reached.get(block))).toEqual(
+          passedThrough(flow).reaching,
+        );
+      }),
+    );
+  });
+
+  it('is for no flow that loops', () => {
+    expect(leadsOn(loopOfArms(2))).toBe(false);
   });
 });

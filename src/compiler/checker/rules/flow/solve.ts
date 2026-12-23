@@ -8,6 +8,9 @@
  *   paths meeting have joined before what follows them runs, and a loop's top runs again only once
  *   its whole body has. Run as they came to wait, a loop of many branches ran its body again for
  *   each branch closing it.
+ * - **A flow whose blocks only lead on** to later ones settles as its blocks run in their order, once
+ *   each (`leadsOn`), so a rule finding things on its settled states finds them on that one run
+ *   (`runInOrder`), where one that loops runs once more over them.
  */
 
 import { reversePostorder } from '../../../../foundation/structures/graphs/dominators.ts';
@@ -60,6 +63,36 @@ export function runForward<State>(
     }
   }
   return reaching;
+}
+
+/** Whether each block of `flow` leads only to later ones, as every flow with no loop is built. */
+export function leadsOn(flow: FlowFunction): boolean {
+  return flow.blocks.every(({ exit }, block) => successorsOf(exit).every((next) => next > block));
+}
+
+/**
+ * Runs `run` once on each block a path reaches of `flow`, which `leadsOn`, in order, from what
+ * reaches it, already settled: every block leading to it ran. `run` gives the state after it.
+ */
+export function runInOrder<State>(
+  flow: FlowFunction,
+  rule: Pick<ForwardRule<State>, 'join'>,
+  {
+    entry,
+    run,
+  }: { readonly entry: State; readonly run: (block: FlowBlock, reached: State) => State },
+): void {
+  const reaching = new Map<BlockId, State>([[0, entry]]);
+  flow.blocks.forEach((block, index) => {
+    const reached = reaching.get(index);
+    if (reached !== undefined) {
+      const after = run(block, reached);
+      for (const next of successorsOf(block.exit)) {
+        const earlier = reaching.get(next);
+        reaching.set(next, earlier === undefined ? after : rule.join([earlier, after]));
+      }
+    }
+  });
 }
 
 /** The state after `block`'s operations, run from what reaches it. */
