@@ -55,6 +55,7 @@ import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { namedTypeText } from '../../../compiler/syntax/types/readings.ts';
 import { staticName } from '../../../foundation/language/names/static-names.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 
 /** A signature's text, and where each parameter's text stands in it. */
@@ -75,13 +76,28 @@ export interface DeclaredFor {
   readonly substitution: Substitution;
 }
 
+const declaredSignatures = new WeakMap<Checker, Map<FunctionDeclaration, Signature>>();
+
+/**
+ * The signature `declaration` declares, spelled once a checker: a completion list shows that of
+ * every function in scope.
+ */
+export function signatureOf(checker: Checker, declaration: FunctionDeclaration): Signature {
+  const signatures = memo(
+    declaredSignatures,
+    checker,
+    () => new Map<FunctionDeclaration, Signature>(),
+  );
+  return memo(signatures, declaration, () => signatureFor(checker, declaration));
+}
+
 /**
  * The signature `declaration` declares; or, `declaredFor` a type, the one its witness declares: a
  * static function named on the type, the type's own type parameters before the requirement's, and
  * no parameter default, since `…` is no code, each of the requirement's taking a fresh name where
  * the type's has its own. It serves source as `writing` asks (naming.ts).
  */
-export function signatureOf(
+export function signatureFor(
   checker: Checker,
   declaration: FunctionDeclaration,
   declaredFor?: DeclaredFor,
