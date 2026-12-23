@@ -11,7 +11,8 @@ An `Int` fits wherever an `Int?` is asked, because every number is "a number or 
 ```ista error 5001
 ista const payments = Inbox.create<Int>()
 
-fn known(amounts: Array<Int?>) -> Int: amounts.filter(fn amount: amount != none).length()
+fn known(amounts: Array<Int?>) -> Int:
+  amounts.filter(fn amount: amount != none).length()
 ista fn giveUp(amounts: Inbox<Int?>): amounts.send(none)
 
 fn works(paid: Array<Int>) -> Int: known(paid)

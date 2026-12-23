@@ -13,14 +13,18 @@ A shop wants the dearest of its items, and a hotel the dearest of its rooms. Bot
 
 ```ista error 5013
 fn dearest<T>(items: Array<T>) -> T:
-  items.reduce(items[0]) fn(best, item): if item.price > best.price: item else: best
+  items.reduce(items[0]) fn(best, item): {
+    if item.price > best.price: item else: best
+  }
 ```
 
 A condition limits `T` to the types that have one, and then the body may read it:
 
 ```ista
 fn dearest<T: { price: Int }>(items: Array<T>) -> T:
-  items.reduce(items[0]) fn(best, item): if item.price > best.price: item else: best
+  items.reduce(items[0]) fn(best, item): {
+    if item.price > best.price: item else: best
+  }
 
 fn lamp() -> Item: dearest([Item{name: "lamp", price: 40}, Item{name: "cup", price: 5}])
 fn suite() -> Room: dearest([Room{number: 1, price: 90}, Room{number: 2, price: 200}])
