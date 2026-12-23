@@ -9,7 +9,6 @@
 import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
 import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
 import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
-import { isNightly } from '../../../test/nightly.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -45,9 +44,9 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
  * The program rooted at `roots` of `files`, the first of them by default, as an app loads it: with
  * every std module, its constants' calls run on `sideRunner` where given. Without a `previous`, the
  * std modules every program loads are parsed once per worker, not per program, and what most
- * programs ask of them is checked once too, but by night (test/nightly.ts), when each program is
- * checked from nothing; a test's own runner has it checked from nothing too, since what a checker
- * found of constants' calls holds for the one runner.
+ * programs ask of them is checked once too (../checked-std.sweep.test.ts holds that this changes
+ * nothing); a program on a test's own runner is checked from nothing, since what a checker found of
+ * constants' calls holds for the one runner.
  */
 export function stdProgramOf(
   files: Files,
@@ -57,7 +56,7 @@ export function stdProgramOf(
 ): Program {
   const program = stdProgramApart(files, previous, roots, sideRunner);
   const isShared = sideRunner === undefined || sideRunner === testSideRunner;
-  if (previous === undefined && isShared && !isNightly) {
+  if (previous === undefined && isShared) {
     startFrom(program, () => checkedStd(sideRunner));
   }
   return program;
