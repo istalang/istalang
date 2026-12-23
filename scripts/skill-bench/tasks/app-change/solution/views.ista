@@ -1,0 +1,40 @@
+# What a purchase's process shows: the manager's view and the buyer's.
+
+from '/lib/uikit/uikit' import actions, button, ButtonVariant, card, responds, text, textArea
+from '/std/reactives' import computed, state
+from './purchases' import commentOf, Purchase, statusText, undecided
+
+enum Did:
+  Approve(comment: String)
+  Refuse(comment: String)
+  Hold(comment: String)
+  Withdraw
+  Done
+
+struct Shown { purchase: Purchase }
+
+fn decision(p: Shown):
+  const comment = state("")
+  card(`${p.purchase.item}, ${p.purchase.euros} EUR`) {[
+    text(`For ${p.purchase.buyer}`)
+    textArea("Comment", comment)
+    actions {[
+      button("Refuse", responds(computed { Did.Refuse(comment()) }), variant: ButtonVariant.Danger)
+      button("Hold", responds(computed { Did.Hold(comment()) }))
+      button(
+        "Approve"
+        responds(computed { Did.Approve(comment()) })
+        variant: ButtonVariant.Primary
+      )
+    ]}
+  ]}
+
+fn tracking(p: Shown):
+  const status = p.purchase.status
+  card(`${p.purchase.item}, ${p.purchase.euros} EUR`) {[
+    text(statusText(status))
+    text(commentOf(status))
+    if undecided(status):
+      button("Withdraw", responds(Did.Withdraw))
+    else: button("Done", responds(Did.Done))
+  ]}

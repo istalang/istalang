@@ -1,0 +1,34 @@
+# part: test
+from '/std/testing' import *
+from './leave' import *
+
+const request = LeaveRequest:
+  id: "l1"
+  employee: "Sam"
+  manager: "Dana"
+  days: 3
+
+@Suite{"leave"}
+ista fn suite() -> Array<Test>: [
+  test("reminds daily, then expires", withClock, async fn clock: {
+    const shown = mock(showOnScreen, fn(person, request): ())
+    const reminded = mock(remind, fn(person, id): ())
+    const run = spawn decide(request)
+    await run.idle()
+    clock.advance(1d)
+    await run.idle()
+    assertEq(reminded.calls(), [("Dana", "l1")])
+    clock.advance(4d)
+    assertEq(await run.result(), Ok(Decision.Expired))
+  })
+  test("ends with the manager's answer", withClock, async fn clock: {
+    const shown = mock(showOnScreen, fn(person, request): ())
+    const reminded = mock(remind, fn(person, id): ())
+    const deciding = decide(request)
+    answer(Decision.Approved(by: "Dana"))
+    assertEq(await deciding, Decision.Approved(by: "Dana"))
+    clock.advance(2d)
+    assertEq(reminded.calls().length(), 0)
+  })
+]
+# end

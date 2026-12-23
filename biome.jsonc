@@ -105,6 +105,12 @@
       }
     },
     {
+      // biome's resolver doesn't know Node's `node:sqlite`, and a program's build isn't there before
+      // its test builds it.
+      "includes": ["website/programs/shop/store.mjs", "website/programs/timer/page.mjs"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
       // avsc's package.json gives `main` as a directory (./lib), which biome's resolver doesn't
       // resolve; TypeScript and Node do, with its types. Only the Avro folder imports it.
       "includes": ["src/definition/formats/avro/**"],
@@ -116,6 +122,8 @@
       // nothing but a default export to declare.
       "includes": [
         "*.config.ts",
+        "website/*.config.{ts,mjs}",
+        "website/programs/**/*.mjs",
         "scripts/profile/*.config.ts",
         ".dependency-cruiser.mjs",
         "src/**/*.d.ts",
@@ -126,6 +134,22 @@
         "test/fast-check.ts"
       ],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      // A host a tutorial shows is a program to read whole: it talks through the terminal, takes its
+      // port from the environment, and a named constant per number would hide what it does.
+      "includes": ["website/programs/**/*.mjs"],
+      "linter": {
+        "rules": {
+          "style": { "noMagicNumbers": "off", "noProcessEnv": "off" },
+          "suspicious": { "noConsole": "off" }
+        }
+      }
+    },
+    {
+      // A model provider's JSON names its fields in snake_case.
+      "includes": ["scripts/skill-bench/models/**"],
+      "linter": { "rules": { "style": { "useNamingConvention": "off" } } }
     },
     {
       // The one module reading how a run was started, which its workers inherit.
@@ -211,6 +235,55 @@
         "domains": { "react": "all" },
         "rules": { "performance": { "noJsxPropsBind": "off" } }
       }
+    },
+    {
+      // Biome reads an `.astro` file's frontmatter without its template, where what it imports and
+      // declares is used; `astro check` checks both (the site's build).
+      "includes": ["website/**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off",
+            "noUnresolvedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      // `astro:content` is Astro's own module, which it provides as it builds the site.
+      "includes": ["website/src/content.config.ts", "website/src/pages/**/*.ts"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
+      // Astro names an address's file by its parameter (`[...slug].md.ts`).
+      "includes": ["website/src/pages/**"],
+      "linter": { "rules": { "style": { "useFilenamingConvention": "off" } } }
+    },
+    {
+      // The landing's components are Preact, held to React's rules. What moves in them is data: when
+      // each step of an animation starts and where a thing stands, which only a style attribute can
+      // hold as it changes. Their words are the page's text.
+      "includes": ["website/src/landing/**/*.tsx"],
+      "linter": {
+        "domains": { "react": "all" },
+        "rules": {
+          "performance": { "noJsxPropsBind": "off" },
+          "style": { "noInlineStyles": "off", "noJsxLiterals": "off", "noMagicNumbers": "off" },
+          // Preact takes HTML's own `class`.
+          "suspicious": { "noReactSpecificProps": "off", "noUnknownAttribute": "off" }
+        }
+      }
+    },
+    {
+      // Starlight takes a component that draws nothing, or only markup, in place of its own.
+      "includes": ["website/src/docs/components/theme-*.astro"],
+      "linter": { "rules": { "suspicious": { "noEmptySource": "off" } } }
+    },
+    {
+      // What a browser past the baseline lacks here is decoration: balanced lines, a blur, a mask.
+      "includes": ["website/**/*.css"],
+      "linter": { "rules": { "suspicious": { "useBaseline": "off" } } }
     },
     {
       // The example app's brand palette is quoted as its brand's source gives it (hex), so it can be

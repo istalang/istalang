@@ -1,0 +1,43 @@
+# An order whose finished steps are undone, newest first, when a later one fails.
+
+# part: inbox
+from '/std/inbox' import Inbox
+
+# end
+# part: externs
+struct Order { id: String, items: Array<String>, total: Int }
+
+extern fn reserveStock(id: String, items: Array<String>) -> Result<Unit>
+extern fn releaseStock(id: String)
+extern fn chargeCard(id: String, total: Int) -> Result<Unit>
+extern fn refundCard(id: String)
+extern fn bookCourier(parcel: String) -> Result<String>
+# end
+
+# part: packed
+ista const parcels = Inbox.create<String>()
+
+ista fn packed(parcel: String): parcels.send(parcel)
+
+# end
+
+# part: fulfil
+ista async fn fulfil(order: Order) -> Result<String>:
+  let shipped = false
+  const hold = holder()
+
+  reserveStock(order.id, order.items)?
+  hold onExit {
+    if not shipped: releaseStock(order.id)
+  }
+
+  chargeCard(order.id, order.total)?
+  hold onExit {
+    if not shipped: refundCard(order.id)
+  }
+
+  const parcel = await parcels.receive() # may take days
+  const label = bookCourier(parcel)? # an Err here undoes both
+  shipped = true
+  Ok(label)
+# end

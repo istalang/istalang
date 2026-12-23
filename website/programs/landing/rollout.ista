@@ -1,0 +1,24 @@
+# Where it fits, rollouts: region by region behind a health check, rolled back in reverse on a failure.
+
+from '/std/runtime' import * as runtime
+
+extern fn deploy(region: String, version: String) -> Result<Unit>
+extern fn rollBack(region: String)
+extern live async fn watchHealth(region: String) -> Result<Unit>
+
+ista async fn healthy(region: String) -> Result<Unit>:
+  await runtime.delegate watchHealth(region)
+
+# part: rollout
+ista async fn rollout(tag: String, regions: Array<String>) -> Result<()>:
+  let promoted = false
+  const hold = holder()
+  for region in regions:
+    deploy(region, tag)?
+    hold onExit {
+      if not promoted: rollBack(region)
+    }
+    (await healthy(region))? # an Err here rolls back every region
+  promoted = true
+  Ok(())
+# end

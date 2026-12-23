@@ -31,7 +31,7 @@ A subject's source keeps what it states, and its golden holds only the rest:
 |---|---|---|---|
 | `conformance` | `test/conformance` whole programs, with a `#@ outcome:`/`#@ panic:` directive the conformance runner holds them to | outcome, panic message | panic frame, logs, host calls |
 | `conformance-checked` | `test/conformance` checked modules, which run nothing | their markers | nothing: no file, the sweep's modes hold what compiling them must do |
-| `spec-examples` | spec and guide examples that are whole programs declaring `main` | nothing | everything |
+| `spec-examples` | spec examples that are whole programs declaring `main` | nothing | everything |
 | `form-builder` | FormBuilder's demos with their hosts | nothing | everything: the views are host calls |
 | `suites` | `.test.ista` modules, a std module's together, FormBuilder's, each conformance chapter's, and `test/spec-suites` beside its spec code | their assertions, all of it | nothing: no file; what runs them elsewhere holds them to passing (`ista test src/stdlib`, the examples' and CLI's tests, the conformance runner), and the sweep runs them in its other modes |
 | `scenarios` | `scenarios/*.json` | the steps | what each step showed |

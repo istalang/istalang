@@ -1,0 +1,10 @@
+struct Booking:
+  room: String = ""
+  people: Int = 2
+  # A date such as 2027-01-04; empty until one is picked.
+  date: String = ""
+  catering: Bool = false
+  note: String = ""
+
+const roomCost = 40
+const cateringCost = 12

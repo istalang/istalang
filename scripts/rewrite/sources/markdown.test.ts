@@ -31,9 +31,9 @@ const listed = [
   '',
 ].join('\n');
 
-/** The one example `contents` holds, as the guide; throws unless it holds one. */
+/** The one example `contents` holds; throws unless it holds one. */
 function soleExampleOf(contents: string): Embedding {
-  const [embedding, ...others] = embedMarkdown('docs/guide.md', contents).embeddings;
+  const [embedding, ...others] = embedMarkdown('docs/spec/one.md', contents).embeddings;
   if (embedding === undefined || others.length > 0) {
     throw new Error('The text holds no one example.');
   }
@@ -70,7 +70,6 @@ describe('embedMarkdown', () => {
 
   it('reads the text it is given, whatever the document on disk holds', () => {
     expect(soleExampleOf(listed).text).toBe('defer fn(): log("exited")\n\nx = 1');
-    expect(embedMarkdown('README.md', listed).embeddings).toEqual([]);
   });
 
   it("indents a line an edit adds as its example's fence", () => {

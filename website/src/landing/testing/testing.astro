@@ -1,0 +1,20 @@
+---
+import './testing.css';
+import { Code } from '@astrojs/starlight/components';
+import { landingLines, landingProgram } from '../landing-programs.ts';
+import Section from '../section.astro';
+import { TestRun } from './test-run.tsx';
+---
+<Section
+  id="testing"
+  number="05"
+  label="Hosting and testing"
+  lead="A program declares what it needs from outside, and your JavaScript answers. A test answers in its place, and moves the clock."
+>
+  <Fragment slot="heading">Fits your stack. Tests a week <em>in a moment.</em></Fragment>
+  <div class="columns host">
+    <Code lang="ista" title="purchase.ista" code={landingProgram('landing/purchase.ista', 'externs')} />
+    <Code lang="js" title="host.mjs" code={landingProgram('landing/host.mjs', 'host')} />
+  </div>
+  <TestRun client:visible lines={landingLines('landing/purchase.test.ista', 'test')} />
+</Section>

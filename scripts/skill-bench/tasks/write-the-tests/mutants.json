@@ -1,0 +1,74 @@
+{
+  "always-listed": {
+    "waitlist.ista": [
+      {
+        "replace": "  const listed = list.people.includes(person)\n  list.people = [for other in list.people if other != person: other]\n  listed\n",
+        "with": "  list.people = [for other in list.people if other != person: other]\n  true\n"
+      }
+    ]
+  },
+  "counts-from-zero": {
+    "waitlist.ista": [
+      {
+        "replace": "  Ok(list.people.length())\n",
+        "with": "  Ok(list.people.length() - 1)\n"
+      }
+    ]
+  },
+  "holds-four": {
+    "waitlist.ista": [
+      {
+        "replace": "const _capacity = 3\n",
+        "with": "const _capacity = 4\n"
+      }
+    ]
+  },
+  "lists-twice": {
+    "waitlist.ista": [
+      {
+        "replace": "  if list.people.includes(person): return Err(\"already listed\")\n",
+        "with": ""
+      }
+    ]
+  },
+  "offers-backwards": {
+    "waitlist.ista": [
+      {
+        "replace": "  for person in list.people:\n",
+        "with": "  let people = clone(list.people)\n  people.reverse()\n  for person in people:\n"
+      }
+    ]
+  },
+  "stops-at-a-refusal": {
+    "waitlist.ista": [
+      {
+        "replace": "    if taken: return person\n",
+        "with": "    return if taken: person else: none\n"
+      }
+    ]
+  },
+  "tells-the-first-only": {
+    "waitlist.ista": [
+      {
+        "replace": "    tell(person, `Seat ${seat} is free`)\n",
+        "with": "    if person == list.people[0]:\n      tell(person, `Seat ${seat} is free`)\n"
+      }
+    ]
+  },
+  "waits-one-hour": {
+    "waitlist.ista": [
+      {
+        "replace": "  const turn = time.delay(2h)\n",
+        "with": "  const turn = time.delay(1h)\n"
+      }
+    ]
+  },
+  "waits-three-hours": {
+    "waitlist.ista": [
+      {
+        "replace": "  const turn = time.delay(2h)\n",
+        "with": "  const turn = time.delay(3h)\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+# part: claim
+from '/std/testing' import *
+from './expense' import claim, pay
+from './screen' import did, draw, Event, Part, screens
+
+# Sam fills in the form and sends it, before anyone looks at the claim.
+ista async fn sent(euros: String) -> String:
+  const claiming = claim("sam", "dana")
+  did("sam", Event.Typed("#0", "Train"))
+  did("sam", Event.Typed("#1", euros))
+  did("sam", Event.Pressed("Send"))
+  await claiming
+
+@Suite{"the claim"}
+ista fn suite() -> Array<Test>: [
+  test("asks Dana for more than 500 euros, and pays", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    did("dana", Event.Pressed("Approve"))
+    assertEq(await sent("900"), "approved")
+    assertEq(paid.calls(), [("sam", 900)])
+    assertEq(screens->value["sam"], [Part.Text("Your expense: approved.")])
+  })
+  test("is too late after two days", withClock, async fn clock: {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    const run = spawn sent("900")
+    await run.idle()
+    clock.advance(2d)
+    assertEq(await run.result(), Ok("too late"))
+    assertEq(paid.calls().length(), 0)
+  })
+]
+
+# end
+
+@Suite{"the claim, else"}
+ista fn others() -> Array<Test>: [
+  test("pays a small one at once", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    assertEq(await sent("90"), "approved")
+    assertEq(screens->value.has("dana"), false)
+  })
+  test("pays nothing when she rejects", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    did("dana", Event.Pressed("Reject"))
+    assertEq(await sent("900"), "rejected")
+    assertEq(paid.calls().length(), 0)
+  })
+  test("isn't sent before both fields are filled in", async fn(): {
+    const drawn = mock(draw, fn(person, parts): ())
+    const paid = mock(pay, fn(person, amount): ())
+    did("sam", Event.Pressed("Send"))
+    assertEq(await sent("90"), "approved")
+    assertEq(paid.calls(), [("sam", 90)])
+  })
+]

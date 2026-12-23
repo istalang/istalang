@@ -26,6 +26,8 @@
     "root": [
       // The apps: each command wires compiler, runtime, store, clock and host for its subcommand.
       "src/cli/commands/*.ts",
+      // The site's addresses: Astro serves each file here at its path, which wires a feature's pieces.
+      "website/src/pages/**/*.ts",
       // The language server composes one provider per request.
       "src/editor/lsp/providers/**/*.ts",
       // Binds each module, wiring every construct's binder.
@@ -74,10 +76,6 @@
       "src/foundation/language/**",
       "src/foundation/structures/**",
       "src/foundation/text/**",
-      // The Diagnostic value, its order, and each phase's code block.
-      "src/foundation/diagnostics/diagnostic.ts",
-      // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
-      "src/foundation/diagnostics/render.ts",
       // The contexts every check runs in.
       "src/compiler/checker/contexts/**",
       // Checked models and type-model files later phases read, listed here only where the scan
@@ -157,13 +155,9 @@
       // Where a vendored copy lies and whether it holds what the lock recorded (proposal 18): one
       // home for the loader and the package manager, though only the manager asks for the hash.
       "src/project/vendor/vendored.ts",
-      // The loading core's entry and its one seam (ModuleLoader).
-      "src/compiler/program/program.ts",
       // What a module asks of its host, read from its tree: apps reach trees only through the
       // program layer (depcruise), so the package manager's reading lives here.
       "src/compiler/program/extern-heads.ts",
-      // A module's identity.
-      "src/compiler/program/module-ids.ts",
       // What a Program answers of a module: roles and privacy (§13.1).
       "src/compiler/program/modules.ts",
       // Bind's phase contract: the bindings its constructors build.
@@ -234,7 +228,7 @@
       "src/definition/keys/native-keys.ts",
       // The host API's vocabulary (§17.1): where an instance stands.
       "src/runtime/instance-state.ts",
-      // The std's ModuleLoader, through which project/ and the server load the std.
+      // The std's ModuleLoader, and which std modules a program may use: facts of the std, whoever asks.
       "src/stdlib/stdlib-loader.ts",
       // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
       // through the import their actions make (cli.ts), which the scan doesn't count.
@@ -571,8 +565,9 @@
       "src/compiler/checker/types=13",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
-      // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18).
-      "src=12",
+      // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18);
+      // documentation/ stands above the editor's features, which it reads as the server does.
+      "src=13",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
       // A body's analysis: its record, its context's contract, its operation table, its captures and

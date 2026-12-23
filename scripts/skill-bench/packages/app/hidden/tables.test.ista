@@ -1,0 +1,77 @@
+# The platform's table store for an app's hidden tests: `withTable` answers the kit's table functions for
+# one type of row from memory, in the order the rows were added.
+
+from '/lib/appkit/tables/tables' import * as tables
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/lib/contract/tables' import Change, Cond, Patch, Query, Row, RowId, Table
+from '/std/testing' import mock
+from '/std/time' import Time
+
+# The rows of every table whose rows are `R`s, each with its table's key.
+shared struct Stored<R>:
+  rows: Array<(String, Row<R>)> = []
+  added: Int = 0
+
+# Runs `body` with `rows` in `table`, whose ids are `r1`, `r2`, … in order.
+ista async fn withTable<R: Encodable & Decodable & Sendable>(
+  table: Table<R>
+  rows: Array<R>
+  body: ista async fn(Stored<R>) -> Unit
+):
+  const stored = new Stored<R>{}
+  for row in rows: _ = _added(stored, table.key, row)
+  const mocks = (
+    mock(tables.find<R>, async fn(query, limit): _found(stored, query, limit))
+    mock(tables.insert<R>, async fn(into, row): _added(stored, into.key, row))
+    mock(tables.update<R>, async fn patch: _patched(stored, patch))
+  )
+  await body(stored)
+  drop mocks
+
+fn _added<R>(stored: Stored<R>, key: String, row: R) -> RowId:
+  stored->added += 1
+  const id = `r${stored->added}`
+  const now = Time{value: 0}
+  stored->rows.push(
+    (key, Row{id, created: now, updated: now, data: clone(row)})
+  )
+  id
+
+fn _found<R: Encodable>(stored: Stored<R>, query: Query<R>, limit: Int) -> Array<Row<R>>:
+  let found: Array<Row<R>> = []
+  for (key, row) in clone(stored->rows):
+    if key == query.table and found.length() < limit and query.conds.every(fn cond: _meets(row.data, cond)):
+      found.push(clone(row))
+  found
+
+fn _meets<R: Encodable>(row: R, cond: Cond) -> Bool:
+  match json.encode(clone(row)):
+    case Map<String, Json> as fields:
+      (fields.get(cond.field) ?? none) == cond.value
+    case _: false
+
+fn _patched<R: Encodable & Decodable>(stored: Stored<R>, patch: Patch<R>) -> Bool:
+  for index in 0..stored->rows.length():
+    const (key, row) = clone(stored->rows[index])
+    if key == patch.table and row.id == patch.id:
+      const data = _changed(row.data, patch.changes)
+      stored->rows[index] = (key, Row{...row, data})
+      return true
+  false
+
+fn _changed<R: Encodable & Decodable>(row: R, changes: Array<Change>) -> R:
+  match json.encode(clone(row)):
+    case Map<String, Json> as fields:
+      let changed = clone(fields)
+      for change in changes:
+        changed[change.field] = clone(change.value)
+      match json.decode<R>(changed):
+        case Ok(row): row
+        case Err(error):
+          panic(`A patch leaves a row that isn't one: ${error.message}`)
+    case _: panic("A row is a struct")
+
+# What `table` holds now.
+fn rowsOf<R>(stored: Stored<R>, table: Table<R>) -> Array<R>: [
+  for (key, row) in stored->rows if key == table.key: clone(row.data)
+]

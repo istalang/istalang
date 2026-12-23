@@ -1,0 +1,3 @@
+struct Item { name: String, price: Int }
+
+extern live async fn cardService(id: String, euros: Int) -> Result<String>

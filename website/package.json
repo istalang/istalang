@@ -1,0 +1,31 @@
+{
+  "name": "istalang-website",
+  "private": true,
+  "type": "module",
+  "description": "istalang.com: the landing page and the docs, built to static files (README.md)",
+  "scripts": {
+    "dev": "astro dev",
+    "programs": "for package in programs/*/; do (cd $package && ista check) || exit 1; done",
+    "links": "linkinator dist --recurse --check-fragments --skip '^https?://(?!127)' --verbosity error",
+    "build": "npm run programs && astro check && astro build && npm run links",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/preact": "6.1.7",
+    "@astrojs/starlight": "0.43.4",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "astro": "7.5.3",
+    "astro-expressive-code": "0.44.4",
+    "beautiful-mermaid": "^1.1.3",
+    "ista": "file:..",
+    "istalang": "file:..",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "linkinator": "^8.1.0",
+    "typescript": "^6.0.3",
+    "vitest": "5.0.5"
+  }
+}

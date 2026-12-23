@@ -1,0 +1,18 @@
+{
+  "deadline-restarts": {
+    "approval.ista": [
+      {
+        "replace": "      case deadline: return Outcome.Expired\n",
+        "with": "      case time.delay(1d * _days): return Outcome.Expired\n"
+      }
+    ]
+  },
+  "reminds-on-the-last-day": {
+    "approval.ista": [
+      {
+        "replace": "  const deadline = time.delay(1d * _days)\n",
+        "with": "  const deadline = time.delay(1d * _days + 1m)\n"
+      }
+    ]
+  }
+}

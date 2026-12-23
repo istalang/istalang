@@ -1,0 +1,25 @@
+# part: test
+from '/std/testing' import *
+from './research' import *
+
+@Suite{"research"}
+ista fn suite() -> Array<Test>: [
+  test("revises until the analyst approves", async fn(): {
+    const model = mock(
+      write
+      async fn(prompt, draft): Draft{
+        text: draft.text + prompt + "."
+        revision: draft.revision + 1
+      }
+    )
+    const tool = mock(search, async fn question: "Q3 margin 41%")
+    const sent = mock(sendToAnalyst, fn draft: ())
+    const researching = research("Acme")
+    reviewed(Review{approved: false, question: "Q3 margins?"})
+    reviewed(Review{approved: true, question: ""})
+    assertEq(await researching, "Acme.Q3 margin 41%.")
+    assertEq(sent.calls().length(), 2)
+    assertEq(tool.calls(), [("Q3 margins?",)])
+  })
+]
+# end

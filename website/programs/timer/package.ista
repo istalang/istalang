@@ -1,0 +1,8 @@
+from '/std/package' import Package
+
+const package = Package:
+  name: "github.com/istalang/ista/website/programs/timer"
+  version: "0.1.0"
+  ista: "^0.1"
+  license: "Apache-2.0 WITH Swift-exception"
+  description: "A tea timer that runs in a web page"

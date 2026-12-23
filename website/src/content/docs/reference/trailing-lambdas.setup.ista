@@ -1,0 +1,13 @@
+from '/std/futures' import retry
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+extern live async fn charge(id: String, total: Int) -> Result<String>
+extern fn find(id: String) -> Order
+
+ista async fn askCard(id: String, total: Int) -> Result<String>: await runtime.delegate charge(id, total)
+ista async fn place(order: Order) -> String: order.id

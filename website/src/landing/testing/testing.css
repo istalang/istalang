@@ -1,0 +1,56 @@
+/* The host's two files, and the test's run. */
+
+/* The host's file has the longer lines. */
+@media (min-width: 62rem) {
+  .columns.host {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  }
+}
+
+.host .expressive-code pre > code {
+  font-size: 0.75rem;
+}
+
+/* Both boxes are as tall as the longer file. */
+.host .expressive-code,
+.host .frame {
+  height: 100%;
+}
+
+.host .frame {
+  display: flex;
+  flex-direction: column;
+}
+
+.host .frame pre {
+  flex: 1;
+}
+
+.host + astro-island > .columns {
+  margin-top: 1.25rem;
+}
+
+.checks {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.checks li {
+  color: var(--muted);
+}
+
+.checks li::before {
+  content: "·";
+  display: inline-block;
+  width: 1.4rem;
+}
+
+.checks li[data-done="true"] {
+  color: var(--text);
+}
+
+.checks li[data-done="true"]::before {
+  content: "✓";
+  color: var(--ice);
+}

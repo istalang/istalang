@@ -48,10 +48,10 @@ import {
   isBuiltInTypeName,
   isPrivate,
   isUnnamed,
+  operatorNames,
 } from '../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { codecFunctions } from '../../../foundation/language/well-known/codecs.ts';
-import { operatorFunctions } from '../../../foundation/language/well-known/implicit-calls.ts';
 import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
@@ -250,7 +250,7 @@ function namesCalledByName(program: Program): ReadonlySet<string> {
     return new Set([
       entryFunction,
       ...Object.values(codecFunctions),
-      ...Object.values(operatorFunctions),
+      ...operatorNames,
       ...[...program.modules.keys()].flatMap((module) => [...lookup.namesReadByName(module)]),
     ]);
   });

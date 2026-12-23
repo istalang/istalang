@@ -1,0 +1,6 @@
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+from '/std/time' import * as time
+
+extern fn reserveTable(table: Int)
+extern fn freeTable(table: Int)

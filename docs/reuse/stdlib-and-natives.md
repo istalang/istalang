@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-19
+last_updated: 2026-12-22
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -45,10 +45,13 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - take the value out of an optional or a `Result` that must hold one, in `.ista` → `!` (prelude `_unwrap`); never a hand-rolled `match` that panics on `none` or `Err`
 - mock functions or inspect spawned instances in `.ista` tests → `mock`, `calls`, `handle`, `spawnCrashingEveryAwait` (`src/stdlib/testing/testing.ista`)
 - use deterministic fake clocks or fake queues in `.ista` tests → `withClock`, `FakeClock`, `FakeQueue` (`src/stdlib/testing/testing.ista`)
+- list the std modules a program may use, the prelude included → `publicStdModules`; those an import may name → `importableStdModules` (`src/stdlib/stdlib-loader.ts`)
 
 ## One-way rules
 
 - For an integer quotient or remainder, use `div` and `%` for truncation, or `floorDiv` and `mod` for flooring. In generic code `Remaindering` supplies `op_remainder`. Decimal aligns units before applying the integer rules.
+
+- What a std module says to its users is its docstrings: the module's own, with an example, and one per public declaration (a type alias or a constant, which takes none, has the comment right above it), saying what it does and what surprises, in the words of a program's author. The site, the skill and a hover show that text, and no comment beside it. What a maintainer needs is a comment, the module's banner or one at the declaration, saying only what the docstring leaves out (`src/documentation/std.sweep.test.ts` holds each module to this).
 
 - Every std module is listed once in `src/stdlib/std-sources.ts`; `stdlibLoader` reads it without natives (a cruiser rule), and `stdModules`, then `stdNatives`, attach the natives by name.
 - A std function that can be written over existing functions and the language's operators is `.ista` (AGENTS.md, Reduce): methods taking a function value (`map`, `filter`, `sort`, `futures.retry`, `docs/arch/architecture.md`), defaults, and helpers over other externs. A native is a primitive every backend implements (`docs/work/done/ir-first/design.md`): an operation on two operands of one type, a collection's length, item, key lookup and change, a string's code points, search and cut, what host libraries define (Unicode case and graphemes, regex, crypto, time zones), and the runtime's seams. Rules over positions and ranges keep their one home in `positions.ts` and `ranges.ts`, so the natives reading by them (`at`, `slice`, indexing by a range, `random.integer`) stay native. A loop in std code reads a string by offset (`_find`, `_between`), never by code point position, so it stays linear (`src/stdlib/strings/linearity.sweep.test.ts`).

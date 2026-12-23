@@ -1,0 +1,45 @@
+/* The last word, and the footer. */
+
+.closing {
+  padding: 8rem 0 7rem;
+  background: radial-gradient(
+    ellipse 60% 80% at 50% 110%,
+    color-mix(in oklch, var(--ice) 16%, transparent),
+    transparent 70%
+  );
+}
+
+.closing .wide {
+  display: grid;
+  gap: 2.5rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.footer {
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--quiet);
+}
+
+.footer .wide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-block: 1.75rem;
+}
+
+.footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+}
+
+.footer a {
+  color: var(--soft);
+}
+
+.footer a:hover {
+  color: var(--ink);
+}

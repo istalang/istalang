@@ -3,33 +3,77 @@
 #
 # `write` is the module's one extern; the rest is code over it, so mocking `write` captures every
 # record (§18).
+"""
+Structured log records.
+
+```ista
+from '/std/log' import * as log
+
+fn charged(orderId: String, amount: Int):
+  log.info("Charged the card", struct{orderId, amount})
+```
+
+In durable code a record goes out only once its segment is saved, so work that is run again after a
+crash is logged once. In `live` code it goes out at once. Put values in `fields` rather than in the
+message, so they can be searched.
+"""
 
 from '/std/json' import * as json, Encodable
 
-enum Level { Debug, Info, Warn, Error }
+enum Level:
+  """How serious a record is."""
+  Debug
+  Info
+  Warn
+  Error
 
 extern fn write(level: Level, message: String, fields: json.Json)
+  """
+  Writes one record. `debug`, `info`, `warn` and `error` all go through it, so a test that mocks
+  `write` sees every record.
+  """
 
 fn debug(message: String):
+  """Logs what only someone debugging wants to see."""
   write(Level.Debug, message, _noFields())
 
 fn debug<F: Encodable>(message: String, fields: F):
+  """
+  Logs what only someone debugging wants to see, with `fields`: any struct or map that can be
+  written as JSON.
+  """
   write(Level.Debug, message, json.encode(fields))
 
-fn info(message: String): write(Level.Info, message, _noFields())
+fn info(message: String):
+  """Logs something that happened as it should."""
+  write(Level.Info, message, _noFields())
 
 fn info<F: Encodable>(message: String, fields: F):
+  """
+  Logs something that happened as it should, with `fields`: any struct or map that can be written as
+  JSON.
+  """
   write(Level.Info, message, json.encode(fields))
 
-fn warn(message: String): write(Level.Warn, message, _noFields())
+fn warn(message: String):
+  """Logs something that may need a look."""
+  write(Level.Warn, message, _noFields())
 
 fn warn<F: Encodable>(message: String, fields: F):
+  """
+  Logs something that may need a look, with `fields`: any struct or map that can be written as JSON.
+  """
   write(Level.Warn, message, json.encode(fields))
 
 fn error(message: String):
+  """Logs a failure. It doesn't stop anything."""
   write(Level.Error, message, _noFields())
 
 fn error<F: Encodable>(message: String, fields: F):
+  """
+  Logs a failure, with `fields`: any struct or map that can be written as JSON. It doesn't stop
+  anything.
+  """
   write(Level.Error, message, json.encode(fields))
 
 # A record without fields has an empty object, so a host reads every record's fields one way.

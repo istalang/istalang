@@ -1,0 +1,15 @@
+from '/std/futures' import * as futures
+from '/std/inbox' import Inbox
+from '/std/runtime' import * as runtime
+
+extern live async fn askQuote(supplier: String, item: String) -> Result<Int>
+extern live async fn findCustomer(id: String) -> String
+extern live async fn weigh(id: String) -> Int
+extern live async fn print(id: String)
+
+ista async fn quoteFrom(supplier: String, item: String) -> Result<Int>:
+  await runtime.delegate askQuote(supplier, item)
+ista async fn customerOf(id: String) -> String: await runtime.delegate findCustomer(id)
+ista async fn weightOf(id: String) -> Int: await runtime.delegate weigh(id)
+ista async fn printLabel(id: String): await runtime.delegate print(id)
+ista async fn prepare(id: String): await printLabel(id)

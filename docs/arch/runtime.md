@@ -365,7 +365,8 @@ snapshot another program runs is `translated` into its terms.
   timer that came due while none was open included.
 - `retry` restores a panicked instance as it stood before its failed segment and runs it again at
   the time it first started, replaying the call that started it (answering nobody: its caller heard
-  the panic); `terminate` disposes what it held
+  the panic); what reaches it in between, a later call or the job loop's, writes nothing, so its last commit
+  still says what failed (`instances/commits.ts`); `terminate` disposes what it held
   then, a `dispose` that panics stopping none of the others (`Lifetimes.disposingPastPanics`), and
   commits it holding nothing, as happens at once to an isolated instance
   (`runtime.isolate`, `terminatesOnPanic`, kept in its snapshot) whose segment panics

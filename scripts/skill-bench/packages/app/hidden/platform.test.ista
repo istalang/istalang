@@ -1,0 +1,268 @@
+# A platform for an app's hidden tests: the app's code runs in the test, its views as the kit runs
+# them, and the test acts as the people using them: it reads what a view shows, fills an input by its
+# label and presses a button by its label. So a test knows nothing of how the app is written, neither
+# its views' names nor their layout.
+#
+# - **The code under test runs in the test's own context,** started without awaiting it, since a
+#   message reaches a process only through a call in its context (`deliver`). One process a test.
+# - **A view is an instance of its own,** which the kit spawns. A mocked extern doesn't say which
+#   instance called it, so messages are handed to views one at a time, and what is sent meanwhile is
+#   the acting view's (`_Platform.acting`). A view starting sends its `Started` first, so it names
+#   itself.
+# - **Time** is the test's `clock`. Tables: tables.test.ista.
+
+from '/lib/contract/mailbox' import * as mailbox, deliver, Listing, Message, Place
+from '/lib/contract/people' import * as people, Person, PersonId, Viewer
+from '/std/json' import * as json, Encodable, Json
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time, Duration, Time
+from '/lib/appkit/views/wire' import Up
+from '/lib/uikit/uikit' import Input, Output
+from '/std/inbox' import Inbox
+from '/std/testing' import advance, assert, FakeClock, mock
+
+fn viewer(id: String) -> Viewer:
+  const name = id[0..1].toUpperCase() + id[1..]
+  Viewer{person: Person{id, name}, lang: "en"}
+
+# A Monday morning, for tests to start at.
+fn monday() -> Time: Time.parse("2027-01-04T09:00:00Z")!
+
+# A view the app showed someone.
+shared struct View:
+  # The name its messages come from.
+  name: String
+  person: PersonId = ""
+  title: String = ""
+  place: Place = Place.Here
+  # What it shows; none until it is opened.
+  drawing: Json = none
+  retired: Bool = false
+
+shared struct Platform:
+  views: Array<View> = []
+  # Notices sent, as `person: text`.
+  notices: Array<String> = []
+  clock: FakeClock
+  # The view handling a message now, or the last that did (the banner).
+  _acting: View? = none
+  # Told each time a view takes its next message, so has handled the one before.
+  _handled: Inbox<Unit>
+  _toProcess: Inbox<Message>
+  _toViews: Inbox<_ToView>
+  _inboxes: Map<String, Inbox<Message>> = [:]
+  # How many calls of the platform there were, for `settle` to see it at rest.
+  _calls: Int = 0
+
+struct _ToView { view: String, message: Message }
+
+# Runs `body` on a platform whose people hold the roles `members` lists them under, its clock
+# standing at `start`.
+ista async fn withPlatform<R: Encodable>(
+  members: Array<(R, Array<String>)>
+  start: Time
+  body: ista async fn(Platform) -> Unit
+):
+  const platform = new Platform:
+    clock: FakeClock{start}
+    _handled: Inbox.create<Unit>()
+    _toProcess: Inbox.create<Message>()
+    _toViews: Inbox.create<_ToView>()
+  const holding = clone(members)
+  const listed = clone(members)
+  const mocks = (
+    mock(time.now, platform->clock.now)
+    mock(time.at, platform->clock.at)
+    mock(mailbox.send, ista fn(to: String, body: Json): _send(platform, clone(to), clone(body)))
+    mock(
+      mailbox.runAt
+      ista fn(person: PersonId, listing: Listing): _runAt(platform, clone(person), clone(listing))
+    )
+    mock(mailbox.retire, ista fn(view: String): _retire(platform, view))
+    mock(mailbox.receive, ista fn() -> Future<Message, Ista>: _receive(platform))
+    mock(people.viewerOf, fn(person: PersonId): viewer(person))
+    mock(
+      people.notify
+      ista fn(person: PersonId, text: String): platform->notices.push(`${person}: ${text}`)
+    )
+    mock(people.holds<R>, fn(person: PersonId, role: R): _holding(holding, role).includes(person))
+    mock(people.membersOf<R>, fn(role: R): _holding(listed, role).map(viewer))
+  )
+  const pumps = (_deliverToProcess(platform), _deliverToViews(platform))
+  await body(platform)
+  drop pumps
+  drop mocks
+
+fn _holding<R>(members: Array<(R, Array<String>)>, role: R) -> Array<String>:
+  [for (held, people) in members if held == role: people].flat()
+
+# ---- the host's side
+
+ista fn _send(platform: Platform, to: String, esc body: Json):
+  platform->_calls += 1
+  if to == "screen":
+    if platform->_acting is View as view:
+      view->drawing = _drawingOf(body)
+  elif to == runtime.id():
+    if json.decode<Up>(clone(body)) is Ok(Started(number)):
+      platform->_acting = _started(platform, number)
+    if platform->_acting is View as view:
+      platform->_toProcess.send(
+        Message{from: clone(view->name), body}
+      )
+  else:
+    platform->_toViews.send(
+      _ToView{
+        view: to
+        message: Message{from: runtime.id(), body}
+      }
+    )
+
+fn _drawingOf(output: Json) -> Json:
+  match output:
+    case Map<String, Json> as fields: clone(fields["drawing"])
+    case _: none
+
+ista fn _started(platform: Platform, number: Int) -> View:
+  const view = new View{name: `view-${number}`}
+  platform->views.push(view)
+  platform->_inboxes[clone(view->name)] = Inbox.create<Message>()
+  view
+
+ista fn _runAt(platform: Platform, person: PersonId, listing: Listing):
+  if platform->_acting is View as view:
+    view->person = person
+    view->title = clone(listing.title)
+    view->place = clone(listing.place)
+
+ista fn _retire(platform: Platform, name: String):
+  for view in platform->views:
+    if view->name == name: view->retired = true
+
+ista fn _receive(platform: Platform) -> Future<Message, Ista>:
+  platform->_calls += 1
+  platform->_handled.send(())
+  match platform->_acting:
+    case None:
+      panic("Only a view takes the platform's messages in this test")
+    case view: platform->_inboxes[view->name].receive()
+
+ista async fn _deliverToProcess(platform: Platform):
+  while true: await deliver(await platform->_toProcess.receive())
+
+ista async fn _deliverToViews(platform: Platform):
+  while true:
+    const next = await platform->_toViews.receive()
+    # A view that started has taken its first message already: only what follows this one counts.
+    for _ in platform->_handled.pending():
+      await platform->_handled.receive()
+    for view in clone(platform->views):
+      if view->name == next.view and not view->retired:
+        platform->_acting = view
+        const inbox = platform->_inboxes[view->name]
+        inbox.send(clone(next.message))
+        await platform->_handled.receive()
+
+# ---- the person's side
+
+# Lets everything started run until it waits on a person or the clock: until a dozen segments in a row
+# call nothing of the platform.
+ista async fn settle(self: Platform):
+  let calls = -1
+  while calls != self->_calls:
+    calls = self->_calls
+    for _ in 0..12: await runtime.commit()
+
+# The one view still shown to `person` whose title holds `title`, opened.
+ista async fn open(self: Platform, person: PersonId, title: String = "") -> View:
+  await self.settle()
+  const shown = self.shownTo(person, title)
+  assert(
+    shown.length() == 1
+    `${person} should see one view titled "${title}", and sees ${shown.length()}`
+  )
+  const view = shown[0]
+  await self._does(view, Input.Opened)
+  view
+
+# The views still shown to `person` whose title holds `title`.
+ista fn shownTo(self: Platform, person: PersonId, title: String = "") -> Array<View>:
+  clone(self->views).filter(
+    fn view: view->person == person and not view->retired and view->title.includes(title)
+  )
+
+ista async fn _does(self: Platform, view: View, esc input: Input):
+  const message = Message:
+    from: "screen"
+    by: clone(view->person)
+    body: json.encode(input)
+  self->_toViews.send(_ToView{view: clone(view->name), message})
+  await self.settle()
+
+# Enters `value` in the input labelled `label` of `view`.
+ista async fn fill(self: Platform, view: View, label: String, esc value: Json):
+  const path = nodeOf(view->drawing, label, "value")
+  await self._does(view, Input.Event(path, value))
+
+# Presses the button labelled `label` of `view`; `within` names the row holding it, by a text in it.
+ista async fn press(self: Platform, view: View, label: String, within: String = ""):
+  const path = nodeOf(view->drawing, label, "press", within)
+  await self._does(view, Input.Event(path, none))
+
+# Moves the clock on by `by`, letting what falls due run.
+ista async fn pass(self: Platform, by: Duration):
+  await self.settle()
+  self->clock.advance(by)
+  await self.settle()
+
+# ---- reading a drawing
+
+# Whether `view` shows `text` anywhere: in a text, a title, a label, a value.
+fn shows(self: View, text: String) -> Bool:
+  textsOf(self->drawing).some(fn shown: shown.includes(text))
+
+# Every text and number in `drawing`, but its nodes' types.
+fn textsOf(drawing: Json) -> Array<String>:
+  match drawing:
+    case String as text: [clone(text)]
+    case Int as number: [`${number}`]
+    case Array<Json> as items: items.flatMap(textsOf)
+    case Map<String, Json> as fields:
+      [for (name, field) in fields if name != "_type": textsOf(field)].flat()
+    case _: []
+
+const _rows = ["TableRow", "ListItem", "TimelineItem"]
+
+# The path of `field` of the node of `drawing` labelled `label`, in a row holding the text `within`.
+# A test failing here says what the view shows.
+fn nodeOf(drawing: Json, label: String, field: String, within: String = "") -> String:
+  const found = [
+    for (path, node, row) in _nodesOf(drawing, "", none) if _textOf(node, "label") ==
+      label and
+      node.has(field) and
+      (within == "" or textsOf(row).some(fn text: text.includes(within))): `${path}/${field}`
+  ]
+  if found.length() == 0:
+    panic(
+      `Nothing to ${if field == "press": "press" else: "fill"} is labelled "${label}" ${within}; it shows ${json.stringify(drawing)}`
+    )
+  found[0]
+
+fn _textOf(node: Map<String, Json>, field: String) -> String:
+  match node.get(field) ?? none:
+    case String as text: clone(text)
+    case _: ""
+
+# Each node of `drawing`, with its path and the row it lies in.
+fn _nodesOf(drawing: Json, path: String, row: Json) -> Array<(String, Map<String, Json>, Json)>:
+  match drawing:
+    case Array<Json> as items:
+      [for index in 0..items.length(): _nodesOf(items[index], `${path}/${index}`, row)].flat()
+    case Map<String, Json> as fields:
+      const within = if _rows.includes(_textOf(fields, "_type")):
+        drawing
+      else: row
+      const below = [for (name, field) in fields: _nodesOf(field, `${path}/${name}`, within)].flat()
+      if fields.has("_type"): [(clone(path), clone(fields), clone(row)), ...below]
+      else: below
+    case _: []

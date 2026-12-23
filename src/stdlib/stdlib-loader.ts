@@ -23,6 +23,7 @@ import {
   stdModuleId,
   stdNameOf,
 } from '../compiler/program/module-ids.ts';
+import { isInternalModule } from '../compiler/program/modules.ts';
 import type { LocatedModule, ModuleLoader, ProgramOptions } from '../compiler/program/program.ts';
 import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
 import { stdScheme } from '../foundation/language/well-known/std-paths.ts';
@@ -81,6 +82,11 @@ export function stdlibLoader(sources: StdSources = stdModuleSources): ModuleLoad
 export const importableStdModules: readonly string[] = [
   ...importableSources(stdModuleSources).keys(),
 ];
+
+/** The paths of the std modules a program may use: all but the internal, the prelude included. */
+export const publicStdModules: readonly string[] = Object.keys(stdModuleSources)
+  .map(stdModuleId)
+  .filter((id) => !isInternalModule(id));
 
 /** The modules of `sources` an import may name: all but the prelude, which no import names. */
 function importableSources(sources: StdSources): ReadonlyMap<string, string> {

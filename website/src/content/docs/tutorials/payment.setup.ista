@@ -1,0 +1,10 @@
+from '/std/inbox' import Inbox
+
+struct Order { id: String, items: Array<String>, total: Int }
+
+extern fn reserveStock(id: String, items: Array<String>) -> Result<Unit>
+extern fn releaseStock(id: String)
+extern fn chargeCard(id: String, total: Int) -> Result<Unit>
+extern fn bookCourier(parcel: String) -> Result<String>
+
+ista const parcels = Inbox.create<String>()

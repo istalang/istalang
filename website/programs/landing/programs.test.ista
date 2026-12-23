@@ -1,0 +1,63 @@
+# Each program the page shows does what the page says of it: what is undone and in which order, and
+# what a deadline does, days passing on a fake clock.
+
+from '/std/testing' import *
+from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
+from './cleanup' import * as cleanup
+from './rollout' import * as rollout
+from './snapshot' import * as snapshot
+
+ista async fn never<T>() -> T: await Slot.create<T>().take()
+
+fn failed<T>() -> Result<T>:
+  Err(Error{message: "no courier", code: "courier", trace: ""})
+
+ista async fn approvedAtOnce() -> String:
+  snapshot.answer(snapshot.Reply{ok: true, by: "cfo"})
+  await snapshot.approve(
+    snapshot.Request{id: "r1", amount: 48_000}
+  )
+
+@Suite{"the landing's programs"}
+ista fn programs() -> Array<Test>: [
+  test("the snapshot's approval pays a day after the answer", withClock, async fn clock: {
+    const asked = mock(snapshot.notify, fn(role, id): ())
+    const paid = mock(snapshot.pay, fn(id, amount): ())
+    const run = spawn approvedAtOnce()
+    await run.idle()
+    assertEq(asked.calls(), [("cfo", "r1")])
+    assertEq(paid.calls().length(), 0)
+    clock.advance(1d)
+    assertEq(await run.result(), Ok("paid"))
+    assertEq(paid.calls(), [("r1", 48_000)])
+  })
+  test("an unhealthy region rolls every region back, newest first", async fn(): {
+    const undone = new Shared<Array<String>>{value: []}
+    const deployed = mock(rollout.deploy, fn(region, version): Ok(()))
+    const back = mock(rollout.rollBack, fn region: undone->value.push(region))
+    const health = mock(
+      rollout.healthy
+      async fn region: if region == "ap": failed() else: Ok(())
+    )
+    const run = spawn rollout.rollout("v2.4.0", ["us", "eu", "ap", "sa"])
+    assertEq(await run.result(), Ok(failed()))
+    assertEq(undone->value, ["ap", "eu", "us"])
+    assertEq(deployed.calls().length(), 3)
+  })
+  test("an approval lets go of all it holds", withClock, async fn clock: {
+    const logged = mock(cleanup.log, fn text: ())
+    const reminded = mock(cleanup.remind, fn id: ())
+    const legal = Inbox.create<String>()
+    const answers = Inbox.create<String>()
+    const running = cleanup.approve("p1", [legal], answers)
+    await runtime.commit()
+    assertEq(legal.pending(), ["p1"])
+    answers.send("approved")
+    assertEq(await running, "approved")
+    assertEq(legal.pending(), [])
+    assertEq(logged.calls(), [("approval closed",)])
+    clock.advance(2d)
+    assertEq(reminded.calls().length(), 0)
+  })
+]

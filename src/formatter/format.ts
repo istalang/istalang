@@ -25,7 +25,7 @@
  */
 
 import { type builders, printer as docPrinter } from 'prettier/doc';
-import { parse, scan } from '../compiler/parser/parse.ts';
+import { parseSource } from '../compiler/parser/parse.ts';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import { childrenOf, extentIn } from '../compiler/syntax/tree/traversal.ts';
@@ -323,7 +323,7 @@ export interface FormattedSource {
 
 /** `source` parsed and formatted as a module (`formatModule`). */
 export function formatSource(source: SourceText): FormattedSource {
-  const tree = parse(source, scan(source));
+  const tree = parseSource(source);
   return { tree, text: formatModule(tree) };
 }
 
@@ -338,5 +338,5 @@ export function formatText(text: string): string | undefined {
  */
 export function formatTextWithin(text: string, width: number): string | undefined {
   const source = createSourceText('shown.ista', text);
-  return formattedWithin(parse(source, scan(source)), width, uncheckedFacts);
+  return formattedWithin(parseSource(source), width, uncheckedFacts);
 }

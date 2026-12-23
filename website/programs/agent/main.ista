@@ -1,0 +1,24 @@
+# Runs one report, whose reader answers in the terminal. Running it again carries it on.
+
+# part: main
+from '/std/runtime' import * as runtime, Runtime
+from './research' import research, Review, reviewed
+
+ista const report = research("Write one paragraph on Acme.")
+
+ista async fn outcome() -> String: await report
+
+live async fn main() -> String:
+  const listening = passOn()
+  await runtime.run("acme") outcome()
+
+# end
+# part: listen
+extern live async fn nextReview() -> Review
+
+live async fn passOn():
+  const store = await Runtime.open(runtime.hostStore())
+  while true:
+    const review = await nextReview()
+    _ = await store.call("acme") reviewed(review)
+# end

@@ -1,0 +1,26 @@
+{
+  "asks-four-times": {
+    "best-quote.ista": [
+      {
+        "replace": "  for attempt in 1..=3:\n",
+        "with": "  for attempt in 1..=4:\n"
+      }
+    ]
+  },
+  "asks-one-by-one": {
+    "best-quote.ista": [
+      {
+        "replace": "    hold start {\n      answers.send(\n        _Answer{place, cents: await _asked(shop, item)}\n      )\n    }\n",
+        "with": "    answers.send(_Answer{place, cents: await _asked(shop, item)})\n"
+      }
+    ]
+  },
+  "takes-the-last-of-equals": {
+    "best-quote.ista": [
+      {
+        "replace": "      if cents < low or (cents == low and answer.place < place):\n        answer\n      else: held\n",
+        "with": "      if cents < low: answer else: held\n"
+      }
+    ]
+  }
+}

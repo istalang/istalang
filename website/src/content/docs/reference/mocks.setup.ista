@@ -1,0 +1,18 @@
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+struct Circle { radius: Int }
+struct Square { side: Int }
+
+extern sendable struct Folder
+extern fn openFolder(name: String) -> Folder
+extern fn sendInvoice(order: Order)
+
+fn area(shape: Circle) -> Int: 3 * shape.radius * shape.radius
+fn area(shape: Square) -> Int: shape.side * shape.side
+
+ista async fn remind(id: String) -> String:
+  await time.delay(3d)
+  `order ${id} is still open`

@@ -15,7 +15,7 @@ tags: [language, spec]
 ```ista statements
 const box = Inbox.create<Verdict>()
 box.send(v)                            # durable
-_ = box.sendRevertible(v)              # revertible: held until this block ends
+const sent = box.sendRevertible(v)     # revertible: held until this block ends
 const next: Verdict = await box.receive()
 ```
 
@@ -49,7 +49,7 @@ ista async fn child(parent: WeakRef<Inbox<Status>>, mine: Inbox<Command>):
                 return                              # the parent's inbox is gone
 ```
 
-The owner keeps its inbox and gives the child only the weak side, starting it without awaiting: `_ = child(WeakRef(status), commands)`. Once the owner releases `status`, the child's `disposed()` resolves.
+The owner keeps its inbox and gives the child only the weak side, starting it without awaiting: `const running = child(WeakRef(status), commands)`. Once the owner releases `status`, the child's `disposed()` resolves.
 
 - **Order.** The inbox is disposed, its unread messages are deleted, and then every `disposed()` future watching it resolves. A receiver racing `box.receive()` against `disposed()` never gets a message after the signal.
 - **Every watcher is notified.** Each call returns its own future, so any number of executions can watch the same inbox.

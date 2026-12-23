@@ -1,0 +1,7 @@
+from '/std/log' import * as log
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+ista async fn place(order: Order): return
+ista async fn report(count: Int): return

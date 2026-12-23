@@ -52,6 +52,11 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
     : reusingSegments(recorded, previous);
 }
 
+/** `source` scanned and parsed, with no tree before it. */
+export function parseSource(source: SourceText): SyntaxTree {
+  return parse(source, scan(source));
+}
+
 /**
  * A type-argument list written apart from any module, `<Int, Box<String>>`, as a host names a
  * generic function's instance (`ista build --start 'wrap<Int>'`, §17.3): its type nodes, in a

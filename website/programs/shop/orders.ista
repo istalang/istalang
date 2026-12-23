@@ -1,0 +1,47 @@
+# An order: invoiced, paid within two weeks or cancelled, then shipped from its shelf.
+
+# part: imports
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/std/inbox' import Inbox
+
+# end
+# part: externs
+struct Order { id: String, item: String, total: Int }
+
+extern fn setStatus(id: String, status: String)
+extern fn sendInvoice(order: Order)
+extern fn shelfOf(item: String) -> String?
+extern live async fn ship(id: String, shelf: String) -> String
+# end
+
+# part: paid
+ista const payments = Inbox.create<Int>()
+ista const received = new Shared<Array<String>>{value: []}
+
+ista fn paid(id: String, euros: Int):
+  if id in received->value: return
+  received->value.push(id)
+  payments.send(euros)
+
+# end
+
+# part: place
+ista async fn place(order: Order):
+  sendInvoice(order)
+  setStatus(order.id, "waiting for payment")
+  const deadline = time.delay(14d)
+  let due = order.total
+  while due > 0:
+    await select:
+      case payments.receive() as euros: due -= euros
+      case deadline: return setStatus(order.id, "cancelled")
+  const shelf = shelfOf(order.item) ?? panic(`No shelf holds a ${order.item}.`)
+  const parcel = await shipped(order.id, shelf)
+  setStatus(order.id, `shipped as ${parcel}`)
+
+# end
+# part: shipped
+ista async fn shipped(id: String, shelf: String) -> String:
+  await runtime.delegate ship(id, shelf)
+# end

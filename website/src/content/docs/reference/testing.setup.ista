@@ -1,0 +1,10 @@
+from '/std/time' import * as time
+
+struct Item { name: String, price: Int }
+
+const lamp = Item{name: "Lamp", price: 40}
+const cable = Item{name: "Cable", price: 10}
+
+ista async fn remind(id: String) -> String:
+  await time.delay(3d)
+  `order ${id} is still open`

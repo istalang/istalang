@@ -1,0 +1,75 @@
+---
+// A page's head: which kind of page it is, its title, and in one line what it answers.
+import { markdownPath } from '../markdown-twins.ts';
+import { sectionOf } from '../sections.ts';
+
+// The id Starlight's table of contents and skip link point at.
+const titleId = '_top';
+const { id, entry } = Astro.locals.starlightRoute;
+const { title, description, stub } = entry.data;
+const isPage = id !== '404';
+const kind = isPage ? sectionOf(id).kind : undefined;
+---
+<div class="page-title" data-page-kind={kind}>
+  {isPage && (
+    <p class="above">
+      <span class="kind">{kind}</span>
+      <a href={markdownPath(id)}>Markdown</a>
+    </p>
+  )}
+  <h1 id={titleId}>{title}</h1>
+  {description && <p class="answer">{description}</p>}
+  {stub && <p class="stub">This page isn't written yet.</p>}
+</div>
+
+<style>
+  .above {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    font-family: var(--font-code);
+    font-size: 0.75rem;
+  }
+
+  .kind {
+    padding: 0.25rem 0.65rem;
+    border: 1px solid color-mix(in oklch, var(--amber) 50%, transparent);
+    border-radius: 999px;
+    color: var(--amber);
+  }
+
+  .above a {
+    color: var(--quiet);
+  }
+
+  .above a:hover {
+    color: var(--ink);
+  }
+
+  h1 {
+    margin: 1.1rem 0 0;
+    font-size: clamp(2.1rem, 4.4vw, 3rem);
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  .answer {
+    margin: 0.9rem 0 0;
+    font-size: 1.15rem;
+    line-height: 1.6;
+    color: var(--soft);
+    text-wrap: pretty;
+  }
+
+  .stub {
+    margin: 1.5rem 0 0;
+    padding: 0.75rem 1rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: 0.65rem;
+    color: var(--quiet);
+  }
+</style>

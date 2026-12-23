@@ -1,0 +1,71 @@
+from '/pkg/ask-booking' import askBooking
+from '/pkg/booking' import Booking
+from '/std/testing' import assert, assertEq, Suite, Test, test
+from './platform.test' import (
+  fill, monday, open, press, settle, shownTo, shows, viewer
+  withPlatform
+)
+
+@Suite{"booking a room"}
+ista fn bookingSuite() -> Array<Test>: [
+  test("gives what the person sent", gives)
+  test("shows the cost as they type", showsTheCost)
+  test("tells of a big group and a missing room", tells)
+]
+
+enum Nobody { Nobody }
+
+const nobody: Array<(Nobody, Array<String>)> = []
+
+ista async fn gives():
+  await withPlatform(nobody, monday(), async fn platform: {
+    const booking = askBooking(viewer("ada"))
+    const form = await platform.open("ada", "Book a room")
+    await platform.fill(form, "Room", "Blue")
+    await platform.fill(form, "People", 4)
+    await platform.fill(form, "Date", "2027-02-01")
+    await platform.fill(form, "Catering", true)
+    await platform.fill(form, "Note", "By the window")
+    await platform.press(form, "Book")
+    assertEq(
+      await booking
+      Booking{
+        room: "Blue"
+        people: 4
+        date: "2027-02-01"
+        catering: true
+        note: "By the window"
+      }
+    )
+    await platform.settle()
+    assertEq(platform.shownTo("ada").length(), 0)
+  })
+
+ista async fn showsTheCost():
+  await withPlatform(nobody, monday(), async fn platform: {
+    const booking = askBooking(viewer("ada"))
+    const form = await platform.open("ada")
+    assert(form.shows("Cost: 40 EUR"), "the room alone costs 40")
+    await platform.fill(form, "Catering", true)
+    assert(form.shows("Cost: 64 EUR"), "catering for 2 adds 24")
+    await platform.fill(form, "People", 5)
+    assert(form.shows("Cost: 100 EUR"), "catering for 5 adds 60")
+  })
+
+ista async fn tells():
+  await withPlatform(nobody, monday(), async fn platform: {
+    const booking = askBooking(viewer("ada"))
+    const form = await platform.open("ada")
+    const big = "A big group: the desk will call you."
+    const missing = "Name a room first."
+    assert(form.shows(missing), "no room is named yet")
+    assert(not form.shows(big), "two people are no big group")
+    await platform.fill(form, "People", 10)
+    assert(not form.shows(big), "nor are ten")
+    await platform.fill(form, "People", 11)
+    assert(form.shows(big), "eleven are")
+    await platform.fill(form, "Room", "  ")
+    assert(form.shows(missing), "a blank room is none")
+    await platform.fill(form, "Room", "Blue")
+    assert(not form.shows(missing), "a room is named")
+  })

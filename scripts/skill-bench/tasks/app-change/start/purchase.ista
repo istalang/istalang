@@ -1,0 +1,35 @@
+# A purchase's process: from asking to its end.
+
+from '/lib/appkit/tables/tables' import * as tables, patch, set
+from '/lib/appkit/inbox/inbox' import ask, Audience, follow
+from '/lib/appkit/views/show' import next, update
+from '/lib/contract/people' import Viewer
+from './purchases' import Purchase, purchases, Role, Status
+from './views' import decision, Did, Shown, tracking
+
+ista async fn purchase(viewer: Viewer, item: String, euros: Int) -> Status:
+  const asked = Purchase{buyer: viewer.person.name, item, euros}
+  const id = await tables.insert(purchases, asked)
+  const mine = follow(
+    viewer
+    `Buying ${item}`
+    tracking
+    Shown{purchase: asked}
+  )
+  const did = await select:
+    case ask(
+      to: Audience.AnyOf(Role.Managers)
+      title: `${asked.buyer} wants to buy ${item}`
+      view: decision
+      props: Shown{purchase: asked}
+    ) as acted:
+      acted.value
+    case mine.next() as acted: acted.value
+  const status = match did:
+    case Approve(comment): Status.Approved(comment)
+    case Refuse(comment): Status.Refused(comment)
+    case _: Status.Withdrawn
+  _ = await tables.update(purchases.patch(id).set("status", status))
+  mine.update(Shown{purchase: Purchase{...asked, status}})
+  _ = await mine.next()
+  status

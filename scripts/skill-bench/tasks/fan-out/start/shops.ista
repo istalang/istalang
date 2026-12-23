@@ -1,0 +1,9 @@
+from '/std/runtime' import * as runtime
+
+enum Best { Quote(shop: String, cents: Int), NoQuote }
+
+extern live async fn hostQuote(shop: String, item: String) -> Result<Int>
+
+# What `shop` asks for `item`, in cents, once it answers.
+ista async fn quoteOf(shop: String, item: String) -> Result<Int>:
+  await runtime.delegate hostQuote(shop, item)

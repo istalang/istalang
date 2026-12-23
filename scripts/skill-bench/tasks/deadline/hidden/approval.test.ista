@@ -1,0 +1,83 @@
+from '/std/runtime' import * as runtime
+from '/pkg/approval' import approveInvoice
+from '/pkg/invoices' import decide, Decision, Invoice, Outcome, pay, remind
+from '/std/testing' import advance, assertEq, FakeClock, mock, Suite, Test, test, withClock
+from '/std/time' import Duration
+
+@Suite{"approving an invoice"}
+ista fn approvalSuite() -> Array<Test>: [
+  test("pays once approved", withClock, paysOnceApproved)
+  test("tells why paying failed", withClock, tellsWhyPayingFailed)
+  test("pays nothing once rejected", withClock, paysNothingOnceRejected)
+  test("reminds each day, then expires", withClock, remindsThenExpires)
+  test("reminds until a late decision", withClock, remindsUntilDecided)
+]
+
+const invoice = Invoice{id: "i1", approver: "ada", amount: 120}
+
+struct Ran:
+  outcome: Outcome?
+  reminders: Array<(String, String)>
+  paid: Array<(String, Int)>
+
+# What approving came to with `decision` made after `after`, none for never, over `days` days.
+ista async fn ran(
+  clock: FakeClock
+  decision: Decision
+  after: Duration?
+  days: Int
+  paying: Result<String> = Ok("r-1")
+) -> Ran:
+  const reminders = mock(remind, fn(person: String, text: String): ())
+  const payments = mock(pay, fn(id: String, amount: Int) -> Result<String>: clone(paying))
+  const outcome = new Shared<Outcome?>{value: none}
+  ista async fn approving():
+    outcome->value = await approveInvoice(invoice)
+
+  const running = approving()
+  await settled()
+  for hour in 1..=days * 24:
+    clock.advance(1h)
+    await settled()
+    if after is Duration as at and at == 1h * hour:
+      decide(clone(decision))
+      await settled()
+  drop running
+  Ran{
+    outcome: clone(outcome->value)
+    reminders: reminders.calls()
+    paid: payments.calls()
+  }
+
+ista async fn settled():
+  for _ in 0..6: await runtime.commit()
+
+ista async fn paysOnceApproved(clock: FakeClock):
+  const got = await ran(clock, Decision.Approved, 3h, 1)
+  assertEq(got.outcome, Outcome.Paid("r-1"))
+  assertEq(got.paid, [("i1", 120)])
+  assertEq(got.reminders, [])
+
+ista async fn tellsWhyPayingFailed(clock: FakeClock):
+  const failure = Err(Error{message: "no funds", code: "funds"})
+  assertEq(
+    (await ran(clock, Decision.Approved, 1h, 1, failure)).outcome
+    Outcome.Failed("no funds")
+  )
+
+ista async fn paysNothingOnceRejected(clock: FakeClock):
+  const got = await ran(clock, Decision.Rejected("twice"), 30h, 2)
+  assertEq(got.outcome, Outcome.Rejected("twice"))
+  assertEq(got.paid, [])
+  assertEq(got.reminders, [("ada", "Invoice i1: 4 days left")])
+
+ista async fn remindsThenExpires(clock: FakeClock):
+  const got = await ran(clock, Decision.Approved, none, 7)
+  assertEq(got.outcome, Outcome.Expired)
+  assertEq(got.reminders, [for left in [4, 3, 2, 1]: ("ada", `Invoice i1: ${left} days left`)])
+  assertEq(got.paid, [])
+
+ista async fn remindsUntilDecided(clock: FakeClock):
+  const got = await ran(clock, Decision.Approved, 95h, 6)
+  assertEq(got.outcome, Outcome.Paid("r-1"))
+  assertEq(got.reminders.length(), 3)

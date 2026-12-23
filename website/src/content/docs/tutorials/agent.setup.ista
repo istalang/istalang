@@ -1,0 +1,5 @@
+from '/std/inbox' import Inbox
+
+struct Draft { text: String, revision: Int }
+
+extern fn sendToAnalyst(draft: Draft)

@@ -1,0 +1,129 @@
+/* A use case: its words and its code on one side, its picture on the other. */
+
+.use-case {
+  display: grid;
+  gap: 1.5rem 3rem;
+  padding: 4.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.use-case:first-of-type {
+  margin-top: 3.5rem;
+}
+
+.use-case:last-of-type {
+  padding-bottom: 0;
+}
+
+.use-case header {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.use-case header h3 {
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.use-case header p:not(.small-label) {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.use-case astro-island {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.use-case .program {
+  align-self: start;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  font-size: 0.78rem;
+}
+
+.replaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-family: var(--font-code);
+  font-size: 0.73rem;
+}
+
+.replaces s {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.3rem;
+  text-decoration-color: color-mix(in oklch, var(--error) 70%, transparent);
+}
+
+.picture-status {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.picture-body {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.35rem;
+}
+
+.picture-summary {
+  /* Room for two lines, so a longer summary moves nothing. */
+  min-height: 4.75rem;
+  padding: 1rem 1.35rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--tone);
+}
+
+@media (min-width: 80rem) {
+  .picture-summary {
+    min-height: 0;
+  }
+}
+
+@media (min-width: 62rem) {
+  .use-case {
+    --words: 1;
+    --picture: 2;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  /* The sides swap from one case to the next. */
+  .use-case:nth-of-type(even) {
+    --words: 2;
+    --picture: 1;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .use-case header {
+    grid-column: var(--words);
+    grid-row: 1;
+  }
+
+  /* The code goes under the words, and the picture ends where the code does. */
+  .use-case astro-island {
+    display: contents;
+  }
+
+  .use-case .program {
+    grid-column: var(--words);
+    grid-row: 2;
+  }
+
+  .use-case astro-island > div {
+    grid-column: var(--picture);
+    grid-row: 1 / span 2;
+    align-self: end;
+  }
+}

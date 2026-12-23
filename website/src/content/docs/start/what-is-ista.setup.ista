@@ -1,0 +1,7 @@
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+struct Claim { id: String, person: String, amount: Int }
+
+extern fn askManager(claim: Claim)
+extern fn pay(person: String, amount: Int)

@@ -270,6 +270,7 @@ side program writing the leaves stands.
 `istalang/runtime` (the host API), `istalang/stdlib` (the std natives), `istalang/live` (a built
 program's start, over the std's natives, with no Node built-in so it bundles for a browser),
 `istalang/store` (the instance store seam and a store in memory), `istalang/clock` (real time and a manual clock),
+`istalang/documentation` (examples checked, code highlighted and modules described, for a site or a skill)
 `istalang/failure-messages` (what a run's typed failure says, for a host showing it)
 and `istalang/formatter` are subpath exports, each a tsdown entry. Their declarations come from TypeScript itself (`tsconfig.declarations.json`):
 tsdown's declaration plugin needs TypeScript's JS API, which TypeScript 7 lacks, or isolated

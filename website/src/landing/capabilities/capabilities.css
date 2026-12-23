@@ -1,0 +1,173 @@
+/* The tabs, and what each demonstrates. */
+
+.capabilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 3rem;
+}
+
+.capabilities button {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  text-align: left;
+}
+
+.capabilities button:hover {
+  border-color: var(--muted);
+}
+
+.capabilities button[aria-selected="true"] {
+  border-color: color-mix(in oklch, var(--ice) 55%, transparent);
+  background: color-mix(in oklch, var(--ice) 8%, transparent);
+}
+
+.capability-word {
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--quiet);
+}
+
+[aria-selected="true"] .capability-word {
+  color: var(--ice);
+}
+
+.capability-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.capability-body {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.capabilities + .columns {
+  margin-top: 1.25rem;
+}
+
+.demo {
+  gap: 1.2rem;
+  min-height: 19.5rem;
+  padding: 1.35rem;
+}
+
+.demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.demo-result {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.demo-result strong {
+  font-weight: 500;
+  color: var(--amber);
+}
+
+.lanes {
+  display: grid;
+  gap: 1.35rem;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+}
+
+.lanes li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+.lanes .track {
+  grid-column: 1 / -1;
+}
+
+.lane-status {
+  color: var(--quiet);
+}
+
+.lanes [data-status="won"] {
+  --fill: var(--amber);
+}
+
+.lanes [data-status="won"] .lane-status {
+  color: var(--amber);
+}
+
+.lanes [data-status="let go of"] {
+  --fill: var(--muted);
+  color: var(--quiet);
+}
+
+.lanes [data-status="let go of"] > :first-child {
+  text-decoration: line-through;
+}
+
+.holdings {
+  display: grid;
+  gap: 0.5rem;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+}
+
+.holdings li {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.55rem;
+  background: var(--raised);
+}
+
+.holding-kind,
+.holding-end {
+  color: var(--quiet);
+}
+
+.holdings[data-returned="true"] li {
+  border-color: var(--line);
+  background: none;
+}
+
+.holdings[data-returned="true"] .holding-end {
+  color: var(--ice);
+}
+
+.terminal {
+  gap: 0.75rem;
+  padding: 1.35rem;
+}
+
+.terminal pre {
+  margin: 0;
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  line-height: 1.75;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .holdings li {
+    transition:
+      background 0.4s var(--delay),
+      border-color 0.4s var(--delay);
+  }
+}

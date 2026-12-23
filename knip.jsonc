@@ -14,6 +14,12 @@
       // (test/conformance/combinations/generators.ts `modulesIn`), so no module imports them.
       "entry": ["test/conformance/combinations/{equivalences,grids}/*.ts"]
     },
+    "website": {
+      // Astro finds the site's pages, its content and its configuration by their places (knip's Astro
+      // plugin); a host module is loaded by its path, as `ista run --host` loads one, and Starlight loads the components given to it by path
+      // (astro.config.ts).
+      "entry": ["programs/*/*.mjs", "src/docs/components/*.astro"]
+    },
     "examples": {
       // FormBuilder's renderer API to other packages is a served form's session, its view and the
       // tree it shows, so their modules are entries; a demo's host module is loaded by its path, as

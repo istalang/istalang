@@ -1,6 +1,6 @@
 # Istalang toolchain
 
-Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 
@@ -9,8 +9,11 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `npm run test:full`: every test, as `verify` runs them: the whole quick tier, then the slow tier only if quick passed, each run to the end so one run shows all of its failures.
 - `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`).
 - `npm run lint`, `npm run fix` (format plus safe fixes).
+- `npm run site`: builds `website/` from the toolchain's last build, with its programs, templates, examples and links checked; verify ends with it.
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it when a `tsm` is on `PATH`. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
 - `npm run citations`: `tsm mentions --stale docs/reuse`, failing on a citation whose path or symbol no longer exists; verify runs it when a `tsm` is on `PATH`.
+- `npm run skill-std`: writes the skill's `references/std.md` from the std's docstrings; run it after changing one.
+- `npm run skill-bench -- verify | run | report`: how well models write Istalang taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; no test checks its tasks, so `verify` them after a language change and before a run whose results you quote. DeepSeek costs money, up to the cap it holds itself to.
 
 ## Where to look
 
@@ -18,12 +21,14 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `docs/work/`: plans, phase details, `tracker.md`.
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
+- `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
+- `skills/ista/`: the skill teaching agents Istalang, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: VS Code highlighting for `.ista`, installed with *Developer: Install Extension from Location…*. `test/vscode-grammar.test.ts` holds its reserved words to the scanner's.
 
 ## Principles
 
 - **Folders are by feature.** Inside a phase, they are by language construct.
-- **400 lines per file at most.** A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
+- **400 lines per file at most,** an `.ista` file's docstrings not counted. A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
 - **No barrels or re-exports.** Import from the module that defines the thing.
 - **Every file opens with a banner comment** giving the decisions and their reasons, never what the code already says. TSDoc on a function is 1–3 lines.
 - **DRY.** Every rule has one home, search for existence of similar impl before a new one. Before hand-rolling a subsystem, search for a maintained library.
@@ -61,6 +66,7 @@ Top-level folders are toolchain features. Their layers and contracts are in `doc
   - `language-service/`: what an editor asks of a project, with no protocol and no I/O: the workspace (open texts and the program they make, `workspace.ts`), one module or folder per feature, and what features read of a module at a spot (`reading/`).
   - `lsp/`: the language server over vscode-languageserver; `server.ts` composes it, `providers/` holds one provider per request (the navigation ones in `providers/navigation/`, the outline ones in `providers/outline/`, the ones that edit text, quick fixes and formatting, in `providers/edits/`), and `ista lsp` runs it.
   - `vscode-client/`: the VS Code extension's client of `ista lsp`: `extension.ts` activates it and serves the `std:` documents, `server-command.ts` picks the `ista lsp` process a workspace runs. It imports of the server only `editor/lsp/client-protocol.ts`.
+- `documentation/`: Istalang code in documentation (`istalang/documentation`): a document's examples read and really checked, code highlighted as an editor shows it, a module described from its own source. `test/documents.ts` lists the documents it checks.
 - `cli/`: the `ista` app. `cli.ts` is its composition root, `compile-entry.ts` compiles the program `run` and `build` take, `host-module.ts` loads the host externs of `run --host`, `report.ts` renders diagnostics, and `commands/` holds one module per subcommand.
 
 Use a phase or feature folder only through its entry module. Upward imports and import cycles fail lint. Layers are an allow-list in `dependency-layers.mjs`, which `.dependency-cruiser.mjs` builds its rules from: a new folder can import nothing until you list it there.
@@ -80,6 +86,7 @@ Use a phase or feature folder only through its entry module. Upward imports and 
 - `docs/reuse/values-and-equality.md`: building, narrowing or reading language `Value`s, structs, variants, closures, maps or JSON from TypeScript, or comparing values with `==`.
 - `docs/reuse/stdlib-and-natives.md`: adding or editing a std module, native function, sequence index/slice/range helper, text parser/formatter, or `.ista` test helper.
 - `docs/reuse/runtime-and-persistence.md`: changing persisted formats, canonical JSON codecs, snapshots, heap objects, disposal, scheduler wakes, or the host API.
+- `docs/reuse/documentation.md`: reading or checking `ista` examples in Markdown, writing or changing a page of the site, highlighting code, printing a declaration, or describing a module's public declarations.
 - `docs/reuse/testing.md`: writing or editing `*.test.ts` or `*.test-kit.ts` files, conformance tests (`test/conformance/`, `batchOf`, markers), fast-check arbitraries, spec-example tests, or Definition fixtures.
 
 Reviews: a reviewer's first focus must be DRY violations, double standards (two ways to solve one problem, two shapes for one concept) and cohesion by feature. Developer or viewer, you need to have clean-dev in your context or instructions. If you don't then read it:

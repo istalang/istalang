@@ -1,0 +1,89 @@
+---
+import './docs.css';
+import { getEntry } from 'astro:content';
+import Section from '../section.astro';
+
+/** The ways into the docs, each with a few pages, shown by the pages' own titles. */
+const ways = [
+  {
+    title: 'Learn by building',
+    body: 'A working program first.',
+    pages: [
+      'start/quickstart',
+      'start/tour',
+      'tutorials/approval',
+      'tutorials/agent',
+      'tutorials/interactive-form',
+    ],
+  },
+  {
+    title: 'Understand it',
+    body: 'The few ideas that are new.',
+    pages: [
+      'concepts/overview',
+      'concepts/durable-and-live',
+      'concepts/awaits-and-commits',
+      'concepts/instances-and-messages',
+      'concepts/lifetimes',
+    ],
+  },
+  {
+    title: 'Get something done',
+    body: 'One short answer each.',
+    pages: [
+      'how-to/deliver-events',
+      'how-to/deadlines',
+      'how-to/call-an-api',
+      'how-to/node-host',
+      'how-to/deploy',
+    ],
+  },
+  {
+    title: 'Look it up',
+    body: 'Every rule, and the standard library.',
+    pages: [
+      'reference/built-in-types',
+      'reference/errors',
+      'reference/generics',
+      'std/types/array',
+      'tools/cli',
+    ],
+  },
+];
+
+const shown = await Promise.all(
+  ways.map(async (way) => ({
+    ...way,
+    pages: await Promise.all(
+      way.pages.map(async (slug) => ({ slug, title: (await getEntry('docs', slug))?.data.title })),
+    ),
+  })),
+);
+---
+<Section
+  id="docs"
+  number="06"
+  label="Documentation"
+  lead="Build something, understand why it works, then look up the exact rule."
+>
+  <Fragment slot="heading">For you, <em>and for your agent.</em></Fragment>
+  <a class="agent-card" href="/start/coding-agents/">
+    <span class="tag">for coding agents</span>
+    <span>
+      <strong>Give your agent the skill</strong>
+      One file teaches it the language. The docs are Markdown too, listed in llms.txt.
+    </span>
+    <span aria-hidden="true">→</span>
+  </a>
+  <ul class="ways">
+    {shown.map(({ title, body, pages }) => (
+      <li>
+        <h3>{title}</h3>
+        <p>{body}</p>
+        <ul>
+          {pages.map(({ slug, title: name }) => <li><a href={`/${slug}/`}>{name}</a></li>)}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</Section>

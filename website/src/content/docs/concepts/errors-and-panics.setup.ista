@@ -1,0 +1,9 @@
+from '/std/runtime' import * as runtime
+
+extern live async fn charge(id: String, total: Int) -> Result<String>
+extern fn shelfOf(product: String) -> String?
+
+ista async fn askCard(id: String, total: Int) -> Result<String>:
+  await runtime.delegate charge(id, total)
+
+fn giftText(name: String) -> String: `For ${name}`

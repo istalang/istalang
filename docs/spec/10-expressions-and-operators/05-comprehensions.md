@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-05
+last_updated: 2026-12-23
 tags: [language, spec]
 ---
 
@@ -21,7 +21,7 @@ const values = [for r in results if r is Ok(value): value]   # filter and destru
 - **The body is one expression;** a block expression gives it several statements.
 - **`is` bindings in the condition flow into the body,** just as they flow from an `if` condition into its body.
 - **It works on any `Iterable` (§8.4)** and builds the whole array at once. A plain `for` without brackets stays a statement and builds nothing.
-- **Over a struct's fields,** `[for k, v in ...x: expr]` or `[for K in keyof(S): expr]` takes a field loop's header (§11.2) and gives one element per field, in name order, `expr` checked once per pass. With no `if` clause, the elements agree on one type as an array literal's do: the type expected, such as `any(X)` for an object-safe `X`, or else what they agree on, `String` for `k` itself and `(String, Int)` for `(k, 1)`, whichever fields there are (§4.3, Agreeing values).
+- **Over a struct's fields,** `[for k, v in ...x: expr]` or `[for K in keyof(S): expr]` takes a field loop's header (§11.2) and gives one element per field, in name order, `expr` checked once per pass. It takes no `if` clause. The elements agree on one type as an array literal's do: the type expected, such as `any(X)` for an object-safe `X`, or else what they agree on, `String` for `k` itself and `(String, Int)` for `(k, 1)`, whichever fields there are (§4.3, Agreeing values).
 
 **Struct comprehensions.** A struct literal, `struct{…}` or `Name{…}`, may end with a field loop's header and `[key]: expr`, after any named fields: `struct{id, for k, v in ...rest: [k]: expr}`. It gives each field of `rest` a field named by the key, of `expr`'s value in that field's pass. The brackets hold the loop's key, a name, so the entry never reads as a field's declaration; there is no `if` clause and no spread, since the literal gives every field itself:
 

@@ -1,0 +1,16 @@
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern fn sendEmail(to: String, text: String)
+extern live async fn charge(id: String, total: Int) -> Result<String>
+
+ista async fn approve(address: String) -> String:
+  sendEmail(address, "Please decide.")
+  await time.delay(5d)
+  "expired"
+
+ista async fn askCard(id: String, total: Int) -> Result<String>: await runtime.delegate charge(id, total)
+ista async fn pay(id: String, total: Int) -> String:
+  match await askCard(id, total):
+    case Ok(receipt): `paid, receipt ${receipt}`
+    case Err(error): error.message

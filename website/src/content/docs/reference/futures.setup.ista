@@ -1,0 +1,1 @@
+ista async fn ask(supplier: String, product: String) -> Result<Int>: Ok(supplier.length() * product.length())

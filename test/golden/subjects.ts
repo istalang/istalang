@@ -5,7 +5,7 @@
  * - `conformance`: the conformance tree's whole programs (../conformance/harness/tree.ts), whose
  *   `#@ outcome:` or `#@ panic:` stays the home of that result, which the tree's runner holds them
  *   to; their goldens hold the rest.
- * - `spec-examples`: the examples of the spec and guide that are whole programs, checking clean
+ * - `spec-examples`: the examples of the spec that are whole programs, checking clean
  *   alone and declaring a `main` a host starts, keyed by document, section and place in it, since
  *   lines move with every edit. An example that isn't one is the checker's to test.
  * - `form-builder`: FormBuilder's demos with their hosts, whose calls are the views shown.

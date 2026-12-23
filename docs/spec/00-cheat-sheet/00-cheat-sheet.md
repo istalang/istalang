@@ -184,7 +184,7 @@ select:                            # non-blocking
     else: ...
 
 const s = Slot.create<Int>()       # await s.put(1), s.take(), s.read()
-box.send(m)    _ = box.sendRevertible(m)    await box.receive()
+box.send(m)    const sent = box.sendRevertible(m)    await box.receive()
 spawn purchase(req)                # a new, independent instance; req read there
 const cleanup = onExit log("exited")            # runs when this block ends, however it ends
 hold onExit { if not shipped: release(item) }   # a trailing lambda: shipped read at release

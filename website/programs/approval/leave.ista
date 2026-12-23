@@ -1,0 +1,58 @@
+# A leave request: its manager is reminded every day, and has five days to answer.
+
+# part: inbox
+from '/std/inbox' import Inbox
+# end
+# part: time
+from '/std/time' import * as time
+
+# end
+
+# part: request
+struct LeaveRequest:
+  id: String
+  employee: String
+  manager: String
+  days: Int
+
+# end
+
+# part: externs
+extern fn showOnScreen(person: String, request: LeaveRequest)
+extern fn remind(person: String, id: String)
+# end
+
+# part: leave
+# part: decision
+enum Decision:
+  Approved(by: String)
+  Rejected(by: String, reason: String)
+  Expired
+
+# end
+
+# part: answer
+ista const answers = Inbox.create<Decision>()
+
+ista fn answer(decision: Decision): answers.send(decision)
+
+# end
+
+# part: decide
+ista async fn decide(req: LeaveRequest) -> Decision:
+  const hold = holder()
+  showOnScreen(req.manager, req)
+  hold remindDaily(req) # runs alongside, until decide returns
+  await select:
+    case answers.receive() as decision: decision
+    case time.delay(5d): Expired
+
+# end
+
+# part: reminders
+ista async fn remindDaily(req: LeaveRequest):
+  while true:
+    await time.delay(1d)
+    remind(req.manager, req.id)
+# end
+# end

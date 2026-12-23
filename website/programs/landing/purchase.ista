@@ -1,0 +1,53 @@
+# The hero's program, its host functions and its tests: a purchase someone must approve in five days.
+
+from '/std/time' import * as time
+from '/std/inbox' import Inbox
+
+# part: externs
+struct Purchase { id: String, item: String, amount: Int }
+struct Verdict { role: String, ok: Bool }
+
+# your host answers these
+extern fn askForReview(role: String, purchase: Purchase)
+extern fn chargeCard(id: String, amount: Int) -> Result<String>
+
+ista const verdicts = Inbox.create<Verdict>()
+ista const cancels = Inbox.create<String>()
+
+# and calls these when somebody answers
+ista fn decide(verdict: Verdict): verdicts.send(verdict)
+ista fn cancel(reason: String): cancels.send(reason)
+# end
+
+# part: purchase
+ista async fn purchase(req: Purchase) -> String:
+  askForReview("cfo", req)
+  const deadline = time.delay(5d)
+
+  # saved here; may wait for days
+  const verdict = await select:
+    case verdicts.receive() as given: given
+    case cancels.receive() as reason:
+      return `cancelled: ${reason}`
+    case deadline: return "expired"
+
+  if not verdict.ok: return `rejected by ${verdict.role}`
+
+  match chargeCard(req.id, req.amount):
+    case Ok(receipt): `paid: ${receipt}`
+    case Err(error): `failed: ${error.message}`
+
+# end
+
+# part: race
+ista async fn outcome(req: Purchase) -> String:
+  askForReview("cfo", req)
+  const deadline = time.delay(5d)
+
+  # whichever is first; the others are let go of
+  await select:
+    case verdicts.receive() as verdict:
+      `answered by ${verdict.role}`
+    case cancels.receive() as reason: `cancelled: ${reason}`
+    case deadline: "expired"
+# end

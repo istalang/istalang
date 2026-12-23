@@ -1,0 +1,2 @@
+struct Item { name: String, price: Int }
+from '/std/log' import * as log

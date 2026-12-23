@@ -1,0 +1,4 @@
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+extern fn sendEmail(to: String, text: String)

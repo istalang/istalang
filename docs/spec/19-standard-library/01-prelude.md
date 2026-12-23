@@ -10,7 +10,7 @@ tags: [language, spec]
 
 # 19.1 Prelude
 
-The **prelude** declares the built-in types and their core functions. Some are `extern`s the runtime implements, using the same mechanism programs use (§17.2), and the rest are written in Istalang. Their signatures, as the prelude writes them:
+The **prelude** declares the built-in types and their core functions. Some are `extern`s the runtime implements, using the same mechanism programs use (§17.2), and the rest are written in Ista. Their signatures, as the prelude writes them:
 
 ```ista fragment
 extern struct Array<gives T>                # an Array<Int> is an Array<Int?> (§8.1)

@@ -1,17 +1,22 @@
 {
   "name": "istalang",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Toolchain for Istalang, a strongly typed language for durable, long-running workflows",
+  "license": "Apache-2.0 WITH Swift-exception",
+  "author": "Arash Shakery",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
   },
   "workspaces": [
-    "examples"
+    "examples",
+    "website"
   ],
   "files": [
-    "dist"
+    "dist",
+    "skills",
+    "!skills/**/*.setup.ista"
   ],
   "bin": {
     "ista": "dist/cli/main.js"
@@ -28,6 +33,10 @@
     "./formatter": {
       "types": "./dist/formatter/format.d.ts",
       "default": "./dist/formatter/format.js"
+    },
+    "./documentation": {
+      "types": "./dist/documentation/index.d.ts",
+      "default": "./dist/documentation/index.js"
     },
     "./live": {
       "types": "./dist/live/program.d.ts",
@@ -56,8 +65,8 @@
   },
   "scripts": {
     "build": "tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild istalang --ignore-scripts --silent",
-    "typecheck": "tsc -p tsconfig.json && tsc -p examples",
-    "lint": "biome ci && depcruise src examples",
+    "typecheck": "tsc -p tsconfig.json && tsc -p examples && tsc -p website",
+    "lint": "biome ci && depcruise src examples website",
     "fix": "biome check --write",
     "test": "vitest run --project quick --bail=1",
     "test:full": "vitest run --project quick && vitest run --project slow",
@@ -69,13 +78,16 @@
     "profile:analyze": "node scripts/profile/analyze.ts",
     "profile:allocations": "node scripts/profile/allocations.ts",
     "profile:suite": "vitest run --project quick --config scripts/profile/suite-profile.config.ts",
-    "verify": "npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run build && npm run test:std",
+    "verify": "npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run build && npm run test:std && npm run site",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
-    "cohesion": "if command -v tsm >/dev/null; then tsm -p tsconfig.json -p examples/tsconfig.json cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
+    "cohesion": "if command -v tsm >/dev/null; then tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
     "citations": "if command -v tsm >/dev/null; then stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }; else echo 'citations: skipped, no tsm on PATH'; fi",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
-    "examples": "npm run dev --workspace examples"
+    "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
+    "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
+    "examples": "npm run dev --workspace examples",
+    "site": "npm run build --workspace website"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.2",
@@ -86,6 +98,7 @@
     "decimal.js": "10.6.0",
     "dependency-cruiser": "18.7.0",
     "fast-check": "4.10.2",
+    "gpt-tokenizer": "4.1.2",
     "knip": "^6.43.0",
     "tsdown": "0.23.2",
     "typescript": "7.0.2",

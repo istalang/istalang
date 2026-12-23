@@ -1,0 +1,3 @@
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+struct Customer { name: String, email: String? }

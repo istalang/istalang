@@ -1,0 +1,2 @@
+from '/std/log' import * as log
+from '/std/time' import * as time

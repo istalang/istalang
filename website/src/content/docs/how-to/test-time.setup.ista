@@ -1,0 +1,13 @@
+from '/std/time' import * as time
+
+extern fn sendEmail(to: String, text: String)
+
+ista async fn remindDaily(address: String):
+  while true:
+    await time.delay(1d)
+    sendEmail(address, "Your order isn't paid yet.")
+
+fn nextWorkday(zone: time.Zone) -> time.DateTime:
+  let day = time.now().inZone(zone)
+  while day.weekday() > 5: day = day.addDays(1)
+  day

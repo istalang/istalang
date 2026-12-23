@@ -1,0 +1,9 @@
+from '/std/inbox' import Inbox
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+extern fn sendInvoice(order: Order)
+
+ista async fn pack(id: String) -> String: id
+ista async fn printLabel(id: String) -> String: id

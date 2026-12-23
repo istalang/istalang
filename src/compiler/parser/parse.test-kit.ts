@@ -18,7 +18,7 @@ import type { Segment } from '../syntax/tree/positions.ts';
 import { dump } from '../syntax/tree/tree.test-kit.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';
 import { createParser } from './grammar/index.ts';
-import { parse, scan } from './parse.ts';
+import { parseSource, scan } from './parse.ts';
 import type { Parser } from './parser.ts';
 
 export type Category = 'expression' | 'type' | 'pattern' | 'parameterType' | 'statement' | 'module';
@@ -47,8 +47,7 @@ const categories: Record<Category, (parser: Parser) => SyntaxNode> = {
 
 /** `text` parsed as a whole module through the parser's entry. */
 export function parseText(text: string): SyntaxTree {
-  const source = createSourceText('example.ista', text);
-  return parse(source, scan(source));
+  return parseSource(createSourceText('example.ista', text));
 }
 
 export function parseAs(category: Category, text: string): Parsed {

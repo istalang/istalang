@@ -1,0 +1,26 @@
+{
+  "drops-parentheses": {
+    "expressions.ista": [
+      {
+        "replace": "      `${_within(left, rank)} ${_sign(op)} ${_within(right, rank + 1)}`\n",
+        "with": "      `${_within(left, rank)} ${_sign(op)} ${_within(right, rank)}`\n"
+      }
+    ]
+  },
+  "rounds-down": {
+    "expressions.ista": [
+      {
+        "replace": "        case Divide: Ok(div(a, b))\n",
+        "with": "        case Divide: Ok(floorDiv(a, b))\n"
+      }
+    ]
+  },
+  "stops-early": {
+    "expressions.ista": [
+      {
+        "replace": "  if _next(&reader) != \"\":\n    return Err(\n      Problem{\n        at: reader.at\n        message: \"An operator is expected here.\"\n      }\n    )\n",
+        "with": ""
+      }
+    ]
+  }
+}

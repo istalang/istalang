@@ -125,6 +125,21 @@ export const layers = {
     'project',
     'stdlib',
   ],
+  // What documents Istalang code reads the language as an editor does, over a project or the std.
+  documentation: [
+    'foundation/text',
+    'foundation/diagnostics',
+    'compiler/syntax',
+    'compiler/parser',
+    'compiler/program',
+    'compiler/binder',
+    'compiler/checker',
+    'compiler/compile',
+    'editor/language-service',
+    'formatter',
+    'project',
+    'stdlib',
+  ],
   cli: [
     'foundation/text',
     'foundation/diagnostics',

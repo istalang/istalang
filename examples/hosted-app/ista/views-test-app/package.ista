@@ -3,7 +3,7 @@ from '/std/package' import Package, Source
 const package = Package:
   name: "github.com/istalang/istalang/examples/hosted-app/views-test-app"
   version: "0.1.0"
-  ista: "^0.0"
+  ista: "^0.1"
   license: "UNLICENSED"
   links:
     "/lib/appkit": Source.Path(dir: "../appkit")

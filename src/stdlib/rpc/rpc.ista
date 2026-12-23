@@ -10,20 +10,46 @@
 # `unanswered` when the call is let go without a reply: the server handling it was disposed, or the
 # method died with the call still queued. Replying lets go of the slot, so a reply is given once,
 # and that `dispose` then does nothing.
+"""
+Calls that get a reply, between the calls of one workflow: one side serves a method, the other calls
+it and waits.
+
+```ista
+from '/std/rpc' import * as rpc
+
+ista async fn quote() -> Result<Int>:
+  const price = rpc.create<String, Int>()
+  const serving = price.onMessage(fn(item: String): item.length() * 10)
+  await price.call("laptop")
+```
+
+To call a function in another instance, use the `runtime` module.
+"""
 
 from '/std/inbox' import Inbox, Revertible
 
 shared struct Method<P, R>:
+  """
+  Something to call with a `P` for a reply of an `R`. Every copy is the same method. Make one with
+  `create`.
+  """
   _calls: Inbox<_Call<P, R>> = Inbox.create<_Call<P, R>>()
 
 struct _Call<P, R> { message: P, reply: _Reply<R> }
 
 shared struct _Reply<R> { slot: Slot<Result<R>>? }
 
-ista fn create<P, R>() -> Method<P, R>: new Method<P, R>{}
+ista fn create<P, R>() -> Method<P, R>:
+  """A method nobody serves yet. Calls made before `onMessage` wait for it."""
+  new Method<P, R>{}
 
-# Sends `message` to the method's servers: the reply, or an `Err` when the call is let go without one.
 ista fn call<P, R>(self: Method<P, R>, esc message: P) -> Future<Result<R>, Ista>:
+  """
+  Sends `message` and gives the reply. It is an `Err` with code `unanswered` if the server stops, or
+  the method is gone, before replying. With no server it waits as long as the method lives, so race
+  it against a timer if that may happen. A call let go of before a server took it is withdrawn; one
+  already taken runs to its end.
+  """
   const slot = Slot.create<Result<R>>()
   _replyTo(
     self->_calls.sendRevertible(
@@ -32,8 +58,13 @@ ista fn call<P, R>(self: Method<P, R>, esc message: P) -> Future<Result<R>, Ista
     slot
   )
 
-# Serves the method's calls one at a time, in the order they arrived, until it is disposed.
 ista async fn onMessage<P, R>(self: Method<P, R>, handler: ista async fn(P) -> R) -> Unit:
+  """
+  Serves calls with `handler`, one at a time, in the order they came; what it gives is the reply.
+  Keep the future this gives: dropping it stops the serving. Several servers share the calls. A
+  panic in `handler` is the whole instance's, so return a `Result` for a failure the caller should
+  see.
+  """
   while true:
     const call = await self->_calls.receive()
     const reply = await handler(call.message)

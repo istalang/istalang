@@ -1,0 +1,5 @@
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }

@@ -1,0 +1,10 @@
+from '/std/inbox' import Inbox
+
+enum Event:
+  Typed(key: String, value: String)
+  Pressed(label: String)
+
+ista const _events = Inbox.create<Event>()
+ista async fn nextEvent(person: String) -> Event: await _events.receive()
+
+extern fn isManager(person: String) -> Bool

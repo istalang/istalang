@@ -117,20 +117,23 @@ export const cycleTemplates = {
   },
   cycleSeparation: {
     code: 5725,
-    message: (callee: string | undefined, holder: string, parameters: SeparatedParameters) =>
+    /**
+     * `parameters`: the callee's parameters a separation names, each where it has a name, and those
+     * of them typed a plain function type, which a `sendable` or `inert` would type as sharing nothing. Its
+     * type is written here: a declaration of the catalog can't name an interface this file keeps.
+     */
+    message: (
+      callee: string | undefined,
+      holder: string,
+      parameters: {
+        readonly reached: string | undefined;
+        readonly apart: string | undefined;
+        readonly plainFunctions: readonly string[];
+      },
+    ) =>
       `${calledHere(callee)} runs code given here, relying on what that code reaches${itsParameter(parameters.reached)} to share nothing with another value given here${itsParameter(parameters.apart)}, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.${sendableRemedy(parameters.plainFunctions)}`,
   },
 } as const;
-
-/**
- * The callee's parameters a separation names, each where it has a name, and those of them typed
- * a plain function type, which a `sendable` or `inert` would type as sharing nothing.
- */
-interface SeparatedParameters {
-  readonly reached: string | undefined;
-  readonly apart: string | undefined;
-  readonly plainFunctions: readonly string[];
-}
 
 /** The remedy a plain function parameter of a separation has: typing it to share nothing. */
 function sendableRemedy(parameters: readonly string[]): string {

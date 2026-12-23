@@ -1,0 +1,49 @@
+# The purchase's tests: the first is the one the page shows.
+
+from '/std/testing' import *
+from './purchase' import *
+
+struct Env:
+  clock: FakeClock
+  charged: Mock<fn(String, Int) -> Result<String>>
+
+const request = Purchase{id: "p1", item: "laptop", amount: 900}
+
+ista async fn withPurchase(body: ista async fn(Env) -> Unit):
+  const asked = mock(askForReview, fn(role, purchase): ())
+  const charged = mock(chargeCard, fn(id, amount): Ok("rcpt_8f2c"))
+  await withClock(async fn clock: await body(Env{clock, charged}))
+
+# part: test
+@Suite{"purchase"}
+ista fn suite() -> Array<Test>: [
+  test("expires after five days", withPurchase, async fn env: {
+    const run = spawn purchase(request)
+    await run.idle() # waiting for a verdict
+    env.clock.advance(5d)
+    assertEq(await run.result(), Ok("expired"))
+  })
+]
+
+# end
+
+@Suite{"purchase, answered"}
+ista fn answered() -> Array<Test>: [
+  test("charges an approved one once", withPurchase, async fn env: {
+    const buying = purchase(request)
+    decide(Verdict{role: "cfo", ok: true})
+    assertEq(await buying, "paid: rcpt_8f2c")
+    assertEq(env.charged.calls(), [("p1", 900)])
+  })
+  test("charges nothing when rejected", withPurchase, async fn env: {
+    const buying = purchase(request)
+    decide(Verdict{role: "cfo", ok: false})
+    assertEq(await buying, "rejected by cfo")
+    assertEq(env.charged.calls().length(), 0)
+  })
+  test("stops when cancelled", withPurchase, async fn env: {
+    const buying = purchase(request)
+    cancel("changed my mind")
+    assertEq(await buying, "cancelled: changed my mind")
+  })
+]

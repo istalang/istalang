@@ -22,7 +22,7 @@
 import type { Checker } from '../../compiler/checker/check.ts';
 import { checkerOf, diagnoseModule, formattingOf } from '../../compiler/compile.ts';
 import type { ModuleDiagnostics } from '../../compiler/module-diagnostics.ts';
-import { parse, scan } from '../../compiler/parser/parse.ts';
+import { parseSource } from '../../compiler/parser/parse.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
@@ -106,7 +106,7 @@ export class Workspace {
     const trees = memo(this.#ownTrees, this.#open, () => new Map<ModuleId, SyntaxTree>());
     return memo(trees, module, () => {
       const source = createSourceText(module, text);
-      return parse(source, scan(source));
+      return parseSource(source);
     });
   }
 

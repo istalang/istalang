@@ -1,0 +1,24 @@
+from '/lib/contract/people' import Viewer
+from '/std/time' import Time
+
+enum Role { Readers, Librarians }
+
+# Tells the library's records that `what` ran for `whom`.
+extern fn record(what: String, whom: String)
+
+ista async fn catalogPage(viewer: Viewer):
+  record("catalog page", viewer.person.id)
+
+ista async fn deskPage(viewer: Viewer):
+  record("desk page", viewer.person.id)
+
+ista async fn borrowBook(viewer: Viewer):
+  record("borrow a book", viewer.person.id)
+
+ista async fn addBook(viewer: Viewer):
+  record("add a book", viewer.person.id)
+
+ista async fn remindReaders(at: Time):
+  record("remind readers", `${at}`)
+
+ista async fn takeStock(at: Time): record("take stock", `${at}`)

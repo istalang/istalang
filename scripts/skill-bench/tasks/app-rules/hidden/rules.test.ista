@@ -1,0 +1,118 @@
+from '/pkg/tickets' import *
+from '/pkg/rules' import act, find
+from '/std/testing' import assertEq, Suite, Test, test
+
+@Suite{"acting on a ticket"}
+fn actingSuite() -> Array<Test>: [
+  test("goes from open to closed, telling who did what", closes)
+  test("refuses what its status doesn't allow, changing nothing", refuses)
+  test("reopens a closed ticket with no assignee", reopens)
+]
+
+fn filed(id: String, title: String, from: String, opened: String) -> Ticket:
+  Ticket{id, title, from, opened}
+
+const day = "2027-01-04"
+
+fn closes():
+  let ticket = filed("t1", "Screen", "ada", day)
+  assertEq(act(&ticket, "bob", Action.Assign("cy"), day), Ok(Status.Active))
+  assertEq(ticket.assignee, "cy")
+  assertEq(act(&ticket, "cy", Action.Close(" Replaced. "), "2027-01-05"), Ok(Status.Closed))
+  assertEq(ticket.status, Status.Closed)
+  assertEq(ticket.history, [
+    Event{by: "bob", on: day, note: "to cy"}
+    Event{by: "cy", on: "2027-01-05", note: "Replaced."}
+  ])
+
+fn refuses():
+  let ticket = filed("t1", "Screen", "ada", day)
+  assertEq(
+    act(&ticket, "ada", Action.Close("Done"), day)
+    Err("Only an active ticket can be closed.")
+  )
+  assertEq(act(&ticket, "ada", Action.Reopen, day), Err("The ticket isn't closed."))
+  assertEq(ticket, filed("t1", "Screen", "ada", day))
+  _ = act(&ticket, "bob", Action.Assign("cy"), day)
+  assertEq(act(&ticket, "cy", Action.Close("  "), day), Err("An answer is needed."))
+  assertEq(ticket.status, Status.Active)
+  _ = act(&ticket, "cy", Action.Close("Done"), day)
+  assertEq(act(&ticket, "bob", Action.Assign("dee"), day), Err("The ticket is closed."))
+  assertEq(ticket.assignee, "cy")
+  assertEq(ticket.history.length(), 2)
+
+fn reopens():
+  let ticket = filed("t1", "Screen", "ada", day)
+  _ = act(&ticket, "bob", Action.Assign("cy"), day)
+  _ = act(&ticket, "cy", Action.Close("Done"), day)
+  assertEq(act(&ticket, "ada", Action.Reopen, day), Ok(Status.Open))
+  assertEq(ticket.assignee, none)
+  assertEq(ticket.history.at(-1)?.note, "reopened")
+
+@Suite{"finding tickets"}
+fn findingSuite() -> Array<Test>: [
+  test("gives the newest first", sortsByOpened)
+  test("sorts by urgency, keeping the order of those alike", sortsByUrgency)
+  test("searches titles and people", searches)
+  test("filters by status", filters)
+  test("gives pages, clamped to those there are", pages)
+]
+
+fn desk() -> Array<Ticket>: [
+  Ticket{
+    ...filed("t1", "Screen flickers", "Ada", "2027-01-02")
+    urgency: Urgency.Low
+  }
+  Ticket{
+    ...filed("t2", "No sound", "Bob", "2027-01-06")
+    status: Status.Active
+  }
+  Ticket{
+    ...filed("t3", "Keyboard", "Cy", "2027-01-04")
+    urgency: Urgency.Urgent
+  }
+  Ticket{...filed("t4", "Second screen", "Dee", "2027-01-05")}
+  Ticket{
+    ...filed("t5", "Password", "ada", "2027-01-03")
+    urgency: Urgency.Urgent
+  }
+  Ticket{
+    ...filed("t6", "Badge", "Eve", "2027-01-01")
+    status: Status.Closed
+  }
+  Ticket{...filed("t7", "Chair", "Fay", "2027-01-07")}
+]
+
+fn ids(found: Found) -> Array<String>: [for ticket in found.rows: ticket.id]
+
+fn sortsByOpened():
+  assertEq(ids(find(desk(), Query{})), ["t7", "t2", "t4", "t3", "t5"])
+
+fn sortsByUrgency():
+  const found = find(desk(), Query{order: Order.ByUrgency})
+  assertEq(ids(found), ["t3", "t5", "t2", "t4", "t6"])
+
+fn searches():
+  assertEq(ids(find(desk(), Query{search: " SCREEN "})), [
+    "t4"
+    "t1"
+  ])
+  assertEq(ids(find(desk(), Query{search: "ada"})), ["t5", "t1"])
+  assertEq(
+    find(desk(), Query{search: "zzz"})
+    Found{rows: [], total: 0, page: 1, pages: 1}
+  )
+
+fn filters():
+  assertEq(ids(find(desk(), Query{status: Status.Active})), [
+    "t2"
+  ])
+  assertEq(find(desk(), Query{status: Status.Open}).total, 5)
+
+fn pages():
+  const second = find(desk(), Query{page: 2})
+  assertEq(ids(second), ["t1", "t6"])
+  assertEq(second.total, 7)
+  assertEq(second.pages, 2)
+  assertEq(find(desk(), Query{page: 9}), second)
+  assertEq(find(desk(), Query{page: 0}).page, 1)
