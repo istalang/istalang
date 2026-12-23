@@ -31,7 +31,7 @@ export function appBuild(folder: string): () => Build {
     const tests = join(import.meta.dirname, '../build/tests');
     mkdirSync(tests, { recursive: true });
     out = mkdtempSync(join(tests, `${folder}-`));
-    buildApp(join(import.meta.dirname, '../ista', folder), out);
+    await buildApp(join(import.meta.dirname, '../ista', folder), out);
     built = await loadBuild(out);
   }, longTestTimeout);
   afterAll(() => {

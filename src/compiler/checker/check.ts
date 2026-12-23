@@ -44,6 +44,7 @@ import type { ContextParameter, DeclaredContext } from './surface/declared/param
 import type { LookupQueries } from './surface/denotation.ts';
 import type { DurableKeyQueries } from './surface/durable-keys.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
+import type { UsedCode } from './surface/used-code.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys/index.ts';
@@ -115,6 +116,8 @@ export interface Checker {
     module: ModuleId,
     from: readonly ModuleId[],
   ) => readonly Diagnostic<Span, ModuleId>[];
+  /** The program checked by what it uses, as a build checks one, nothing used yet. */
+  readonly usedCode: () => UsedCode;
   /** The module declaring `declaration`: whose item it is, or whose tree holds a local one. */
   readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeBinder) => ModuleId;
   /** Whether the toolchain ships `module` (§19.2); false for none. */

@@ -19,7 +19,9 @@
  *
  * Checking stays lazy. A module's diagnostics follow edges only from its own generic functions,
  * so only the bodies those edges reach are checked. Every cycle through one of the module's calls
- * is among them, since a cycle comes back to where it starts.
+ * is among them, since a cycle comes back to where it starts. A build judges the functions it runs
+ * together instead (`expandingAmong`): a cycle through a requirement is closed by whichever call
+ * chooses its witness, so no function's own edges show it.
  *
  * Four entries keep it incremental (docs/work/done/m6-m7/incremental-checking.md §1): the
  * requirement calls a function leaves its instantiation; a function's edges apart from where their
@@ -37,6 +39,7 @@ import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import type { CheckerDiagnostic } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { TraitCallOrigin } from '../../../resolution/conformance/union-traits.ts';
 import type {
@@ -79,6 +82,8 @@ export class Expansion {
   readonly #requirements: (declaration: FunctionDeclaration) => readonly OpenCall[];
   /** The expanding edges on cycles through a module's generic functions: the graph's verdict. */
   readonly #endless: EntryTable<CheckerNote, ModuleId, readonly Edge[]>;
+  /** The functions each function's code runs, the witnesses its calls choose among them. */
+  readonly #runs: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
   /** Each generic function's reports, at the calls making its expanding edges. */
   readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
 
@@ -94,13 +99,14 @@ export class Expansion {
       name: 'endless expansions',
       compute: (module) => {
         const own = this.#ownGeneric(module);
-        return endlessEdgesFrom(
-          own,
-          (caller) => this.#edges.get(caller),
-          ({ callee }) => (this.#isNode(callee) ? callee : undefined),
-        ).filter((edge) => own.has(edge.caller));
+        return this.#endlessFrom(own).filter((edge) => own.has(edge.caller));
       },
       equal: sameEdges,
+    });
+    this.#runs = checker.entries.table({
+      name: 'expansion runs',
+      compute: (caller) => [...new Set(this.#functionsRun(caller))],
+      equal: sameItems(),
     });
     this.#reports = checker.entries.table({
       name: 'expansion reports',
@@ -113,6 +119,33 @@ export class Expansion {
     for (const caller of this.#ownGeneric(module)) {
       this.#reports.get(caller, module);
     }
+  }
+
+  /** The functions `caller`'s code runs, the witnesses its calls choose among them. */
+  runsOf(caller: FunctionDeclaration): readonly FunctionDeclaration[] {
+    return this.#runs.get(caller);
+  }
+
+  /**
+   * The mistakes `check` reports for the functions among `functions` alone, by the function each
+   * stands in: every cycle is among them where every function run is (`runsOf`).
+   */
+  expandingAmong(
+    functions: ReadonlySet<FunctionDeclaration>,
+  ): ReadonlyMap<FunctionDeclaration, readonly CheckerDiagnostic[]> {
+    const byCaller = Map.groupBy(this.#endlessFrom(functions), ({ caller }) => caller);
+    return new Map(
+      [...byCaller].map(([caller, endless]) => [caller, this.#expanding(caller, endless)]),
+    );
+  }
+
+  /** The expanding edges on cycles, among those the code of `roots` leads to. */
+  #endlessFrom(roots: ReadonlySet<FunctionDeclaration>): readonly Edge[] {
+    return endlessEdgesFrom(
+      roots,
+      (caller) => this.#edges.get(caller),
+      ({ callee }) => (this.#isNode(callee) ? callee : undefined),
+    );
   }
 
   #ownGeneric(module: ModuleId): ReadonlySet<FunctionDeclaration> {
@@ -146,19 +179,34 @@ export class Expansion {
   /** Reports `caller`'s calls that make one of its module's expanding edges, each call once. */
   #report(caller: FunctionDeclaration, module: ModuleId): void {
     const endless = this.#endless.get(module).filter((edge) => edge.caller === caller);
+    for (const diagnostic of this.#expanding(caller, endless)) {
+      this.#checker.report(module, diagnostic);
+    }
+  }
+
+  /** The diagnostic of each call in `caller` making one of its expanding edges `endless`. */
+  #expanding(caller: FunctionDeclaration, endless: readonly Edge[]): readonly CheckerDiagnostic[] {
     if (endless.length === 0) {
-      return;
+      return [];
     }
     const sites = this.#sitedEdges(caller)
       .filter(({ site: _site, ...edge }) => endless.some((each) => sameProperties(each, edge)))
       .map((edge) => edge.site);
-    for (const site of new Set(sites)) {
-      this.#checker.report(
-        module,
-        checkerDiagnostics.expandingInstantiation(site.span, caller.name.text),
-      );
-    }
+    return [...new Set(sites)].map((site) =>
+      checkerDiagnostics.expandingInstantiation(site.span, caller.name.text),
+    );
   }
+
+  #functionsRun(caller: FunctionDeclaration): readonly FunctionDeclaration[] {
+    return this.#checker
+      .reachedCalls(caller)
+      .flatMap(({ call }) => [
+        call.function,
+        ...metRequirements(this.#checker, call.witnesses).map(({ witness }) => witness.function),
+        ...this.#witnessesRun(call).map((witness) => witness.function),
+      ]);
+  }
+
   /**
    * Every edge `caller`'s code makes, at its call: to each function it reaches, a requirement among
    * them, from each requirement whose witness a call chooses to the witness (`metEdges`), and to

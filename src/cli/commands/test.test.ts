@@ -63,6 +63,25 @@ describe('ista test', () => {
     expect(lines.at(-2)).toBe('2 passed, 1 failed, 1 skipped.');
   });
 
+  it('checks its test modules whole, and of the rest only what they use (§17.3)', async () => {
+    const files = {
+      'lib.ista': 'fn used<T>(x: T) -> Int: 1\nfn unused<T>(x: T) -> Int: "no"',
+      'a.test.ista': `from './lib' import used\n${passingModule('a')}\nfn uses() -> Int: used("a")`,
+    };
+    const run = await ista(project(files), 'test');
+    expect(run).toEqual({
+      code: 0,
+      out: '✓ a › passes\n1 passed, 0 failed, 0 skipped.\n',
+      err: '',
+    });
+    const mistaken = `${files['a.test.ista']}\nfn helper<T>(x: T) -> Int: "no"`;
+    const refused = await ista(project({ ...files, 'a.test.ista': mistaken }), 'test');
+    expect(refused.code).toBe(1);
+    expect(refused.out).toBe('');
+    expect(refused.err).toContain('a.test.ista:');
+    expect(refused.err).not.toContain('lib.ista:');
+  });
+
   it('runs the test modules the given files and directories hold, and exits 0 when all pass', async () => {
     const root = project({
       'a.test.ista': suiteModule('a'),

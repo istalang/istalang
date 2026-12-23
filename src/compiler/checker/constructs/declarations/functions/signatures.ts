@@ -21,6 +21,7 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
+  fieldsDeclarationOf,
   isFieldsFunction,
   takesArgumentsInOrder,
 } from '../../../../syntax/declarations/field-defaults.ts';
@@ -367,8 +368,7 @@ export function declaredResultOf(
   if (!isFieldsFunction(declaration)) {
     return declaredBodyResult(checker, declaration, (node) => checker.resolveType(module, node));
   }
-  const { fieldsOwner } = declaration;
-  const owner = 'struct' in fieldsOwner ? fieldsOwner.struct : fieldsOwner.enumeration;
+  const owner = fieldsDeclarationOf(declaration);
   return ownInstanceOf(nominalEntityOf(checker, owner));
 }
 

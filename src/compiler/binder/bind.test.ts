@@ -14,17 +14,8 @@ import { specCode, specExamples } from '../../../test/spec-examples.ts';
 import { reportedNothing } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { preludeModule } from '../../stdlib/stdlib-loader.ts';
-import { programModule } from '../program/modules.ts';
 import { idOf, moduleAt } from '../program/program.test-kit.ts';
-import { nodesUnder } from '../syntax/tree/traversal.ts';
-import {
-  boundCorpus,
-  boundReport,
-  declaringName,
-  entityOfName,
-  preludeProgramOf,
-  resolvedNames,
-} from './bind.test-kit.ts';
+import { boundReport, entityOfName, preludeProgramOf } from './bind.test-kit.ts';
 import { bindProgram } from './bind.ts';
 import { bindModule } from './module/bind-module.ts';
 
@@ -82,51 +73,6 @@ describe('incremental', () => {
 });
 
 describe('moduleOf', () => {
-  /** The corpus bound once: its programs are immutable, and each is bound once however asked. */
-  const corpusBound = boundCorpus();
-
-  it('answers for every entity a name of the corpus denotes, but primitives and candidates', () => {
-    const undeclared = corpusBound.flatMap(({ program, modules }) => {
-      const bindings = bindProgram(program);
-      return modules
-        .flatMap((module) => resolvedNames(program, module))
-        .filter(({ entity }) => {
-          if (entity.kind === 'primitive' || entity.kind === 'variants') {
-            return false;
-          }
-          if (entity.kind === 'functions' && entity.origin === undefined) {
-            return (
-              bindings.moduleOf(entity) !== undefined ||
-              entity.overloads.some((fn) => bindings.declarationModuleOf(fn) === undefined)
-            );
-          }
-          return bindings.moduleOf(entity) === undefined;
-        });
-    });
-    expect(
-      undeclared.map(({ module, name }) => `${module}:${name.span.from} ${name.text}`),
-    ).toEqual([]);
-  });
-
-  it('answers, for every entity a name of the corpus declares, the module declaring it', () => {
-    const misplaced = corpusBound.flatMap(({ program, modules }) => {
-      const bindings = bindProgram(program);
-      return modules.flatMap((module) => {
-        const { tree } = programModule(program, module);
-        const names = new Set(nodesUnder(tree, tree.root));
-        return resolvedNames(program, module).filter(({ entity }) => {
-          const declaring = declaringName(entity);
-          return declaring !== undefined && names.has(declaring)
-            ? bindings.moduleOf(entity) !== module
-            : false;
-        });
-      });
-    });
-    expect(misplaced.map(({ module, name }) => `${module}:${name.span.from} ${name.text}`)).toEqual(
-      [],
-    );
-  });
-
   it('answers for an unnamed parameter and a repeated declaration', () => {
     const program = preludeProgramOf({ main: 'const a = 1\nconst a = 2\nfn f(_: Int): 1\n' });
     const bindings = bindProgram(program);

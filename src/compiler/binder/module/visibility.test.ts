@@ -1,25 +1,13 @@
 /**
- * The names visible at an offset are what a name written there resolves to (§7.1, §11.3, §13.1):
- * at every name the binder resolved through its scopes, the prelude or a bare variant, over the
- * whole corpus and every std module; and, at offsets no name stands at, what each scope rule says.
+ * The names visible at an offset are what a name written there resolves to (§7.1, §11.3, §13.1): at
+ * offsets no name stands at, what each scope rule says. Every name the binder resolved is a sweep's
+ * (visibility.sweep.test.ts).
  */
 
 import { describe, expect, it } from 'vitest';
-import { longTestTimeout } from '../../../../test/timeouts.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import { programModule } from '../../program/modules.ts';
-import { idOf, moduleAt, textSpanOf } from '../../program/program.test-kit.ts';
+import { idOf, moduleAt } from '../../program/program.test-kit.ts';
 import type { Program } from '../../program/program.ts';
-import type { Block } from '../../syntax/statements/index.ts';
-import { nodesUnder } from '../../syntax/tree/traversal.ts';
-import {
-  boundCorpus,
-  type CorpusProgram,
-  entityOfName,
-  isLookedUp,
-  resolvedNames,
-  stdProgramOf,
-} from '../bind.test-kit.ts';
+import { entityOfName, stdProgramOf } from '../bind.test-kit.ts';
 import { bindProgram } from '../bind.ts';
 import type { Entity } from '../entities/index.ts';
 
@@ -36,41 +24,10 @@ function cleanProgram(files: Readonly<Record<string, string>>): Program {
   return program;
 }
 
-/** What a header ends with before its block: a line break or space, or its `:`. */
-const parting = /[\s:]/u;
-
 /** What `visibleAt` gives in main where `marker` first starts. */
 function visibleAtMarker(program: Program, marker: string): ReadonlyMap<string, Entity> {
   const { text } = moduleAt(program, 'main').tree.source;
   return bindProgram(program).visibleAt(idOf('main'), text.indexOf(marker));
-}
-
-/**
- * The blocks of `modules` whose first statement sees a name the spot just before it doesn't, but
- * for a local function's own, visible in its declaration (§6.4).
- */
-function blocksSeeingMoreThanBefore({ program, modules }: CorpusProgram): readonly string[] {
-  const bindings = bindProgram(program);
-  const seesMore = (module: ModuleId, block: Block) => {
-    const { start } = textSpanOf(program, module, block);
-    const before = bindings.visibleAt(module, start - 1);
-    const declaredByFirst = (entity: Entity) =>
-      entity.kind === 'variable' && entity.owner === block.statements[0];
-    return [...bindings.visibleAt(module, start)].some(
-      ([name, entity]) => before.get(name) !== entity && !declaredByFirst(entity),
-    );
-  };
-  return modules.flatMap((module) => {
-    const { tree } = programModule(program, module);
-    // A broken parse can start a block right where its header's binding ends (a missing `:`), so
-    // no offset lies between them to ask: the rule holds where something parts the two.
-    const parted = (block: Block) =>
-      parting.test(tree.source.text[textSpanOf(program, module, block).start - 1] ?? '');
-    return nodesUnder(tree, tree.root)
-      .filter((node): node is Block => node.kind === 'Block' && node.span.from < node.span.to)
-      .filter((block) => parted(block) && seesMore(module, block))
-      .map((block) => `${module}:${textSpanOf(program, module, block).start}`);
-  });
 }
 
 const cursor = '‸';
@@ -205,25 +162,6 @@ const spots: readonly (readonly [string, string, readonly string[], readonly str
 ];
 
 describe('visibleAt', () => {
-  it('holds, at every name a lookup resolved, that name as it resolved', {
-    timeout: longTestTimeout,
-  }, () => {
-    const unseen = boundCorpus().flatMap(({ program, modules }) => {
-      const bindings = bindProgram(program);
-      return modules.flatMap((module) =>
-        resolvedNames(program, module)
-          .filter((resolved) => isLookedUp(program, resolved))
-          .filter(
-            ({ name, entity }) =>
-              bindings.visibleAt(module, textSpanOf(program, module, name).start).get(name.text) !==
-              entity,
-          )
-          .map(({ name }) => `${module}:${name.span.from} ${name.text}`),
-      );
-    });
-    expect(unseen).toEqual([]);
-  });
-
   it("holds a block's names only after the statement declaring them, blank lines included", () => {
     const main = 'fn main() -> Int:\n  let a = 1\n  \n  let b = a\n  b\n';
     const program = cleanProgram({ main });
@@ -276,12 +214,6 @@ describe('visibleAt', () => {
       ...sees.map(() => true),
       ...misses.map(() => false),
     ]);
-  });
-
-  it("holds before a block's first statement what its first statement sees", {
-    timeout: longTestTimeout,
-  }, () => {
-    expect(boundCorpus().flatMap(blocksSeeingMoreThanBefore)).toEqual([]);
   });
 
   it("holds the module's top level past every node", () => {

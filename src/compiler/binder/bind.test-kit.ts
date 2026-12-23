@@ -12,7 +12,10 @@ import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
+import { startFrom } from '../checker/wiring/program/program-checking.ts';
+import { diagnose } from '../compile.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
@@ -40,9 +43,27 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
 /**
  * The program rooted at `roots` of `files`, the first of them by default, as an app loads it: with
  * every std module, its constants' calls run on `sideRunner` where given. Without a `previous`, the
- * std modules every program loads are parsed once per test file, not per program.
+ * std modules every program loads are parsed once per worker, not per program, and what most
+ * programs ask of them is checked once too (../checked-std.sweep.test.ts holds that this changes
+ * nothing); a program on a test's own runner is checked from nothing, since what a checker found of
+ * constants' calls holds for the one runner.
  */
 export function stdProgramOf(
+  files: Files,
+  previous?: Program,
+  roots?: readonly string[],
+  sideRunner?: SideProgramRunner,
+): Program {
+  const program = stdProgramApart(files, previous, roots, sideRunner);
+  const isShared = sideRunner === undefined || sideRunner === testSideRunner;
+  if (previous === undefined && isShared) {
+    startFrom(program, () => checkedStd(sideRunner));
+  }
+  return program;
+}
+
+/** `stdProgramOf`, its checker taking over nothing. */
+export function stdProgramApart(
   files: Files,
   previous?: Program,
   roots?: readonly string[],
@@ -54,6 +75,29 @@ export function stdProgramOf(
     roots,
     previous: previous ?? reusedBase('std-only', options),
     sideRunner,
+  });
+}
+
+/** The program every other on one side runner starts from, by its side runner. */
+const checkedStds = new Map<SideProgramRunner | undefined, Program>();
+
+/**
+ * How many whole programs `checkedStd` checks: what they ask of the std is most of what any does.
+ * Eight take 0.4 s, once per worker, and halve a program's check; the whole std would take 4.5 s,
+ * and save each program 10 ms more.
+ */
+const stdAskers = 8;
+
+/** A program diagnosed already, holding what whole programs of the corpus ask of the std. */
+function checkedStd(sideRunner: SideProgramRunner | undefined): Program {
+  return memo(checkedStds, sideRunner, () => {
+    const whole = runPrograms.filter(({ text }) => !text.includes("from '."));
+    const every = Math.ceil(whole.length / stdAskers);
+    const askers = whole.filter((_, index) => index % every === 0);
+    const files = Object.fromEntries(askers.map(({ text }, index) => [`asker-${index}`, text]));
+    const program = stdProgramApart(files, undefined, Object.keys(files), sideRunner);
+    diagnose(program);
+    return program;
   });
 }
 

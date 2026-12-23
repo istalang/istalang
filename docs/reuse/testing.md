@@ -3,8 +3,8 @@ description: phase test kits, fast-check arbitraries, spec-example extractors, t
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-16
-last_updated: 2026-12-16
+last_verified: 2026-12-23
+last_updated: 2026-12-23
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -50,6 +50,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - build an in-memory `Program` or `ModuleLoader`, or list the modules a test owns (all but std) → `programOf`, `memoryLoader`, `idOf`, `moduleAt`, `ownModules`, `loadedPaths` (`src/compiler/program/program.test-kit.ts`)
 - edit a module's text as an editor does (random edit sequences, or one name renamed inside one function's body), over the corpus and std test modules → `editSequences`, `applied`, `editInsideBody`, `bodyEditChoices`, `editedTexts`, `stdTests`; a slow sweep's, each chapter's sample → `sampledEditedTexts` (`src/compiler/parser/edits.test-kit.ts`)
 - build a `Program` with the prelude or all std modules (cached) → `preludeProgramOf`, `stdProgramOf`, `boundReport` (`src/compiler/binder/bind.test-kit.ts`)
+- have a program checked from nothing, where `stdProgramOf`'s takes over what is checked already of the std → `stdProgramApart` (`src/compiler/binder/bind.test-kit.ts`), or `checkedApart`
 - inspect bound entities by name occurrence in source order → `namesIn`, `entityOfName`, `declaringName` (`src/compiler/binder/bind.test-kit.ts`)
 - sweep every name the binder resolved over the corpus and std modules → `boundCorpus`, `resolvedNames` (`src/compiler/binder/bind.test-kit.ts`)
 - check a `main.ista` snippet with all std modules, or any module of several such as a test module (`reportedAt`), its diagnostics whole, its codes as a `CodeSelection` keeps them (text or lines), with their messages, or wrap statements in a function → `reported`, `reportedAt`, `diagnosedMain`, `codesOf`, `reportedMessages`, `inFunction`; never a local codes reader or a `diagnosedAt(stdProgramOf(…))` of its own; a checker apart from `checkProgram`'s, and its diagnostics by module → `checkedApart`, `diagnosticsOf` (`src/compiler/checker/check.test-kit.ts`)
@@ -72,6 +73,8 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
 - run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files (`<sweep>-<n>.test.ts` in the quick tier) → `sliceOf` (`test/slices.ts`)
+- end a test that hangs without yielding → done for every test, past its own limit (`test/hang-watch.ts`): give a test the limit it needs, no watch of its own
+- save by day what a night's run spends (`npm run test:nightly`) → `isNightly` (`test/nightly.ts`); a property's random cases are shared already: state its whole `numRuns`, and a day's run draws one in five (`test/random-runs.ts`), so never assert on how many cases ran
 - give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `longTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - hold a whole vitest run to a time limit → `runLimitsPlugin`, `runLimit` (`test/run-limits.ts`, `test/timeouts.ts`); past it the run and all it started are killed, exit code 124
 - check something of every compiled corpus program, example and demo, compiling each once (a conformance chapter's or a combination generation's as one batch) → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once per batch: `compiledOf`, `encodedOf`, `observedOf`, the functions its run reaches → `reachedOf`, over every entry a path of references from some starts leads to → `reachedFromStarts` (`src/definition/analysis/reached.test-kit.ts`), its run started, observed or lowered again another way → `observedWith`, a lowering again → `reloweredOf`, the program's own text alone → `compiledAloneOf`; a row holding of a Definition alone → `definitionCheck`, `definitionHeld`, `oncePerDefinition`; a row holding that another way to a Definition encodes alike → `writtenAlikeCheck` (`test/sweep/checks/written-alike.ts`); of anything else a batch shares, a failure naming its file → `heldNamingItsFile`; a subject a row can't observe → return `Skipped` with its reason, in `test/sweep/swept.ts`)

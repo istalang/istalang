@@ -20,12 +20,8 @@
  */
 
 import type { Checker } from '../../compiler/checker/check.ts';
-import {
-  checkerOf,
-  diagnoseModule,
-  formattingOf,
-  type ModuleDiagnostics,
-} from '../../compiler/compile.ts';
+import { checkerOf, diagnoseModule, formattingOf } from '../../compiler/compile.ts';
+import type { ModuleDiagnostics } from '../../compiler/module-diagnostics.ts';
 import { parseSource } from '../../compiler/parser/parse.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';

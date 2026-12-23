@@ -18,17 +18,11 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import {
-  bodyFlowOf,
-  codeBodiesOf,
-  codeFlowsOf,
-  defaultsFlows,
-  nestedFlowsOf,
-} from '../flow/function-code.ts';
+import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
@@ -65,9 +59,9 @@ export class Copies {
     });
   }
 
-  /** Reports what the rule finds in `module`'s functions. */
-  check(module: ModuleId): void {
-    for (const declaration of functionsOf({ items: this.#checker.inputs.itemsOf(module) })) {
+  /** Reports what the rule finds in the functions of `items`, of `module`. */
+  check(module: ModuleId, items: ModuleItems): void {
+    for (const declaration of functionsOf({ items })) {
       this.#reports.get(declaration, module);
     }
   }
@@ -105,7 +99,7 @@ export class Copies {
    */
   #subjectsOf(declaration: FunctionDeclaration): readonly Subject[] {
     const checker = this.#checker;
-    const own = bodyFlowOf(checker, declaration);
+    const own = checker.bodyFlowOf(declaration);
     const bodies = codeBodiesOf(checker, declaration);
     const nested = codeFlowsOf(checker, declaration).flatMap((flow) =>
       nestedFlowsOf(flow).map((inner): Subject => {
@@ -118,7 +112,7 @@ export class Copies {
       }),
     );
     const parameters = checker.parametersOf(declaration);
-    const defaults = defaultsFlows(checker, declaration).map(({ flow }) => ({ flow, parameters }));
+    const defaults = checker.defaultFlowsOf(declaration).map(({ flow }) => ({ flow, parameters }));
     return [...(own === undefined ? [] : [{ flow: own, parameters }]), ...defaults, ...nested];
   }
 

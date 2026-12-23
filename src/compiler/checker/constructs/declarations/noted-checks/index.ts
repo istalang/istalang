@@ -17,6 +17,7 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -93,6 +94,16 @@ export class NotedChecks {
         }
       }
     }
+  }
+
+  /**
+   * Runs the check `note` asked for, outside any entry; the notes that made, but for those of the
+   * entries `walked` holds.
+   */
+  run(note: CheckNote, walked: WalkedEntries): readonly CheckerNote[] {
+    const key = checkKey(note);
+    this.#checks.get(key, note);
+    return this.#checks.unwalkedNotes(key, walked);
   }
 
   /** The checks noted for `module` among what the entry computing now reached, not yet `done`. */

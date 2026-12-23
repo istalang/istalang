@@ -129,7 +129,9 @@
         "src/**/*.d.ts",
         "**/*.host.mjs",
         "examples/vite.config.ts",
-        "examples/FormBuilder/form-builder/renderer/built-program.d.ts"
+        "examples/FormBuilder/form-builder/renderer/built-program.d.ts",
+        // Stands in for `fast-check`, whose default export every test imports.
+        "test/fast-check.ts"
       ],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },
@@ -148,6 +150,11 @@
       // A model provider's JSON names its fields in snake_case.
       "includes": ["scripts/skill-bench/models/**"],
       "linter": { "rules": { "style": { "useNamingConvention": "off" } } }
+    },
+    {
+      // The one module reading how a run was started, which its workers inherit.
+      "includes": ["test/nightly.ts"],
+      "linter": { "rules": { "style": { "noProcessEnv": "off" } } }
     },
     {
       // tsm reads its config as JSONC: each cohesion entry carries its reason as a comment.

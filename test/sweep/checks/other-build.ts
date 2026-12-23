@@ -9,6 +9,8 @@
  * (runtime/host/programs/translation/). Both are deployed as built modules, which leave the store
  * their legends and no code to run an older snapshot with.
  *
+ * - A program is driven compiled alone, never in its batch: each activation's runtime writes and
+ *   reads the legend of all it deploys, so a batch would cost each case every other's.
  * - What each activation shows is compared: how the instance stands, what it logged and answered,
  *   but for traces, which name an unoptimized frame's place another way.
  * - An activation refused or failed (an extern no host here gives) shows its message, alike too.
@@ -28,7 +30,7 @@ import { type InstanceStore, memoryStore } from '../../../src/runtime/store.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { worldProgramOf } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, reloweredOf } from '../swept.ts';
+import { aloneOf, type Check, compiledOf, reloweredOf } from '../swept.ts';
 import { unoptimizing } from './optimizing.ts';
 
 /** How many activations a start is driven for: a program waking itself for good ends nowhere. */
@@ -130,9 +132,9 @@ function untraced(shown: object): unknown {
   return { ...shown, trace: undefined };
 }
 
-async function endsAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
+async function endsAlike(_: undefined, swept: { readonly subject: ProgramSubject }) {
+  const subject = aloneOf(swept.subject);
   const { definition, start } = compiledOf(subject);
-  // A batch's Definition lists every case's starts: this one's are its own module's.
   const module = start.key?.slice(0, -'main()'.length) ?? '';
   const starts = definition.starts.filter(({ key, runs, function: entry }) => {
     const code = definition.functions[entry];

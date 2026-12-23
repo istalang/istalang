@@ -10,7 +10,7 @@
  * outcome is printed, its panic, with a context's that reached it, reported, and a `main` that
  * waits on nothing that can wake it reported so, with where the store's instances wait. An
  * instance its contexts spawned that panics, heard by no call, is reported as it panics and fails
- * the run. Nothing runs unless the whole program checks
+ * the run. Nothing runs unless the code it uses checks
  * clean. Diagnostics, warnings included, go to the error stream as `check` renders them, and so
  * does each log record `main` and its contexts committed, as a line of JSON (§17.3), so the output
  * holds only the outcome.

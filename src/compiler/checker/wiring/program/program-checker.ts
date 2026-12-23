@@ -71,6 +71,7 @@ import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { startInstancesOf } from '../../rules/boundary/start-instances.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { DurableKeys } from '../../rules/durable-keys/index.ts';
+import { programFlows } from '../../rules/flow/function-code.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
@@ -148,6 +149,8 @@ export class ProgramChecker implements CheckerContext {
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
   readonly keepsOf: CheckerContext['keepsOf'] = (declaration) => keepsOf(this, declaration);
+  readonly bodyFlowOf: CheckerContext['bodyFlowOf'];
+  readonly defaultFlowsOf: CheckerContext['defaultFlowsOf'];
   readonly markOf: CheckerContext['markOf'];
   readonly closureTypeOf: CheckerContext['closureTypeOf'] = (c, t) => closureTypeOf(this, c, t);
   readonly valueKindsOf: CheckerContext['valueKindsOf'];
@@ -229,6 +232,7 @@ export class ProgramChecker implements CheckerContext {
     this.traitRecordOf = traitRecordsOf(this);
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
     ({ markOf: this.markOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
+    ({ bodyFlowOf: this.bodyFlowOf, defaultFlowsOf: this.defaultFlowsOf } = programFlows(this));
     this.sendabilityOf = programSendability(this);
     this.#bodies = new Bodies(this);
     this.#layouts = new Layouts(this);
@@ -286,6 +290,7 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsOf = (module: ModuleId) => this.#moduleChecks.diagnosticsOf(module);
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
+  readonly usedCode = () => this.#moduleChecks.usedCode();
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
     this.entries.note({ kind: 'diagnostic', module, diagnostic });

@@ -199,7 +199,7 @@ export function compiledAloneOf(subject: ProgramSubject, prepare?: Prepare): Com
 const alones = new WeakMap<ProgramSubject, ProgramSubject>();
 
 /** `subject` compiled as a program of its own: as it is when it has no batch. */
-function aloneOf(subject: ProgramSubject): ProgramSubject {
+export function aloneOf(subject: ProgramSubject): ProgramSubject {
   return memo(alones, subject, () => {
     const { batched: _, ...own } = subject;
     return own;

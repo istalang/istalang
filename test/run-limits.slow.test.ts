@@ -1,6 +1,6 @@
 /**
  * A run past its limit ends, though a worker loops for ever and never yields to a timer of its own,
- * and leaves no process behind.
+ * and leaves no process behind; and so does the worker of one test that never yields (hang-watch.ts).
  */
 
 import { type ChildProcess, spawn } from 'node:child_process';
@@ -43,6 +43,28 @@ it('kills a run whose test never ends, naming its file', { timeout: longTestTime
   const [code] = await once(run, 'close');
   expect(errors).toContain('passed its limit of 10 s');
   expect(code).toBe(overLimitCode);
+});
+
+it('kills the worker of a test that never yields past its own limit, naming the test', {
+  timeout: longTestTimeout,
+}, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hang-watch-'));
+  whenTestDone(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(
+    join(root, 'vitest.config.ts'),
+    `export default { test: { globals: true, isolate: false, maxWorkers: 1, testTimeout: 1000, setupFiles: [${JSON.stringify(resolve('test/teardowns-setup.ts'))}] } };`,
+  );
+  writeFileSync(join(root, 'a.test.ts'), `it('never ends', () => { for (;;) {} });`);
+  writeFileSync(join(root, 'b.test.ts'), `it('runs', () => {});`);
+  const run = started([vitest, 'run', '--root', root]);
+  let errors = '';
+  run.stderr?.on('data', (text) => {
+    errors += text;
+  });
+  run.stdout?.resume();
+  const [code] = await once(run, 'close');
+  expect(errors).toContain('a.test.ts > never ends never yielded and passed its limit of 1 s');
+  expect(code).toBe(1);
 });
 
 it('kills what a process started, at any depth, and not the process', async () => {

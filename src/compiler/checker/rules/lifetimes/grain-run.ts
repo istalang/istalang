@@ -32,7 +32,7 @@ import { conversionsOf } from '../../types/fitting/any-conversions.ts';
 import { boundKeyOf } from '../../types/identity/type-keys/structure.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
-import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
+import { hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { grainPolicies } from './analysis/grains/policy.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
@@ -246,7 +246,7 @@ export class GrainRun {
     if (!hasBody(declaration)) {
       return { ...doesNothing, summary: bodilessSummary(checker, declaration, this.grain) };
     }
-    const flow = bodyFlowOf(checker, declaration);
+    const flow = checker.bodyFlowOf(declaration);
     if (flow === undefined) {
       return doesNothing;
     }

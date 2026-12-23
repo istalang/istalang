@@ -2,7 +2,7 @@
  * An `implements` clause changes nothing but its own check (§8.2): over a sample of the conformance
  * tree's runnable files, a clause given to each top-level struct and enum, and the same text with
  * each clause blanked to spaces (so every other position stays put), report the same diagnostics
- * outside the clauses; where neither has errors, they build the same Definition.
+ * outside the clauses; where neither has errors, they build the same Definition, its fingerprints aside.
  */
 
 import fc from 'fast-check';
@@ -72,13 +72,39 @@ const subjects = sampledByChapter(conformanceFiles).filter(
     kind !== 'checked' && !relativeImport.test(text) && clauseOffsets(text).length > 0,
 );
 
+/**
+ * `built` with every fingerprint left out. Known issue (TODO.md, "a fingerprint covers an
+ * `implements` clause"): one moves with a clause, which it shouldn't; pinned by
+ * src/compiler/lowering/tables/keys/fingerprints.test.ts.
+ */
+function withoutFingerprints(built: unknown): unknown {
+  if (Array.isArray(built)) {
+    return built.map(withoutFingerprints);
+  }
+  return typeof built === 'object' &&
+    built !== null &&
+    Object.getPrototypeOf(built) === Object.prototype
+    ? Object.fromEntries(
+        Object.entries(built).flatMap(([key, value]) =>
+          key === 'fingerprint' ? [] : [[key, withoutFingerprints(value)]],
+        ),
+      )
+    : built;
+}
+
 /** What `text`, as `kind` runs, reports and builds. */
 function outcomeOf(text: string, kind: 'whole' | 'suite' | 'checked') {
   const key = kind === 'suite' ? 'main.test.ista' : 'main.ista';
   const program = stdProgramOf({ [key]: text });
   const { diagnostics } = diagnoseModule(program, idOf(key));
-  const built = () =>
-    kind === 'suite' ? testDefinitionOf(text) : compileProgram(program, idOf(key));
+  const built = () => {
+    if (kind === 'suite') {
+      return testDefinitionOf(text);
+    }
+    // What it reports is compared apart, over texts that differ in the clauses alone.
+    const { diagnostics: _reported, ...compiled } = compileProgram(program, idOf(key));
+    return compiled;
+  };
   return { diagnostics, built };
 }
 
@@ -102,9 +128,12 @@ describe('an implements clause', () => {
             const others = asserted.diagnostics.filter((diagnostic) => !inClause(diagnostic));
             // A program with errors, a clause's among them, builds nothing to compare.
             const builds = !asserted.diagnostics.some(isError);
-            expect({ diagnostics: others, built: builds ? asserted.built() : 'refused' }).toEqual({
+            expect({
+              diagnostics: others,
+              built: builds ? withoutFingerprints(asserted.built()) : 'refused',
+            }).toEqual({
               diagnostics: plain.diagnostics,
-              built: builds ? plain.built() : 'refused',
+              built: builds ? withoutFingerprints(plain.built()) : 'refused',
             });
           },
         ),

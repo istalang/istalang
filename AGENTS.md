@@ -7,6 +7,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `npm run verify`: typecheck, lint, every test, build. The slow tier builds `dist` first, because its tests run the build. Run it only if you have made changes that might break it (Only root/lead agents may run it before merge).
 - `npm test`: the quick suite, for iterating; it stops at the first failing test (`--bail=1`; pass file paths after `--` to narrow it), builds nothing and skips the slow tier: `src/editor`'s tests, sweeps (`*.sweep.test.ts`: whole-corpus checks) and slow-tier work (`*.slow.test.ts`: the build run as users run it, Git repositories, whole example apps), each costing seconds. Name a test file by its tier (vitest.config.ts).
 - `npm run test:full`: every test, as `verify` runs them: the whole quick tier, then the slow tier only if quick passed, each run to the end so one run shows all of its failures.
+- `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`).
 - `npm run lint`, `npm run fix` (format plus safe fixes).
 - `npm run site`: builds `website/` from the toolchain's last build, with its programs, templates, examples and links checked; verify ends with it.
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it when a `tsm` is on `PATH`. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).

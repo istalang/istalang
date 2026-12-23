@@ -24,10 +24,10 @@ import {
   compileProgram,
   compileTests,
   diagnose,
-  type ModuleDiagnostics,
   mainOf,
   suitesOf,
 } from '../../../src/compiler/compile.ts';
+import type { ModuleDiagnostics } from '../../../src/compiler/module-diagnostics.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import {
   isStdModule,

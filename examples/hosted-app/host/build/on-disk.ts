@@ -2,21 +2,20 @@
  * An app's build on disk (build.ts), made by the `ista` on PATH, as npm scripts and tests run it.
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import type { LiveProgram } from 'istalang/live';
 import type { Build } from './build.ts';
 
+const execute = promisify(execFile);
+
 /** Builds the app in the package folder `app` into `out`, as `app.js`. */
-export function buildApp(app: string, out: string): void {
+export async function buildApp(app: string, out: string): Promise<void> {
   mkdirSync(out, { recursive: true });
-  const args = ['build', 'app.ista', '--out', join(out, 'app.js')];
-  const run = spawnSync('ista', args, { cwd: app, encoding: 'utf8' });
-  if (run.status !== 0) {
-    throw new Error(`ista ${args.join(' ')} ended ${run.status}: ${run.stderr}`);
-  }
+  await execute('ista', ['build', 'app.ista', '--out', join(out, 'app.js')], { cwd: app });
 }
 
 /** The build `buildApp` wrote into `folder`. */

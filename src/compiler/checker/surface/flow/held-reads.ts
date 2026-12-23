@@ -237,10 +237,10 @@ function changedBeforeUse(
   { at, used }: { readonly at: FlowPosition; readonly used: readonly FlowPosition[] },
   changing: (operation: Operation) => boolean,
 ): boolean {
-  const usedAt = new Set(used.map(positionKey));
-  if (usedAt.size === 0) {
-    return false;
+  if (used.every(({ block, index }) => block === at.block && index > at.index)) {
+    return changedBeforeUseInBlock(blockOf(flow, at.block), { at, used }, changing);
   }
+  const usedAt = new Set(used.map(positionKey));
   const after = nodesReachedFrom([at.block], (block) => successorsOf(blockOf(flow, block).exit));
   const before = nodesReachedFrom(
     used.map(({ block }) => block),
@@ -269,6 +269,29 @@ function changedBeforeUse(
           .map((each) => ({ position: each, changed: now })),
       );
     }
+  }
+  return false;
+}
+
+/**
+ * `changedBeforeUse` where every use follows the read in its own block, as most do, or there is none:
+ * a path leaving the block comes back to the read before any use, so only what lies between counts.
+ */
+function changedBeforeUseInBlock(
+  { operations }: FlowBlock,
+  { at, used }: { readonly at: FlowPosition; readonly used: readonly FlowPosition[] },
+  changing: (operation: Operation) => boolean,
+): boolean {
+  const usedAt = new Set(used.map(({ index }) => index));
+  const last = Math.max(at.index, ...usedAt);
+  let changed = false;
+  for (let index = at.index + 1; index <= last; index += 1) {
+    const operation = operations[index];
+    const changesHere = operation !== undefined && changing(operation);
+    if (usedAt.has(index) && (changed || (changesHere && runsWhileUsing(operation)))) {
+      return true;
+    }
+    changed ||= changesHere;
   }
   return false;
 }

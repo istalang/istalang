@@ -222,6 +222,13 @@ function valueType(type: TypeNode): TypeNode {
   return written.kind === 'ReferenceType' ? written.referent : type;
 }
 
+/** The struct or enum whose fields `declaration` reads. */
+export function fieldsDeclarationOf({
+  fieldsOwner,
+}: FieldsFunction): DeclaredStruct | EnumDeclaration {
+  return 'struct' in fieldsOwner ? fieldsOwner.struct : fieldsOwner.enumeration;
+}
+
 /**
  * A function's name as declared, with its owner type for a static function (`Slot.create`); a
  * fields function's is its struct's or variant's, the variant's with its enum (`Shape.Circle`).

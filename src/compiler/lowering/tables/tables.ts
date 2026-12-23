@@ -56,8 +56,12 @@ import {
 } from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
-import type { UnfoldedFunction } from './folding/unfolded.ts';
-import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
+import {
+  FunctionTable,
+  firstPending,
+  type LowerEntry,
+  type PendingOrder,
+} from './function-table.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
 import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
@@ -376,7 +380,7 @@ export class DefinitionTables {
   }
 
   /** Lowers, by `lowerEntry`, every entry asked for so far and every entry those ask for. */
-  lowerReached(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
+  lowerReached(lowerEntry: LowerEntry): void {
     this.#functions.lowerReached(lowerEntry);
   }
 
@@ -384,7 +388,7 @@ export class DefinitionTables {
    * Lowers, by `lowerEntry`, the entries completing older values of the types reached
    * (type-table/field-defaults.ts), and what those reach, where the program makes instances.
    */
-  lowerFieldDefaults(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
+  lowerFieldDefaults(lowerEntry: LowerEntry): void {
     const starts = this.#starts.map(({ row }) => row);
     if (!makesInstances({ functions: this.#functions.finished().functions, starts })) {
       return;

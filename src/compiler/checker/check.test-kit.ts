@@ -15,7 +15,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../compile.test-kit.ts';
-import type { ModuleDiagnostics } from '../compile.ts';
+import type { ModuleDiagnostics } from '../module-diagnostics.ts';
 import { blockUnder } from '../parser/parse.test-kit.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { idOf } from '../program/program.test-kit.ts';

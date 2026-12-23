@@ -55,6 +55,8 @@ import {
   readsFirst,
   type Table,
   type TableOptions,
+  unwalkedNotes,
+  type WalkedEntries,
 } from './entry.ts';
 import { TupleSet } from './tuple-set.ts';
 
@@ -78,6 +80,11 @@ export interface EntryTable<Note, Key, Value, Context = void> {
   readonly onCycle: (key: Key) => boolean;
   /** The notes of `key`'s entry and of every entry it read, transitively. */
   readonly notesFrom: (key: Key) => readonly Note[];
+  /**
+   * The notes `notesFrom` gives, but for those of the entries `walked` holds, adding each it
+   * reaches: how a caller reading many entries reads each note once.
+   */
+  readonly unwalkedNotes: (key: Key, walked: WalkedEntries) => readonly Note[];
 }
 
 /** A named read of what a revision is computed over, recorded in the entry computing now. */
@@ -139,12 +146,8 @@ export class Entries<Note> {
       running: (key) => table.entries.get(key)?.running === true,
       onCycle: (key) => table.entries.get(key)?.member === true,
       anyRunning: () => this.#running.some((entry) => entry.table === table),
-      notesFrom: (key) => {
-        const entry = table.entries.get(key);
-        return entry === undefined
-          ? unreachable('Notes were read from an entry never asked for.')
-          : notesFrom(entry);
-      },
+      notesFrom: (key) => notesFrom(askedFor(table, key)),
+      unwalkedNotes: (key, walked) => unwalkedNotes(askedFor(table, key), walked),
     };
   }
 
@@ -399,6 +402,11 @@ export class Entries<Note> {
       each.open = false;
     }
   }
+}
+
+/** The entry of `key` in `table`, which some entry or caller asked for before. */
+function askedFor<Note>(table: Table<Note>, key: unknown): Entry<Note> {
+  return table.entries.get(key) ?? unreachable('Notes were read from an entry never asked for.');
 }
 
 function register<Value>(registry: Map<string, Value>, name: string, value: Value): void {

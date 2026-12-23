@@ -3,6 +3,10 @@
  * An app asks compiler/compile.ts `checkerOf`, which gives it the evaluator of its program's
  * constants' calls (`Program.sideRunner`), so every app checks a program alike whoever asks first;
  * dependency-cruiser keeps this module to compile.ts and tests.
+ *
+ * A program may be given another it starts from (`startFrom`), so many programs over one std check
+ * it once: whoever makes its checker first, it takes over what the other's checked. The other keeps
+ * its own entries and gains none, so what one program checks never reaches another.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -16,6 +20,17 @@ const checkers = new WeakMap<
   Program,
   { readonly checker: ProgramChecker; readonly evaluatorOf: CheckerOptions['evaluatorOf'] }
 >();
+
+/** The program each program starts from, asked for only as its checker is made. */
+const starts = new WeakMap<Program, () => Program>();
+
+/**
+ * Has `program`'s checker take over what the checker of the program `from` gives holds, where it is
+ * made with no `previous`.
+ */
+export function startFrom(program: Program, from: () => Program): void {
+  starts.set(program, from);
+}
 
 /** What the checker of a program is made with, the first time it is asked for. */
 export interface CheckProgramOptions {
@@ -43,12 +58,22 @@ export function checkProgram(
     if (program.sideRunner !== undefined && evaluatorOf === undefined) {
       unreachable("A program with a side runner is checked through compile.ts's `checkerOf`.");
     }
-    const before = previous === undefined ? undefined : checkers.get(previous)?.checker;
-    const options = { previous: before, tentative, observe, evaluatorOf };
+    const options = { ...takenOver(program, { previous, tentative }), observe, evaluatorOf };
     return { checker: new ProgramChecker(program, options), evaluatorOf };
   });
   if (evaluatorOf !== undefined && made.evaluatorOf !== evaluatorOf) {
     unreachable("A program's checker was made with another constant evaluator than this one.");
   }
   return made.checker;
+}
+
+/** The checker `program`'s takes over from, and whether that one keeps its own previous. */
+function takenOver(
+  program: Program,
+  { previous, tentative }: Pick<CheckProgramOptions, 'previous' | 'tentative'>,
+): Pick<CheckerOptions, 'previous' | 'tentative'> {
+  const start = previous === undefined ? starts.get(program)?.() : undefined;
+  return start === undefined
+    ? { previous: previous && checkers.get(previous)?.checker, tentative }
+    : { previous: checkers.get(start)?.checker, tentative: true };
 }

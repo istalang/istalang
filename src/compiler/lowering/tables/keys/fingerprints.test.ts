@@ -280,6 +280,14 @@ describe('an ista instance’s fingerprint', () => {
     expect(throughAlias).not.toContain('handled');
   });
 
+  // Known issue (TODO.md, "a fingerprint covers an `implements` clause"): a clause is checked and gives
+  // the type nothing (§8.2), so it should refuse no snapshot. Once fixed, this test goes red: make it a
+  // plain `it`, and compare fingerprints in test/implements-clauses.sweep.test.ts again.
+  it.fails('holds with an `implements` clause on a type it reaches', () => {
+    const clause = replacing('struct Address {', 'struct Address implements Sendable {');
+    expect(movedBy(clause)).toEqual(new Set());
+  });
+
   it('moves with a type it only holds, whose fields swap their types', () => {
     const [one, other] = [false, true].map((aliases) => {
       const definition = compiled(surrounded({ ...plainSurroundings, aliases }));

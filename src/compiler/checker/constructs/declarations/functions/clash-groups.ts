@@ -1,6 +1,7 @@
 /**
- * Only pairs first brought together by a declaration or re-export need checking (§6.3, §13.1).
- * Give each trial the complete public set: a third, more specific candidate can resolve a tie.
+ * Only pairs first brought together by a declaration or re-export need checking (§6.3, §13.1), and
+ * of those only ones some call may fit both of (overload-index.ts). Each trial is given every
+ * overload that may take its calls: a third, more specific candidate can resolve a tie.
  */
 
 import { introductionsOf } from '../../../../binder/bindings.ts';
@@ -15,21 +16,27 @@ import {
   argumentDependent,
   exportedFunctions,
 } from '../../../resolution/choosing/argument-homes.ts';
+import { OverloadIndex } from './overload-index.ts';
 
 interface ClashGroup {
   readonly name: string;
   readonly span: AnchoredSpan;
-  readonly pairs: readonly (readonly [FunctionDeclaration, FunctionDeclaration])[];
-  readonly all: readonly FunctionDeclaration[];
+  readonly trials: readonly Trial[];
+}
+
+/** Two functions some call may fit both of, and every overload that may take such a call. */
+interface Trial {
+  readonly pair: readonly [FunctionDeclaration, FunctionDeclaration];
+  readonly overloads: readonly FunctionDeclaration[];
 }
 
 export function* clashGroups(checker: CheckerContext, module: ModuleId): Generator<ClashGroup> {
   const { topLevel, statics } = checker.overloadSetsIn(module);
-  yield* declaredGroups(topLevel, (item, declared) =>
+  yield* declaredGroups(checker, topLevel, (item, declared) =>
     externalOverloads(checker, module, item).filter((other) => !declared.includes(other)),
   );
   for (const named of statics.values()) {
-    yield* declaredGroups(named, () => []);
+    yield* declaredGroups(checker, named, () => []);
   }
   yield* publishedGroups(checker, module);
   yield* importedGroups(checker, module);
@@ -38,12 +45,16 @@ export function* clashGroups(checker: CheckerContext, module: ModuleId): Generat
 function* publishedGroups(checker: CheckerContext, module: ModuleId): Generator<ClashGroup> {
   for (const [name, pub] of checker.bindings.publicationsOf(module)) {
     if (pub.entity?.kind === 'functions') {
+      const all = new OverloadIndex(checker, pub.entity.overloads);
       for (const { site, added, earlier } of introductionsOf(pub)) {
         yield {
           name,
           span: site.span,
-          pairs: between(declarationsIn(added), declarationsIn(earlier)),
-          all: pub.entity.overloads,
+          trials: trialsOf(
+            declarationsIn(added),
+            [new OverloadIndex(checker, declarationsIn(earlier))],
+            [all],
+          ),
         };
       }
     }
@@ -56,6 +67,7 @@ function declarationsIn(entities: readonly Entity[]): readonly FunctionDeclarati
 
 /** One group per declaration of `named`, with its earlier overloads and `external` ones. */
 function* declaredGroups(
+  checker: CheckerContext,
   named: FunctionsByName,
   external: (
     item: FunctionDeclaration,
@@ -63,14 +75,16 @@ function* declaredGroups(
   ) => readonly FunctionDeclaration[],
 ): Generator<ClashGroup> {
   for (const [name, declared] of named) {
-    for (const [index, item] of declared.entries()) {
-      const others = external(item, declared);
+    const all = new OverloadIndex(checker, declared);
+    const earlier = new OverloadIndex(checker);
+    for (const item of declared) {
+      const others = new OverloadIndex(checker, external(item, declared));
       yield {
         name,
         span: item.name.span,
-        pairs: [...declared.slice(0, index), ...others].map((other) => [item, other] as const),
-        all: [...declared, ...others],
+        trials: trialsOf([item], [earlier, others], [all, others]),
       };
+      earlier.add(item);
     }
   }
 }
@@ -98,8 +112,20 @@ function externalOverloads(
   ];
 }
 
-function between(added: readonly FunctionDeclaration[], earlier: readonly FunctionDeclaration[]) {
-  return added.flatMap((fn) => earlier.map((other) => [fn, other] as const));
+/** The trials of `added` with the functions of `earlier`, among the overloads of `all`. */
+function trialsOf(
+  added: readonly FunctionDeclaration[],
+  earlier: readonly OverloadIndex[],
+  all: readonly OverloadIndex[],
+): readonly Trial[] {
+  return added.flatMap((fn) =>
+    earlier
+      .flatMap((index) => index.beside(fn))
+      .map((other) => ({
+        pair: [fn, other] as const,
+        overloads: all.flatMap((index) => index.beside(fn, other)),
+      })),
+  );
 }
 
 /** A named import first brings a facade's public overloads together with the prelude in this
@@ -123,15 +149,21 @@ function* importedGroups(checker: CheckerContext, module: ModuleId): Generator<C
       added?.kind === 'functions' &&
       added !== base
     ) {
-      const pairs = between(
-        added.overloads.filter((fn) => !base.overloads.includes(fn)),
-        base.overloads.filter((fn) => !added.overloads.includes(fn)),
-      );
+      const [ofAdded, ofBase] = [new Set(added.overloads), new Set(base.overloads)];
+      const all = checker.bindings.functionsNamed(module, name.text).map((f) => f.declaration);
       yield {
         name: name.text,
         span: name.span,
-        pairs,
-        all: checker.bindings.functionsNamed(module, name.text).map((f) => f.declaration),
+        trials: trialsOf(
+          added.overloads.filter((fn) => !ofBase.has(fn)),
+          [
+            new OverloadIndex(
+              checker,
+              base.overloads.filter((fn) => !ofAdded.has(fn)),
+            ),
+          ],
+          [new OverloadIndex(checker, all)],
+        ),
       };
     }
   }

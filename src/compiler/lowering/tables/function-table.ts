@@ -59,6 +59,9 @@ export type PendingOrder = (count: number) => number;
 /** The first pending entry: lowering's own order. */
 export const firstPending: PendingOrder = () => 0;
 
+/** What an entry lowers to; none where a mistake stops it, whose tables are then never finished. */
+export type LowerEntry = (entry: LoweredEntry) => UnfoldedFunction | undefined;
+
 /** What the function table reads of the tables around it. */
 interface FunctionTableSeams {
   readonly checker: LoweringChecker;
@@ -174,7 +177,7 @@ export class FunctionTable {
    * pending ones, then, once none is left, each closing entry not yet written for every variant its
    * `any` type has.
    */
-  lowerReached(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
+  lowerReached(lowerEntry: LowerEntry): void {
     for (let next = this.#nextPending(); next !== undefined; next = this.#nextPending()) {
       const pending = next;
       this.#variantReads.delete(pending.index);

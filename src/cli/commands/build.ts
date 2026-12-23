@@ -17,7 +17,7 @@
  *   value in it, by its qualified name or its name, every function it holds kept as a start, so a
  *   host's build of its wiring needs no `main`; with no `--start`, every start is kept besides.
  *
- * Nothing is written unless the whole program checks clean. Diagnostics, warnings included, go to
+ * Nothing is written unless the code the build uses checks clean; `ista check` checks the rest. Diagnostics, warnings included, go to
  * the error stream as `check` renders them.
  * A host starts what it builds by key, so a build needs no `main`.
  * Exit codes: 0 when the module is written; 1 when the program has errors, has no start a `--start`

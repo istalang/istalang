@@ -38,7 +38,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { ParameterWords } from '../../../syntax/types/signatures.ts';
 import type { NestedParameter } from '../../check.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import { referenceParameters } from '../../surface/flow/flow-graph.ts';
@@ -47,7 +47,7 @@ import { bodyValueOf } from '../../types/type/functions/function-qualifiers.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
 import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import type { Type } from '../../types/type/index.ts';
-import { bodyFlowOf, codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
@@ -93,16 +93,16 @@ export class Words {
     });
   }
 
-  /** Reports what the rule finds in `module`'s functions. */
-  check(module: ModuleId): void {
-    for (const declaration of functionsOf({ items: this.#checker.inputs.itemsOf(module) })) {
+  /** Reports what the rule finds in the functions of `items`, of `module`. */
+  check(module: ModuleId, items: ModuleItems): void {
+    for (const declaration of functionsOf({ items })) {
       this.#reports.get(declaration, module);
     }
   }
 
   #report(declaration: FunctionDeclaration, module: ModuleId): void {
     const checker = this.#checker;
-    const flow = bodyFlowOf(checker, declaration);
+    const flow = checker.bodyFlowOf(declaration);
     // A requirement's words are its witnesses' to keep to, and a fields function writes none; the
     // lambdas their defaults make are checked all the same.
     const own: Subject | undefined =
