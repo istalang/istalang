@@ -41,7 +41,7 @@ A printer takes a value and makes a text of it. One that can print an `Int?` can
 ```ista
 struct Printer<T> { print: fn(T) -> String }
 
-const anyAmount = Printer<Int?>{print: fn(amount): if amount == none: "open" else: "known"}
+const anyAmount = Printer<Int?>{print: fn amount: if amount == none: "open" else: "known"}
 
 fn receipt(printer: Printer<Int>, total: Int) -> String: printer.print(total)
 fn example() -> String: receipt(anyAmount, 40)

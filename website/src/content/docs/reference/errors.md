@@ -107,7 +107,7 @@ fn sum(first: String, second: String) -> Int:
     const a = parseAmount(first)?
     const b = parseAmount(second)?
     Ok(a + b)
-  } catch fn(error): 0
+  } catch fn error: 0
 ```
 
 - A `?` in the block goes to the handler and not out of `sum`. So does an `Err` as the block's last value.
@@ -120,7 +120,7 @@ Awaited work can also be cancelled, when nothing holds it any longer. The whole 
 
 ```ista
 ista async fn receipt(id: String, amount: Int) -> String:
-  await try { await askCard(id, amount) } catch fn(problem): match problem:
+  await try { await askCard(id, amount) } catch fn problem: match problem:
     case Cancelled: "called off"
     case Error as error: error.message
 ```

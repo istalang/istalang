@@ -40,7 +40,7 @@ To do something only in that case, put the work in a `try` and await the whole:
 
 ```ista
 ista async fn pack(order: String):
-  await try { await warehouse(order) } catch fn(problem): tellWarehouse(order, "stop packing")
+  await try { await warehouse(order) } catch fn problem: tellWarehouse(order, "stop packing")
 ```
 
 `problem` is `Cancelled` here. If the work can also fail with an `Err`, `problem` may be that error too, and a [`match` tells them apart](/reference/errors/).

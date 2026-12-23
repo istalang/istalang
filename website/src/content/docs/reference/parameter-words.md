@@ -86,7 +86,7 @@ fn each(orders: Array<Order>, work: fn(Order) -> Unit):
   for order in orders: work(order)
 
 fn collect(orders: Array<Order>, day: Shared<Array<Order>>):
-  each(orders, fn(order): day->value.push(clone(order)))
+  each(orders, fn order: day->value.push(clone(order)))
 ```
 
 ## What the compiler tells you

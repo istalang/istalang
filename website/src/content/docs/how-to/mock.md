@@ -63,7 +63,7 @@ from '/std/testing' import *
 @Suite{"rate"}
 ista fn rates() -> Array<Test>: [
   test("converts at the day's rate", async fn(): {
-    const rate = mock(rateOf, async fn(currency): 1.1)
+    const rate = mock(rateOf, async fn currency: 1.1)
     assertEq(await inDollars(100), 110)
   })
 ]
@@ -82,7 +82,7 @@ from '/std/testing' import *
 
 @Suite{"retry"}
 ista fn retries() -> Array<Test>: [
-  test("tries again after a failure", withClock, async fn(clock): {
+  test("tries again after a failure", withClock, async fn clock: {
     let tries = 0
     const charges = mock(askCard, async fn(id, total) -> Result<String>: {
       tries += 1
@@ -108,8 +108,8 @@ from '/std/testing' import *
 
 @Suite{"silence"}
 ista fn silence() -> Array<Test>: [
-  test("gives up on a silent manager", withClock, async fn(clock): {
-    const silent = mock(answerFrom, async fn(person): await Slot.create<Bool>().take())
+  test("gives up on a silent manager", withClock, async fn clock: {
+    const silent = mock(answerFrom, async fn person: await Slot.create<Bool>().take())
     const asked = spawn ask("dana")
     await asked.idle()
     clock.advance(5d)

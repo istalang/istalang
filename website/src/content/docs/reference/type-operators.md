@@ -43,7 +43,7 @@ A type is a set of values, and most of these make a new set from others:
 | `{ [F in keyof(Order)]: Int }` | for each field name of `Order`, an `Int` | [Struct types from other structs](/reference/mapped-types/) |
 | `match T: …` | the type of the first case that `T` fits | [Types chosen by a match](/reference/type-matches/) |
 
-`?` binds first, then `-`, `&` and `|`, and last the `->` of a function type. So `fn() -> Int | String` is a function that gives either, and `Int | String?` makes only the `String` optional.
+`?` binds first, then `-`, `&` and `|`, and last the `->` of a function type. So `fn() -> Int?` is a function that may give `none`, and a function that may itself be missing is `(fn() -> Int)?`.
 
 ## All but some values
 

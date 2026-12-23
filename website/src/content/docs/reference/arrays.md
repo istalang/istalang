@@ -22,7 +22,7 @@ let items = [Item{name: "lamp", price: 40}, Item{name: "desk", price: 90}]
 items.push(Item{name: "mug", price: 8})
 const desk = items.find { it.name == "desk" }
 const total = items.reduce(0) fn(sum, item): sum + item.price
-items.sort() fn(a, b): b.price - a.price
+items.sort fn(a, b): b.price - a.price
 ```
 
 - `find` gives the first item for which the block is true. `it` is the item, and `desk` is an `Item?`, because there may be none.
@@ -72,7 +72,7 @@ With `const xs = [3, 1, 2]`:
 
 Two functions change the list and give nothing, so `const sorted = xs.sort()` isn't what you want:
 
-- **`xs.sort()`** puts the smallest first. Text goes by its characters' codes, so `"Zoe"` stands before `"anna"`. For another order, a function follows: `xs.sort() fn(a, b): b - a`.
+- **`xs.sort()`** puts the smallest first. Text goes by its characters' codes, so `"Zoe"` stands before `"anna"`. For another order, a function follows: `xs.sort fn(a, b): b - a`.
 - **`xs.reverse()`** turns the order round.
 
 There is no `forEach`: use a `for`. [Array](/std/types/array/) lists every function.

@@ -46,7 +46,7 @@ A list takes the general type even in a `const`, and so does the result of a fun
 
 ## A status is a text, a text is no status
 
-A `Status` can go wherever a `String` is expected, and has all its functions. The other way round, a text from outside must be tested first, because it could be anything:
+A `Status` can go wherever a `String` is expected. For a function such as `toUpperCase()`, put it in a `String` first: `const text: String = status`. The other way round, a text from outside must be tested first, because it could be anything:
 
 ```ista
 fn statusOf(text: String) -> Status?:

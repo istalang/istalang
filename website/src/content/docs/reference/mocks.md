@@ -68,7 +68,7 @@ from '/std/testing' import *
 
 @Suite{"reminding"}
 ista fn reminding() -> Array<Test>: [
-  test("waits three days", withClock, async fn(clock): {
+  test("waits three days", withClock, async fn clock: {
     const reminder = spawn remind("17")
     await reminder.idle()              # it now waits for its timer
     clock.advance(3d)
@@ -95,7 +95,7 @@ ista async fn onChristmasEve(body: ista async fn(FakeClock)):
 
 ## A host's values and queues
 
-Some functions give a value that [only the host understands](/reference/externs/), such as a `Folder`. `handle<Folder>()` makes one up, equal to no other: `mock(openFolder, fn(name): handle<Folder>())`. A [`FakeQueue`](/std/testing/) stands in for queues that a host provides.
+Some functions give a value that [only the host understands](/reference/externs/), such as a `Folder`. `handle<Folder>()` makes one up, equal to no other: `mock(openFolder, fn name: handle<Folder>())`. A [`FakeQueue`](/std/testing/) stands in for queues that a host provides.
 
 ## Everything not replaced panics
 

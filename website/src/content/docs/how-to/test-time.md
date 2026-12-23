@@ -45,7 +45,7 @@ from '/std/testing' import *
 
 @Suite{"daily reminder"}
 ista fn daily() -> Array<Test>: [
-  test("reminds on each of three days", withClock, async fn(clock): {
+  test("reminds on each of three days", withClock, async fn clock: {
     const emails = mock(sendEmail, fn(to, text): ())
     const reminding = spawn remindDaily("sam@shop.example")
     for _ in 0..3:

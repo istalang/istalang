@@ -80,8 +80,8 @@ ista async fn withShop(body: ista async fn(Shop)):
 
 @Suite{"the shop"}
 ista fn shopSuite() -> Array<Test>: [
-  test("has two items", withShop, fn(shop): assertEq(shop.items.length(), 2))
-  test("reminds after three days", withClock, async fn(clock): {
+  test("has two items", withShop, fn shop: assertEq(shop.items.length(), 2))
+  test("reminds after three days", withClock, async fn clock: {
     const reminder = spawn remind("17")
     await reminder.idle()                       # it waits for its timer now
     clock.advance(3d)

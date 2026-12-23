@@ -72,7 +72,7 @@ fn greeting<T: Named>(who: T) -> String: `Dear ${who.name}`
 fn example() -> String: greeting(Guest{name: "Sam"})
 ```
 
-Generic code can only read it. A getter has nothing to write to, and `greeting` doesn't know which it has. To write a field, ask for [a stored one](/reference/shapes/).
+Generic code can only read it. A getter has nothing to write to, and `greeting` doesn't know which it has. A field of a [shared struct](/reference/shared-structs/), which is read with `->`, doesn't count, so such a type declares a getter. To write a field, ask for [a stored one](/reference/shapes/).
 
 ## Functions without a value
 

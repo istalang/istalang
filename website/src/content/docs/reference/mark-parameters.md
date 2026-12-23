@@ -49,9 +49,9 @@ A function that doesn't wait can also be plain, so its mark may be a third thing
 M fn each<T, M: Persistence = Never>(items: Array<T>, f: Fn<(T,), Unit, M>):
   for item in items: f(item)
 
-fn show(texts: Array<String>): each(texts) fn(text): ()
-ista fn sendAll(box: Inbox<String>, texts: Array<String>): each(texts) fn(text): box.send(text)
-live fn drawAll(texts: Array<String>): each(texts) fn(text): redraw(text)
+fn show(texts: Array<String>): each(texts) fn text: ()
+ista fn sendAll(box: Inbox<String>, texts: Array<String>): each(texts) fn text: box.send(text)
+live fn drawAll(texts: Array<String>): each(texts) fn text: redraw(text)
 ```
 
 - **`M: Persistence`**, with a colon, allows `Ista`, `Live` or no mark at all, which is written `Never`.

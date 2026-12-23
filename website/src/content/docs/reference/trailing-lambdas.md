@@ -39,7 +39,7 @@ Two blocks can't both have an `it`, because one would hide the other. Name the i
 
 ```ista
 fn doubled(rows: Array<Array<Int>>) -> Array<Array<Int>>:
-  rows.map { it.map fn(n): n * 2 }
+  rows.map { it.map fn n: n * 2 }
 ```
 
 ## With parameters
@@ -80,7 +80,7 @@ ista async fn pack(id: String):
 
 ```ista
 fn labels(orders: Array<Order>) -> Array<String>:
-  orders.map fn(order): {
+  orders.map fn order: {
     if order.total == 0: return "free"
     `${order.total} euros`
   }

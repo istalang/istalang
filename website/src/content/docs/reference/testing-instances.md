@@ -32,7 +32,7 @@ from '/std/testing' import *
 @Suite{"an order"}
 ista fn orderSuite() -> Array<Test>: [
   test("sends its invoice first", async fn(): {
-    const invoices = mock(sendInvoice, fn(order): ())
+    const invoices = mock(sendInvoice, fn order: ())
     const run = spawn place(lamp)
     await run.idle()                         # until it waits for the payment
     assertEq(invoices.calls(), [(lamp,)])
@@ -64,8 +64,8 @@ from '/std/testing' import *
 
 @Suite{"a paid order"}
 ista fn paidSuite() -> Array<Test>: [
-  test("ends once it is paid", withClock, async fn(clock): {
-    const invoices = mock(sendInvoice, fn(order): ())
+  test("ends once it is paid", withClock, async fn clock: {
+    const invoices = mock(sendInvoice, fn order: ())
     const run = spawn {
       const placing = place(lamp)
       await time.delay(1d)
@@ -100,7 +100,7 @@ from '/std/testing' import *
 @Suite{"a crashing order"}
 ista fn crashSuite() -> Array<Test>: [
   test("asks for the invoice twice", async fn(): {
-    const invoices = mock(sendInvoice, fn(order): ())
+    const invoices = mock(sendInvoice, fn order: ())
     const run = spawnCrashingEveryAwait place(lamp)
     await run.idle()
     assertEq(invoices.calls(), [(lamp,), (lamp,)])

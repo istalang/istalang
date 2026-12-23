@@ -36,7 +36,7 @@ from '/std/testing' import *
 
 @Suite{"approval, crashing"}
 ista fn crashing() -> Array<Test>: [
-  test("still expires after five days", withClock, async fn(clock): {
+  test("still expires after five days", withClock, async fn clock: {
     const emails = mock(sendEmail, fn(to, text): ())
     const approval = spawnCrashingEveryAwait approve("dana@shop.example")
     await approval.idle()

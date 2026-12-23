@@ -117,7 +117,7 @@ A type parameter can have a default, which is used where nothing else tells the 
 enum Result<T, E = Error> { Ok(value: T), Err(error: E) }
 ```
 
-A page about orders could have one in the same way: `struct Page<T = Order>`. Parameters with a default come last, because only the last ones can be left out.
+A page about orders could have one in the same way: `struct Page<T = Order>`. Only the last ones can be left out, so those with a default come after the others.
 
 ## Checked once, compiled for each type
 

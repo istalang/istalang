@@ -83,7 +83,7 @@ Assigning to a parameter is refused, and so is changing something inside it. The
 
 ```ista error 5207
 fn dearestFirst(prices: Array<Int>) -> Array<Int>:
-  prices.sort() fn(a, b): b - a
+  prices.sort fn(a, b): b - a
   prices
 ```
 

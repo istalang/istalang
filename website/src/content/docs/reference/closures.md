@@ -28,9 +28,9 @@ The first lambda uses `limit`, which belongs to `dear`. A function together with
 | --- | --- |
 | `fn x: x * 2` | one parameter |
 | `fn(a, b): a + b` | several, or none: `fn(): 5` |
-| `fn(x): { log.info(x); x.length() }` | several statements |
+| `fn x: { log.info(x); x.length() }` | several statements |
 | `fn((product, count)): product` | one value, a tuple here, [taken apart](/reference/destructuring/) |
-| `async fn(id): await load(id)` | one that waits |
+| `async fn id: await load(id)` | one that waits |
 
 - **Types come from the place.** `filter` on an `Array<Item>` passes an `Item`, so `item` needs no type. A lambda put in a constant has no such place, so there you write it: `const double = fn(x: Int): x * 2`.
 - **`return` leaves only the lambda,** not the function around it. `break` and `continue` can't leave it.
