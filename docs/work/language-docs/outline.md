@@ -24,10 +24,140 @@ Decided in one session, so that no two pages explain one thing and no page needs
   a tutorial, and says it is one way to do it. `examples/` is never named.
 - `From` is the specification's sections (and other files) a page is written from.
 
+# How the pages stay one work
+
+Six rules, for whoever writes them:
+
+1. **One writer for each group, never for each page.** A group is a section of the sidebar with a heading. Its writer
+   writes the group's pages in order, in one session, and so knows what it has said.
+2. **Concepts first, then the language, group by group, then tutorials, how-to and tools.** Later writers are given the
+   finished text of start and concepts, and of the pages their page names under `Elsewhere`, where those are finished.
+3. **What a writer is given:** `website/WRITING.md`; this whole outline; the references of the page (`From`, or its front
+   matter); the older text it takes over (below); the finished pages of rule 2.
+4. **The older text is a source of facts, not a draft.** Its measured outputs, commands, warnings and checked examples are
+   kept; its order, length and wording aren't. Where it and the specification differ, the specification wins.
+5. **Checks before a page counts as written:** its sections are those of its block, in order; every example compiles;
+   every link leads somewhere; the words are those of the table below.
+6. **One session reads every page in order at the end,** for what is said twice, said differently or used before it is
+   explained, and corrects it. It is the session that wrote this outline.
+
+## One word for one thing
+
+It holds for the four finished pages too, which the last reading brings in line.
+
+| Say | For | Never |
+| --- | --- | --- |
+| program | the Ista code a host runs | app, script |
+| host | your application, which runs programs | server, engine, platform |
+| instance | one running piece of durable work, with its own memory and name | workflow instance, process, run, context |
+| durable code, live code, plain code | code marked `ista`, marked `live`, unmarked | workflow code, simple code, normal code |
+| save (verb and noun); "commit" on the page that introduces it, and in names such as `runtime.commit` | what every `await` in durable code does | persist, snapshot, checkpoint |
+| step | the code from one save to the next; "segment" on the page that introduces it | transaction, turn |
+| repeat | code or a call that runs again after a crash | replay, re-execute |
+| freeze, frozen | what a panic does to an instance | crash, fail, suspend |
+| crash | the process stopping without warning | failure |
+| hold, let go of | keep a value alive, and stop doing so | own, dispose, free, release |
+| job | live code handed over with `runtime.delegate` | task, activity |
+| call, message, event | calling a function; what is put in an inbox; something that happened outside | signal |
+| fits | a value may go where a type is expected | is assignable to, conforms to |
+| meets | a type has what a trait or a shape asks | implements, satisfies |
+| trait, shape, condition | functions asked for; stored fields asked for; either, on a type parameter | interface, constraint, bound |
+| missing | what `none` means | null, absent, empty |
+| build | a compiled program; "version" for the code as people speak of it | artifact, bundle |
+
+## One world of examples
+
+Pages take their examples from one small shop, so that a reader knows the names: an `Order` with `id`, `items` and
+`total`; `Item`; `Customer`; a `Payment` that is `Paid`, `Declined` or `Expired`. People are Sam, who asks, and Dana, who
+decides. A page's `Example` line says where it leaves the shop: approvals, a form, a lease. A type is declared alike on
+every page that shows it, with fewer fields where they don't matter, and is never given another meaning.
+
+## Where the older text goes
+
+Older pages that are kept hand their text to the page of the same name. The rest, section by section, with their one new
+home; a page takes over nothing that isn't named here, so no fact is lost or written twice.
+
+| Older section | New home |
+| --- | --- |
+| concepts/processes-and-views, all | tutorials/interactive-form; "Who may do what" and "Several people at once" become its section on checking answers |
+| concepts/reactive-state, all | how-to/reactive-state |
+| reference/literals: Text | text |
+| · Numbers | numbers |
+| · Durations | dates-and-times |
+| · Arrays and maps | arrays, maps |
+| · Ranges | ranges |
+| · Tuples, structs and the rest | tuples, structs |
+| · What brackets mean | files-and-names, a sentence |
+| reference/built-in-types: Text, Arrays, Maps, Ranges | text, arrays, maps, ranges |
+| reference/operators: Whole division | numbers |
+| · `as` | narrowing |
+| · Your own types | operator-functions |
+| · A struct by key | field-keys |
+| reference/variables-and-constants: Types | type-inference |
+| · Several names at once | destructuring |
+| · Copies are made when you say so | copies |
+| · One value per context | instances |
+| · One value per outermost call | transient-variables |
+| reference/functions: Changing or keeping an argument | parameter-words |
+| · Without a body | externs |
+| · Which function called | context-parameters |
+| reference/blocks-and-loops: `if`, Blocks, Conditions that never change | blocks-and-conditions |
+| · `for`, `while`, Leaving a loop | loops |
+| · `match` | patterns |
+| reference/structs-and-tuples: Declaring, Building, Reading and changing one | structs |
+| · Structs without a name | anonymous-structs |
+| · Getters | methods |
+| · Types inside a struct | associated-types |
+| · Checking what it can do | structs, traits |
+| · Tuples | tuples |
+| reference/methods: Calling a struct | operator-functions |
+| reference/patterns: Narrowing | narrowing |
+| reference/unions-and-optionals: Unions, Optionals, Literal types | unions, optionals, literal-types |
+| · `&` and `-` | type-operators |
+| reference/type-aliases: Where types are written | type-inference |
+| reference/comprehensions: Over a struct's fields | field-loops |
+| reference/programs: Contexts, Spawning | instances |
+| · The code an instance runs | concepts/versions |
+| reference/marks: Code for either mark, In traits | mark-parameters |
+| · Sendable values, Inert values | sendable-values |
+| reference/awaiting: Work that touches the outside | jobs |
+| · Limits | awaiting |
+| reference/externs: Values as JSON, A form of your own | json-values |
+| reference/slots-and-inboxes: Inboxes | inboxes |
+| · Slots | slots |
+| · They stay inside their instance, When they end | inboxes, slots |
+| reference/futures: Your own awaitable | awaitables |
+| reference/disposal: What is cleaned up, Who holds a value, Values you must use | disposal |
+| · Keeping many things, Code that runs at the end | cleanup |
+| · A resource of your own | disposable-types |
+| · Watching without holding, No circles | weak-references |
+| · With an instance's end | disposal |
+| reference/testing: Replacing functions, Time | mocks |
+| · Watching an instance, Crashing on purpose | testing-instances |
+| reference/packages: Two versions of one package | package-copies |
+| reference/generics: Conditions | type-conditions |
+| · One choice from several | member-parameters |
+| · Any number of parameters | packs |
+| · When types with parameters fit each other | variance |
+| · `<` as a comparison, Limits | nowhere |
+| reference/type-conditions: Shapes, Which should I use? | shapes, type-conditions |
+| · Conditions on union values | unions |
+| reference/traits: Types a trait requires | associated-types |
+| · `any` | any-types |
+| reference/built-in-traits: JSON | json-values |
+| reference/computed-types: Types about fields | field-keys, mapped-types |
+| · Some of the fields, Spreading a struct type into a struct | mapped-types |
+| · Looping over fields | field-loops |
+| · Choosing a type | type-matches |
+
 # Start · `start/`
 
 ### start/what-is-ista · What Ista is
-Written.
+Finished. Covers:
+- **What you no longer build**: status columns, queues, scheduled jobs.
+- **Python's shape, with checked types**: how it looks, and what differs from languages people know.
+- **It runs inside your application**
+- **Work that waits, and work that doesn't**
 
 ### start/why-ista · Why Ista
 Answers: why a language, and not a library in the one I know?
@@ -112,7 +242,11 @@ Answers: what do `ista`, `live` and no mark mean, and which do I write?
 Elsewhere: each mark's exact rules → reference/marks; code generic over the mark → reference/mark-parameters.
 
 ### concepts/awaits-and-commits · Awaits and commits
-Written.
+Finished. The page that introduces "commit" and "segment", and says what a crash repeats. Covers:
+- **A segment happens whole, or not at all**
+- **Outside calls are the exception**: they can repeat.
+- **Time stands still inside a segment**
+- **Live code doesn't commit**
 
 ### concepts/instances-and-messages · Instances and messages
 Answers: how does one piece of work find, start and tell another something?
@@ -167,28 +301,38 @@ Answers: when does a timer, a call or a message go away?
 # Tutorials · `tutorials/`
 
 ### tutorials/approval · An approval workflow
-Written.
+Finished. Builds: a leave request that waits five days for a manager. Teaches externs, an inbox, `select`, a loop of reminders,
+and a test with a clock. Covers:
+- **Describe a request and its decision**
+- **Name what the host provides**
+- **Give the answer a way in**
+- **Wait for an answer or five days**
+- **Remind the manager every day**
+- **Test five days in a moment**
+- **The finished program**
 
 ### tutorials/payment · A payment that undoes itself
-Builds: an order that reserves, charges and books, and undoes what is done when a later step fails.
-- **Declare the three services**
-- **Write the steps**
-- **Undo one step**
-- **Undo every step, newest first**
-- **Test the failure**
-- **See what a crash repeats**
+Builds: an order that reserves stock, charges a card and books a courier; a later failure undoes the earlier steps. Teaches
+`Result` with `?`, `onExit`, `holder`, `mock`, and what a crash repeats. Program: `website/programs/payment`.
+- **Declare the three services**: which can be undone; an inbox for the warehouse, which takes days.
+- **Write the steps**: `?` leaves at the first failure, and what is then left standing.
+- **Undo one step**: `onExit` and a flag it reads when it runs.
+- **Undo every step, newest first**: one `holder`; a step that didn't happen has no undo. Must warn: register the undo after its step succeeded.
+- **Test the failure**: three mocks and a courier that refuses; the output.
+- **See what a crash repeats**: a test that crashes at every `await`; the card is asked twice, and the order's id tells the service.
 - **The finished program**
 
 ### tutorials/agent · An AI agent that waits for people
-Builds: a research agent with a model, a slow tool and a person's verdict.
-- **Name what the agent uses**
-- **Write the loop**
-- **Wait for a person**
-- **Give it a host**
-- **Run it**
-- **Kill it while it waits**
-- **Test it**
-- **Put a real model in**
+Builds: a research agent that drafts with a model, searches with a slow tool and waits for a person. Teaches jobs, a loop
+that lasts days, a host module, and carrying on after a kill. Program: `website/programs/agent`. A stand-in answers for the model.
+- **Name what the agent uses**: the externs, and a small `ista` function for each job.
+- **Wait for a person**: an inbox, not a job, and why.
+- **Write the loop**: draft, ask, search, draft again; its variables are its memory.
+- **Give it a host**: `host.mjs`, how values arrive, an answer that comes later.
+- **Run it**: `main`, the live part that listens to the terminal, the output.
+- **Kill it while it waits**: the same command again; nothing is asked twice.
+- **Test it**: replace the function that hands the job over.
+- **Put a real model in**: change one host function; compare the draft's revision, so nobody approves one they didn't see.
 
 ### tutorials/interactive-form · A form that drives a workflow
 Builds: an expense claim: a form in the browser, and durable work that waits for a manager. One simple way to connect the
@@ -666,7 +810,12 @@ Example: one seat that two calls want.
 - **A slot or an inbox?**
 
 ### reference/select · select
-Written.
+Finished. Covers:
+- **What a case can wait for**
+- **The first to happen wins**
+- **Losing cases are cancelled**
+- **Every case gives a value**
+- **Checking without waiting**
 
 ## Cleaning up
 
@@ -955,80 +1104,295 @@ Example: a trait for table rows.
 
 # How-to · `how-to/`
 
-Every page: when it comes up and the short answer, the code, then the variations named here.
+A how-to answers one question of someone at work. It opens with when it comes up and the whole short answer, code first.
+Then come the sections named here, each for a case the reader may have. It explains no feature: it links to the page that does.
+The hosting and production pages, and `deliver-events`, all use one program, the shop in `website/programs/shop`.
 
 ## Waiting
+
 ### how-to/deliver-events · Deliver an event to running work
-- **An inbox and a function that fills it** · **Calling it from your server** · **An answer for the caller** · **Say "received" only once it is saved**
+Answers: a payment arrived, a manager clicked: how does the one instance waiting for it hear?
+Example: the shop's payment.
+- **Opening**: an inbox in the instance, a small function that fills it, and your host calling that function by the instance's name. The two `::program` parts, `paid` and `place`.
+- **Find the right instance**: its name comes from what the event carries, here the order's number; the route in `server.mjs`; the key of the function called.
+- **Try it**: the `curl` commands and their output, the same payment sent twice, and an order that isn't there.
+- **Ignore the same event sent twice**: remember its id in the instance; services do report twice.
+- **Answer the sender after the save**: when `host.call` returns, the event is kept; a frozen instance keeps nothing, and its answer says so.
+- **Give the caller something back**: a function's result is the call's answer.
+Must warn: don't wait for an event with a job that takes days; while a job runs, the instance's timers and calls wait.
+Elsewhere: what an inbox is → inboxes; building the host → node-host.
+
 ### how-to/deadlines · Set a deadline
-- **One deadline over several waits** · **Until a time of day**
+Answers: how do I stop waiting after a while?
+Example: an answer wanted within two days.
+- **Opening**: `select` with the wait and `time.delay`; the loser is withdrawn, so nothing is left to cancel.
+- **One deadline over several waits**: make the timer before the loop. The mistake, a timer made in each turn that never ends the loop, stands beside it.
+- **Until a time of day**: `time.at`; one that has passed is ready at once.
+- **Extending a deadline**: a `let` holding the timer, assigned anew when more time is given.
+Elsewhere: how `select` decides → select; days and zones → dates-and-times; testing it → test-time.
+
 ### how-to/reminders · Send reminders
-- **Less and less often** · **At nine in the morning** · **Then ask somebody else**
+Answers: how do I nudge someone until they act?
+Example: a request a manager must answer.
+- **Opening**: a loop that waits a day and reminds, started without `await` and kept in a constant; it stops when the function returns.
+- **Less and less often**: a list of pauses.
+- **At nine in the morning**: the next day at nine in the person's zone, right across a clock change.
+- **Ask somebody else after three days**: a `select` ends the first reminders and starts others; the same answer still counts, whoever gives it.
+Must warn: the constant is needed, since a call nobody keeps is refused.
+
 ### how-to/schedule · Run something on a schedule
-- **Choosing the next time** · **After a long stop** · **Starting it once** · **Or let your host do it**
+Answers: how do I run something every morning, Monday or month?
+Example: a report at seven.
+- **Opening**: a loop that works out the next time, waits for it and spawns the report; what it does when the process was down at seven.
+- **Every hour, day, week, month or year**: the table of next times; count from the planned time, never from now.
+- **Days and clock changes**: why `+ 24h` isn't tomorrow; 29 February.
+- **After a long stop**: every missed run in a row, or only the newest: both programs.
+- **Start it only once**: a named instance and an `ista const`.
+- **Or let your host start each run**: better for work that runs for years, since each run has the newest code; the date in its name.
 
 ## Outside calls
+
 ### how-to/call-an-api · Call an API or an AI model
-- **Declare it** · **Answer it in the host** · **A model** · **A stream of answers**
+Answers: how do I make a request that survives a restart?
+Example: a weather service, then a model that sorts tickets.
+- **Opening**: the extern, and the small `ista` function that hands it over as a job.
+- **Make the request in your host**: `fetch` with a time limit; the secret stays there; an `Err` for what can fail; give back the fields the type names.
+- **Try it**: a `main`, and `ista run --host`.
+- **Ask a model for typed answers**: ask for JSON, `json.parse<Ticket>`, and retry both a busy model and a wrong shape; a saved answer is never paid for twice.
+- **Show an answer as it comes**: collect it in the host, and let the host show the pieces.
+Must warn: a request can be sent twice after a crash; one that pays needs a key.
+Elsewhere: why a job → jobs; keys → idempotent-calls; several at once → parallel.
+
 ### how-to/retry · Retry a failing call
-- **Only a failure is tried again** · **For days** · **When you have given up**
+Answers: how do I try again, and when do I stop?
+Example: a card charge.
+- **Opening**: `futures.retry(times: 5, backoff: 30s)`; the exact times it tries; the waits are saved.
+- **Only try again what can pass**: an `Err` is retried; a declined card comes as an `Ok` of an enum, so it ends the retries; a promise that rejects never reaches the program.
+- **For days**: a loop over your own pauses.
+- **When every try has failed**: return it, ask a person, or panic, and when each is right.
+Must warn: a try that timed out may have worked, so every try has the same key.
+
 ### how-to/idempotent-calls · Make a call safe to repeat
-- **An id for a job** · **Choosing the key** · **The key a direct call is given** · **When the service takes none** · **Testing it**
+Answers: a crash can send a call twice: how do I make the second one harmless?
+Example: a charge and an invoice.
+- **Opening**: which calls repeat, in two sentences, and the answer: a key the other side knows a repeat by.
+- **For a job, pass an id of your own**: in Ista and in the host's request header.
+- **For a direct call, use the key you are given**: `effect`; keep it with the function's name and arguments, and why those too.
+- **Choosing a key**: the table of good ones, and two bad ones; a second payment on purpose needs a new key.
+- **A service that takes no key**: look first, set instead of add, or remember it yourself, each with what can still go wrong.
+Elsewhere: seeing the repeats → test-crashes.
+
 ### how-to/parallel · Run work in parallel
-- **Different things at once** · **Not all of them** · **A few at a time** · **In instances of their own**
+Answers: how do I start several things and gather them?
+Example: asking suppliers for a price.
+- **Opening**: a comprehension that starts every call, and `futures.all`; an `Err` stops the rest.
+- **Different things at once**: keep each call, then await each. The slow version, one after the other, stands beside it.
+- **Not all of them**: the table of functions by what you want; the cheapest of those that answered.
+- **A few at a time**: workers sharing one inbox.
+- **In instances of their own**: `spawn` for long, independent work; a panic stays in one.
+
 ### how-to/cancel · Cancel work
-- **Stopping one early** · **Undoing what was done** · **From outside** · **A job on its way**
+Answers: how do I stop something that is running, and undo what it did?
+Example: an order that is packed until someone cancels.
+- **Opening**: let go of a call and it stops; no token to pass.
+- **Stop one early**: `drop`.
+- **Undo what was done**: `onExit`, always or only if it didn't go well.
+- **When someone outside asks**: an inbox for cancellations beside the work in a `select`.
+- **A job on its way**: one not started never runs, a running one is told through `onCancel`; what the service did is done.
+Must warn: `onExit` can't wait, and a panic doesn't run it.
 
 ## Data
+
 ### how-to/json · Read and write JSON
-- **Names that differ** · **Several shapes** · **Data of no known shape**
+Answers: how do I turn text into my types and back?
+Example: an order with lines.
+- **Opening**: `json.parse<Order>(text)` and `json.stringify`; the struct is the schema; the place an `Err` names.
+- **Fields with other names**: the three annotations in one struct.
+- **Several shapes**: an enum and its `_type`; exact texts for two values.
+- **JSON whose shapes somebody else chose**: read `Json` and match on it.
+- **Numbers, unknown fields and order**: exact integers, ignored extras, sorted keys.
+Elsewhere: what each type becomes, forms of your own → json-values.
+
 ### how-to/validate · Refuse bad input
-- **Every problem at once** · **A type that can't be wrong** · **Input from outside**
+Answers: how do I check what a person typed, and say what to change?
+Example: a leave request's email and number of days.
+- **Opening**: turn input into a struct once, at the edge; an `Err` whose message says what to enter.
+- **Every problem at once**: a map from field to message.
+- **A value that can't be wrong**: a struct with a private field, made only by `parse`.
+- **What is already checked for you**: types of what your host passes in; check only what a type can't say.
+Must say: bad input is no bug, so never a `panic`.
+
 ### how-to/money · Calculate with money
-- **Rounding once** · **Dividing without losing a cent** · **The currency with the amount** · **In and out**
+Answers: how do I add, tax and split amounts exactly?
+Example: an invoice.
+- **Opening**: `Decimal`, with the invoice's exact figures; `Float` doesn't mix with it.
+- **Round once, where a rule says so**: to the cent; ties away from zero or to even.
+- **Split without losing a cent**: the remainder to the first ones.
+- **Keep the currency with the amount**: a struct.
+- **From text, to text, as JSON**.
 
 ## Testing
+
 ### how-to/test-time · Test work that takes days
-- **Moving the clock** · **Many days in a row** · **Starting on a certain day**
+Answers: how do I test a two-week deadline in a moment?
+Example: the shop's unpaid order.
+- **Opening**: the program part and its test.
+- **Start, wait, move, look**: the four steps, and why each `idle()` is needed; test just before the deadline too.
+- **Many days in a row**: one step for each day.
+- **Begin on a certain day**: `FakeClock{start: …}`.
+Elsewhere: every function of a test → testing, mocks, testing-instances.
+
 ### how-to/mock · Replace an outside call in a test
-- **The function that delegates** · **Different answers over time** · **An answer that never comes** · **The same for many tests**
+Answers: how do I test without the real service?
+Example: a printed receipt, then a rate, then a silent manager.
+- **Opening**: `mock` a function by name, keep what it gives, look at `calls()`.
+- **A call made through a job**: replace the function around it; a test runs no jobs, and the message says so.
+- **Different answers over time**: a counter in the replacement.
+- **An answer that never comes**: a slot nobody fills.
+- **The same replacements in many tests**: a setup, and replacing one of them again.
+
 ### how-to/test-crashes · Test that a crash changes nothing
-- **Running each step twice** · **Every test this way** · **What can't differ** · **Jobs**
+Answers: how do I know a restart in the middle does no harm?
+Example: the shop's invoice, asked for twice.
+- **Opening**: `spawnCrashingEveryAwait` and what the test shows.
+- **Reading what it shows**: a direct call twice, an outcome that changed, two calls that belong together, each with what to do.
+- **Run the tests you have this way**: swap `spawn`.
+- **What stays the same by itself**: time, random values, logs.
+- **Jobs aren't covered**: check the key instead.
 
 ## Hosting
+
 ### how-to/node-host · Write a host in Node.js
-- **The program** · **Building it** · **A place for saves** · **The functions it asks for** · **Turning instances over** · **A web server** · **Running it** · **When a function of yours fails**
+Answers: how do I run this in my own server? The one long how-to, up to 1,000 words; its steps are numbered.
+Example: the shop, whole.
+- **Set up a folder**: the commands.
+- **The program**: which functions the host gives and which it calls; no `main`.
+- **Build it**
+- **A place for saves**: `store.mjs`.
+- **The functions the program asks for**: keys, `effect` for a direct call, the order's id for a job; all must be there.
+- **Running the instances**: `host.mjs` whole, then what each piece does: activate, take turns, plan the next wake, try again, resume at start.
+- **A web server**: `server.mjs`; put your sign-in before it.
+- **Run it**: place, stop, start, pay, with outputs.
+- **When a function of yours fails**: the table, and what to catch.
+Must warn: one process for each store; while a job runs its instance does nothing else.
+
 ### how-to/own-store · Keep instances in your database
-- **Over SQLite** · **Over a network** · **Several servers** · **Deleting what is done**
+Answers: how do I save to PostgreSQL, or run on several servers?
+Example: the shop's store.
+- **Opening**: a store is seven functions, in a table; the runtime never looks further.
+- **Over SQLite**: the part, and why a batch is one transaction.
+- **Over a network**: read before, write after, a store in memory between; the PostgreSQL code.
+- **Several servers**: the lock, the table with the time to wake, who looks for what is due.
+- **Delete what is done**: how to tell, and what to keep.
+Must warn: the saved text belongs to a version of the package.
+
 ### how-to/limit-code · Limit what code can do
-- **What it can reach** · **How long it runs** · **How large it gets** · **For one run**
+Answers: may I run code that a customer or a model wrote?
+Example: a customer's rules.
+- **Opening**: the three limits: what it reaches, how long a step runs, how much it saves; none is set until you do.
+- **What it can reach**: read the interface before running it; guard by the calling instance; narrow functions.
+- **How long a step runs**: `fuel`, what costs, how to choose a number; waiting is free.
+- **How much it saves**: `snapshotBytes`.
+- **Memory within a step**: a worker with a limit.
+- **More for one run**: a budget for one activation or retry.
+Must warn: it is the language's boundary, not the operating system's.
 
 ## In the browser
+
 ### how-to/browser · Run a program in the browser
-- **Setting it up** · **The page as the host** · **What a page can run**
+Answers: how do I put a program into a page?
+Example: a tea timer.
+- **Opening**: a built program is a JavaScript module; the page is its host. The timer's code.
+- **Set it up**: the packages, Vite's one setting, the build; what fails without them.
+- **The page's part**: `page.html`, `page.mjs`; a click as a call that answers later, and why `onCancel` matters.
+- **What ends with the page**: live code and durable code in memory; keeping a form with a store over `localStorage`; work that matters stays on the server.
+- **Another bundler**: the same two settings.
+
 ### how-to/reactive-state · Keep values up to date on a page
-A library of the std, `/std/reactives`, not a part of the language.
-- **A state is set, a computed follows** · **Reading is a call** · **One state for one fact** · **Where it runs**
+Answers: how do totals, messages and buttons follow what a person types? A library, `/std/reactives`, not a part of the language.
+Example: a cart whose total follows its count.
+- **Opening**: a state is set, a computed follows; the cart.
+- **Reading is a call**: `count()`; what reading in a computed does.
+- **A setup runs once, a computed again and again**
+- **One state for one fact**: compute the rest.
+- **One field of a form**: `field`.
+- **Drawing it**: the page is told what changed, as far as the library goes; the tutorial shows a whole one.
+Elsewhere: every function → std/reactives; `using` → context-parameters.
 
 ## In production
+
 ### how-to/observe · Log, and see where work waits
-- **Logs** · **Where it stands** · **A status for your users**
+Answers: what is this instance doing, and what did it do?
+Example: an approval.
+- **Opening**: `log.info` with fields and a named waiting place, in one function.
+- **Logs**: same message, changing fields; one line of JSON; when a record goes out, and what a repeat or a panic does to it.
+- **Where an instance stands**: `runtime.inspect` and its answer, read field by field.
+- **A status for your users**: the program says it in their words.
+
 ### how-to/deploy · Deploy a new version
-- **Adding a build** · **Serving the old one** · **When an old build can go** · **A bug in the old version** · **Work that never ends** · **A smaller build**
+Answers: how do I put new code out while old work runs?
+Example: the shop's second build.
+- **Opening**: build under a new name, keep the old file, restart; who runs what.
+- **Serve both versions**: keep the functions the old one calls, and what they mean; call only what an instance's build has.
+- **Remove an old build**: count its instances; what happens if you remove it too early, with the message.
+- **A bug in the old version**: leave, end and start again, or ask to stop.
+- **Work that never ends**: give it an end; the host starts the next.
+- **A smaller build**: `--release`, and why not on a server.
+Must warn: names sort as text.
+
 ### how-to/fix-frozen · Repair a frozen instance
-- **Making one freeze** · **Looking at it** · **Fixing the cause and trying again** · **Ending it** · **When the program is wrong** · **Being told**
+Answers: something froze: what now?
+Example: the shop's globe, on no shelf.
+- **Opening**: a frozen instance lost nothing; look, fix the cause, retry, or end it.
+- **Make one freeze**: the commands, and the message in the server's log.
+- **Look at it**: message, trace, where a retry begins; calls to it are refused meanwhile.
+- **Fix the cause and retry**: the commands, what runs again and at what time.
+- **Or end it**: its cleanup runs; what you must do yourself.
+- **When the program is wrong**: a retry meets the bug again; deploy, end, start again.
+- **Be told**: `report.frozen`.
+Must warn: a deadline that passed meanwhile goes off right after a retry.
+
 ### how-to/share-code · Share code between packages
-- **Making the package** · **From a folder beside it** · **From Git** · **Host functions in a package** · **Before others use it**
+Answers: two programs need the same code: how?
+Example: `prices`, used by a till.
+- **Opening**: a folder with a `package.ista` is a package, linked by its path or its Git address.
+- **Make the package**
+- **Use it from a folder beside it**: the link, `ista vendor`, the import.
+- **Use it from Git**: a tag, `ista add`, what to commit; choosing, moving and checking a version.
+- **Functions it needs from the host**: their keys, and why to take a function as a parameter instead.
+- **Before others use it**: a short list.
+Elsewhere: the manifest and lockfile → packages; two versions → package-copies.
 
 # Tools · `tools/`
 
 ### tools/cli · The ista command
-- **init** · **check** · **fmt** · **test** · **run** · **build** · **add, remove, update, vendor, verify** · **lsp** · **In CI**
+- **Opening**: the table of commands, and the three exit codes.
+- **init**, **check**, **fmt**, **test**, **run**, **build**, **Packages**, **lsp**: each its commands, a table of its options, and what it prints or refuses.
+- **What a build's interface holds**: `starts`, `externs`, `types`, `packages`, `constants`.
+- **In CI**: the four commands.
+
 ### tools/compiler-errors · Reading compiler errors
-- **What a message holds**, then the ones met first: **A future that goes nowhere** · **A case left out** · **A misspelled name** · **A value where nothing may be** · **Durable code called from plain code** · **A copy you didn't ask for** · **A call in a short form** · **The numbers**
+- **Opening**: one message, read part by part: place, code, sentence, marks; errors against warnings.
+- **A future that goes nowhere**, **A case left out**, **A misspelled name**, **A value that may be missing**, **Durable code called from plain code**, **A copy you didn't ask for**, **A call inside a call made later**: each one refused example, why, and what to write.
+- **What the numbers mean**: the table.
+
 ### tools/editors · Editors
-- **VS Code** · **Neovim** · **Helix** · **Any other editor** · **When it doesn't work**
+- **Opening**: what an editor shows with the language server.
+- **VS Code**: installing, which `ista` it uses, folders not trusted.
+- **Neovim**, **Helix**: the settings, whole.
+- **Any other editor**: the command, and the table of requests.
+- **When nothing shows**: the two usual causes.
+
 ### tools/runtime-api · JavaScript API: running programs
-- **createRuntime** · **A deployed program** (activate, start, outcomeText, what a host can start) · **States** · **Your functions** (those that answer later) · **ista/live** · **ista/store** · **ista/clock** · **ista/json** · **Refusals**
+As long as it needs: a page to look things up in.
+- **Opening**: the table of modules.
+- **createRuntime**: options and functions.
+- **A deployed program**: `activate`, with its options and what it gives, and its two warnings; `start`; `outcomeText`; what a host can start.
+- **States**
+- **Your functions**: what each is given, and those that answer later.
+- **ista/live**, **ista/store**, **ista/clock**, **ista/json**
+- **Refusals**: the table.
+
 ### tools/tooling-api · JavaScript API: building tools
-- **ista/formatter** · **ista/documentation** (checking examples, coloring code, describing modules)
+- **ista/formatter**
+- **Check examples in Markdown**, **Color code**, **Describe a module**: of `ista/documentation`.
