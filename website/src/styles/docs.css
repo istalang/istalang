@@ -133,3 +133,15 @@
   font-size: 1.05rem;
   letter-spacing: -0.01em;
 }
+
+/* Diagrams, drawn as the site is built (src/docs/diagrams.ts): as wide as they are, never wider than the text. */
+.sl-markdown-content .diagram {
+  margin-block: 1.75rem;
+  text-align: center;
+}
+
+.sl-markdown-content .diagram svg {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
