@@ -29,6 +29,8 @@
  * most `maxWorkers` files at once, where vitest would take all cores but one, and killed past
  * `runLimit` (test/run-limits.ts). A run alone on the machine may ask for more (`--maxWorkers 8`).
  *
+ * A day's run saves what a night's (`npm run test:nightly`) spends: test/nightly.ts.
+ *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
  * the current code; `quick` builds nothing, and a quick test asking for the build fails, naming the
@@ -43,8 +45,10 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
 import { LimitReporter } from './test/limit-reporter.ts';
+import { isNightly } from './test/nightly.ts';
+import { randomRunsPlugin } from './test/random-runs.ts';
 import { runLimitsPlugin } from './test/run-limits.ts';
-import { runLimit, testTimeout } from './test/timeouts.ts';
+import { nightlyRunLimit, runLimit, testTimeout } from './test/timeouts.ts';
 
 const tests = [
   'src/**/*.test.ts',
@@ -69,7 +73,11 @@ const slowTests = [
 ];
 
 export default defineConfig({
-  plugins: [istaTextPlugin(), runLimitsPlugin(runLimit)],
+  plugins: [
+    istaTextPlugin(),
+    randomRunsPlugin(),
+    runLimitsPlugin(isNightly ? nightlyRunLimit : runLimit),
+  ],
   test: {
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,

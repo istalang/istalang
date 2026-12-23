@@ -25,3 +25,6 @@ export const longTestTimeout = 120_000;
 
 /** A whole run's limit, its build included, past which it is killed (test/run-limits.ts). */
 export const runLimit = 600_000;
+
+/** `runLimit` of a night's run (test/nightly.ts), which spends all that a day's saves. */
+export const nightlyRunLimit = 3_600_000;
