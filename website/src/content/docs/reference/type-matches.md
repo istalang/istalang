@@ -114,7 +114,7 @@ const data: DataOf<OrderForm> = struct{customer: "Sam", quantity: 2, notes: ["ri
 
 1. `OrderForm` is none of the three fields, but it is a struct, so the last case takes it. The result has a field for each of its fields.
 2. For `notes`, `D[F]` is `Repeat<TextField>`. The third case makes it an `Array` of the data of `TextField`.
-3. `TextField` is a `String`, and there it ends.
+3. The data of a `TextField` is a `String`, and there it ends.
 
 `OrderData` is no longer needed. A form inside a form works too, by the same last case. Each step must come closer to an end: an alias that leads back to itself with nothing around it is an error.
 

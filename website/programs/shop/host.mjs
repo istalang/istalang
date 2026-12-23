@@ -186,7 +186,8 @@ export class Host {
   versions() {
     const counts = {};
     for (const name of this.#store.instances()) {
-      if (this.where(name).waitingAt.length > 0) {
+      const { state, waitingAt } = this.where(name);
+      if (waitingAt.length > 0 || state.kind === 'panicked') {
         const { hash } = this.#runtime.programOf(name);
         counts[hash] = (counts[hash] ?? 0) + 1;
       }

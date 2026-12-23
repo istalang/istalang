@@ -51,7 +51,7 @@ The server gives the numbers under `/versions`:
 {"3b59f0e2…":2,"a81c44d0…":15}
 ```
 
-Each key is a build's hash, which its module has as `program.compiled.hash`. Once the old hash is gone from the list, delete the file. An order that froze before its first save isn't counted, so look at [`/frozen`](/how-to/fix-frozen/) first.
+Each key is a build's hash, which its module has as `program.compiled.hash`. Once the old hash is gone from the list, delete the file. Frozen orders count too, because a retry needs their build.
 
 If you delete it too early, the newest build takes over the orders that it can. One that it can't stops the server from starting, and the error names what is missing:
 
