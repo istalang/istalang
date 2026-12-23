@@ -6,7 +6,6 @@
 
 import type { Equality } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
-import type { TupleSet } from './tuple-set.ts';
 
 /** How a table's entries answer in a cycle. */
 interface Cyclic<Key, Value, Context> {
@@ -40,18 +39,22 @@ export interface Input {
   readonly equal: Equality<unknown>;
 }
 
+/** An input's answer to some arguments: one object a revision, which every entry reading it logs. */
+export interface InputRead {
+  readonly kind: 'input';
+  readonly input: string;
+  readonly args: readonly unknown[];
+  readonly answer: unknown;
+}
+
 export type Read<Note> =
   | { readonly kind: 'entry'; readonly entry: Entry<Note>; readonly answer: unknown }
-  | {
-      readonly kind: 'input';
-      readonly input: string;
-      readonly args: readonly unknown[];
-      readonly answer: unknown;
-    }
+  | InputRead
   | { readonly kind: 'notes'; readonly notes: readonly Note[] };
 
 export interface Entry<Note> {
-  readonly table: Table<Note>;
+  /** Its table's name: every later revision an entry stands in has a table of its own by it. */
+  readonly table: string;
   readonly key: unknown;
   readonly context: unknown;
   madeStandIn?: { readonly value: unknown };
@@ -61,10 +64,8 @@ export interface Entry<Note> {
   readonly reads: Set<Entry<Note>>;
   /** Every read, in the order made, for a later revision to replay. */
   readonly log: Read<Note>[];
-  /**
-   * While it computes, the inputs it has read, so it logs each once: read again, one answers alike.
-   */
-  inputsRead: TupleSet | undefined;
+  /** While it computes, the inputs it has read, so it logs each once. */
+  inputsRead: Set<InputRead> | undefined;
   readonly notes: Note[];
   /** Tarjan's: the order the entry started in, and the lowest order it reached on the stack. */
   readonly order: number;
@@ -79,11 +80,18 @@ export interface Entry<Note> {
   walk: number;
 }
 
-/** Whether `entry`, computing, reads the input of `read` (its name, then its arguments) first. */
-export function readsFirst<Note>(entry: Entry<Note>, read: readonly unknown[]): boolean {
-  return (entry.inputsRead ?? unreachable('An input was read by an entry not computing.')).add(
-    read,
-  );
+/** Logs `read`, an input's, in `entry`, computing, unless it has read it already. */
+export function logInput<Note>(entry: Entry<Note>, read: InputRead): void {
+  const inputs = entry.inputsRead ?? unreachable('An input was read by an entry not computing.');
+  if (!inputs.has(read)) {
+    inputs.add(read);
+    entry.log.push(read);
+  }
+}
+
+/** The value `registry`, a revision's tables or inputs, holds by `name`. */
+export function named<Value>(registry: ReadonlyMap<string, Value>, name: string): Value {
+  return registry.get(name) ?? unreachable(`No table or input is named ${name}.`);
 }
 
 /** Whether `entry`, done computing, lies on a cycle. */
@@ -91,21 +99,27 @@ export function isMember<Note>(entry: Entry<Note>): boolean {
   return entry.lowest < entry.order || entry.reachedRunning;
 }
 
+/** Whether a later revision may take `entry` over: it is done, and on no cycle. */
+export function isTakeable<Note>(entry: Entry<Note>): boolean {
+  return !(entry.running || entry.member);
+}
+
 /**
- * What `entry` answers: its stand-in while it computes or once found in a cycle, else its value.
+ * What `entry`, of a table made with `options`, answers while it computes or once found in a cycle:
+ * its stand-in.
  */
-export function answerOf<Note>(entry: Entry<Note>): unknown {
-  if (!(entry.running || entry.member)) {
-    return entry.value;
-  }
-  const standIn = entry.table.options.cyclic?.standIn;
+export function standInOf<Note>(
+  entry: Entry<Note>,
+  { name, cyclic }: TableOptions<unknown, unknown, unknown>,
+): unknown {
+  const standIn = cyclic?.standIn;
   if (standIn !== undefined) {
     entry.madeStandIn ??= { value: standIn(entry.key, entry.context) };
     return entry.madeStandIn.value;
   }
   return entry.running
     ? unreachable(
-        `An entry of '${entry.table.options.name}' was reached again while it computed, and the table has no stand-in.`,
+        `An entry of '${name}' was reached again while it computed, and the table has no stand-in.`,
       )
     : entry.value;
 }

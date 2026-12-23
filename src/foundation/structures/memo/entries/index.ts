@@ -9,7 +9,8 @@
  * - An entry logs its reads in the order made, each with the answer it got: the entries it asked
  *   for, the inputs it read (named reads of what a revision is computed over, such as a program),
  *   and the notes of what it had read so far.
- * - A revision made with a previous one takes an entry over by replaying its reads in order. The
+ * - A revision made with a previous one holds an entry of it as it is where nothing under it changed
+ *   (unchanged.ts), and takes any other over by replaying its reads in order. The
  *   first answer its table or input doesn't count equal stops the replay, and the entry is computed
  *   instead. Everything before that read answered alike, so computing makes the same reads up to
  *   it: what replay did is neither wasted nor wrong. A read entry computed again and found equal
@@ -45,20 +46,24 @@ import type { Equality } from '../../equality.ts';
 import { sameItems } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
 import {
-  answerOf,
   type Entry,
   type Input,
+  type InputRead,
   isMember,
+  isTakeable,
+  logInput,
+  named,
   notesFrom,
   notesOfReads,
   type Read,
-  readsFirst,
+  standInOf,
   type Table,
   type TableOptions,
   unwalkedNotes,
   type WalkedEntries,
 } from './entry.ts';
-import { TupleSet } from './tuple-set.ts';
+import { TupleMap } from './tuple-map.ts';
+import { UnchangedEntries } from './unchanged.ts';
 
 /** One kind of result, by key, computed once in its revision. */
 export interface EntryTable<Note, Key, Value, Context = void> {
@@ -108,10 +113,15 @@ const sameNotes = sameItems<unknown>();
 
 /** Every table and input of one revision, and the entries computing now. */
 export class Entries<Note> {
-  #previous: Entries<Note> | undefined;
+  /** The revision this one takes entries over from, and which of them stand here as they are. */
+  #previous:
+    | { readonly revision: Entries<Note>; readonly unchanged: UnchangedEntries<Note> }
+    | undefined;
   readonly #observe: ((table: string, key: unknown) => void) | undefined;
   readonly #tables = new Map<string, Table<Note>>();
   readonly #inputs = new Map<string, Input>();
+  /** Each input read, by its name and arguments: read again, it answers alike. */
+  readonly #inputReads = new TupleMap<InputRead>();
   /** The entries computing now, innermost last. */
   readonly #running: Entry<Note>[] = [];
   /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
@@ -124,7 +134,10 @@ export class Entries<Note> {
   readonly #makingStandIns: (Entry<Note> | undefined)[] = [];
 
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
-    this.#previous = previous;
+    this.#previous = previous && {
+      revision: previous,
+      unchanged: new UnchangedEntries({ tables: this.#tables, inputs: this.#inputs }),
+    };
     this.#observe = observe;
   }
 
@@ -145,7 +158,7 @@ export class Entries<Note> {
       },
       running: (key) => table.entries.get(key)?.running === true,
       onCycle: (key) => table.entries.get(key)?.member === true,
-      anyRunning: () => this.#running.some((entry) => entry.table === table),
+      anyRunning: () => this.#running.some((entry) => entry.table === options.name),
       notesFrom: (key) => notesFrom(askedFor(table, key)),
       unwalkedNotes: (key, walked) => unwalkedNotes(askedFor(table, key), walked),
     };
@@ -214,14 +227,14 @@ export class Entries<Note> {
   }
 
   #get(table: Table<Note>, key: unknown, context: unknown): unknown {
-    const found = table.entries.get(key);
+    const found = table.entries.get(key) ?? this.#standing(table, key);
     if (found !== undefined) {
       return this.#read(found);
     }
     const started = this.#start(table, key, context);
     table.entries.set(key, started);
     try {
-      return this.#produce(started);
+      return this.#produce(started, table.options);
     } catch (error) {
       table.entries.delete(key);
       throw error;
@@ -229,26 +242,34 @@ export class Entries<Note> {
   }
 
   #readInput(name: string, input: Input, args: readonly unknown[]): unknown {
-    const answer = input.read(...args);
+    const read = this.#inputReads.get([name, ...args], () => ({
+      kind: 'input',
+      input: name,
+      args,
+      answer: input.read(...args),
+    }));
     const reader = this.#running.at(-1);
     const makesStandIn = this.#makingStandIns.length > 0 && this.#makingStandIns.at(-1) === reader;
-    if (reader !== undefined && !makesStandIn && readsFirst(reader, [name, ...args])) {
-      reader.log.push({ kind: 'input', input: name, args, answer });
+    if (reader !== undefined && !makesStandIn) {
+      logInput(reader, read);
     }
-    return answer;
+    return read.answer;
   }
 
   /**
-   * What `entry` answers (`answerOf`), its stand-in made here where first needed. The inputs a
+   * What `entry` answers: its value, or its stand-in, made here where first needed. The inputs a
    * stand-in reads itself are logged by no entry: the one on top may be one taken over, which logs
    * none, and its reader's log holds the member it read, which a later revision, taking no member
    * over, makes a stand-in of again from the inputs then. An entry the stand-in computes is on top
    * while it computes, so it logs its own.
    */
   #answerOf(entry: Entry<Note>): unknown {
+    if (isTakeable(entry)) {
+      return entry.value;
+    }
     this.#makingStandIns.push(this.#running.at(-1));
     try {
-      return answerOf(entry);
+      return standInOf(entry, named(this.#tables, entry.table).options);
     } finally {
       this.#makingStandIns.pop();
     }
@@ -277,7 +298,7 @@ export class Entries<Note> {
   /** A new entry of `key`, read by the entry computing now, if any. */
   #start(table: Table<Note>, key: unknown, context: unknown): Entry<Note> {
     const entry: Entry<Note> = {
-      table,
+      table: table.options.name,
       key,
       context,
       value: undefined,
@@ -302,15 +323,14 @@ export class Entries<Note> {
    * Takes `entry` over from the previous revision, or computes it, and answers it to the entry that
    * asked; a member of a cycle is reported by its table, inside itself.
    */
-  #produce(entry: Entry<Note>): unknown {
+  #produce(entry: Entry<Note>, options: Table<Note>['options']): unknown {
     const reader = this.#running.at(-1);
     const depth = this.#open.length;
-    const { options } = entry.table;
     this.#running.push(entry);
     this.#open.push(entry);
     try {
       if (!this.#takeOver(entry)) {
-        entry.inputsRead = new TupleSet();
+        entry.inputsRead = new Set();
         this.#observe?.(options.name, entry.key);
         entry.value = options.compute(entry.key, entry.context);
         entry.member = isMember(entry);
@@ -342,10 +362,7 @@ export class Entries<Note> {
    * nothing it replayed reached back to it. Otherwise it is left to compute, its replay dropped.
    */
   #takeOver(entry: Entry<Note>): boolean {
-    const before =
-      this.#previous === undefined
-        ? undefined
-        : this.#previous.#takeable(entry.table.options.name, entry.key);
+    const before = this.#before(entry.table, entry.key);
     if (before === undefined) {
       return false;
     }
@@ -363,17 +380,14 @@ export class Entries<Note> {
   #replays(read: Read<Note>): boolean {
     switch (read.kind) {
       case 'entry': {
-        const { name, equal = Object.is } = read.entry.table.options;
-        const table = this.#tables.get(name) ?? unreachable(`No table is named ${name}.`);
+        const table = named(this.#tables, read.entry.table);
+        const { equal = Object.is } = table.options;
         return equal(read.answer, this.#get(table, read.entry.key, read.entry.context));
       }
       case 'input': {
-        // The log replayed holds each read once already, so it is logged again as it is read.
-        const input =
-          this.#inputs.get(read.input) ?? unreachable(`No input is named ${read.input}.`);
-        const answer = input.read(...read.args);
-        this.#current().log.push({ ...read, answer });
-        return input.equal(read.answer, answer);
+        // The log replayed holds each read once already, so it is logged again as it is.
+        this.#current().log.push(read);
+        return this.#previous?.unchanged.answersAlike(read) === true;
       }
       case 'notes':
         return sameNotes(read.notes, this.#readNotes());
@@ -384,6 +398,18 @@ export class Entries<Note> {
     }
   }
 
+  /** The entry of `key` in the table named `name` this revision may take over. */
+  #before(name: string, key: unknown): Entry<Note> | undefined {
+    const previous = this.#previous;
+    return previous === undefined ? undefined : previous.revision.#takeable(name, key);
+  }
+
+  /** The previous revision's entry of `key`, if it stands in this one as it is, held here now. */
+  #standing({ options }: Table<Note>, key: unknown): Entry<Note> | undefined {
+    const before = this.#before(options.name, key);
+    return before !== undefined && this.#previous?.unchanged.stands(before) ? before : undefined;
+  }
+
   /**
    * The entry of `key` in the table named `name` a later revision may take over: this revision's,
    * or, for a key it never asked for, the one it would itself take over.
@@ -391,9 +417,9 @@ export class Entries<Note> {
   #takeable(name: string, key: unknown): Entry<Note> | undefined {
     const entry = this.#tables.get(name)?.entries.get(key);
     if (entry === undefined) {
-      return this.#previous === undefined ? undefined : this.#previous.#takeable(name, key);
+      return this.#before(name, key);
     }
-    return entry.running || entry.member ? undefined : entry;
+    return isTakeable(entry) ? entry : undefined;
   }
 
   /** Closes the component made of the open entries from `depth` up. */
