@@ -46,6 +46,7 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
+import { startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
@@ -284,6 +285,7 @@ function lowerFromStarts(
   starts: readonly Startable[],
   used: UsedCode | undefined,
 ): void {
+  used?.use(...starts.map(({ target }) => startDeclarationOf(target)));
   for (const startable of starts) {
     listStart(lowering, startable);
   }

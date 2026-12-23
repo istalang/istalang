@@ -44,7 +44,6 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type AnchoredSpan, type Segment, spanIn } from '../../../syntax/tree/positions.ts';
 import { extentIn, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { itemHolding } from '../../lookup/holders.ts';
 import type { Hints } from '../../rules/annotations/hints/index.ts';
 import type { KeyedDeclaration } from '../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../surface/used-code.ts';
@@ -62,7 +61,7 @@ const valueItems: ReadonlySet<Declaration['kind']> = new Set([
 
 /** What checking by use runs and reads of the checker. */
 interface UsedChecks {
-  readonly checker: Pick<CheckerContext, 'moduleOf'> & { readonly bindings: Bindings };
+  readonly checker: Pick<CheckerContext, 'moduleOf' | 'inputs'> & { readonly bindings: Bindings };
   /** One item checked by every rule over it. */
   readonly items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   /** The rules over a module's functions together. */
@@ -104,8 +103,18 @@ export class UsedCode implements UsedCodeQueries {
     this.#checks = checks;
   }
 
-  readonly use = (declaration: KeyedDeclaration | Declaration): void => {
-    const pending = [this.#itemOf(declaration)];
+  readonly use = (...declarations: readonly (KeyedDeclaration | Declaration)[]): void => {
+    let pending = declarations.map((declaration) => this.#itemOf(declaration));
+    while (pending.length > 0) {
+      const added = this.#useItems(pending);
+      pending = this.#checkExpansion(added);
+    }
+  };
+
+  /** Uses `items` and every item they name, checking each; those of the program's own used first now. */
+  #useItems(items: readonly UsedItem[]): readonly Declaration[] {
+    const added: Declaration[] = [];
+    const pending = [...items];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       const { item, module } = next;
       if (!this.#used.has(item)) {
@@ -113,12 +122,13 @@ export class UsedCode implements UsedCodeQueries {
         if (!this.#isStd(module)) {
           this.#modules.add(module);
           this.#check(item, module);
-          pending.push(...this.#checkExpansion(item));
+          added.push(item);
           pending.push(...this.#namedIn(item, module));
         }
       }
     }
-  };
+    return added;
+  }
 
   readonly isMistaken = (declaration: KeyedDeclaration): boolean =>
     this.#mistakenTypes.size > 0 || this.#mistaken.has(this.#itemOf(declaration).item);
@@ -158,12 +168,12 @@ export class UsedCode implements UsedCodeQueries {
   }
 
   /**
-   * Checks that instantiating what `item` runs ends, before lowering instantiates any of it; the
-   * items holding a call that never does, which are used, being on a cycle `item` runs.
+   * Checks that instantiating what `items` run ends, before lowering instantiates any of it; the
+   * items holding a call that never does, to be used, being on a cycle `items` run.
    */
-  #checkExpansion(item: Declaration): readonly UsedItem[] {
+  #checkExpansion(items: readonly Declaration[]): UsedItem[] {
     const { expansion } = this.#checks;
-    const pending = functionsOf({ items: [item] }).filter((each) => !this.#run.has(each));
+    const pending = functionsOf({ items }).filter((each) => !this.#run.has(each));
     if (pending.length === 0) {
       return [];
     }
@@ -177,7 +187,7 @@ export class UsedCode implements UsedCodeQueries {
       const expanding = this.#itemOf(caller);
       const { module } = expanding;
       this.#sort(diagnostics.map((diagnostic) => ({ kind: 'diagnostic', module, diagnostic })));
-      this.#mistakenTypes.add(item);
+      this.#mistakenTypes.add(expanding.item);
       return expanding;
     });
   }
@@ -254,10 +264,11 @@ export class UsedCode implements UsedCodeQueries {
   }
 
   #holding(module: ModuleId, node: SyntaxNode): UsedItem {
-    const item =
-      itemHolding(programModule(this.#program, module).tree, node) ??
-      unreachable('A declaration stands in no top-level item.');
-    return { item, module };
+    const outermost = this.#checks.checker.inputs.holdersOf(module, node).at(-1);
+    const item = programModule(this.#program, module).tree.root.items.find(
+      (each): each is Declaration => each.kind !== 'Invalid' && each === outermost,
+    );
+    return { item: item ?? unreachable('A declaration stands in no top-level item.'), module };
   }
 
   /** The item a note stands in; none for one in no item a build uses, such as an import's. */

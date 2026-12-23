@@ -8,8 +8,11 @@ import type { KeyedDeclaration } from './durable-keys.ts';
 
 /** The code a build has used so far, each item of it checked as it was first used. */
 export interface UsedCode {
-  /** Uses the item `declaration` is or stands in, and every type and constant it names. */
-  readonly use: (declaration: KeyedDeclaration | Declaration) => void;
+  /**
+   * Uses the item each of `declarations` is or stands in, and every type and constant it names:
+   * given together, what they run is followed once.
+   */
+  readonly use: (...declarations: readonly (KeyedDeclaration | Declaration)[]) => void;
   /**
    * Whether lowering the code of `declaration` could meet a mistake: one in its own item, or in any
    * type used, whose layout or instances might never end.

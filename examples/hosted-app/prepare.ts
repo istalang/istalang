@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import { buildApp } from './host/build/on-disk.ts';
 import { INSTALLED } from './platform/installation/installation.ts';
 
-for (const app of INSTALLED) {
-  buildApp(join(import.meta.dirname, 'ista', app), join(import.meta.dirname, 'build', app));
-}
+// Each build is a process of its own, so they run side by side.
+await Promise.all(
+  INSTALLED.map((app) =>
+    buildApp(join(import.meta.dirname, 'ista', app), join(import.meta.dirname, 'build', app)),
+  ),
+);
