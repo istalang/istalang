@@ -1008,7 +1008,7 @@ Every page: when it comes up and the short answer, the code, then the variations
 - **Setting it up** · **The page as the host** · **What a page can run**
 ### how-to/reactive-state · Keep values up to date on a page
 A library of the std, `/std/reactives`, not a part of the language.
-- **A state is set, a computed follows** · **Reading is a call** · **Running something when a value changes** · **One state for one fact** · **Only live code has it**
+- **A state is set, a computed follows** · **Reading is a call** · **One state for one fact** · **Where it runs**
 
 ## In production
 ### how-to/observe · Log, and see where work waits
