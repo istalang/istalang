@@ -9,7 +9,6 @@ references:
   - src/stdlib/futures/futures.ista
 next:
   - reference/select
-  - reference/slots-and-inboxes
   - how-to/parallel
   - std/futures
 ---

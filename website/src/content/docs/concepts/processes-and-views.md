@@ -8,11 +8,10 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-  - skills/istalang/references/apps.md
+  - skills/ista/references/apps.md
   - website/src/content/docs/tutorials/interactive-form.md
   - website/src/content/docs/how-to/deliver-events.md
 next:
-  - concepts/reactive-state
   - tutorials/interactive-form
 ---
 

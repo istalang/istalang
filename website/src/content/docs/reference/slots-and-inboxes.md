@@ -12,8 +12,6 @@ references:
   - src/stdlib/inbox/inbox.ista
 next:
   - how-to/deliver-events
-  - reference/select
-  - concepts/instances-and-messages
 ---
 
 ```ista

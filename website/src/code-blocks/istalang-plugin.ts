@@ -1,5 +1,5 @@
 /**
- * Colours `ista` code blocks with the compiler's own reading of them (`istalang/documentation`),
+ * Colours `ista` code blocks with the compiler's own reading of them (`ista/documentation`),
  * inside Expressive Code, whose frames, titles and copy button they keep. An `error` example's
  * frame says so.
  *

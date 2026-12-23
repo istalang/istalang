@@ -8,7 +8,6 @@ references:
   - docs/spec/04-types/03-literal-types.md
 next:
   - reference/type-conditions
-  - reference/traits
   - reference/computed-types
 ---
 

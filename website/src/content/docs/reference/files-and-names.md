@@ -12,7 +12,6 @@ references:
 next:
   - reference/literals
   - reference/modules
-  - reference/variables-and-constants
 ---
 
 ```ista

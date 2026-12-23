@@ -35,12 +35,12 @@ tags: [reuse, documentation, examples, highlighting]
 ### Add a page to the docs
 
 1. Write `website/src/content/docs/<section>/<page>.md` (`website/README.md`, "Write a page").
-2. List it in `website/src/docs/page-list.ts`.
+2. List it in `website/src/docs/page-list.ts`, where a reader of the pages before it is ready for it.
 3. `npx vitest run --project quick test/documents.test.ts -t <page>` checks its examples; `npm run site` everything.
 
 ### Change the skill
 
-1. Edit `skills/istalang/SKILL.md` or a file of its `references/`; what its examples use without showing is in the `.setup.ista` beside it. The root stays within 6,000 tokens (`tokensOf`, `scripts/skill-bench/tokens.ts`).
+1. Edit `skills/ista/SKILL.md` or a file of its `references/`; what its examples use without showing is in the `.setup.ista` beside it. The root stays within 6,000 tokens (`tokensOf`, `scripts/skill-bench/tokens.ts`).
 2. Its examples have a domain and names of their own, never a benchmark task's (`scripts/skill-bench/setups.test.ts` compares the names), nor a library's in `examples/`. An error that names a library's declaration is the task's prompt's to prevent, not the skill's.
 3. `references/std.md` is written from the std's docstrings: `npm run skill-std`, after any change to them.
 4. `npx vitest run test/documents.test.ts scripts/skill-std.test.ts scripts/skill-bench/setups.test.ts` checks all of it.

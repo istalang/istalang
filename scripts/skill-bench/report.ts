@@ -78,7 +78,7 @@ function frontMatter(attempts: readonly Attempt[]): string {
     `description: how models did on the skill benchmark with the setups ${setups} — read before editing the skill, or quoting its results`,
     'owner: tech-lead',
     'status: active',
-    'applies_to: skills/istalang',
+    'applies_to: skills/ista',
     `last_verified: ${day}`,
     `last_updated: ${day}`,
     'tags: [benchmark, skill]',

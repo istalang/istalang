@@ -1,7 +1,7 @@
 from '/std/package' import Package, Source
 
 const package = Package:
-  name: "github.com/istalang/istalang/website/programs/till"
+  name: "github.com/istalang/ista/website/programs/till"
   version: "0.1.0"
   ista: "^0.1"
   license: "Apache-2.0 WITH Swift-exception"

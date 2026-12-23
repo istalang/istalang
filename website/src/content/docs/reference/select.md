@@ -9,7 +9,6 @@ references:
 next:
   - how-to/deadlines
   - how-to/reminders
-  - reference/futures
 ---
 
 An `await` waits for one thing. `select` waits for several and carries on with the first, so one function can wait for a vote and a time limit together.

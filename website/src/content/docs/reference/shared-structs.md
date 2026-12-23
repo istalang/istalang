@@ -10,9 +10,7 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/08-generics-and-traits/06-shapes.md
 next:
-  - concepts/values-and-handles
   - reference/disposal
-  - reference/structs-and-tuples
 ---
 
 ```ista

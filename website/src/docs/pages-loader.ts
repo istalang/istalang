@@ -14,10 +14,10 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { parseFrontmatter } from 'astro/markdown';
-import { setupPathOf } from 'istalang/documentation';
+import { setupPathOf } from 'ista/documentation';
 import { withDiagramsDrawn } from './diagrams.ts';
-import { nextSection, type PageHead } from './next-pages.ts';
-import { writtenSections } from './page-list.ts';
+import { nextPages, nextSection, type PageHead } from './next-pages.ts';
+import { sections } from './page-list.ts';
 import { quotesProgram, readerText } from './page-text.ts';
 import { slugsOf } from './sections.ts';
 import { type GeneratedPage, stdPages } from './std/std-pages.ts';
@@ -43,7 +43,7 @@ export function pagesLoader(): Loader {
         programs: join(website, 'programs'),
         generated: stdPages(),
       };
-      const slugs = listedSlugs(folders.pages);
+      const slugs = writtenSlugs(folders);
       context.store.clear();
       await Promise.all([
         ...slugs.map((slug) => loadWritten(slug, folders, context)),
@@ -64,10 +64,13 @@ export function pagesLoader(): Loader {
   };
 }
 
-/** The slugs the page list holds, which must be those of the files in `folder`. */
-function listedSlugs(folder: string): readonly string[] {
-  const listed = writtenSections.flatMap(slugsOf);
-  const written = globSync('**/*.{md,mdx}', { cwd: folder });
+/** The slugs of the written pages. They and the generated ones must be those the page list holds. */
+function writtenSlugs({ pages, generated }: Sources): readonly string[] {
+  const listed = sections.flatMap(slugsOf);
+  const written = [
+    ...globSync('**/*.{md,mdx}', { cwd: pages }),
+    ...generated.map(({ slug }) => `${slug}.md`),
+  ];
   const problems = [
     ...written
       .filter((file) => !listed.some((slug) => file === `${slug}.md`))
@@ -79,7 +82,7 @@ function listedSlugs(folder: string): readonly string[] {
   if (problems.length > 0) {
     throw new Error(problems.join('\n'));
   }
-  return listed;
+  return listed.filter((slug) => !generated.some((page) => page.slug === slug));
 }
 
 async function loadWritten(slug: string, folders: Sources, context: LoaderContext): Promise<void> {
@@ -94,12 +97,14 @@ async function loadWritten(slug: string, folders: Sources, context: LoaderContex
     setup: existsSync(setupPath) ? readFileSync(setupPath, 'utf8') : '',
     readProgram: (file) => readFileSync(join(folders.programs, file), 'utf8'),
   });
-  const next = nextSection(nextOf(frontmatter), (each) => headOf(each, folders));
+  const next = nextSection(nextPages(slug, namedNext(frontmatter)), (each) =>
+    headOf(each, folders),
+  );
   await store({ slug, data: frontmatter, body: `${body.trim()}${next}` }, path, context);
 }
 
-/** The slugs a page's front matter leads to; its shape is the collection's schema's to refuse. */
-function nextOf({ next }: Record<string, unknown>): readonly string[] {
+/** The slugs a page's front matter names; its shape is the collection's schema's to refuse. */
+function namedNext({ next }: Record<string, unknown>): readonly string[] {
   return Array.isArray(next) ? next.map(String) : [];
 }
 

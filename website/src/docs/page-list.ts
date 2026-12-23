@@ -1,15 +1,26 @@
 /**
- * The docs' written pages: the sections of the sidebar in order, and each one's pages in order.
+ * The docs' pages, in the order that teaches the language: the sidebar's, `llms.txt`'s, and
+ * the way from page to page.
  *
- * A section is a folder of `src/content/docs/`, and a page its file there, so a slug says where a page
- * is. The build refuses a page missing from this list, and an entry with no page
- * (pages-loader.ts). The standard library's pages are generated, and list themselves (std/).
+ * - The order goes breadth first: the whole before its parts, and what a page rests on before it. So
+ *   the sections go from the idea (start, concepts, tutorials) to the language, then to single tasks
+ *   and to what is only looked up, and so do the groups of a section and the pages of a group. A new
+ *   page goes where a reader of all those before it is ready for it, never at the end by default.
+ * - A section is a folder of `src/content/docs/`, and a page its file there, so a slug says where a
+ *   page is. A group is only a heading in the sidebar.
+ * - The build refuses a page missing from this list, and an entry with no page (pages-loader.ts),
+ *   among them the standard library's, which are generated (std/).
  *
  * A page's title is its own front-matter's, never repeated here.
  */
 
-/** A section, but for its pages. */
-export interface SectionHead {
+/** Pages of a section under a heading of their own. */
+export interface PageGroup {
+  readonly label: string;
+  readonly pages: readonly string[];
+}
+
+export interface Section {
   readonly label: string;
   /** Its folder, which its pages' slugs start with. */
   readonly folder: string;
@@ -17,41 +28,115 @@ export interface SectionHead {
   readonly kind: string;
   /** Whether the sidebar shows it closed until a page of it is open: a long list to look things up in. */
   readonly collapsed?: boolean;
+  /** Whether its pages are read in order, so each leads to the one after it (next-pages.ts). */
+  readonly inOrder?: boolean;
+  readonly pages: readonly (string | PageGroup)[];
 }
 
-export interface Section extends SectionHead {
-  readonly pages: readonly string[];
-}
+/** The folders of the generated pages: a type's, and a module's at the path its import writes. */
+export const stdFolders = { types: 'std/types', modules: 'std' } as const;
 
-export const writtenSections = [
+export const sections: readonly Section[] = [
   {
     label: 'Start',
     folder: 'start',
     kind: 'Start here',
-    pages: ['what-is-ista', 'why-ista', 'install', 'coding-agents', 'quickstart', 'tour'],
-  },
-  {
-    label: 'Tutorials',
-    folder: 'tutorials',
-    kind: 'Tutorial',
-    pages: ['approval', 'payment', 'agent', 'interactive-form'],
+    inOrder: true,
+    pages: ['what-is-ista', 'why-ista', 'install', 'quickstart', 'tour', 'coding-agents'],
   },
   {
     label: 'Concepts',
     folder: 'concepts',
     kind: 'Concept',
+    inOrder: true,
     pages: [
-      'awaits-and-commits',
-      'durable-and-live',
-      'values-and-handles',
-      'lifetimes',
-      'errors-and-panics',
-      'instances-and-messages',
-      'host',
-      'versions',
-      'types',
-      'processes-and-views',
-      'reactive-state',
+      {
+        label: 'How a program runs',
+        pages: [
+          'host',
+          'durable-and-live',
+          'awaits-and-commits',
+          'instances-and-messages',
+          'errors-and-panics',
+          'versions',
+        ],
+      },
+      { label: 'Data', pages: ['values-and-handles', 'types', 'lifetimes'] },
+      { label: 'Apps with screens', pages: ['processes-and-views', 'reactive-state'] },
+    ],
+  },
+  {
+    label: 'Tutorials',
+    folder: 'tutorials',
+    kind: 'Tutorial',
+    inOrder: true,
+    pages: ['approval', 'payment', 'agent', 'interactive-form'],
+  },
+  {
+    label: 'Language reference',
+    folder: 'reference',
+    kind: 'Reference',
+    inOrder: true,
+    collapsed: true,
+    pages: [
+      {
+        label: 'Basics',
+        pages: [
+          'files-and-names',
+          'variables-and-constants',
+          'built-in-types',
+          'literals',
+          'operators',
+          'functions',
+          'blocks-and-loops',
+          'comprehensions',
+          'modules',
+        ],
+      },
+      {
+        label: 'Data and errors',
+        pages: [
+          'structs-and-tuples',
+          'indented-values',
+          'enums',
+          'unions-and-optionals',
+          'patterns',
+          'errors',
+          'type-aliases',
+          'references',
+          'shared-structs',
+        ],
+      },
+      {
+        label: 'More on functions',
+        pages: ['methods', 'closures', 'trailing-lambdas', 'overloads', 'context-parameters'],
+      },
+      {
+        label: 'Durable code',
+        pages: [
+          'programs',
+          'marks',
+          'externs',
+          'awaiting',
+          'futures',
+          'slots-and-inboxes',
+          'select',
+          'disposal',
+        ],
+      },
+      {
+        label: 'Generic code',
+        pages: [
+          'generics',
+          'traits',
+          'built-in-traits',
+          'type-conditions',
+          'annotations',
+          'computed-types',
+        ],
+      },
+      { label: 'Projects', pages: ['testing', 'packages'] },
+      'glossary',
     ],
   },
   {
@@ -60,102 +145,51 @@ export const writtenSections = [
     kind: 'How-to',
     collapsed: true,
     pages: [
-      'deadlines',
-      'reminders',
-      'deliver-events',
-      'retry',
-      'parallel',
-      'cancel',
-      'idempotent-calls',
-      'schedule',
-      'call-an-api',
-      'json',
-      'validate',
-      'money',
-      'node-host',
-      'browser',
-      'own-store',
-      'limit-code',
-      'deploy',
-      'fix-frozen',
-      'observe',
-      'test-time',
-      'mock',
-      'test-crashes',
-      'share-code',
+      { label: 'Waiting', pages: ['deliver-events', 'deadlines', 'reminders', 'schedule'] },
+      {
+        label: 'Outside calls',
+        pages: ['call-an-api', 'retry', 'idempotent-calls', 'parallel', 'cancel'],
+      },
+      { label: 'Data', pages: ['json', 'validate', 'money'] },
+      { label: 'Testing', pages: ['test-time', 'mock', 'test-crashes'] },
+      { label: 'Hosting', pages: ['node-host', 'own-store', 'browser', 'limit-code'] },
+      { label: 'In production', pages: ['observe', 'deploy', 'fix-frozen', 'share-code'] },
     ],
   },
   {
-    label: 'Reference',
-    folder: 'reference',
-    kind: 'Reference',
+    label: 'Built-in types',
+    folder: stdFolders.types,
+    kind: 'Standard library',
     collapsed: true,
     pages: [
-      'files-and-names',
-      'literals',
-      'indented-values',
-      'built-in-types',
-      'unions-and-optionals',
-      'type-aliases',
-      'structs-and-tuples',
-      'enums',
-      'shared-structs',
-      'variables-and-constants',
-      'references',
-      'functions',
-      'context-parameters',
-      'methods',
-      'overloads',
-      'closures',
-      'trailing-lambdas',
-      'generics',
-      'traits',
-      'built-in-traits',
-      'type-conditions',
-      'computed-types',
-      'marks',
-      'operators',
-      'blocks-and-loops',
-      'comprehensions',
-      'patterns',
-      'errors',
-      'awaiting',
-      'futures',
-      'slots-and-inboxes',
-      'select',
-      'disposal',
-      'annotations',
-      'modules',
-      'packages',
-      'programs',
-      'externs',
-      'testing',
-      'glossary',
+      { label: 'Values', pages: ['numbers', 'string', 'optional', 'result'] },
+      { label: 'Collections', pages: ['array', 'map', 'range'] },
+      { label: 'Waiting and sharing', pages: ['future', 'slot', 'shared', 'instance'] },
+    ],
+  },
+  {
+    label: 'Standard modules',
+    folder: stdFolders.modules,
+    kind: 'Standard library',
+    collapsed: true,
+    pages: [
+      'prelude',
+      {
+        label: 'Text, numbers and data',
+        pages: ['strings', 'regex', 'math', 'decimal', 'collections', 'json', 'random', 'crypto'],
+      },
+      {
+        label: 'Durable code',
+        pages: ['runtime', 'time', 'futures', 'inbox', 'fanout', 'rpc', 'lifetimes', 'log'],
+      },
+      { label: 'Screens', pages: ['reactives'] },
+      { label: 'Projects', pages: ['testing', 'package'] },
     ],
   },
   {
     label: 'Tools',
     folder: 'tools',
     kind: 'Tools',
-    pages: ['cli', 'editors', 'runtime-api', 'tooling-api', 'compiler-errors'],
+    pages: ['cli', 'compiler-errors', 'editors', 'runtime-api', 'tooling-api'],
   },
-] as const satisfies readonly Section[];
-
-/**
- * The sections whose pages are generated (std/std-pages.ts), which stand after the reference, whose
- * subjects they hold the functions of. Naming one never describes the std, which takes seconds.
- */
-export const stdSections = {
-  types: {
-    label: 'Built-in types',
-    folder: 'std/types',
-    kind: 'Standard library',
-    collapsed: true,
-  },
-  modules: {
-    label: 'Standard modules',
-    folder: 'std',
-    kind: 'Standard library',
-    collapsed: true,
-  },
-} as const satisfies Record<string, SectionHead>;
+];

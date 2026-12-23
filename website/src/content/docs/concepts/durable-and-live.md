@@ -16,7 +16,6 @@ references:
   - website/src/content/docs/how-to/node-host.md
 next:
   - concepts/values-and-handles
-  - concepts/host
   - reference/marks
 ---
 

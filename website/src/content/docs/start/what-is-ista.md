@@ -11,7 +11,6 @@ references:
   - website/src/content/docs/start/why-ista.md
   - website/src/content/docs/how-to/deliver-events.md
 next:
-  - start/why-ista
   - start/quickstart
   - start/tour
 ---
@@ -79,7 +78,7 @@ A `Result` is either `Ok` with a value or `Err` with a failure. The `?` takes th
 
 ## It runs inside your application
 
-Ista is one npm package, `istalang`, short for "the Ista language". Programs compile to JavaScript and run in Node.js or in a browser, with no server to install.
+Ista is one npm package, `ista`. Programs compile to JavaScript and run in Node.js or in a browser, with no server to install.
 
 The language itself has no network, files or database. Your application, called the program's [host](/concepts/host/), supplies the functions that reach them, such as `askManager` and `pay`. It also provides the store for the saved state, and wakes a waiting program when its time comes.
 

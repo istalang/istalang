@@ -10,7 +10,6 @@ references:
 next:
   - reference/traits
   - reference/overloads
-  - reference/functions
 ---
 
 ```ista

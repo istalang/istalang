@@ -10,8 +10,8 @@
  * - All text is the source's own docstrings and comments. An example there is checked as a page's is.
  */
 
-import { describeStd } from 'istalang/documentation';
-import { stdSections } from '../page-list.ts';
+import { describeStd } from 'ista/documentation';
+import { stdFolders } from '../page-list.ts';
 import { readerText } from '../page-text.ts';
 import { typePages } from './type-pages.ts';
 
@@ -31,11 +31,10 @@ interface Placed extends Declaration {
   readonly page: string;
 }
 
-const modulesFolder = stdSections.modules.folder;
-const typesFolder = stdSections.types.folder;
+const { modules: modulesFolder, types: typesFolder } = stdFolders;
 const operatorPrefix = 'op_';
 
-/** Every page of the std: the types', then the modules' by name. It checks the std whole, so it takes seconds. */
+/** Every page of the std, whose order is the page list's. It checks the std whole, so it takes seconds. */
 export function stdPages(): readonly GeneratedPage[] {
   const modules = describeStd();
   const placed = placedDeclarations(modules);
@@ -46,9 +45,7 @@ export function stdPages(): readonly GeneratedPage[] {
       description,
       body: typesText(types, shownOn(`${typesFolder}/${slug}`, placed), true),
     })),
-    ...modules
-      .map((module) => modulePage(module, placed))
-      .toSorted((one, other) => one.slug.localeCompare(other.slug)),
+    ...modules.map((module) => modulePage(module, placed)),
   ];
 }
 

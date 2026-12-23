@@ -7,8 +7,6 @@ references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/06-functions/02-methods-and-static-functions.md
 next:
-  - concepts/values-and-handles
-  - reference/functions
   - reference/methods
 ---
 

@@ -11,8 +11,6 @@ references:
   - website/src/content/docs/concepts/awaits-and-commits.md
   - src/stdlib/runtime/runtime.ista
 next:
-  - concepts/awaits-and-commits
-  - reference/futures
   - reference/select
   - how-to/idempotent-calls
 ---

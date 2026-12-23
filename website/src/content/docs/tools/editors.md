@@ -20,8 +20,8 @@ With the language server your editor shows errors as you type, completes names, 
 The extension isn't in the marketplace yet. Install it from the source:
 
 ```sh
-git clone https://github.com/istalang/istalang
-cd istalang
+git clone https://github.com/istalang/ista
+cd ista
 npm install
 npm run build
 ```

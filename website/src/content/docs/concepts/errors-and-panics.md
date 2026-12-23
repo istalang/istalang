@@ -14,7 +14,6 @@ next:
   - reference/errors
   - how-to/validate
   - how-to/retry
-  - how-to/fix-frozen
 ---
 
 A declined card and a wrong index are both "errors", but they need different answers. One is an ordinary day, and your code should handle it. The other is a mistake in the code, and code can't handle its own mistakes.

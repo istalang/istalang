@@ -11,7 +11,6 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
 next:
   - reference/references
-  - concepts/values-and-handles
   - reference/programs
 ---
 

@@ -5,7 +5,7 @@
  * - Only a dark theme: the design has one, so the choice of theme is taken out
  *   (src/docs/components/).
  * - Code blocks are Expressive Code's, configured in ec.config.mjs.
- * - `istalang` is the toolchain's build, loaded by Node as a site of its users' would load it, so it
+ * - `ista` is the toolchain's build, loaded by Node as a site of its users' would load it, so it
  *   is left out of the bundle.
  */
 
@@ -13,7 +13,6 @@ import preact from '@astrojs/preact';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { sidebar } from './src/docs/sections.ts';
-import { stdPages } from './src/docs/std/std-pages.ts';
 import { site } from './src/site.ts';
 
 const components = './src/docs/components';
@@ -21,7 +20,7 @@ const components = './src/docs/components';
 export default defineConfig({
   site: site.url,
   trailingSlash: 'always',
-  vite: { ssr: { external: ['istalang'] } },
+  vite: { ssr: { external: ['ista'] } },
   integrations: [
     preact(),
     starlight({
@@ -29,7 +28,9 @@ export default defineConfig({
       logo: { src: './src/assets/mark.svg', alt: '' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: site.repository }],
-      sidebar: sidebar(stdPages().map(({ slug }) => slug)),
+      sidebar,
+      // A page ends with where to go from it (src/docs/next-pages.ts).
+      pagination: false,
       customCss: [
         '@fontsource-variable/geist',
         '@fontsource-variable/geist-mono',

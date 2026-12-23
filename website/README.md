@@ -12,14 +12,14 @@ tags: [website, docs, authoring]
 
 The landing page and the docs, built with Astro and Starlight to static files in `dist/`.
 
-- `npm run build` at the root first: the site loads the toolchain as the `istalang` package, from its build.
+- `npm run build` at the root first: the site loads the toolchain as the `ista` package, from its build.
 - `npm run dev --workspace website` serves it while you write. A changed page, setup or program reloads.
 - `npm run site` at the root builds it with every check: the programs, the templates, each page's examples, each link and anchor within the site. Links to other sites aren't opened: a build mustn't fail with somebody else's server.
 - `wrangler deploy` in this folder puts `dist/` on Cloudflare. It isn't deployed before the package is on npm.
 
 ## Write a page
 
-A page is a Markdown file in `src/content/docs/<section>/`. A new one also goes into `src/docs/page-list.ts`, which holds the sidebar's order.
+A page is a Markdown file in `src/content/docs/<section>/`. A new one also goes into `src/docs/page-list.ts`, which holds the order the docs teach in: put it where a reader of the pages before it is ready for it.
 
 ```md
 ---
@@ -33,7 +33,7 @@ next:
 ```
 
 - **How to write it** is in `WRITING.md`: what a page answers, its length, its prose, and how to name the language.
-- **`references`** are the files the page is written from, for whoever rewrites it. **`next`** are the slugs of up to four pages to go to; the site ends the page with their titles and descriptions, so the text never lists them.
+- **`references`** are the files the page is written from, for whoever rewrites it. The site ends a page with where to go next, by title and description, so the text never lists that. In the sections read in order it starts with the page after this one; **`next`** are the slugs of up to three others, none of an earlier page.
 - **`description` is the page's answer.** It stands under the title, in search and in `llms.txt`, so the text doesn't repeat it.
 - **Remove `stub: true`** when you write a page. It keeps a page out of `llms.txt` and says so on it.
 - **Plain Markdown only,** no MDX: each page is also served as Markdown, and a component would be missing there.

@@ -16,14 +16,13 @@ references:
   - website/src/content/docs/tools/runtime-api.md
   - website/src/content/docs/how-to/deliver-events.md
 next:
-  - tutorials/interactive-form
   - how-to/call-an-api
   - how-to/parallel
 ---
 
 An agent's work is mostly waiting: seconds for a model, minutes for a tool, days for the person who must approve. You will write that as one loop. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/). It needs no model: a stand-in answers, and you put yours in its place at the end.
 
-In the project where you installed `istalang`, make a folder for this program:
+In the project where you installed `ista`, make a folder for this program:
 
 ```sh
 mkdir agent && cd agent

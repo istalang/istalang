@@ -18,7 +18,7 @@ import { describeStd } from '../src/documentation/index.ts';
 type Declaration = DescribedModule['declarations'][number];
 
 export const stdReferencePath = fileURLToPath(
-  new URL('../skills/istalang/references/std.md', import.meta.url),
+  new URL('../skills/ista/references/std.md', import.meta.url),
 );
 
 const heading = `# The standard library

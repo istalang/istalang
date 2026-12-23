@@ -10,7 +10,6 @@ references:
   - docs/spec/18-testing/00-testing.md
 next:
   - how-to/json
-  - reference/computed-types
   - reference/testing
 ---
 

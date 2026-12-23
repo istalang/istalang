@@ -10,7 +10,6 @@ next:
   - how-to/test-time
   - how-to/mock
   - how-to/test-crashes
-  - std/testing
 ---
 
 ```ista title="remind.test.ista"

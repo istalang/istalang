@@ -10,6 +10,7 @@ tags: [docs, outline]
 
 # Docs outline
 
+- **The order is `website/src/docs/page-list.ts`'s,** breadth first; the tables here follow the specification's chapters, for the coverage check only.
 - **One page, one subject.** Its slug is given here, and its title says what the page is about.
 - **Every page opens with its answer,** then shows code. A rule that surprises gets a "watch out" note where it bites.
 - **Every reference page opens with a short program** using its subject, then gives the rules. This is the

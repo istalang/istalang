@@ -14,7 +14,6 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/how-to/deliver-events.md
 next:
-  - tutorials/payment
   - how-to/deliver-events
   - how-to/node-host
 ---
@@ -38,7 +37,7 @@ sequenceDiagram
   end
 ```
 
-It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). In the project where you installed `istalang`, make a folder for this program:
+It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). In the project where you installed `ista`, make a folder for this program:
 
 ```sh
 mkdir approval && cd approval

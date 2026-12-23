@@ -1,6 +1,6 @@
 /** The program the compiler refuses, and what it says of it: the example of refused.md, checked. */
 
-import { checkExamples, reportOf } from 'istalang/documentation';
+import { checkExamples, reportOf } from 'ista/documentation';
 import { coloredLines } from '../code/colored-lines.ts';
 import type { Lines } from '../code/lines.ts';
 import refusedText from './refused.md?raw';

@@ -11,7 +11,7 @@
  */
 
 import { basename, extname } from 'node:path';
-import { checkExamples, reportOf } from 'istalang/documentation';
+import { checkExamples, reportOf } from 'ista/documentation';
 import { programPart } from './program-parts.ts';
 
 /** What a page's text may refer to. */

@@ -17,7 +17,7 @@ it("highlights each of the spec's examples as an editor does", () => {
 
 it("names a document's setup beside it", () => {
   expect(setupPathOf('docs/start/quick.start.mdx')).toBe('docs/start/quick.start.setup.ista');
-  expect(setupPathOf('skills/istalang/SKILL.md')).toBe('skills/istalang/SKILL.setup.ista');
+  expect(setupPathOf('skills/ista/SKILL.md')).toBe('skills/ista/SKILL.setup.ista');
 });
 
 it('checks every example of a document on the setup beside it', () => {

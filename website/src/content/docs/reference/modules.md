@@ -8,7 +8,6 @@ references:
 next:
   - reference/packages
   - how-to/share-code
-  - reference/files-and-names
 ---
 
 ```ista

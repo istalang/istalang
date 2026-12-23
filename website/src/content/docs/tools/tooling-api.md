@@ -1,6 +1,6 @@
 ---
 title: "JavaScript API: building tools"
-description: istalang/formatter formats code. istalang/documentation checks the examples in your docs, colors code as the compiler reads it, and describes modules.
+description: ista/formatter formats code. ista/documentation checks the examples in your docs, colors code as the compiler reads it, and describes modules.
 references:
   - src/documentation/index.ts
   - src/documentation/examples.ts
@@ -17,10 +17,10 @@ next:
 
 Both need Node.js. They are for editors, documentation sites and scripts.
 
-## istalang/formatter
+## ista/formatter
 
 ```js
-import { formatText } from 'istalang/formatter';
+import { formatText } from 'ista/formatter';
 
 formatText('fn  double(x:Int)->Int:x*2');
 // 'fn double(x: Int) -> Int: x * 2\n'
@@ -31,14 +31,14 @@ formatText('fn  double(x:Int)->Int:x*2');
 | `formatText(text)` | the text as `ista fmt` writes it, or `undefined` if it has syntax errors |
 | `formatTextWithin(text, width)` | the same, with lines kept within a width, for a narrow pane |
 
-## istalang/documentation
+## ista/documentation
 
 This site is built with it, so its examples are compiled each time.
 
 ### Check examples in Markdown
 
 ```js
-import { checkDocument, reportOf } from 'istalang/documentation';
+import { checkDocument, reportOf } from 'ista/documentation';
 
 for (const checked of checkDocument('docs/orders.md')) {
   if (checked.refusal !== undefined) {
@@ -75,7 +75,7 @@ An unknown word after `ista`, or a fence that is never closed, throws.
 ### Color code
 
 ```js
-import { highlight } from 'istalang/documentation';
+import { highlight } from 'ista/documentation';
 
 for (const { span, type } of highlight('const total = 40')) {
   // { start: 0, end: 5 } 'keyword', { start: 6, end: 11 } 'variable', …
@@ -87,7 +87,7 @@ for (const { span, type } of highlight('const total = 40')) {
 ### Describe a module
 
 ```js
-import { describeModule, describeStd } from 'istalang/documentation';
+import { describeModule, describeStd } from 'ista/documentation';
 
 describeModule('/std/time');
 describeModule('/pkg/prices', '/path/to/your/package');

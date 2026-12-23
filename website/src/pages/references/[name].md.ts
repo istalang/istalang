@@ -2,7 +2,7 @@
 
 import type { APIRoute, GetStaticPaths } from 'astro';
 
-const references = import.meta.glob<string>('../../../../skills/istalang/references/*.md', {
+const references = import.meta.glob<string>('../../../../skills/ista/references/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,

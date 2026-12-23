@@ -8,9 +8,7 @@ references:
   - docs/spec/09-marks/02-mark-parameters.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
 next:
-  - reference/trailing-lambdas
   - reference/marks
-  - reference/functions
 ---
 
 ```ista

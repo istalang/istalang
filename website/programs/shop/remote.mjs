@@ -5,10 +5,10 @@
 
 // part: remote
 import { randomBytes } from 'node:crypto';
-import { realTime } from 'istalang/clock';
-import { createRuntime } from 'istalang/runtime';
-import { stdNatives } from 'istalang/stdlib';
-import { memoryStore } from 'istalang/store';
+import { realTime } from 'ista/clock';
+import { createRuntime } from 'ista/runtime';
+import { stdNatives } from 'ista/stdlib';
+import { memoryStore } from 'ista/store';
 
 /** `rows` reads and writes saved instances inside one transaction, holding a lock on `name`. */
 export async function activateFrom(rows, name, { programs, externs, call }) {

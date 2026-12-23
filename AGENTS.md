@@ -21,7 +21,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
-- `skills/istalang/`: the skill teaching agents Istalang, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
+- `skills/ista/`: the skill teaching agents Istalang, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: VS Code highlighting for `.ista`, installed with *Developer: Install Extension from Location…*. `test/vscode-grammar.test.ts` holds its reserved words to the scanner's.
 
 ## Principles

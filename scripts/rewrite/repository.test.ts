@@ -31,7 +31,7 @@ it('rewrites a page’s examples and setup, no other text of either, and the ben
       'The total:\n\n```ista statements title="a.ista"\nlog(total)\n```\n\n```sh\ntotal\n```\n',
     'website/src/content/docs/start/quickstart.setup.ista': 'const total = 1 # total\n',
     'website/src/content/docs/start/notes.ista': 'const total = 1\n',
-    'skills/istalang/SKILL.md': '```ista\nconst total = 1\n```\n',
+    'skills/ista/SKILL.md': '```ista\nconst total = 1\n```\n',
     'docs/spec/01-a/01-b.md': '```ista fragment\ntotal …\n```\n',
     'scripts/skill-bench/tasks/a/solution/a.ista': 'const total = 1\n',
   };
@@ -45,7 +45,7 @@ it('rewrites a page’s examples and setup, no other text of either, and the ben
   expect(after).toEqual({
     [page]: files[page].replace('log(total)', 'log(price)'),
     'website/src/content/docs/start/quickstart.setup.ista': 'const price = 1 # total\n',
-    'skills/istalang/SKILL.md': '```ista\nconst price = 1\n```\n',
+    'skills/ista/SKILL.md': '```ista\nconst price = 1\n```\n',
     'docs/spec/01-a/01-b.md': '```ista fragment\nprice …\n```\n',
     'scripts/skill-bench/tasks/a/solution/a.ista': 'const price = 1\n',
   });

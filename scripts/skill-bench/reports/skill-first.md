@@ -2,7 +2,7 @@
 description: the first measured skill, before DeepSeek edited it, and the setups without a skill; how models did on the skill benchmark with the setups guide, none, root, skill — read before editing the skill, or quoting its results
 owner: tech-lead
 status: active
-applies_to: skills/istalang
+applies_to: skills/ista
 last_verified: 2026-12-22
 last_updated: 2026-12-22
 tags: [benchmark, skill]

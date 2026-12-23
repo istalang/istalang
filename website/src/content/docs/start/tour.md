@@ -20,7 +20,6 @@ next:
   - tutorials/approval
   - concepts/values-and-handles
   - concepts/types
-  - reference/glossary
 ---
 
 If you know Python, TypeScript or Kotlin, most of this will look familiar. Each section ends with a link to the exact rules.

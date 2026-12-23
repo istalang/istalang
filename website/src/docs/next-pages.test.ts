@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { nextSection } from './next-pages.ts';
+import { nextPages, nextSection } from './next-pages.ts';
 
 const heads = new Map([
   ['how-to/deadlines', { title: 'Deadlines', description: 'What ends a wait.' }],
@@ -14,4 +14,17 @@ it('lists each page a page leads to by its own title and description', () => {
 
 it('ends a page that leads nowhere with nothing', () => {
   expect(nextSection([], headOf)).toBe('');
+});
+
+it('leads from a page read in order to the one after it, then to those it names', () => {
+  expect(nextPages('tutorials/approval', ['how-to/deadlines'])).toEqual([
+    'tutorials/payment',
+    'how-to/deadlines',
+  ]);
+  expect(nextPages('how-to/deadlines', ['how-to/reminders'])).toEqual(['how-to/reminders']);
+});
+
+it('refuses a named page the reader has been to, or is led to anyway', () => {
+  expect(() => nextPages('tutorials/payment', ['tutorials/approval'])).toThrow('comes before it');
+  expect(() => nextPages('tutorials/payment', ['tutorials/agent'])).toThrow('right after');
 });

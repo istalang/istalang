@@ -10,8 +10,6 @@ references:
   - website/src/content/docs/tools/compiler-errors.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
 next:
-  - start/quickstart
-  - start/tour
   - tools/compiler-errors
 ---
 
@@ -23,7 +21,7 @@ Copy the skill from the installed package into your project:
 
 ```sh
 mkdir -p .claude/skills
-cp -R node_modules/istalang/skills/istalang .claude/skills/
+cp -R node_modules/ista/skills/ista .claude/skills/
 ```
 
 Claude Code reads it by itself when a task involves Ista. Copy it again when you update the package, so the skill matches the compiler.
@@ -34,7 +32,7 @@ Tools that read skills from another folder take the same copy. For one that read
 
 ```md
 Ista code is in `.ista` files. Before writing any, read
-node_modules/istalang/skills/istalang/SKILL.md.
+node_modules/ista/skills/ista/SKILL.md.
 
 After each change run `npx ista check`, and fix what it reports.
 Before you finish, run `npx ista fmt` and `npx ista test`.

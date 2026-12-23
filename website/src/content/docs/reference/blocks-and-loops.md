@@ -9,7 +9,6 @@ references:
   - docs/spec/19-standard-library/03-built-in-types.md
 next:
   - reference/patterns
-  - reference/comprehensions
   - reference/trailing-lambdas
 ---
 

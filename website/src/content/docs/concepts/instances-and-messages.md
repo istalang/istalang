@@ -14,7 +14,6 @@ references:
   - src/stdlib/runtime/runtime.ista
   - website/src/content/docs/how-to/deliver-events.md
 next:
-  - concepts/host
   - reference/programs
   - reference/slots-and-inboxes
   - how-to/deliver-events

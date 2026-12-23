@@ -1,5 +1,5 @@
 ---
-name: istalang
+name: ista
 description: Write Ista, a typed, Python-shaped language for durable workflows and the apps around them (`.ista` files). Use when creating, changing, testing or reviewing Ista code.
 ---
 
@@ -370,7 +370,7 @@ every step twice.
 
 ## Read next, when you need it
 
-In the npm package: `node_modules/istalang/skills/istalang/references/`.
+In the npm package: `node_modules/ista/skills/ista/references/`.
 
 - `references/apps.md`: context parameters, reactive state in depth, roles, tables, writing a component.
 - `references/durability.md`: what is saved when, retries, inboxes and slots, cleanup, `live` code, hosts.

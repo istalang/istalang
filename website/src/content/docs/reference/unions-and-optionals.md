@@ -8,9 +8,7 @@ references:
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
 next:
-  - reference/patterns
   - reference/type-aliases
-  - concepts/types
 ---
 
 ```ista

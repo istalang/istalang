@@ -8,8 +8,6 @@ references:
   - docs/spec/08-generics-and-traits/03-trait-objects.md
 next:
   - reference/computed-types
-  - reference/traits
-  - reference/generics
 ---
 
 ```ista

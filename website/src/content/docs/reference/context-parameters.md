@@ -7,10 +7,6 @@ references:
   - docs/spec/06-functions/03-overloading.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/stdlib/_contexts/_contexts.ista
-next:
-  - reference/functions
-  - concepts/reactive-state
-  - reference/closures
 ---
 
 ```ista

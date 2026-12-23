@@ -1,6 +1,6 @@
 ---
 title: "JavaScript API: running programs"
-description: The modules a host uses. istalang/runtime runs instances over your store, and istalang/live starts a built program directly.
+description: The modules a host uses. ista/runtime runs instances over your store, and ista/live starts a built program directly.
 references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
@@ -25,13 +25,13 @@ next:
 
 | Module | For |
 | --- | --- |
-| [`istalang/runtime`](#createruntime) | running durable instances over a store |
-| [`istalang/live`](#istalanglive) | starting a built program with nothing kept |
-| [`istalang/store`](#istalangstore) | the shape of a store, and one in memory |
-| [`istalang/clock`](#istalangclock) | real time, and a clock you set |
-| [`istalang/stdlib`](#createruntime) | what the standard library needs from JavaScript |
-| [`istalang/json`](#istalangjson) | JSON with exact integers |
-| [`istalang/refusal`](#refusals) | the error for a request that can't be done |
+| [`ista/runtime`](#createruntime) | running durable instances over a store |
+| [`ista/live`](#istalive) | starting a built program with nothing kept |
+| [`ista/store`](#istastore) | the shape of a store, and one in memory |
+| [`ista/clock`](#istaclock) | real time, and a clock you set |
+| [`ista/stdlib`](#createruntime) | what the standard library needs from JavaScript |
+| [`ista/json`](#istajson) | JSON with exact integers |
+| [`ista/refusal`](#refusals) | the error for a request that can't be done |
 
 All have TypeScript types. [Write a host in Node.js](/how-to/node-host/) puts them together.
 
@@ -41,9 +41,9 @@ A **built program** is the default export of the module that `ista build` writes
 
 ```js
 import { randomBytes } from 'node:crypto';
-import { realTime } from 'istalang/clock';
-import { createRuntime } from 'istalang/runtime';
-import { stdNatives } from 'istalang/stdlib';
+import { realTime } from 'ista/clock';
+import { createRuntime } from 'ista/runtime';
+import { stdNatives } from 'ista/stdlib';
 
 const runtime = createRuntime({
   natives: stdNatives,
@@ -58,7 +58,7 @@ const runtime = createRuntime({
 | `natives` | always `stdNatives` |
 | `clock` | `realTime`, or a `ManualClock` in tests |
 | `seed` | 32 secret random bytes, from which random values are drawn. New ones each time are fine: an instance keeps its own |
-| `store` | where instances are kept: see [below](#istalangstore) |
+| `store` | where instances are kept: see [below](#istastore) |
 | `budget` | optional. `{ fuel, snapshotBytes }`: see [Limit what code can do](/how-to/limit-code/) |
 | `reports` | optional. `{ logs(records), panicked(instance, panic) }`, for instances that live code runs |
 
@@ -191,7 +191,7 @@ An `extern live async fn` can give a promise. When you need to know that nobody 
 
 Take it before your function returns. If you lose it without answering, the program panics and names the function.
 
-## istalang/live
+## ista/live
 
 ```js
 import program from './builds/app.mjs';
@@ -213,18 +213,18 @@ It gives `{ kind: 'finished', outcome, text, logs }`, `{ kind: 'panicked', messa
 
 `program.starts` lists the keys it can start, and `program.compiled` is what `deploy` takes.
 
-## istalang/store
+## ista/store
 
 A store is an object with `readSnapshot`, `writeSnapshots`, `instances`, `readDefinition`, `writeDefinition`, `readLegend` and `writeLegend`. [Keep instances in your own database](/how-to/own-store/) says what each does.
 
 `memoryStore()` gives one in memory, which also has `remove(name)`.
 
-## istalang/clock
+## ista/clock
 
 - `realTime`: `now()` gives the time as a `bigint` of milliseconds, and `until(time, signal)` a promise that resolves then. It handles waits longer than the 24 days a JavaScript timer can take.
 - `new ManualClock(start)`: a clock for tests. `set(time)` moves it, and waiting on it takes no time.
 
-## istalang/json
+## ista/json
 
 `encodeJson(value)` writes JSON text and accepts `bigint`, which `JSON.stringify` doesn't. `decodeJson(text)` reads it without rounding: a whole number too large for a `number` comes as a `bigint`.
 
@@ -249,7 +249,7 @@ When a request can't be done, the promise rejects with a `Refusal`. Nothing has 
 | `snapshotMismatch` | the saved text doesn't belong to that version |
 
 ```js
-import { Refusal } from 'istalang/refusal';
+import { Refusal } from 'ista/refusal';
 
 if (error instanceof Refusal && error.reason === 'unknownInstance') { … }
 ```

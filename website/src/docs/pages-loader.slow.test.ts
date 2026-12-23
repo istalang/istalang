@@ -6,11 +6,11 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LoaderContext } from 'astro/loaders';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { writtenSections } from './page-list.ts';
+import { sections } from './page-list.ts';
 import { pagesLoader } from './pages-loader.ts';
 import { slugsOf } from './sections.ts';
 
-const slugs = writtenSections.flatMap(slugsOf);
+const slugs = sections.filter(({ kind }) => kind !== 'Standard library').flatMap(slugsOf);
 let website = '';
 
 const write = (file: string, text: string) => {
@@ -55,7 +55,7 @@ it('loads each written page with its front-matter apart, and the std’s beside 
   const stored = await loaded();
   expect(stored.get('start/install')).toMatchObject({
     data: { title: 'start/install', description: 'What is it?' },
-    body: 'Text of start/install.',
+    body: 'Text of start/install.\n\n## Next\n\n- [start/quickstart](/start/quickstart/): What is it?',
   });
   expect(slugs.filter((slug) => !stored.has(slug))).toEqual([]);
   expect(stored.get('std/json')?.body).toContain('## Functions');

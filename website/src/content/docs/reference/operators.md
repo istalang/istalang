@@ -11,7 +11,6 @@ references:
 next:
   - reference/built-in-traits
   - reference/unions-and-optionals
-  - reference/literals
 ---
 
 ```ista

@@ -1,8 +1,8 @@
 # Ista
 
-**A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`. The npm package is called `istalang`, short for "the Ista language".
+**A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`.
 
-[Documentation](https://istalang.com) · [Quickstart](https://istalang.com/start/quickstart/) · [Why Ista](https://istalang.com/start/why-ista/) · [Agent skill](skills/istalang/SKILL.md)
+[Documentation](https://istalang.com) · [Quickstart](https://istalang.com/start/quickstart/) · [Why Ista](https://istalang.com/start/why-ista/) · [Agent skill](skills/ista/SKILL.md)
 
 ```ista title="expense.ista"
 from '/std/inbox' import Inbox
@@ -37,7 +37,7 @@ Elsewhere this is a status column, a queue, a scheduled job that looks for overd
 You need Node.js 22.18 or later.
 
 ```sh
-npm i -D istalang
+npm i -D ista
 npx ista init
 ```
 
@@ -80,7 +80,7 @@ Ista has no hosted service and no dashboard, and its workflows are written in on
 
 ## For coding agents
 
-Models have seen little Ista. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
+Models have seen little Ista. [The skill](skills/ista/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
 
 | Answers that passed | With nothing | With the skill's main file |
 | --- | --- | --- |

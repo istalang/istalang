@@ -5,8 +5,8 @@
  */
 
 import { site } from '../site.ts';
-import type { Section } from './page-list.ts';
-import { sectionsWith, slugsOf } from './sections.ts';
+import { type Section, sections } from './page-list.ts';
+import { slugsOf } from './sections.ts';
 
 /** What an entry of the docs' collection holds that these need. */
 export interface Page {
@@ -29,7 +29,7 @@ export function pageMarkdown({ data, body }: Page): string {
 
 /** `/llms.txt`: what the site is, then each written page with what it answers. */
 export function pageIndex(pages: readonly Page[]): string {
-  const listed = sectionsOf(pages).map(
+  const listed = sections.map(
     (section) =>
       `## ${section.label}\n\n${pagesOf(section, pages)
         .filter(({ data }) => !data.stub)
@@ -46,7 +46,7 @@ export function pageIndex(pages: readonly Page[]): string {
 export function everyPage(pages: readonly Page[]): string {
   return [
     introduction,
-    ...sectionsOf(pages)
+    ...sections
       .flatMap((section) => pagesOf(section, pages))
       .filter(({ data }) => !data.stub)
       .map(pageMarkdown),
@@ -59,8 +59,6 @@ const introduction = `# ${site.name}
 
 - [The skill for coding agents](${site.url}/skill.md): what an agent needs to write ${site.name}, in one file.
 - [Every page in one file](${site.url}/llms-full.txt)`;
-
-const sectionsOf = (pages: readonly Page[]) => sectionsWith(pages.map(({ id }) => id));
 
 function pagesOf(section: Section, pages: readonly Page[]): readonly Page[] {
   return slugsOf(section).flatMap((slug) => pages.filter(({ id }) => id === slug));

@@ -18,7 +18,6 @@ references:
   - website/src/content/docs/concepts/versions.md
   - docs/spec/19-standard-library/02-standard-modules.md
 next:
-  - start/install
   - concepts/awaits-and-commits
   - tutorials/approval
 ---

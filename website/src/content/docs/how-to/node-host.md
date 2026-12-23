@@ -16,7 +16,6 @@ next:
   - how-to/own-store
   - how-to/deliver-events
   - how-to/deploy
-  - tools/runtime-api
 ---
 
 `ista run` is a host for development. In production your own application runs the programs: it takes requests, provides the outside calls, and keeps instances in your database. This page builds one for a small shop. It takes about twenty minutes, and the result is a host you can reuse.
@@ -26,7 +25,7 @@ You need Node.js 22.18 or later. Make a folder:
 ```sh
 mkdir shop && cd shop
 npm init -y
-npm install istalang
+npm install ista
 npx ista init
 mkdir builds
 ```
@@ -50,7 +49,7 @@ There is no `main`. A host starts functions by name.
 npx ista build orders.ista --out builds/1.mjs
 ```
 
-This writes one JavaScript module with your program compiled. It needs only the `istalang` package at run time.
+This writes one JavaScript module with your program compiled. It needs only the `ista` package at run time.
 
 ## 3. A place to keep instances
 

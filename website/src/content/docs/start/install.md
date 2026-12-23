@@ -7,7 +7,6 @@ references:
   - website/src/content/docs/tools/editors.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
 next:
-  - start/quickstart
   - start/coding-agents
   - tools/editors
 ---
@@ -15,7 +14,7 @@ next:
 You need Node.js 22.18 or later. Add the package to a project:
 
 ```sh
-npm i -D istalang
+npm i -D ista
 ```
 
 Its command is `ista`. In a folder of its own, start a package:

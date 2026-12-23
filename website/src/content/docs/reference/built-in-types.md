@@ -13,7 +13,6 @@ references:
   - docs/spec/06-functions/04-function-types-and-closures.md
 next:
   - reference/unions-and-optionals
-  - reference/literals
   - std/types/string
   - std/types/array
 ---

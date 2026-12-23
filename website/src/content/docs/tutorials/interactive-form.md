@@ -20,14 +20,12 @@ references:
   - website/src/content/docs/concepts/processes-and-views.md
   - website/src/content/docs/how-to/deliver-events.md
 next:
-  - concepts/processes-and-views
-  - concepts/reactive-state
   - how-to/node-host
 ---
 
 A form changes with every key somebody presses. A claim waits for days. You will write both as one program, sharing their types and rules, and neither loses anything in a restart. It takes about half an hour, and it assumes you have [installed `ista`](/start/install/).
 
-In the project where you installed `istalang`, make a folder for this program:
+In the project where you installed `ista`, make a folder for this program:
 
 ```sh
 mkdir expense && cd expense

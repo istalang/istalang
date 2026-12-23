@@ -12,8 +12,6 @@ references:
   - docs/spec/19-standard-library/03-built-in-types.md
 next:
   - reference/indented-values
-  - reference/built-in-types
-  - reference/operators
 ---
 
 ```ista statements

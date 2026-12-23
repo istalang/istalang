@@ -5,9 +5,9 @@
 
 // part: runtime
 import { randomBytes, randomUUID } from 'node:crypto';
-import { realTime } from 'istalang/clock';
-import { createRuntime } from 'istalang/runtime';
-import { stdNatives } from 'istalang/stdlib';
+import { realTime } from 'ista/clock';
+import { createRuntime } from 'ista/runtime';
+import { stdNatives } from 'ista/stdlib';
 
 export class Host {
   #runtime;

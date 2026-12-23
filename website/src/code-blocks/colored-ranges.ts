@@ -1,6 +1,6 @@
 /** Where each colour of a line of Ista code goes, by the compiler's own reading of it. */
 
-import { highlight } from 'istalang/documentation';
+import { highlight } from 'ista/documentation';
 import { tokenColors } from './token-colors.ts';
 
 /** A piece of a line: its columns, and its colour. */

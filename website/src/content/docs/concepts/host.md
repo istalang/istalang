@@ -15,7 +15,6 @@ next:
   - how-to/node-host
   - reference/externs
   - how-to/limit-code
-  - how-to/own-store
 ---
 
 An Ista program can compute and wait. Everything else, such as sending an email, reading a table or asking a person, is done by the application it runs in. That application is its **host**.

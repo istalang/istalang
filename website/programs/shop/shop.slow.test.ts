@@ -11,8 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { LiveProgram } from 'istalang/live';
-import { memoryStore } from 'istalang/store';
+import type { LiveProgram } from 'ista/live';
+import { memoryStore } from 'ista/store';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { build, built, type HostExterns, type HostModule, module, shop } from './shop.test-kit.ts';
@@ -76,7 +76,7 @@ beforeAll(async () => {
   const directory = mkdtempSync(join(tmpdir(), 'istalang-family-'));
   cpSync(join(shop, 'package.ista'), join(directory, 'package.ista'));
   writeFileSync(join(directory, 'main.ista'), family);
-  // Beside the shop's own builds, where a module finds `istalang`, and out of its server's sight.
+  // Beside the shop's own builds, where a module finds `ista`, and out of its server's sight.
   await Promise.all([
     build(shop, 'orders.ista', '1'),
     build(directory, 'main.ista', 'test/family'),

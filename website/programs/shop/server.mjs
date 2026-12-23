@@ -5,7 +5,7 @@ import { readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import process from 'node:process';
 import { json } from 'node:stream/consumers';
-import { encodeJson } from 'istalang/json';
+import { encodeJson } from 'ista/json';
 import { Host } from './host.mjs';
 import { shopExterns } from './shop.mjs';
 import { openDatabase, sqliteStore } from './store.mjs';

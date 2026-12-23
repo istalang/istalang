@@ -28,7 +28,7 @@ The program knows no HTML. It says what to show, and asks to be told when a butt
 ```sh
 mkdir tea && cd tea
 npm init -y
-npm install istalang buffer util
+npm install ista buffer util
 npm install -D vite
 npx ista init
 mkdir builds
@@ -77,7 +77,7 @@ Vite prints an address. Open it and press Start.
 
 `program.start` runs [`live`](/concepts/durable-and-live/) code. It is gone when the page is closed, which is right for a screen.
 
-It can also call durable code. That is then kept in memory, and ends with the page too. To keep a half-filled form across a reload, use the full runtime with a [store of your own](/how-to/own-store/) over `localStorage`, as you would on a server: `istalang/runtime` works in a browser as well. It is larger, since it brings the compiler's back end.
+It can also call durable code. That is then kept in memory, and ends with the page too. To keep a half-filled form across a reload, use the full runtime with a [store of your own](/how-to/own-store/) over `localStorage`, as you would on a server: `ista/runtime` works in a browser as well. It is larger, since it brings the compiler's back end.
 
 For work that matters, keep the workflow on the server and only its screen in the page: [A form that drives a workflow](/tutorials/interactive-form/).
 

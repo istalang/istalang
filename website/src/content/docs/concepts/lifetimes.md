@@ -10,7 +10,6 @@ references:
   - src/stdlib/lifetimes/lifetimes.ista
   - website/src/content/docs/how-to/deadlines.md
 next:
-  - concepts/errors-and-panics
   - reference/disposal
   - how-to/cancel
 ---

@@ -39,7 +39,7 @@ const runtime = createRuntime({ store, … });
 
 **Write a batch as one transaction.** One activation can change an instance and start others. Either all of that is saved, or none. If half of it were, an instance could wait for one that doesn't exist.
 
-`istalang/store` has `memoryStore()`, for tests.
+`ista/store` has `memoryStore()`, for tests.
 
 ## Over a network
 
@@ -104,5 +104,5 @@ The runtime never deletes. An instance that is called by name stays, since someb
 `inspect` tells you what is over: the state is `finished` or `terminated`, or nothing is left in `waitingAt`.
 
 :::caution[Watch out]
-The text belongs to the version of `istalang` that can read it. An update may change it. The release notes will say so.
+The text belongs to the version of `ista` that can read it. An update may change it. The release notes will say so.
 :::

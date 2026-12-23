@@ -12,7 +12,6 @@ references:
   - src/stdlib/lifetimes/lifetimes.ista
   - website/src/content/docs/concepts/lifetimes.md
 next:
-  - concepts/lifetimes
   - how-to/cancel
   - std/lifetimes
 ---

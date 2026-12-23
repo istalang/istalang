@@ -8,7 +8,6 @@ references:
   - docs/spec/19-standard-library/02-standard-modules.md
   - website/src/content/docs/how-to/idempotent-calls.md
 next:
-  - concepts/durable-and-live
   - how-to/idempotent-calls
   - reference/awaiting
   - how-to/test-crashes

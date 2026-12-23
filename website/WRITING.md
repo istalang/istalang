@@ -46,7 +46,7 @@ The same holds for the text: describe what things are and do. An instruction bel
 
 ## The language's name, and the word `ista`
 
-The language is called **Ista**. "Istalang" is short for "the Ista language", and appears only in names that can't be plain "Ista": the npm package `istalang`, its imports such as `istalang/runtime`, the site istalang.com, and the GitHub address. Never write "Istalang" for the language.
+The language is called **Ista**. "Istalang" is short for "the Ista language", and appears only in two addresses: the site istalang.com, and the GitHub organisation in github.com/istalang/ista. Never write "Istalang" for the language. The npm package is `ista`: it holds the `ista` command, and a host imports from it, as in `ista/runtime`.
 
 In the language, `ista` is also a word you write: the mark of durable code. The capital letter and the backticks keep the two apart, together with the noun that follows:
 
@@ -58,7 +58,7 @@ In the language, `ista` is also a word you write: the mark of durable code. The 
 | The command-line tool | the `ista` command; `ista check` | Ista check; the Ista CLI |
 | The type of what durable code waits for | the type `Ista`, as in `Future<String, Ista>` | Ista without backticks |
 | Files | an `.ista` file; `package.ista` | an Ista file, where the ending matters |
-| The package | the `istalang` package | the Ista package |
+| The package | the `ista` package | the Ista package |
 
 - "Ista function" is never right: every function in the language is one, and a reader would take it for an `ista` function.
 - Don't start a sentence with `ista`. Write "The mark `ista` says …".
@@ -66,7 +66,9 @@ In the language, `ista` is also a word you write: the mark of durable code. The 
 
 ## The reader
 
-Someone who can write small programs but is new to this subject, and maybe to English. They want to understand it and get back to work. So:
+Someone who can write small programs but is new to this subject, and maybe to English. They want to understand it and get back to work.
+
+They read the docs in order: the start, the concepts, the tutorials, then the language reference. That order (`src/docs/page-list.ts`) goes from the whole to its parts, so a page may use what the pages before it taught, and nothing only a later page explains. Where it must touch such a thing, it says in a clause what it is and links there. How-to and tools pages come after all of those. So:
 
 - Say in a few plain words what a term means where it first appears ("an inbox, a queue of messages inside the program"), then use that one term. Don't assume async code, queues, timers, or handlers are known.
 - Explain syntax that differs from common languages, once, in a clause. Don't explain what any programmer knows: variables, loops, strings, what a function's argument is.

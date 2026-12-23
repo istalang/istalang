@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { examplesOf } from 'istalang/documentation';
+import { examplesOf } from 'ista/documentation';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 

@@ -12,7 +12,6 @@ next:
   - reference/closures
   - reference/methods
   - reference/overloads
-  - reference/context-parameters
 ---
 
 ```ista

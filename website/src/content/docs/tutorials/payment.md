@@ -13,14 +13,12 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/how-to/idempotent-calls.md
 next:
-  - tutorials/agent
-  - concepts/errors-and-panics
   - how-to/idempotent-calls
 ---
 
 When the courier can't come, the customer must get their money back and the lamp must go back on the shelf. You will write each undo beside the step it undoes, once. It takes about ten minutes, and it assumes you have [installed `ista`](/start/install/).
 
-In the project where you installed `istalang`, make a folder for this program:
+In the project where you installed `ista`, make a folder for this program:
 
 ```sh
 mkdir payment && cd payment

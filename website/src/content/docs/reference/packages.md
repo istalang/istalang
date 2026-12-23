@@ -7,7 +7,6 @@ references:
   - src/stdlib/package/package.ista
 next:
   - how-to/share-code
-  - reference/modules
   - tools/cli
 ---
 

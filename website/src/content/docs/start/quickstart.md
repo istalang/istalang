@@ -12,7 +12,6 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/concepts/versions.md
 next:
-  - start/tour
   - concepts/awaits-and-commits
   - tutorials/approval
 ---

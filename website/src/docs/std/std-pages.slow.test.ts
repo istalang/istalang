@@ -1,8 +1,9 @@
 /** The std's pages show everything the std offers, each declaration once. */
 
-import { describeStd, examplesOf } from 'istalang/documentation';
+import { describeStd, examplesOf } from 'ista/documentation';
 import { describe, expect, it } from 'vitest';
-import { sectionOf, sectionsWith, slugsOf } from '../sections.ts';
+import { sections } from '../page-list.ts';
+import { slugsOf } from '../sections.ts';
 import { stdPages } from './std-pages.ts';
 
 const pages = stdPages();
@@ -38,12 +39,9 @@ describe('the std’s pages', () => {
     expect(bodyOf('std/strings')).not.toContain('# padStart');
   });
 
-  it('each stand in the one section its folder names', () => {
-    const slugs = pages.map(({ slug }) => slug);
-    const std = sectionsWith(slugs).filter(({ kind }) => kind === 'Standard library');
-    expect(std.flatMap(slugsOf)).toEqual(slugs);
-    expect(sectionOf('std/types/array').label).toBe('Built-in types');
-    expect(sectionOf('std/json').label).toBe('Standard modules');
+  it('are the ones the page list holds', () => {
+    const std = sections.filter(({ kind }) => kind === 'Standard library');
+    expect(std.flatMap(slugsOf).toSorted()).toEqual(pages.map(({ slug }) => slug).toSorted());
   });
 
   it('are described, and hold no code fence left open', () => {

@@ -8,7 +8,6 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
 next:
-  - concepts/errors-and-panics
   - how-to/validate
   - std/types/result
 ---

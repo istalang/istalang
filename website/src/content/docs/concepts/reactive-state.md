@@ -5,7 +5,7 @@ references:
   - src/stdlib/reactives/reactives.ista
   - docs/spec/14-persistence/00-persistence.md
   - website/programs/expense/form.ista
-  - skills/istalang/references/apps.md
+  - skills/ista/references/apps.md
   - website/src/content/docs/reference/context-parameters.md
 next:
   - tutorials/interactive-form

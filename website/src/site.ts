@@ -3,6 +3,6 @@
 export const site = {
   name: 'Ista',
   url: 'https://istalang.com',
-  repository: 'https://github.com/istalang/istalang',
-  install: 'npm i -D istalang',
+  repository: 'https://github.com/istalang/ista',
+  install: 'npm i -D ista',
 } as const;

@@ -8,9 +8,7 @@ references:
   - docs/spec/04-types/02-unions.md
   - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
 next:
-  - reference/built-in-traits
   - reference/type-conditions
-  - reference/generics
 ---
 
 ```ista

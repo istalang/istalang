@@ -6,9 +6,9 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import type { LiveProgram, LiveStart } from 'istalang/live';
-import type { Runtime } from 'istalang/runtime';
-import type { InstanceStore } from 'istalang/store';
+import type { LiveProgram, LiveStart } from 'ista/live';
+import type { Runtime } from 'ista/runtime';
+import type { InstanceStore } from 'ista/store';
 
 export const shop = import.meta.dirname;
 const ista = fileURLToPath(new URL('../../../dist/cli/main.js', import.meta.url));

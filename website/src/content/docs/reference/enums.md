@@ -8,7 +8,6 @@ references:
   - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
 next:
   - reference/patterns
-  - reference/unions-and-optionals
 ---
 
 ```ista
