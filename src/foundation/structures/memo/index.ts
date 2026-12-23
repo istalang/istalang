@@ -32,18 +32,34 @@ export function memo<Key, Value>(
   return value;
 }
 
+/** Makes the cache of one step of a `SequenceMemo`: `weakly` or `strongly`. */
+type StepCache<Item> = <Step>() => MemoCache<Item, Step>;
+
+/** Keeps a sequence's value until one of its objects is collected. */
+export const weakly = <Step>(): MemoCache<object, Step> => new WeakMap<object, Step>();
+
+/** Keeps a sequence's value, whatever its items are, as long as the memo. */
+export const strongly = <Step>(): MemoCache<unknown, Step> => new Map<unknown, Step>();
+
 /**
- * Values each derived from a sequence of objects, such as a module's items: the same objects in the
- * same order find a value again, and a value goes once one of its objects is collected.
+ * Values each derived from a sequence, such as a module's items or an input's arguments: the same
+ * items, by identity, in the same order find a value again. It costs a lookup per item, whatever
+ * the memo holds.
  */
-export class SequenceMemo<Item extends object, Value> {
+export class SequenceMemo<Item, Value> {
   readonly #root: SequenceNode<Item, Value> = {};
+  readonly #stepCache: StepCache<Item>;
+
+  /** A memo whose steps `stepCache` keeps. */
+  constructor(stepCache: StepCache<Item>) {
+    this.#stepCache = stepCache;
+  }
 
   /** The value `compute` gives for `items`, computed the first time they are asked for. */
   get(items: readonly Item[], compute: () => Value): Value {
     let node = this.#root;
     for (const item of items) {
-      node.next ??= new WeakMap();
+      node.next ??= this.#stepCache<SequenceNode<Item, Value>>();
       node = memo(node.next, item, () => ({}));
     }
     node.found ??= { value: compute() };
@@ -55,7 +71,7 @@ export class SequenceMemo<Item extends object, Value> {
  * One step of a sequence: the steps after it, and the value of the sequence ending at it. A step
  * that ends a sequence needs no `next`, so it is made once a longer sequence goes through it.
  */
-interface SequenceNode<Item extends object, Value> {
-  next?: WeakMap<Item, SequenceNode<Item, Value>>;
+interface SequenceNode<Item, Value> {
+  next?: MemoCache<Item, SequenceNode<Item, Value>>;
   found?: { readonly value: Value };
 }

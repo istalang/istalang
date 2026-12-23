@@ -45,6 +45,7 @@
 import type { Equality } from '../../equality.ts';
 import { sameItems } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
+import { SequenceMemo, strongly } from '../index.ts';
 import {
   type Entry,
   type Input,
@@ -62,7 +63,6 @@ import {
   unwalkedNotes,
   type WalkedEntries,
 } from './entry.ts';
-import { TupleMap } from './tuple-map.ts';
 import { UnchangedEntries } from './unchanged.ts';
 
 /** One kind of result, by key, computed once in its revision. */
@@ -121,7 +121,7 @@ export class Entries<Note> {
   readonly #tables = new Map<string, Table<Note>>();
   readonly #inputs = new Map<string, Input>();
   /** Each input read, by its name and arguments: read again, it answers alike. */
-  readonly #inputReads = new TupleMap<InputRead>();
+  readonly #inputReads = new SequenceMemo<unknown, InputRead>(strongly);
   /** The entries computing now, innermost last. */
   readonly #running: Entry<Note>[] = [];
   /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
@@ -136,7 +136,10 @@ export class Entries<Note> {
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
     this.#previous = previous && {
       revision: previous,
-      unchanged: new UnchangedEntries({ tables: this.#tables, inputs: this.#inputs }),
+      unchanged: new UnchangedEntries(this.#tables, (read) => {
+        const input = named(this.#inputs, read.input);
+        return input.equal(read.answer, this.#inputRead(read.input, input, read.args).answer);
+      }),
     };
     this.#observe = observe;
   }
@@ -242,18 +245,23 @@ export class Entries<Note> {
   }
 
   #readInput(name: string, input: Input, args: readonly unknown[]): unknown {
-    const read = this.#inputReads.get([name, ...args], () => ({
-      kind: 'input',
-      input: name,
-      args,
-      answer: input.read(...args),
-    }));
+    const read = this.#inputRead(name, input, args);
     const reader = this.#running.at(-1);
     const makesStandIn = this.#makingStandIns.length > 0 && this.#makingStandIns.at(-1) === reader;
     if (reader !== undefined && !makesStandIn) {
       logInput(reader, read);
     }
     return read.answer;
+  }
+
+  /** What `input`, named `name`, answers to `args` in this revision, read once. */
+  #inputRead(name: string, input: Input, args: readonly unknown[]): InputRead {
+    return this.#inputReads.get([name, ...args], () => ({
+      kind: 'input',
+      input: name,
+      args,
+      answer: input.read(...args),
+    }));
   }
 
   /**

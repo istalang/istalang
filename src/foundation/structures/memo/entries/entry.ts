@@ -39,7 +39,7 @@ export interface Input {
   readonly equal: Equality<unknown>;
 }
 
-/** An input's answer to some arguments: one object a revision, which every entry reading it logs. */
+/** An input's answer to some arguments: one object a revision, logged by every entry it computes. */
 export interface InputRead {
   readonly kind: 'input';
   readonly input: string;

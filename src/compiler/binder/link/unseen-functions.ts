@@ -7,12 +7,14 @@
  * checker took over about it.
  */
 
-import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
+import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
 import type { FunctionsEntity } from '../entities/functions.ts';
 
-const unseenFunctions = new SequenceMemo<Module['items'][number], Map<string, FunctionsEntity>>();
+const unseenFunctions = new SequenceMemo<Module['items'][number], Map<string, FunctionsEntity>>(
+  weakly,
+);
 
 /** The empty function set `name`, called in module `id` of `items` and declared by no scope, denotes. */
 export function unseenFunction(

@@ -26,7 +26,7 @@
 import { printer as docPrinter } from 'prettier/doc';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import type { NodeOf } from '../compiler/syntax/tree/node.ts';
-import { memo, SequenceMemo } from '../foundation/structures/memo/index.ts';
+import { memo, SequenceMemo, weakly } from '../foundation/structures/memo/index.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { codePrinter } from './format.ts';
@@ -60,7 +60,7 @@ export function normalizedCode(tree: SyntaxTree, node: SyntaxNode): NormalizedCo
   });
 }
 
-const codes = new SequenceMemo<SyntaxTree | SyntaxNode, NormalizedCode>();
+const codes = new SequenceMemo<SyntaxTree | SyntaxNode, NormalizedCode>(weakly);
 
 /** The characters marking a tree's printed nodes: an opening, a closing and the id's digits. */
 interface Marks {

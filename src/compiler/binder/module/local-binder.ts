@@ -23,7 +23,7 @@
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { type Convention, isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { callerParameter } from '../../../foundation/language/well-known/index.ts';
-import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
+import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { AssociatedType } from '../../syntax/declarations/associated-types.ts';
 import { isGenericDeclaration, type TypeBinder } from '../../syntax/declarations/binders.ts';
@@ -60,7 +60,9 @@ import type { LocalEntity, Scope, ScopeSnapshot } from './scope.ts';
 import { VisibilityNotes } from './visibility.ts';
 
 /** Per module, by its items, the entity of each bare name that may be any variant so named. */
-const variantsByModule = new SequenceMemo<Module['items'][number], Map<string, VariantsEntity>>();
+const variantsByModule = new SequenceMemo<Module['items'][number], Map<string, VariantsEntity>>(
+  weakly,
+);
 
 function isInvalid(node: SyntaxNode): node is Invalid {
   return node.kind === 'Invalid';

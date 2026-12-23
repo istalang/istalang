@@ -3,7 +3,7 @@
  * the prelude's are joined by a query on Bindings.
  */
 
-import { SequenceMemo } from '../../../foundation/structures/memo/index.ts';
+import { SequenceMemo, weakly } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 
@@ -19,7 +19,7 @@ export interface FunctionsEntity {
   readonly overloads: readonly FunctionDeclaration[];
 }
 
-const functionSets = new SequenceMemo<FunctionDeclaration, FunctionsEntity>();
+const functionSets = new SequenceMemo<FunctionDeclaration, FunctionsEntity>(weakly);
 
 /**
  * Intern a set by original declaration identity. Only an original binding has one home and

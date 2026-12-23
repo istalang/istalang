@@ -22,7 +22,7 @@
  * to it), so the nodes at an offset are found by descending from the root.
  */
 
-import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
+import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import type { FunctionDeclaration } from '../declarations/functions.ts';
 import type { Lambda } from '../expressions/closures/lambdas.ts';
@@ -125,7 +125,7 @@ export function nodesAt(tree: SyntaxTree, offset: number): readonly SyntaxNode[]
 /**
  * Each node's extent in each tree that holds it: a node reused across edits sits at other offsets.
  */
-const extents = new SequenceMemo<TreePlaces | SyntaxNode, Span>();
+const extents = new SequenceMemo<TreePlaces | SyntaxNode, Span>(weakly);
 
 /**
  * The text `node` and every node under it cover in `tree`'s text, through its body, members and

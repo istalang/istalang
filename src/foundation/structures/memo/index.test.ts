@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type MemoCache, memo, SequenceMemo } from './index.ts';
+import { type MemoCache, memo, SequenceMemo, weakly } from './index.ts';
 
 /** A cache counting its lookups. */
 function countingCache<Value>(): MemoCache<string, Value> & { lookups: number } {
@@ -45,13 +45,13 @@ describe('a value memoized on a sequence', () => {
   const [a, b] = [{}, {}];
 
   it('is computed once for the same objects in the same order', () => {
-    const sequences = new SequenceMemo<object, object>();
+    const sequences = new SequenceMemo<object, object>(weakly);
     const first = sequences.get([a, b], () => ({}));
     expect(sequences.get([a, b], () => ({}))).toBe(first);
   });
 
   it('is computed again for other objects, another order, or a prefix', () => {
-    const sequences = new SequenceMemo<object, object>();
+    const sequences = new SequenceMemo<object, object>(weakly);
     const first = sequences.get([a, b], () => ({}));
     expect(sequences.get([b, a], () => ({}))).not.toBe(first);
     expect(sequences.get([a], () => ({}))).not.toBe(first);
@@ -59,7 +59,7 @@ describe('a value memoized on a sequence', () => {
   });
 
   it('keeps a value computed for no objects, undefined included', () => {
-    const sequences = new SequenceMemo<object, undefined>();
+    const sequences = new SequenceMemo<object, undefined>(weakly);
     let computed = 0;
     sequences.get([], () => {
       computed += 1;
