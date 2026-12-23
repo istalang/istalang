@@ -21,6 +21,7 @@ export interface Setup {
 // biome-ignore lint/security/noSecrets: a commit's hash.
 const guideCommit = 'f3d4b37d80d912e17a1d5db875e844c5a5cf5a0e';
 /** The skill measured: the one we ship, or a draft of it in the folder `SKILL_BENCH_SKILL` names. */
+// biome-ignore lint/style/noProcessEnv: a run by hand names its draft, and nothing else is configured.
 const skill = env.SKILL_BENCH_SKILL ?? join(benchRoot, '../../skills/istalang');
 const noReferences: Files = new Map();
 
