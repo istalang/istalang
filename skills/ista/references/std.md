@@ -111,8 +111,9 @@ ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
 shared struct Shared<T> { value: T }
 # Another name for `T?`: a `T` or `none`.
 type Optional<T> = T?
-# `Pick` is the struct type with only the fields `K` names; `Omit` the one without them.
+# The struct type with only the fields of `S` that `K` names, which `S` must have.
 type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }
+# The struct type with the fields of `S` but those `K` names, which `S` need not have.
 type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }
 # A success, `Ok(value)`, or a failure, `Err(error)`: what a function gives when it can fail, as there are no exceptions.
 enum Result<T, E = Error>:

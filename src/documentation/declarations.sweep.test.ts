@@ -78,6 +78,9 @@ it.each(described)('$path offers every type with its static functions', ({ decla
 /** An operator or a static function. */
 const onType = /^op_|\./u;
 
+/** What takes any type, as `max(self: T, other: T)` does, or a function, whose type has no name. */
+const namesNoType = /self: (?:T,|inert fn\()/u;
+
 it.each(described)('$path groups every function on a type', ({ declarations }) => {
   const ungrouped = declarations
     .filter(({ kind, belongsTo }) => kind === 'function' && belongsTo === undefined)
@@ -85,7 +88,6 @@ it.each(described)('$path groups every function on a type', ({ declarations }) =
       ({ name, head }) => onType.test(name) || head.includes('(self:') || head.includes('  self:'),
     )
     .map(({ head }) => head)
-    // What takes any type, as `max(self: T, other: T)` does, is found under none.
-    .filter((head) => !head.includes('self: T,'));
+    .filter((head) => !namesNoType.test(head));
   expect(ungrouped).toEqual([]);
 });
