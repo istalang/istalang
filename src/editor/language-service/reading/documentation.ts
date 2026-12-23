@@ -20,8 +20,7 @@ import { programModule } from '../../../compiler/program/modules.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import { lineMapOf } from '../../../foundation/text/line-map.ts';
-import type { SourceText } from '../../../foundation/text/source-text.ts';
+import { lineMapOf, startsLine } from '../../../foundation/text/line-map.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { declaringNameOf, declaringNodeOf } from './declaring-node.ts';
 import { importedModule } from './namespaces.ts';
@@ -74,7 +73,7 @@ const commentMark = /^# ?/u;
 export function commentsAbove(tree: SyntaxTree, node: SyntaxNode): string | undefined {
   const { source } = tree;
   const { start } = extentIn(tree, node);
-  if (!startsLine(source, start)) {
+  if (!startsLine(source.text, start)) {
     return undefined;
   }
   const byLine = ownLineComments(tree);
@@ -99,15 +98,8 @@ function ownLineComments(tree: SyntaxTree): ReadonlyMap<number, string> {
     () =>
       new Map(
         comments
-          .filter(({ span }) => startsLine(source, span.start))
+          .filter(({ span }) => startsLine(source.text, span.start))
           .map(({ span }) => [lineMapOf(source).positionAt(span.start).line, textOf(source, span)]),
       ),
   );
-}
-
-/** Whether only spaces stand before `offset` on its line. */
-function startsLine(source: SourceText, offset: number): boolean {
-  const lines = lineMapOf(source);
-  const { start } = lines.lineSpan(lines.positionAt(offset).line);
-  return textOf(source, { start, end: offset }).trim() === '';
 }

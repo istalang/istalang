@@ -24,7 +24,12 @@ import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { type Edit, insertion } from '../../../foundation/text/edits.ts';
-import { indentationAt, lineEndAt, lineStartAt } from '../../../foundation/text/line-map.ts';
+import {
+  indentationAt,
+  lineEndAt,
+  lineStartAt,
+  startsLine,
+} from '../../../foundation/text/line-map.ts';
 import { encloses, type Span } from '../../../foundation/text/span.ts';
 import { getterSignatureFor, signatureFor } from '../signatures/signatures.ts';
 import { importsFor } from './import-edits.ts';
@@ -123,7 +128,7 @@ function fieldEdits(
     const { start } = spanIn(tree, associated.span);
     const before = text.slice(lineStartAt(text, start), start);
     return [
-      before.trim() === ''
+      startsLine(text, start)
         ? insertion(start, fields.map((field) => `${field}\n${before}`).join(''))
         : insertion(start, fields.map((field) => `${field}, `).join('')),
     ];

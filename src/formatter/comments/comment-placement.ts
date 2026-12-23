@@ -32,6 +32,7 @@ import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { typeListOf } from '../../compiler/syntax/types/readings.ts';
+import { startsLine } from '../../foundation/text/line-map.ts';
 import { encloses } from '../../foundation/text/span.ts';
 import {
   type CommentsOf,
@@ -312,8 +313,7 @@ function closedItem(tree: SyntaxTree, node: SyntaxNode, column: number): SyntaxN
   ) {
     const offset = extentIn(tree, last).start;
     const start = columnOf(source, offset);
-    const startsLine = source.text.slice(offset - start, offset).trim() === '';
-    if (holdsItemList(owner) && startsLine && start <= column) {
+    if (holdsItemList(owner) && startsLine(source.text, offset) && start <= column) {
       found = last;
     }
   }
