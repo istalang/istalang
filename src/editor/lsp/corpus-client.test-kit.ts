@@ -27,7 +27,7 @@ import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
-import { connectedClient, sharedClient, type TestClient } from './server.test-kit.ts';
+import { sharedClient, startedClient, type TestClient } from './server.test-kit.ts';
 
 export interface OpenDocument {
   /** Its path in the conformance tree, or its std module's name: what a test is titled by. */
@@ -84,18 +84,25 @@ export interface CorpusClient extends TestClient {
 /** An editor sweep: registers, against the slice's corpus client, the part of it `slice` runs. */
 export type CorpusSweep = (slice: Slice, client: () => CorpusClient) => void;
 
+/** The corpus client, made for the first of the worker's files that asks. */
+let ofWorker: Promise<CorpusClient> | undefined;
+
 /**
  * A client of a server for the corpus directory, with every document of `corpusDocuments` open,
- * shared by the tests of the calling file (`sharedClient`). It is ready once the server published
+ * shared by the tests of every file its worker runs, which open, change and close none of them:
+ * checking the corpus again for each slice cost more than most of its sweeps. It is ready once the server published
  * their diagnostics: it has checked the whole program then, so a test's first request costs what
  * it asks, not that check, which is long-limit work.
  */
 export function sharedCorpusClient(): () => CorpusClient {
-  return sharedClient(corpusClient, longTestTimeout);
+  return sharedClient(() => {
+    ofWorker ??= corpusClient();
+    return ofWorker;
+  }, longTestTimeout);
 }
 
 async function corpusClient(): Promise<CorpusClient> {
-  const client = await connectedClient(corpus.directory);
+  const { client } = await startedClient(corpus.directory);
   const diagnosed = Promise.all(corpusDocuments.map(({ uri }) => client.nextDiagnostics(uri)));
   await Promise.all(corpusDocuments.map(({ uri, text }) => client.open(uri, text)));
   const published = await diagnosed;
