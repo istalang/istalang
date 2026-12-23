@@ -44,6 +44,8 @@ const factsOf = new WeakMap<CodeFunction, RegisterFacts>();
 export function registerFactsOf(code: CodeFunction): RegisterFacts {
   return memo(factsOf, code, () => {
     const uses = usesOf(code);
+    // Read of few of an entry's versions, and most of what its facts cost.
+    let liveAfter: RegisterFacts['liveAfter'] | undefined;
     const writers = new Map<Register, number[]>();
     const labels = new Set<number>();
     code.instructions.forEach((subject, at) => {
@@ -59,7 +61,10 @@ export function registerFactsOf(code: CodeFunction): RegisterFacts {
       given: code.parameters.length + code.captures.length,
       uses,
       pinned: pinnedOf(code),
-      liveAfter: liveAfterIn(code, liveBefore(code, uses)),
+      liveAfter: (at) => {
+        liveAfter ??= liveAfterIn(code, liveBefore(code, uses));
+        return liveAfter(at);
+      },
       writers: (register) => writers.get(register) ?? [],
       labelled: (at) => labels.has(at),
     };

@@ -44,8 +44,11 @@ import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 import { OutOfFuel } from '../executions/out-of-fuel.ts';
 import { CapabilityRefused } from '../executions/refused-capabilities.ts';
 
-/** A stack frame's location: where it is, then its line and column. */
-const frameLocation = /(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;
+/**
+ * A stack frame's location: where it is, then its line and column. It starts where a word does:
+ * tried from every character, a long path is read again from each, at every error made.
+ */
+const frameLocation = /(?:^|[\s(@])(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;
 
 /** The line of the program's code `site` is made on (codegen/emit.ts). */
 const siteLine = 2;

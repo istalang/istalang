@@ -24,9 +24,10 @@ export function liveBefore(
   code: CodeFunction,
   { reads, writes }: RegisterUses,
 ): readonly ReadonlySet<Register>[] {
+  const successors = code.instructions.map(successorsOf);
   const predecessors: number[][] = code.instructions.map(() => []);
-  code.instructions.forEach((subject, at) => {
-    for (const next of successorsOf(subject, at)) {
+  successors.forEach((each, at) => {
+    for (const next of each) {
       predecessors[next]?.push(at);
     }
   });
@@ -34,13 +35,12 @@ export function liveBefore(
   const live: Set<Register>[] = code.instructions.map((_, at) => new Set(reads(at)));
   /** Adds to what `at` finds live what its successors do that it doesn't write; whether that grew. */
   const grew = (at: number): boolean => {
-    const subject = code.instructions[at];
     const found = live[at];
-    if (subject === undefined || found === undefined) {
+    if (found === undefined) {
       return false;
     }
     const before = found.size;
-    for (const next of successorsOf(subject, at)) {
+    for (const next of successors[at] ?? []) {
       for (const register of live[next] ?? []) {
         if (written[at]?.has(register) !== true) {
           found.add(register);
