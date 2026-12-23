@@ -49,7 +49,13 @@ import type { Hints } from '../../rules/annotations/hints/index.ts';
 import type { KeyedDeclaration } from '../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../surface/used-code.ts';
 import type { Expansion } from './expansion/functions.ts';
-import { isMistakenText, itemAt, type TextMistake, textMistakesIn } from './mistaken-text.ts';
+import {
+  isMistakenText,
+  itemAt,
+  itemHolding,
+  type TextMistake,
+  textMistakesIn,
+} from './mistaken-text.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
 import { placedDiagnostics } from './placed-diagnostics.ts';
 import { UnreadChoices } from './unread-choices.ts';
@@ -304,10 +310,7 @@ export class UsedCode implements UsedCodeQueries {
   }
 
   #holding(module: ModuleId, node: SyntaxNode): UsedItem {
-    const outermost = this.#checks.checker.inputs.holdersOf(module, node).at(-1);
-    const item = programModule(this.#program, module).tree.root.items.find(
-      (each): each is Declaration => each.kind !== 'Invalid' && each === outermost,
-    );
+    const item = itemHolding(this.#checks.checker, module, node);
     return { item: item ?? unreachable('A declaration stands in no top-level item.'), module };
   }
 

@@ -20,9 +20,8 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { itemHolding } from '../../../lookup/holders.ts';
 import type { CheckedClean } from '../../../surface/declared/constants/constant-evaluator.ts';
-import { isMistakenText, textMistakesIn } from '../mistaken-text.ts';
+import { isMistakenText, itemHolding, textMistakesIn } from '../mistaken-text.ts';
 
 /** What `checker` answers lowering of the entry computing the value of `constant`, of `module`. */
 export function checkedCleanOf(
@@ -32,7 +31,7 @@ export function checkedCleanOf(
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
-    const item = itemHolding(checker.inputs.treeOf(declaring), node);
+    const item = itemHolding(checker, declaring, node);
     if (item === undefined) {
       return true;
     }

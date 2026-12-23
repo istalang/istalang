@@ -122,7 +122,7 @@ export type CheckerNote =
 export type ModuleItems = SyntaxTree['root']['items'];
 
 /** An item whose code computing the constant at `at` of `module` lowered to run (§5.1). */
-export interface ConstantRunNote {
+interface ConstantRunNote {
   readonly kind: 'constantRun';
   readonly module: ModuleId;
   readonly at: AnchoredSpan;
