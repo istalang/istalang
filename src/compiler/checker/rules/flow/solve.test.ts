@@ -3,7 +3,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { FlowBlock, FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { leadsOn, runForward, runInOrder } from './solve.ts';
+import { subjectFlow } from './build/flow.test-kit.ts';
+import { runForward, runRecorded } from './solve.ts';
 
 /** A loop whose body tests `arms` conditions in turn, each going back to the top where it holds. */
 function loopOfArms(arms: number): FlowFunction {
@@ -55,42 +56,84 @@ describe('runForward', () => {
   });
 });
 
-/** Flows of blocks leading on, each to one or two later ones, by how far; the last returns. */
-const loopless = fc
-  .array(fc.tuple(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 })), { maxLength: 8 })
-  .map((steps): FlowFunction => {
-    const last = steps.length;
-    const blocks = steps.map(([near, far], block) => ({
-      operations: [],
-      exit: { kind: 'branch', to: [Math.min(block + near, last), Math.min(block + far, last)] },
-    }));
-    return {
-      blocks: [...blocks, { operations: [], exit: { kind: 'return', value: undefined } }],
-    } as unknown as FlowFunction;
-  });
+/**
+ * How `flow` was recorded: how often a block ran before recording began, and, by block, how many
+ * blocks reached each time it was recorded.
+ */
+function recordedRuns(flow: FlowFunction) {
+  const recorded = new Map<FlowBlock, number[]>();
+  let recording = false;
+  let unrecorded = 0;
+  runRecorded<ReadonlySet<number>>(
+    flow,
+    {
+      join: (states) => new Set(states.flatMap((state) => [...state])),
+      settled: (earlier, later) => earlier.size === later.size,
+      operation: (_, state) => state,
+      enter: (state) => {
+        unrecorded += 1;
+        return state;
+      },
+    },
+    {
+      entry: new Set(),
+      begin: () => {
+        recording = true;
+      },
+      record: (block, state) => {
+        if (recording) {
+          recorded.set(block, [...(recorded.get(block) ?? []), state.size]);
+        }
+        return new Set([...state, flow.blocks.indexOf(block)]);
+      },
+    },
+  );
+  return { unrecorded, sizes: flow.blocks.map((block) => recorded.get(block) ?? []) };
+}
 
-describe('runInOrder', () => {
-  it('runs each block reached once, from what reaches it settled', () => {
+/** Graphs of up to nine blocks, each going to one or two of them, numbered anyhow, or returning. */
+const flows = fc
+  .array(fc.option(fc.tuple(fc.nat(8), fc.nat(8)), { nil: undefined }), {
+    minLength: 9,
+    maxLength: 9,
+  })
+  .map(
+    (exits) =>
+      ({
+        blocks: exits.map((to) => ({
+          operations: [],
+          exit: to === undefined ? { kind: 'return', value: undefined } : { kind: 'branch', to },
+        })),
+      }) as unknown as FlowFunction,
+  );
+
+describe('runRecorded', () => {
+  it('records each block reached once, never a block no path reaches', () => {
     fc.assert(
-      fc.property(loopless, (flow) => {
-        const reached = new Map<FlowBlock, ReadonlySet<number>>();
-        const join = (states: readonly ReadonlySet<number>[]) =>
-          new Set(states.flatMap((state) => [...state]));
-        const run = (block: FlowBlock, state: ReadonlySet<number>) => {
-          expect(reached.has(block)).toBe(false);
-          reached.set(block, state);
-          return new Set([...state, flow.blocks.indexOf(block)]);
-        };
-        expect(leadsOn(flow)).toBe(true);
-        runInOrder<ReadonlySet<number>>(flow, { join }, { entry: new Set(), run });
-        expect(flow.blocks.map((block) => reached.get(block))).toEqual(
-          passedThrough(flow).reaching,
+      fc.property(flows, (flow) => {
+        const { sizes } = recordedRuns(flow);
+        const { reaching } = passedThrough(flow);
+        expect(sizes.map(({ length }) => length)).toEqual(
+          reaching.map((state) => (state === undefined ? 0 : 1)),
         );
       }),
     );
   });
 
-  it('is for no flow that loops', () => {
-    expect(leadsOn(loopOfArms(2))).toBe(false);
+  it('records a function that branches on its one run, however the builder numbers its blocks', () => {
+    const flow = subjectFlow(
+      'if n > 1: n + 1 else if n > 0: n + 2 else: n\n  let m = if n > 3: 1 else: 2\n  m',
+    );
+    const { unrecorded, sizes } = recordedRuns(flow);
+    expect(flow.blocks.length).toBeGreaterThan(3);
+    expect(sizes.filter(({ length }) => length === 1).length).toBeGreaterThan(3);
+    expect(unrecorded).toBe(0);
+  });
+
+  it('runs a loop to its fixed point before it records', () => {
+    const flow = loopOfArms(3);
+    const { unrecorded, sizes } = recordedRuns(flow);
+    expect(unrecorded).toBeGreaterThanOrEqual(flow.blocks.length);
+    expect(sizes.map(({ length }) => length)).toEqual(flow.blocks.map(() => 1));
   });
 });

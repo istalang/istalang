@@ -12,8 +12,8 @@
  *   paths from what it may reach.
  * - **Unseen code** (design.md §5.5) may make what it can reach reach each other as their types
  *   allow, the declaration graph's answer; what reaches those comes to reach that too.
- * - **Findings are made once,** on the last run over the fixed point, whose states hold every
- *   earlier one's (`recording`).
+ * - **Findings are made once,** on the run over the states the function settles on, its only run where
+ *   it has no loop (`recording`).
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -154,7 +154,7 @@ export class BodyAnalysis {
     this.separates = nesting.separates;
   }
 
-  /** Whether findings are made: on the last run, over the fixed point (index.ts). */
+  /** Whether findings are made: on the run over the states it settles on (index.ts). */
   get recording(): boolean {
     return this.#recording;
   }

@@ -50,20 +50,25 @@ export interface CopyEvent {
 
 /**
  * The copy events among `openings`, of `copy`'s flow: those copying with or without a cause, a
- * disposal's only where one runs (holders/disposals.ts).
+ * disposal's only where one runs (holders/disposals.ts). They come by where they stand in the flow,
+ * whatever order its analysis ran in: of the demands at one place, a report keeps the last.
  */
 export function copyEventsOf(
   copy: CopyFlow,
   summaryAt: SummaryAt,
   openings: readonly CopyOpening[],
 ): readonly CopyEvent[] {
-  return openings.flatMap((opening) => {
-    const at = positionOf(copy, opening.at);
-    return at === undefined ||
-      (opening.by === 'disposal' && !disposesAt(copy, summaryAt, { opening, at }))
-      ? []
-      : eventOf(copy, opening, at);
-  });
+  return openings
+    .flatMap((opening) => {
+      const at = positionOf(copy, opening.at);
+      return at === undefined ||
+        (opening.by === 'disposal' && !disposesAt(copy, summaryAt, { opening, at }))
+        ? []
+        : eventOf(copy, opening, at);
+    })
+    .toSorted(({ at: first }, { at: second }) =>
+      first.block === second.block ? first.index - second.index : first.block - second.block,
+    );
 }
 
 /** Where `at` stands in `copy`'s flow: an operation's position, or past a block's last one. */
