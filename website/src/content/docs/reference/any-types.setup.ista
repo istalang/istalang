@@ -1,0 +1,2 @@
+extern fn sendEmail(to: String, text: String)
+extern fn sendText(to: String, text: String)

@@ -1,6 +1,6 @@
 ---
 title: Marks
-description: A mark is the word ista or live before a function. It decides which functions the code may call and which values it may hold, and the compiler checks both.
+description: A mark is a word before fn that says whether a function is durable or live. It decides which functions the code may call and which values it may hold.
 references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
 next:
@@ -45,8 +45,10 @@ Two bridges lead across:
 A direct call is refused:
 
 ```ista error 5607
-ista async fn hurry(id: String) -> Result<String>:
-  await charge(id, 40)
+live fn redraw(): return
+
+ista fn finish(id: String):
+  redraw()
 ```
 
 ## What code may hold

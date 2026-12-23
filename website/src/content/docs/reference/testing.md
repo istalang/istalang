@@ -71,6 +71,8 @@ A test passes when its function returns. An instance that still waits then is dr
 A **setup** is a function that prepares for a test, runs it, and tidies up after it. It takes the test as a function and calls it in its middle:
 
 ```ista title="shop.test.ista"
+from '/std/testing' import *
+
 struct Shop { items: Array<Item> }
 
 ista async fn withShop(body: ista async fn(Shop)):
@@ -103,6 +105,8 @@ This suite is an `ista fn`, because a clock belongs to [durable code](/reference
 A [comprehension](/reference/comprehensions/) makes a test for each value, and `...` puts them among the others:
 
 ```ista title="cases.test.ista"
+from '/std/testing' import *
+
 @Suite{"cases"}
 fn cases() -> Array<Test>: [
   ...[for price in [10, 500]:

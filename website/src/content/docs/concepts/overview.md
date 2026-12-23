@@ -25,7 +25,7 @@ ista async fn leave(days: Int):
   tellSam(if approved: "Enjoy your days off." else: "Not this time.")
 ```
 
-`leave` asks Dana and then waits at the `await`. Dana's answer comes in through `answer`, which puts it in the inbox `answers`, a queue of messages that `leave` reads from. The three parts below make this work.
+The word `ista` marks code that is saved while it waits, [durable code](/concepts/durable-and-live/). `leave` asks Dana and then waits at the `await`. Dana's answer comes in through `answer`, which puts it in the inbox `answers`, a queue of messages that `leave` reads from. The three parts below make this work.
 
 ## Your application is the host
 

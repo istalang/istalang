@@ -99,4 +99,4 @@ If the inbox is empty, the `await` waits until something arrives. If the payment
 
 A report from outside can come twice, because services send again when they are unsure that you heard them. The second one would wait in the inbox like a new payment. Where that matters, send the report's id along and skip one you have seen.
 
-An inbox never makes its sender wait. A [slot](/reference/slots/), which holds a single value, does.
+An [inbox](/reference/inboxes/) never makes its sender wait. A [slot](/reference/slots/), which holds a single value, does.

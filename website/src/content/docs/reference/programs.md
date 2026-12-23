@@ -63,7 +63,7 @@ live async fn payAndWait() -> String:
 A host of your own needs no `main`. It starts plain and live functions by their names, and calls durable ones into an instance. [Write a host in Node.js](/how-to/node-host/) shows how.
 
 :::caution[Watch out]
-A store belongs to one of the two: a `main` that opens it, or a host that runs the instances in it. Using both at once would run an instance twice.
+A store belongs to one of the two: a `main` that opens it, or a host that runs the instances in it. They must never run at the same time, and nothing checks that for you.
 :::
 
 ## Several programs in one package

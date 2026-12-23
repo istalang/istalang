@@ -10,7 +10,7 @@ next:
   - reference/json-values
 ---
 
-The language has no network, no files and no settings to read. It can calculate and wait. Whatever else a program does, such as looking up an order or sending an email, is done by a function that your application, the host, gives it.
+The language has no network, no files and no database. It can calculate and wait. Whatever else a program does, such as looking up an order or sending an email, is done by a function that your application, the host, gives it.
 
 ## The program declares, the host provides
 

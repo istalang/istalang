@@ -18,7 +18,7 @@ fn price(self: Room) -> Int: self.nights * self.rate
 
 A total over a list of either should be one function. A [generic function](/reference/generics/) alone can't do it, because most types have no `price` to call:
 
-```ista error 5210
+```ista error 5214
 fn total<T>(items: Array<T>) -> Int:
   items.reduce(0) fn(sum, item): sum + item.price()
 ```
@@ -105,9 +105,13 @@ fn next(self: &Countdown) -> Int?:
   self.left
 
 fn firstOf<T, S: Source<T>>(source: &S) -> T?: source.next()
+
+fn example() -> Int?:
+  let launch = Countdown{left: 3}
+  firstOf(&launch)                           # 2
 ```
 
-`Self` is the type that meets the trait, here `Countdown`. `T` is what it gives, here `Int`.
+`Self` is the type that meets the trait, here `Countdown`. `T` is what it gives, here `Int`, which the compiler reads from its `next`. The `&` lets a function [change the caller's variable](/reference/references/), since counting down changes `launch`.
 
 ## One trait built on others
 

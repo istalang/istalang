@@ -1,0 +1,13 @@
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+from '/std/time' import * as time
+
+extern fn reserve(seat: String)
+extern fn free(seat: String)
+extern fn tellWarehouse(order: String, text: String)
+
+ista const answers = Inbox.create<Bool>()
+
+ista async fn askCard(id: String, total: Int) -> Result<String>: Ok(`${id}-${total}`)
+ista async fn warehouse(order: String): await time.delay(1h)
+ista async fn remind(person: String): await time.delay(1d)

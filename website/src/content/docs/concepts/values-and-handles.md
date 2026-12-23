@@ -52,7 +52,7 @@ fn withoutCharge(order: Order) -> Order:
 
 Some things must exist once, and everyone should mean the same one: a queue of messages, a running call, a counter that several functions raise. A variable for such a thing holds a **handle**, which leads to it. Copying the handle copies only the way there.
 
-Inboxes and running calls are handles. You declare one of your own as a `shared struct`:
+Inboxes and running calls are handles. You declare one of your own as a [`shared struct`](/reference/shared-structs/):
 
 ```ista
 shared struct Counter { count: Int = 0 }
@@ -90,7 +90,7 @@ fn packed(items: Array<Item>) -> Array<Item>:
   cart
 ```
 
-The `&` holds for that one call. A function can't keep it, so nobody can change your variable later.
+The `&` holds for that one call. A function can't keep it, so nobody can change your variable later. [Changing the caller's variable](/reference/references/) has the rules.
 
 ## Another instance always gets a copy
 

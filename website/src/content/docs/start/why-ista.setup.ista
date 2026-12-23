@@ -1,0 +1,7 @@
+from '/std/time' import * as time
+
+extern fn askToSign(signer: String, contract: String)
+extern fn archive(contract: String)
+
+ista async fn signatureOf(signer: String): _ = signer
+ista async fn askPerson(person: String, id: String) -> String: person + id

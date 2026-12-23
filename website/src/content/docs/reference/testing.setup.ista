@@ -1,4 +1,3 @@
-from '/std/testing' import *
 from '/std/time' import * as time
 
 struct Item { name: String, price: Int }
