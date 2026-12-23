@@ -90,13 +90,17 @@ let ofWorker: Promise<CorpusClient> | undefined;
 /**
  * A client of a server for the corpus directory, with every document of `corpusDocuments` open,
  * shared by the tests of every file its worker runs, which open, change and close none of them:
- * checking the corpus again for each slice cost more than most of its sweeps. It is ready once the server published
- * their diagnostics: it has checked the whole program then, so a test's first request costs what
- * it asks, not that check, which is long-limit work.
+ * checking the corpus again for each slice cost more than most of its sweeps. It is ready once the
+ * server published their diagnostics: it has checked the whole program then, so a test's first
+ * request costs what it asks, not that check, which is long-limit work.
  */
 export function sharedCorpusClient(): () => CorpusClient {
   return sharedClient(() => {
-    ofWorker ??= corpusClient();
+    ofWorker ??= corpusClient().catch((error: unknown) => {
+      // The next file starts one of its own, failing by its own error if at all.
+      ofWorker = undefined;
+      throw error;
+    });
     return ofWorker;
   }, longTestTimeout);
 }
