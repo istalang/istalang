@@ -1,8 +1,0 @@
-from '/std/futures' import * as futures
-from '/std/inbox' import Inbox
-from '/std/runtime' import * as runtime
-from '/std/time' import * as time
-
-extern live async fn charge(card: String, id: String) -> Result<String>
-
-ista const packed = Inbox.create<Bool>()

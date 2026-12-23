@@ -8,6 +8,10 @@ references:
   - src/stdlib/random/random.ista
   - website/programs/shop/shop.mjs
   - website/programs/shop/store.mjs
+next:
+  - how-to/test-crashes
+  - how-to/retry
+  - concepts/awaits-and-commits
 ---
 
 A crash between two saves [makes the program repeat the calls it made since the last one](/concepts/awaits-and-commits/#outside-calls-are-the-exception). The program can't prevent it, since it can't know whether the first call arrived. So let the other side recognize a repeat. Where the key comes from depends on how you call.
@@ -75,8 +79,3 @@ An `extern fn` that durable code calls directly comes with a key. The host finds
 ## Test it
 
 [`spawnCrashingEveryAwait`](/how-to/test-crashes/) runs every stretch twice, so a test shows you which calls repeat.
-
-## See also
-
-- [Awaits and commits](/concepts/awaits-and-commits/), for what is saved when.
-- [Awaiting and jobs](/reference/awaiting/#work-that-touches-the-outside).

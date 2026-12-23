@@ -6,6 +6,11 @@ references:
   - src/stdlib/testing/testing.ista
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+next:
+  - how-to/test-time
+  - how-to/mock
+  - how-to/test-crashes
+  - std/testing
 ---
 
 ```ista title="remind.test.ista"

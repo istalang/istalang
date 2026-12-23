@@ -16,6 +16,7 @@ import type { Loader, LoaderContext } from 'astro/loaders';
 import { parseFrontmatter } from 'astro/markdown';
 import { setupPathOf } from 'istalang/documentation';
 import { withDiagramsDrawn } from './diagrams.ts';
+import { nextSection, type PageHead } from './next-pages.ts';
 import { writtenSections } from './page-list.ts';
 import { quotesProgram, readerText } from './page-text.ts';
 import { slugsOf } from './sections.ts';
@@ -27,20 +28,26 @@ interface Folders {
   readonly programs: string;
 }
 
+/** The folders, and the std's generated pages, which a written page may lead to. */
+interface Sources extends Folders {
+  readonly generated: readonly GeneratedPage[];
+}
+
 export function pagesLoader(): Loader {
   return {
     name: 'istalang-docs',
     load: async (context) => {
       const website = fileURLToPath(context.config.root);
-      const folders: Folders = {
+      const folders: Sources = {
         pages: join(website, 'src/content/docs'),
         programs: join(website, 'programs'),
+        generated: stdPages(),
       };
       const slugs = listedSlugs(folders.pages);
       context.store.clear();
       await Promise.all([
         ...slugs.map((slug) => loadWritten(slug, folders, context)),
-        ...stdPages().map((page) => loadGenerated(page, folders, context)),
+        ...folders.generated.map((page) => loadGenerated(page, folders, context)),
       ]);
       const writtenText = (slug: string) => readFileSync(join(folders.pages, `${slug}.md`), 'utf8');
       context.watcher?.add(folders.programs);
@@ -75,7 +82,7 @@ function listedSlugs(folder: string): readonly string[] {
   return listed;
 }
 
-async function loadWritten(slug: string, folders: Folders, context: LoaderContext): Promise<void> {
+async function loadWritten(slug: string, folders: Sources, context: LoaderContext): Promise<void> {
   const path = join(folders.pages, `${slug}.md`);
   const { frontmatter, content } = parseFrontmatter(readFileSync(path, 'utf8'), {
     // Its lines are left blank, so an example's line in an error is its line in the file.
@@ -87,7 +94,25 @@ async function loadWritten(slug: string, folders: Folders, context: LoaderContex
     setup: existsSync(setupPath) ? readFileSync(setupPath, 'utf8') : '',
     readProgram: (file) => readFileSync(join(folders.programs, file), 'utf8'),
   });
-  await store({ slug, data: frontmatter, body: body.trim() }, path, context);
+  const next = nextSection(nextOf(frontmatter), (each) => headOf(each, folders));
+  await store({ slug, data: frontmatter, body: `${body.trim()}${next}` }, path, context);
+}
+
+/** The slugs a page's front matter leads to; its shape is the collection's schema's to refuse. */
+function nextOf({ next }: Record<string, unknown>): readonly string[] {
+  return Array.isArray(next) ? next.map(String) : [];
+}
+
+/** The title and description of the page at `slug`, written or generated. */
+function headOf(slug: string, { pages, generated }: Sources): PageHead {
+  const path = join(pages, `${slug}.md`);
+  const head = existsSync(path)
+    ? parseFrontmatter(readFileSync(path, 'utf8')).frontmatter
+    : generated.find((page) => page.slug === slug);
+  if (head === undefined) {
+    throw new Error(`No page is at '${slug}', which a page's 'next' names.`);
+  }
+  return { title: String(head.title), description: String(head.description) };
 }
 
 async function loadGenerated(

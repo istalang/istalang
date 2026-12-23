@@ -17,7 +17,7 @@ ista async fn remind() -> Result<String>:
   Ok(time.now().format(berlin))
 ```
 
-In `ista` code, `now()` is the time the current segment started, so it only moves on after an
+In durable code, `now()` is the time the current segment started, so it only moves on after an
 `await`.
 """
 
@@ -39,14 +39,14 @@ struct Time:
 
 extern fn now() -> Time
   """
-  The current time. In `ista` code it is when the current segment started, so two calls with no
+  The current time. In durable code it is when the current segment started, so two calls with no
   `await` between them give the same time, as does a segment that runs again after a crash. In
   `live` code it is the clock.
   """
 
 extern K fn at<K in Persistence>(time: Time) -> Future<Unit, K>
   """
-  A timer that resolves at `time`, or at once if that has passed. In `ista` code the wait survives
+  A timer that resolves at `time`, or at once if that has passed. In durable code the wait survives
   restarts. In a test, `testing.withClock` makes it follow a fake clock.
   """
 

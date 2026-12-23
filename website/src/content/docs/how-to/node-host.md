@@ -12,6 +12,11 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/runtime/store.ts
   - website/src/content/docs/tools/runtime-api.md
+next:
+  - how-to/own-store
+  - how-to/deliver-events
+  - how-to/deploy
+  - tools/runtime-api
 ---
 
 `ista run` is a host for development. In production your own application runs the programs: it takes requests, provides the outside calls, and keeps instances in your database. This page builds one for a small shop. It takes about twenty minutes, and the result is a host you can reuse.
@@ -148,10 +153,3 @@ curl localhost:3000/payments -d '{"order":"7","id":"p1","euros":40}'
 A failed activation saves nothing, neither the instance's progress nor the event that woke it. The instance isn't frozen. If a timer woke it, the host above tries again in a minute. If a request did, the request fails, so its sender can repeat it.
 
 That is right when your database is down. It is wrong for a service that says no, since the job would fail again each time. Catch what you expect, and return an `Err`.
-
-## Next
-
-- [Deliver an event to a running workflow](/how-to/deliver-events/), which looks closer at `paid`.
-- [Look at a frozen instance](/how-to/fix-frozen/), for the order whose lamp has no shelf.
-- [Deploy a new version](/how-to/deploy/), for a second file in `builds`.
-- [JavaScript API](/tools/runtime-api/), for every option.

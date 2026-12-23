@@ -5,6 +5,10 @@ references:
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
   - docs/spec/04-types/02-unions.md
+next:
+  - reference/enums
+  - reference/unions-and-optionals
+  - reference/errors
 ---
 
 ```ista

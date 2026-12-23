@@ -1,11 +1,15 @@
 ---
 title: Install
-description: Istalang is one npm package. It brings the compiler, the test runner, the formatter and the language server.
+description: Ista is one npm package. It brings the compiler, the test runner, the formatter and the language server.
 references:
   - package.json
   - website/src/content/docs/tools/cli.md
   - website/src/content/docs/tools/editors.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
+next:
+  - start/quickstart
+  - start/coding-agents
+  - tools/editors
 ---
 
 You need Node.js 22.18 or later. Add the package to a project:
@@ -51,8 +55,3 @@ It prints the program's outcome, `"It works."`.
 ## Set up your editor
 
 `ista lsp` is a language server, so any editor that speaks the Language Server Protocol can show errors, types and completions. [Editors](/tools/editors/) shows how to connect it.
-
-## Next
-
-- [Quickstart](/start/quickstart/): a program that waits, is killed, and carries on.
-- [Set up your coding agent](/start/coding-agents/), if one writes code with you.

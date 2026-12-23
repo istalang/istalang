@@ -5,6 +5,10 @@ references:
   - docs/spec/13-modules-and-packages/02-packages.md
   - docs/spec/13-modules-and-packages/01-modules.md
   - src/stdlib/package/package.ista
+next:
+  - how-to/share-code
+  - reference/modules
+  - tools/cli
 ---
 
 ```ista title="package.ista"

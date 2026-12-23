@@ -10,6 +10,10 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/host/entries/instance-calls.ts
   - website/src/content/docs/how-to/node-host.md
+next:
+  - how-to/observe
+  - how-to/deploy
+  - concepts/errors-and-panics
 ---
 
 A frozen instance is the good outcome of a bug. Nothing went out half done, and everything it knew is still there. Now somebody has to look. This page uses the shop from [Write a host in Node.js](/how-to/node-host/). Build that first if you want to follow along.
@@ -118,8 +122,3 @@ A step that went over the host's [budget](/how-to/limit-code/) freezes too. `ret
 ## Hear about it
 
 Nobody watches a terminal. In the shop, `report.frozen` is called when an instance freezes, and again for those still frozen when the server starts. Send it where your team looks.
-
-## See also
-
-- [Errors and panics](/concepts/errors-and-panics/), for what should freeze and what shouldn't.
-- [Refuse bad input](/how-to/validate/), for what should be an `Err` instead.

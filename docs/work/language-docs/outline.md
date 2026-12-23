@@ -24,8 +24,8 @@ tags: [docs, outline]
 
 | Slug | Page | Question |
 | --- | --- | --- |
-| `what-is-istalang` | What Istalang is | Is this for my problem, and what does it replace? |
-| `why-istalang` | Why Istalang | Why a language, and not a library in the one I know? The reasons and limits of `design.md § Why Istalang`, each with a short program. |
+| `what-is-ista` | What Istalang is | Is this for my problem, and what does it replace? |
+| `why-ista` | Why Istalang | Why a language, and not a library in the one I know? The reasons and limits of `design.md § Why Istalang`, each with a short program. |
 | `install` | Install | How do I get `ista` and my editor working? |
 | `coding-agents` | Set up your coding agent | How do I give my agent the skill and `llms.txt`? |
 | `quickstart` | Quickstart | Can I see a program sleep, be killed, and carry on? |
@@ -56,10 +56,6 @@ tags: [docs, outline]
 | `processes-and-views` | Processes and views | How do I split an app into a durable process and the screens people see, and who checks who may do what? |
 | `reactive-state` | Reactive state | How do states and computed values keep a screen current? |
 
-## Coming from: `coming-from/`
-
-`python`, `typescript`, `kotlin`, `rust`, `workflow-engines` (Temporal, Restate, Step Functions). Each asks: what is
-the same, what differs, and what will trip me?
 
 # Look up: reference (P5b): `reference/`
 

@@ -11,6 +11,10 @@ references:
   - docs/spec/10-expressions-and-operators/02-operators.md
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
+next:
+  - concepts/lifetimes
+  - reference/shared-structs
+  - reference/references
 ---
 
 In most languages, giving a list to a function means it may change your list. Here it can't. An array is a value, like a number:
@@ -44,7 +48,7 @@ const there = Point{...here, y: 9}
 
 ### Why you must write `clone`
 
-Giving a value away costs nothing, since both sides read the same memory until one of them writes. That write makes the copy. Istalang wants to see such a copy in your code, so it asks for `clone` where a second holder is about to change its own:
+Giving a value away costs nothing, since both sides read the same memory until one of them writes. That write makes the copy. Ista wants to see such a copy in your code, so it asks for `clone` where a second holder is about to change its own:
 
 ```ista error 5230
 fn withOne(numbers: Array<Int>) -> Int:

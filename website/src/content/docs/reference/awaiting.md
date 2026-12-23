@@ -10,6 +10,11 @@ references:
   - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
   - website/src/content/docs/concepts/awaits-and-commits.md
   - src/stdlib/runtime/runtime.ista
+next:
+  - concepts/awaits-and-commits
+  - reference/futures
+  - reference/select
+  - how-to/idempotent-calls
 ---
 
 ```ista

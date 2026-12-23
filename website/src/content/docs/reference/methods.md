@@ -7,6 +7,10 @@ references:
   - docs/spec/06-functions/04-function-types-and-closures.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/13-modules-and-packages/01-modules.md
+next:
+  - reference/traits
+  - reference/overloads
+  - reference/functions
 ---
 
 ```ista

@@ -9,6 +9,10 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
   - website/src/content/docs/concepts/durable-and-live.md
+next:
+  - concepts/durable-and-live
+  - reference/closures
+  - reference/awaiting
 ---
 
 ```ista

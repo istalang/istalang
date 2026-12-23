@@ -8,6 +8,10 @@ references:
   - docs/spec/03-literals-and-values/04-numbers.md
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
+next:
+  - reference/built-in-traits
+  - reference/unions-and-optionals
+  - reference/literals
 ---
 
 ```ista

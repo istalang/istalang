@@ -6,6 +6,9 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+next:
+  - reference/patterns
+  - reference/unions-and-optionals
 ---
 
 ```ista

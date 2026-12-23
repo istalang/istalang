@@ -1,7 +1,7 @@
 {
   "name": "ista",
-  "displayName": "Istalang",
-  "description": "Istalang sources (.ista): highlighting, and the language server `ista lsp`",
+  "displayName": "Ista",
+  "description": "Ista sources (.ista): highlighting, and the language server `ista lsp`",
   "publisher": "local",
   "version": "0.0.1",
   "engines": {
@@ -23,7 +23,7 @@
       {
         "id": "ista",
         "aliases": [
-          "Istalang",
+          "Ista",
           "ista"
         ],
         "extensions": [
@@ -54,7 +54,7 @@
       }
     },
     "configuration": {
-      "title": "Istalang",
+      "title": "Ista",
       "properties": {
         "ista.server.path": {
           "type": "string",

@@ -89,7 +89,7 @@
   counter-reset: step;
 }
 
-:root:has([data-page-kind="Tutorial"]) .sl-markdown-content h2::before {
+:root:has([data-page-kind="Tutorial"]) .sl-markdown-content h2:not(#next)::before {
   counter-increment: step;
   content: counter(step, decimal-leading-zero) "  ";
   font-family: var(--font-code);

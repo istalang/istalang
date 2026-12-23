@@ -11,6 +11,10 @@ references:
   - docs/spec/08-generics-and-traits/03-trait-objects.md
   - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
+next:
+  - reference/unions-and-optionals
+  - reference/traits
+  - reference/generics
 ---
 
 You write types where they help a reader: on parameters, on fields, and on results. The compiler works out the rest, and checks all of it before anything runs. Four ideas explain most of what it says.
@@ -115,8 +119,3 @@ fn label(count: Int):
 
 - **Whether it can leave.** Data can be copied to another instance or to your host. An inbox or a timer can't. The compiler works this out from what a type contains. [Values and handles](/concepts/values-and-handles/) explains the difference.
 - **What code may run.** `ista`, `live` or no mark is a part of a function's type. [Durable and live code](/concepts/durable-and-live/) is about that.
-
-## See also
-
-- [Unions and optionals](/reference/unions-and-optionals/), [Traits and `any`](/reference/traits/) and [Generics](/reference/generics/), for the rules.
-- [Type conditions and shapes](/reference/type-conditions/) and [Computed types](/reference/computed-types/), when you write a library.

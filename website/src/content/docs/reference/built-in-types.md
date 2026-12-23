@@ -11,6 +11,11 @@ references:
   - docs/spec/03-literals-and-values/04-numbers.md
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/06-functions/04-function-types-and-closures.md
+next:
+  - reference/unions-and-optionals
+  - reference/literals
+  - std/types/string
+  - std/types/array
 ---
 
 ```ista

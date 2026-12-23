@@ -7,6 +7,10 @@ references:
   - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
   - docs/spec/19-standard-library/03-built-in-types.md
+next:
+  - reference/patterns
+  - reference/comprehensions
+  - reference/trailing-lambdas
 ---
 
 ```ista

@@ -5,6 +5,10 @@ references:
   - docs/spec/10-expressions-and-operators/05-comprehensions.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
   - docs/spec/19-standard-library/03-built-in-types.md
+next:
+  - reference/blocks-and-loops
+  - reference/computed-types
+  - std/types/array
 ---
 
 ```ista

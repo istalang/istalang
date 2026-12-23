@@ -49,7 +49,7 @@ const links: readonly (readonly [PartName, PartName])[] = [
 
 const views = [
   { value: 'old', label: 'The usual way' },
-  { value: 'new', label: 'In Istalang' },
+  { value: 'new', label: 'In Ista' },
 ] as const;
 
 /** The line the panel points at: where the purchase waits for days. */

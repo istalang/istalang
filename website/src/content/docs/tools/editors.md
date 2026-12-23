@@ -7,6 +7,10 @@ references:
   - .vscode/extensions/ista/package.json
   - src/editor/vscode-client/server-command.ts
   - src/editor/vscode-client/extension.ts
+next:
+  - tools/cli
+  - start/coding-agents
+  - tools/compiler-errors
 ---
 
 With the language server your editor shows errors as you type, completes names, shows a function's types and docs, goes to a definition, finds uses, renames, formats, and offers fixes for some errors.
@@ -74,7 +78,7 @@ It answers these requests:
 | completion, signature help, hover | |
 | definition, references, rename | |
 | document symbols, folding ranges | |
-| semantic tokens | colors from the compiler itself. An editor without a grammar for Istalang needs no other |
+| semantic tokens | colors from the compiler itself. An editor without a grammar for Ista needs no other |
 | inlay hints | the types you left out |
 | formatting, code actions | the format of `ista fmt`, and quick fixes |
 
@@ -84,7 +88,3 @@ A file belongs to the nearest `package.ista` above it, so one server can serve a
 
 - **No errors at all?** Run `npx ista check` in a terminal. If that works, the editor doesn't start the server: look at its log for the command it ran.
 - **"No module is named …"** in every file: the editor opened a folder outside the package. Open the one with `package.ista`, or one above it.
-
-## See also
-
-- [Set up your coding agent](/start/coding-agents/).

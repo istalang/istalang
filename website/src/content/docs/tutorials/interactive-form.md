@@ -19,6 +19,10 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - website/src/content/docs/concepts/processes-and-views.md
   - website/src/content/docs/how-to/deliver-events.md
+next:
+  - concepts/processes-and-views
+  - concepts/reactive-state
+  - how-to/node-host
 ---
 
 A form changes with every key somebody presses. A claim waits for days. You will write both as one program, sharing their types and rules, and neither loses anything in a restart. It takes about half an hour, and it assumes you have [installed `ista`](/start/install/).
@@ -190,9 +194,3 @@ npx ista test
 ✓ the claim › is too late after two days
 2 passed, 0 failed, 0 skipped.
 ```
-
-## Where to go next
-
-- [Processes and views](/concepts/processes-and-views/) says how to grow this into an app, and who checks who may do what.
-- [Write a host in Node.js](/how-to/node-host/) replaces `ista run` with your own server. There is no `passOn` then: a route calls `did`, as in [Deliver an event](/how-to/deliver-events/).
-- [`/std/reactives`](/std/reactives/) lists all of the functions used here.

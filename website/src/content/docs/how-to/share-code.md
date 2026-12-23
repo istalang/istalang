@@ -8,6 +8,10 @@ references:
   - website/programs/till/main.ista
   - docs/spec/13-modules-and-packages/01-modules.md
   - docs/spec/13-modules-and-packages/02-packages.md
+next:
+  - reference/packages
+  - reference/modules
+  - tools/cli
 ---
 
 Within one package you just import: `from './prices' import withTax`. When two programs need the same code, make it a package.
@@ -81,7 +85,3 @@ Prefer to take a function as a parameter. Then the package needs nothing from th
 - Run `ista check` and `ista test`.
 - Set `license`, and add the license's text as a file.
 - Changing a function's parameters breaks its users. Raise the version, and say so.
-
-## See also
-
-- [Packages](/reference/packages/), for overriding, sharing versions and every field.

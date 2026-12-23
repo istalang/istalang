@@ -11,6 +11,10 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - src/runtime/store.ts
   - website/src/content/docs/concepts/durable-and-live.md
+next:
+  - concepts/reactive-state
+  - how-to/node-host
+  - tools/runtime-api
 ---
 
 A built program is plain JavaScript, so it runs in a page like any other module. This tea timer counts down, and can be stopped:
@@ -82,8 +86,3 @@ For work that matters, keep the workflow on the server and only its screen in th
 - `program.start` gives a promise of how it ended: `{ kind: 'finished', outcome, … }`, or `{ kind: 'panicked', message, trace }`.
 - Everything the program may call is yours to give, so a program from somebody else can't reach the page's data by itself. [Limit what code can do](/how-to/limit-code/) has the rest.
 - With another bundler than Vite, tell it the same two things: use the packages `buffer` and `util` for the modules of those names, and define `process.env.NODE_DEBUG`.
-
-## See also
-
-- [JavaScript API](/tools/runtime-api/#istalanglive).
-- [Reactive state](/concepts/reactive-state/), for screens with more than one line.

@@ -10,6 +10,10 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/stdlib/inbox/inbox.ista
+next:
+  - how-to/deliver-events
+  - reference/select
+  - concepts/instances-and-messages
 ---
 
 ```ista

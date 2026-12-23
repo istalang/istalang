@@ -1,3 +1,0 @@
-extern fn count(names: Array<String>) -> Int
-
-ista async fn load(id: String) -> Int: id.length()

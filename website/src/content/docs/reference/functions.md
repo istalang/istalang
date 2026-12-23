@@ -8,6 +8,11 @@ references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/05-declarations/05-annotations.md
   - docs/spec/06-functions/05-trailing-lambdas.md
+next:
+  - reference/closures
+  - reference/methods
+  - reference/overloads
+  - reference/context-parameters
 ---
 
 ```ista
@@ -116,7 +121,3 @@ fn traced(message: String) -> String:
 ```
 
 It is `none` when the call goes through a function value or comes from the host. It can't be passed as an argument or declared.
-
-## See also
-
-[Methods](/reference/methods/) · [Overloads](/reference/overloads/) · [Closures](/reference/closures/) · [Context parameters](/reference/context-parameters/)

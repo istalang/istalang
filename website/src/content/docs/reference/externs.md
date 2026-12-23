@@ -10,6 +10,10 @@ references:
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/02-lexical-structure/03-docstrings.md
   - src/runtime/host/boundary/host-natives.ts
+next:
+  - concepts/host
+  - how-to/call-an-api
+  - how-to/node-host
 ---
 
 ```ista

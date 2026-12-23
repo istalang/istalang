@@ -9,6 +9,10 @@ references:
   - docs/spec/04-types/05-tuples.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
+next:
+  - reference/references
+  - concepts/values-and-handles
+  - reference/programs
 ---
 
 ```ista

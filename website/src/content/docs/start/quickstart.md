@@ -11,6 +11,10 @@ references:
   - src/cli/log-lines.ts
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/concepts/versions.md
+next:
+  - start/tour
+  - concepts/awaits-and-commits
+  - tutorials/approval
 ---
 
 This takes five minutes. You need the package you made in [Install](/start/install/): a folder with a `package.ista`, where `npx ista run` works.
@@ -90,8 +94,3 @@ npx ista test
 ```
 
 `withClock` gives the test a clock that only moves when you say so, so twenty seconds pass at once. Five days would too.
-
-## Next
-
-- [A tour of the language](/start/tour/), to read any program in these docs.
-- [An approval workflow](/tutorials/approval/), which waits for a person instead of a clock.

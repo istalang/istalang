@@ -1,0 +1,1638 @@
+# The prelude: what every module sees without importing it (spec §19.1, §8.4, §12, §13.1).
+#
+# Built-in types the runtime implements are extern declarations, the same mechanism programs use
+# (§17.2). Primitive declarations keep their language representation (§4.1). The prelude
+# exports the numeric and string names from their home modules (§13.1).
+#
+# `Holds` and `Keeps` say what the runtime's handles hold and its natives keep, which no code shows
+# (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
+# they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
+"""
+Everything a program can use without importing it: the built-in types and their methods, futures,
+slots, `spawn`, errors, and the traits behind the language's syntax.
+
+```ista
+struct Item:
+  name: String
+  price: Int
+
+fn summary(items: Array<Item>) -> String:
+  const total = items.reduce(0, fn(sum, item): sum + item.price)
+  const names = items.map(fn item: item.name).join(", ")
+  `${names}: ${total}`
+```
+
+Values are never shared: changing one copy of an array, a map or a struct doesn't change another,
+and the compiler asks for `clone` where you make a second one to change. Only a `shared struct`,
+such as `Shared`, is one thing with many handles.
+"""
+
+from '/std/_endings' import resultOfEnding
+from '/std/lifetimes' import Holds, Keeps, Sends, Takes, UnboundedSize
+from '/std/math' import Float, Int
+from '/std/strings' import String
+
+from '/std/_attempts' export Cancelled, catch, try
+from '/std/_contexts' export Using
+from '/std/lifetimes' export Deferred, Holder, holder, onExit, start
+from '/std/math' export (
+  Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
+  op_compare, op_divide, op_multiply, op_negate, op_power
+  op_remainder, op_shiftLeft, op_shiftRight, op_subtract, toString
+)
+from '/std/strings' export (
+  at, includes, iterate, length, op_add, op_compare, op_index
+  String, toString
+)
+
+extern struct Bool
+  """`true` or `false`. Conditions take a `Bool` only: an empty string or a 0 isn't false."""
+
+extern struct None
+  """The type of `none`, which stands for a missing value. `T?` is `T | None`."""
+
+extern struct Unit
+  """The type of `()`, what a function gives when it has nothing to give."""
+
+extern struct Never
+  """
+  The type of what never gives a value, such as `panic`. It fits wherever any type is expected.
+  """
+
+# An array's items and a map's values are covariant (§8.1): an `Array<Int>` is an `Array<Int?>`,
+# rebuilt where its layout changes. A map's keys are invariant: widening them would rehash each.
+@UnboundedSize
+extern struct Array<gives T>
+  """
+  An ordered list, with JavaScript's method names. Changing one needs a `let`. A second copy is its
+  own list: `let b = clone(a)`, then `b.push(1)` leaves `a` as it was. `items[-1]` is the last item,
+  `items[1..3]` a part, and `[...a, ...b]` joins two. Loop with `for item in items`; there is no
+  `forEach`.
+  """
+
+@UnboundedSize
+extern struct Map<K, gives V>
+  """
+  Values by key, in the order the keys were first set. Write one as `["a": 1]`, or `[:]` for an
+  empty one. `ages["Ada"]` panics when the key is missing; `get` gives `none`. Keys are compared by
+  their value, so a struct can be one.
+  """
+
+# A weak reference holds nothing of its referent, which `deref` gives back.
+@Holds<()>
+extern shared struct WeakRef<T: Disposable>
+  """
+  A reference that doesn't keep its value alive: `WeakRef(inbox)`. `deref` gives the value while
+  something else holds it, and `disposed` waits until nothing does.
+  """
+
+# Data is simple, live or ista, and code is marked with the set of kinds it may handle (proposals 8,
+# 23): `live` code waits in memory and never commits, durable code commits at every wait, and
+# unmarked code handles neither, `Never`. `Persistence` is the two kinds, a mark is within it and
+# holds one at most, and a future is of the mark of the code waiting on it, its `Mode`.
+extern struct Live
+  """
+  The mark of `live` code and data: it runs in memory, can call the outside world, and is lost when
+  the process ends.
+  """
+
+extern struct Ista
+  """The mark `ista`, durable code's: it is saved at every `await`, and goes on after a restart."""
+
+# Either mark, for a function that works in both: `K async fn both<K in Persistence>()`.
+type Persistence = Live | Ista
+
+# A future (§15.2) is what an async call, a timer or a host gives: the run's object, which settles
+# once. What waits on it is the prelude's (`_Waiters`), which the run calls as it settles or is
+# disposed first. It holds its value and what waits on it, as a callback's chain is held from its
+# futures up (spec §16); a call's future also holds its call, which belongs to the language.
+@Holds<(T, _Waiters<T, K>, Fn<(esc T,), Unit, K>, Fn<(), Unit, K>)>
+extern shared struct Future<T, K in Persistence>:
+  """
+  A value that comes later: what an async call, a timer or a receive gives. `await` it for the
+  value. The work has already started, and stops when nothing holds the future any more: keep it in
+  a variable to let a call run alongside, or `drop` it to stop it. Leaving one unused is a compile
+  error. It settles once and then keeps its value. A failure is a `Result` inside it, never an
+  exception.
+  """
+  type Mode = K
+
+# What `await x` and a `select`'s case wait on (proposal 8, Rule 5): the waiting code makes `done`,
+# a resolver for that one wait, and calls `x.onAwait(done)`, which can't itself wait; the waiting
+# code resumes with what `done` is resolved with, waiting in `Mode`, its code's mark. A type meets it
+# with a `Mode` of its own, so its work starts only once it is awaited.
+trait Awaitable<T>:
+  """
+  Types that `await` and `select` can wait on. A future is one; declare `onAwait` to make your own,
+  and resolve `done` when the value is there. Keep `done`, or give it to something you wait on:
+  letting go of it unresolved panics.
+  """
+  type Mode in Persistence
+  Self.Mode fn onAwait(self: Self, done: Resolver<T, Self.Mode>)
+
+@Keeps{["self": ["done"]]}
+K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
+  """
+  Has `done` resolved with the future's value once it is there. `await` and `select` call this.
+  """
+  # A future resolves `done` at once when it has settled, else as it settles: whichever of the
+  # futures `done` is registered on resolves it first decides it, and the others do nothing (§15.2).
+  # What `done` comes down to deciding holds the future (`_registered`).
+  const resolution = done->resolution
+  if _registered(_decidedBy(resolution)) is _Call as waiting:
+    _awaiting(waiting, self)
+  if _settled(self): _ = _decides(done, _valueOf(self))
+  else:
+    const waiters = _registeredOn(self, done)
+    _cameToWait(self, _taken)
+    _awaitedBy(waiters)
+
+# Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
+# `future`.
+@Keeps{["future": ["done"]]}
+K fn _registeredOn<T, K in Persistence>(
+  future: Future<T, K>
+  done: Resolver<T, K>
+) -> _Waiters<T, K>:
+  const waiters = _waitersMade(future)
+  # Pushed before pruning: what pruning reads back through weak references, the analysis of
+  # lifetimes takes to reach anything of its type, `done` among them (§16).
+  waiters->resolvers.push(done)
+  _ = _pruned(waiters)
+  waiters
+
+# What waits on a pending future (`_waitersMade`): the resolvers registered on it, in order, those
+# that can't decide any more dropped as another comes or the future is asked about (`_pruned`);
+# whether a case waiting on it lost; what runs each time something comes to
+# wait on it; and what it keeps until it settles or is disposed.
+shared struct _Waiters<T, K in Persistence>:
+  resolvers: Array<Resolver<T, K>> = []
+  lost: Bool = false
+  awaited: Array<Fn<(), Unit, K>> = []
+  kept: Array<Fn<(), Unit, K>> = []
+
+# What waits on `future`, made as something first comes to wait on it: the run calls it as the
+# future settles, each resolver deciding with its value in the order registered (§15.2), or as it is
+# disposed first, each resolver cancelled and what it kept let go of at once (§16).
+K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
+  const found = _waitersOf(future)
+  if found.length() == 1: return found[0]
+  const waiters = new _Waiters<T, K>{}
+  K fn arrived(esc value: T):
+    const resolvers = clone(waiters->resolvers)
+    _emptied(waiters)
+    # Each resolver decides a wait of its own: each holds the value beside the others.
+    for resolver in resolvers:
+      _ = _decides(resolver, clone(value))
+
+  K fn disposed():
+    const resolvers = waiters->resolvers
+    _emptied(waiters)
+    for resolver in resolvers: _cancel(resolver->resolution)
+
+  K fn awaited(): _awaitedBy(waiters)
+
+  _wait(future, waiters, arrived, disposed, awaited)
+  waiters
+
+# Lets go of what `waiters` held for its future, which settled or was disposed.
+K fn _emptied<T, K in Persistence>(waiters: _Waiters<T, K>):
+  waiters->resolvers = []
+  waiters->awaited = []
+  waiters->kept = []
+
+# Drops the resolvers registered on `waiters`' future that can't decide any more: one that lost
+# marks the future as one a case lost on (§15.4), and one withdrawn gives up on nothing. An idle one
+# stays, marking it as one lost on for now. In place, as a pruned copy written back would hold what
+# it was read from, which the analysis of lifetimes can't tell from a cycle (§16). Whether one of
+# them may still decide.
+K fn _pruned<T, K in Persistence>(waiters: _Waiters<T, K>) -> Bool:
+  let mayDecide = false
+  let index = waiters->resolvers.length()
+  while index > 0:
+    index -= 1
+    const resolver = waiters->resolvers[index]
+    match _standing(resolver->resolution):
+      case MayDecide: mayDecide = true
+      case Idle: waiters->lost = true
+      case Lost:
+        waiters->lost = true
+        waiters->resolvers[index..index + 1] = []
+      case Withdrawn: waiters->resolvers[index..index + 1] = []
+  mayDecide
+
+# Whether `future` was given up on: pending, a case waiting on it lost, and nothing that may still
+# decide waits on it, so a slot passes it over (§15.4). It keeps nothing: what a follower's standing
+# runs (`_converted`) is code the analysis of lifetimes can't follow.
+@Keeps{[:]}
+K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
+  const found = _waitersOf(future)
+  if _settled(future) or found.length() == 0: return false
+  const waiters = found[0]
+  const mayDecide = _pruned(waiters)
+  waiters->lost and not mayDecide
+
+# Whether something waiting on `future` may still take what it gives: the run itself waiting on it
+# (`_followed`), or a resolver registered on it that may decide. A take
+# nothing waits on so yet, or only lost cases do, keeps its place in its slot, taking nothing (§15.1,
+# §15.4). It keeps nothing, as `_givenUp` doesn't.
+@Keeps{[:]}
+K fn _taken<T, K in Persistence>(future: Future<T, K>) -> Bool:
+  if _followed(future): return true
+  const found = _waitersOf(future)
+  found.length() == 1 and _pruned(found[0])
+
+# Has `run` run each time something comes to wait on `future`, while it is pending.
+@Keeps{["future": ["run"]]}
+K fn _whenAwaited<T, K in Persistence>(future: Future<T, K>, esc run: Fn<(), Unit, K>):
+  _waitersMade(future)->awaited.push(run)
+
+# Has `future` hold `kept` until it settles, or let go of it at once as it is disposed first.
+@Keeps{["future": ["kept"]]}
+K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>):
+  _waitersMade(future)->kept.push(kept)
+
+# A future of `U` following `future`, a `T`'s, as a function widened gives it (§6.4): it settles as
+# `future` does, in the same event, with what `convert`, a conversion's entry, makes of its value,
+# and leaves `future` as it is for whatever else reaches it. Widening awaits nothing, so its
+# resolver on `future` is registered as no wait is (`_registeredOn`): it reaches the follower
+# weakly and stands as the follower does, dropped once that is gone and idle while it is given up
+# on, so `future` is given up on with it (§15.4). Each wait on the follower is one on `future`, which
+# a slot serves where it stands (`_awaitedNow`); what runs it keeps `future` until the follower
+# settles, as an unwidened caller holds its call's future, and lets go of it at once as the
+# follower is disposed first, so the call stops as an unwidened one does (§16).
+K fn _converted<T, U, K in Persistence>(
+  future: Future<T, K>
+  esc convert: fn(T) -> U
+) -> Future<U, K>:
+  const follower = _pendingFuture<U, K>()
+  if _settled(future):
+    # The future keeps holding its value, which `convert` may run code changing meanwhile.
+    const value = clone(_valueOf(future))
+    _settle(follower, convert(value))
+    return follower
+  const following = WeakRef(follower)
+  K fn arrived(esc value: T) -> Bool:
+    if following.deref() is Future<U, K> as settling:
+      _settle(settling, convert(value))
+    true
+
+  K fn standing() -> _Standing:
+    if following.deref() is Future<U, K> as waited:
+      if _taken(waited): MayDecide else: Idle
+    else: Withdrawn
+
+  const registered = _registeredOn(
+    future
+    new Resolver<T, K>{
+      decide: arrived
+      resolution: new _Resolution<K>{decides: Follows(standing)}
+    }
+  )
+  drop registered
+  K fn awaited(): _awaitedNow(future)
+  _whenAwaited(follower, awaited)
+  follower
+
+# Runs what runs as something comes to wait on `waiters`' future (`_whenAwaited`): a resolver is
+# registered on it (`onAwait`), or a follower of it is awaited (`_awaitedNow`). Each tells the run
+# first (`_cameToWait`), which `waiters`' own `awaited` can't, as its future would hold itself.
+K fn _awaitedBy<T, K in Persistence>(waiters: _Waiters<T, K>):
+  for awaited in clone(waiters->awaited): awaited()
+
+# Runs what runs as something comes to wait on `future`, pending, as a follower of it is awaited
+# (`_converted`).
+K fn _awaitedNow<T, K in Persistence>(future: Future<T, K>):
+  const found = _waitersOf(future)
+  if found.length() == 1:
+    _cameToWait(future, _taken)
+    _awaitedBy(found[0])
+
+# One wait's one-shot resolver (Rule 5). A second `resolve` panics, and `tryResolve` says whether it
+# decided the wait, for races; once another case decided it, neither decides anything, and it is
+# cancelled as its waiter goes on with that case, even resolved to no effect. It is what it decides
+# with a value, `decide`, and the rest of it, which takes no value (`_Resolution`), so only what
+# passes the value on is compiled per type of value.
+shared struct Resolver<T, K in Persistence>:
+  """
+  Ends one wait by giving it its value. The language makes one for each `await` and each case of a
+  `select`, and hands it to `onAwait`; only a type of your own that can be awaited deals with one.
+  """
+  decide: Fn<(esc T,), Bool, K>
+  resolution: _Resolution<K>
+
+# A resolver's state. One let go of unresolved is cancelled, unless it is a case's never registered
+# on anything while its wait hasn't begun or still waits, which panics: an awaitable dropped it
+# (`_released`). It holds its `onCancel` callbacks and what it calls, never the futures it is
+# registered on.
+shared struct _Resolution<K in Persistence>:
+  decides: _Decides<K>
+  state: _ResolverState = Pending
+  cancels: Array<Fn<(), Unit, K>> = []
+  # A case's or a callback's: whether it, or a `Resolver.at` one deciding it, is registered.
+  registered: Bool = false
+
+# Where a resolver stands: pending; resolved; cancelled; withdrawn, cancelled by a `select` that
+# didn't wait (§15.4); or resolved to no effect, still to be cancelled.
+enum _ResolverState:
+  Pending
+  Resolved
+  Cancelled
+  Withdrawn
+  Unheeded
+
+# Whether a resolver in `state` was resolved, to effect or not.
+fn _wasResolved(state: _ResolverState) -> Bool:
+  state is Resolved or state is Unheeded
+
+# Whether a resolver in `state` may still be cancelled: pending, or resolved to no effect.
+fn _cancellable(state: _ResolverState) -> Bool:
+  state is Pending or state is Unheeded
+
+# What a resolver comes down to deciding (§16): a wait's case, the wait reached weakly, since its call
+# holds what its cases' chains are registered on, and that call's handle; the resolver a
+# `Resolver.at` one decides; a callback; or a future following the one it is registered on, which
+# `standing` tells where it stands, reached weakly (`_converted`).
+enum _Decides<K in Persistence>:
+  Case(wait: WeakRef<_Wait<K>>, call: _Call)
+  At(done: _Resolution<K>)
+  Callback
+  Follows(standing: Fn<(), _Standing, K>)
+
+# What a resolver stands for to a future it is registered on: it may still decide; it lost, decided
+# otherwise or let go of; it was withdrawn by a `select` that didn't wait, which gives up on nothing
+# (§15.4); or it is idle, a follower given up on that may be awaited again (`_converted`).
+enum _Standing { MayDecide, Lost, Withdrawn, Idle }
+
+# Where `resolution` stands (`_Standing`). An at-resolver stands for what the resolver it decides
+# does while pending.
+K fn _standing<K in Persistence>(resolution: _Resolution<K>) -> _Standing:
+  if resolution->state is Withdrawn: return Withdrawn
+  if not (resolution->state is Pending): return Lost
+  match resolution->decides:
+    case Case(_, _):
+      if _caseWait(resolution)?->decided is Undecided: MayDecide
+      else: Lost
+    case At(done): _standing(done)
+    case Callback: MayDecide
+    case Follows(standing): standing()
+
+# The wait `resolution`, a case's, decides, while its waiter holds it; none for any other.
+K fn _caseWait<K in Persistence>(resolution: _Resolution<K>) -> _Wait<K>?:
+  match resolution->decides:
+    case Case(weak, _): _waitOf(weak)
+    case _: none
+
+# Notes that `deciding`, what a resolver comes down to deciding (`_decidedBy`), is registered on
+# something, itself or through `Resolver.at` ones; the call of its wait, for a case's, which holds
+# what it is registered on while the wait lasts (§16, `_awaiting`).
+K fn _registered<K in Persistence>(deciding: _Resolution<K>) -> _Call?:
+  deciding->registered = true
+  match deciding->decides:
+    case Case(_, call): call
+    case _: none
+
+# What `resolution` comes down to deciding: itself, or what the resolver a `Resolver.at` one decides
+# comes down to.
+K fn _decidedBy<K in Persistence>(resolution: _Resolution<K>) -> _Resolution<K>:
+  match resolution->decides:
+    case At(done): _decidedBy(done)
+    case _: resolution
+
+@Keeps{[:]}
+K fn resolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T):
+  """Ends the wait with `value`. Panics if it was resolved before; `tryResolve` doesn't."""
+  if _wasResolved(self->resolution->state):
+    panic("A resolver was resolved twice.")
+  _ = _decides(self, value)
+
+@Keeps{[:]}
+K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T) -> Bool:
+  """Ends the wait with `value`, and says whether it did: `false` when it was decided before."""
+  _decides(self, value)
+
+# Resolves `resolver`, if pending, with `value`; whether that decided what it decides.
+K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, esc value: T) -> Bool:
+  const resolution = resolver->resolution
+  if not (resolution->state is Pending): return false
+  resolution->state = Resolved
+  const decide = resolver->decide
+  if decide(value): return true
+  resolution->state = Unheeded
+  false
+
+K fn Resolver.of<T, K in Persistence>(esc callback: Fn<(T,), Unit, K>) -> Resolver<T, K>:
+  """
+  A resolver that calls `callback` with the value, for waiting without an `await`. The callback runs
+  later, as a call of its own, so a `select` may have gone on with another case by then, and what the
+  callback was to get, such as a slot's value, is lost.
+  """
+  K fn later(value: T) -> Bool:
+    K fn called(): callback(value)
+    _later(called)
+    true
+
+  new Resolver<T, K>{
+    decide: later
+    resolution: new _Resolution<K>{decides: Callback}
+  }
+
+K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int) -> Resolver<T, K>:
+  """
+  A resolver that ends `done` with the value and `position`, for racing several futures through one
+  wait. `futures.first` is made this way.
+  """
+  # Resolved, it decides `done` in the same step, and it is pending while `done` is, so a race through
+  # several decides as a `select` case does.
+  K fn decided(esc value: T) -> Bool:
+    done.tryResolve((position, value))
+
+  const deciding = done->resolution
+  new Resolver<T, K>{
+    decide: decided
+    resolution: new _Resolution<K>{decides: At(deciding)}
+  }
+
+K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, esc callback: Fn<(), Unit, K>):
+  """
+  Runs `callback` once the wait goes on without this resolver, because another case won or nobody
+  waits any more, or at once if that has happened. It never runs once this resolver decided the
+  wait. Use it to stop the work the wait started.
+  """
+  const resolution = self->resolution
+  if resolution->state is Cancelled or resolution->state is Withdrawn:
+    _later(callback)
+  if _cancellable(resolution->state):
+    resolution->cancels.push(callback)
+
+K fn dispose<T, K in Persistence>(self: Resolver<T, K>):
+  """
+  Called by the runtime once nothing holds the resolver: the wait can no longer be ended through it.
+  """
+  _released(self->resolution)
+
+# A resolver's state is disposable only so its wait reaches it weakly (`_caseResolution`): letting
+# go of its resolver did what letting go of it does, as only what holds its resolver holds it.
+K fn dispose<K in Persistence>(self: _Resolution<K>): ()
+
+# A resolver let go of (`dispose`): cancelled, or, a case's never registered while its wait hasn't
+# begun or still waits, a panic: nothing can decide the wait through it any more (§15.2). Its trace
+# stands where the resolver was let go, which names who dropped it (§16).
+K fn _released<K in Persistence>(resolution: _Resolution<K>):
+  if (
+    resolution->state is Pending and
+      not resolution->registered and
+      resolution->decides is Case(weak, _) and
+      _stillWaiting(_waitOf(weak))
+  ):
+    panic(
+      "An awaitable dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
+    )
+  _cancel(resolution)
+
+# Whether `wait`, while its waiter holds it, hasn't begun, its cases still being given their
+# resolvers, or still waits.
+K fn _stillWaiting<K in Persistence>(wait: _Wait<K>?) -> Bool:
+  if wait is _Wait as waiting:
+    not waiting->known or waiting->decided is Undecided
+  else: false
+
+# Cancels `resolution`, still pending or resolved to no effect, running its `onCancel` callbacks;
+# `withdrawn` by a `select` that didn't wait. It keeps nothing of the resolution, which a resolver
+# let go of passes it.
+@Keeps{[:]}
+K fn _cancel<K in Persistence>(resolution: _Resolution<K>, withdrawn: Bool = false):
+  if _cancellable(resolution->state):
+    resolution->state = if withdrawn: Withdrawn else: Cancelled
+    const callbacks = resolution->cancels
+    resolution->cancels = []
+    for callback in callbacks: _later(callback)
+
+# One `await`'s or `select`'s wait (Rule 5): the call parked on it, how it was decided, whether its
+# call stopped at it, every case known, and what cancels each case's resolver, which it reaches
+# weakly, so a resolver an awaitable dropped is still let go of. Its call holds the futures its
+# cases' chains are registered on while it lasts (`_awaiting`).
+shared struct _Wait<K in Persistence>:
+  call: _Call
+  decided: _Decision = Undecided
+  known: Bool = false
+  # each takes whether its resolver is withdrawn
+  cancels: Array<Fn<(Bool,), Unit, K>> = []
+
+# How a wait was decided: not yet; for the case at `position`; or given up, by a `select` that
+# didn't wait, no case having decided it (§15.4).
+enum _Decision { Undecided, For(position: Int), GivenUp }
+
+K fn _wait<K in Persistence>(call: _Call) -> _Wait<K>:
+  new _Wait<K>{call}
+
+# A wait let go of, its waiter gone on or disposed, cancels the cases it wasn't decided for, and
+# what it held of what they wait on is let go of.
+K fn dispose<K in Persistence>(self: _Wait<K>):
+  _cancelledBut(clone(self->cancels), self->decided)
+  _waitEnded(self->call)
+
+# The wait `weak` reaches, while its waiter holds it.
+K fn _waitOf<K in Persistence>(weak: WeakRef<_Wait<K>>) -> _Wait<K>?:
+  weak.deref()
+
+# The resolver of `wait`'s case at `position`: resolved first among its wait's, it puts its value
+# into `into` and readies the waiting call to go on with its position, the other cases cancelled once
+# every case is known (`_losersCancelled`).
+K fn _caseResolver<T, K in Persistence>(
+  wait: _Wait<K>
+  position: Int
+  into: Shared<Array<T>>
+) -> Resolver<T, K>:
+  const weak = WeakRef(wait)
+  K fn decide(esc value: T) -> Bool:
+    if _waitOf(weak) is _Wait as waiting:
+      if waiting->decided is Undecided:
+        into->value = [clone(value)]
+        _decide(waiting, position)
+        return true
+    false
+
+  new Resolver<T, K>{decide, resolution: _caseResolution(wait)}
+
+# Where a case's resolver puts its value (`_caseResolver`), empty until then: an array, never an
+# optional, so a case's code is one instance for every type of value of one representation (§8.1).
+fn _caseInto<T>() -> Shared<Array<T>>:
+  new Shared<Array<T>>{value: []}
+
+# The value a case's resolver put into `into`, taken out: a resolver outliving its wait still
+# reaches `into`, and must not keep the value its waiter moved on with (§16).
+fn _caseTaken<T>(into: Shared<Array<T>>) -> T:
+  const taken = into->value
+  into->value = []
+  clone(taken[0])
+
+# Decides `wait` for `position`: readies its call to go on with it, the other cases cancelled once
+# every case is known.
+K fn _decide<K in Persistence>(wait: _Wait<K>, position: Int):
+  wait->decided = For(position)
+  _unpark(wait->call, position)
+  if wait->known: _losersCancelled(wait)
+
+# The state of the resolver of one of `wait`'s cases (`_caseResolver`), which `wait` cancels through
+# a weak reference once another case decides it.
+K fn _caseResolution<K in Persistence>(wait: _Wait<K>) -> _Resolution<K>:
+  const resolution = new _Resolution<K>:
+    decides: Case(WeakRef(wait), wait->call)
+  const weak = WeakRef(resolution)
+  K fn cancel(withdrawn: Bool):
+    if weak.deref() is _Resolution as pending:
+      _cancel(pending, withdrawn)
+
+  wait->cancels.push(cancel)
+  resolution
+
+# Notes that `wait`'s call stops at it, every case known: decided already, the others are cancelled.
+K fn _parking<K in Persistence>(wait: _Wait<K>):
+  wait->known = true
+  if wait->decided is For(_): _losersCancelled(wait)
+
+# Cancels the resolvers of the cases `wait` wasn't decided for: a `select`'s losers (§15.4), each
+# `onCancel` running right after the waiter.
+K fn _losersCancelled<K in Persistence>(wait: _Wait<K>):
+  const cancels = clone(wait->cancels)
+  wait->cancels = []
+  _cancelledBut(cancels, wait->decided)
+
+# Runs each of a wait's `cancels` but the one of the case it was `decided` for.
+K fn _cancelledBut<K in Persistence>(cancels: Array<Fn<(Bool,), Unit, K>>, decided: _Decision):
+  const kept: Int? = if decided is For(position): position
+  else: none
+  for index in 0..cancels.length():
+    if index != kept:
+      const cancel = cancels[index]
+      cancel(false)
+
+# The position `wait` was decided for already, as a `select` with an `else` asks (§15.4), its call going
+# on without parking; -1, as lowering reads it, where no case decided it, every case then withdrawn.
+K fn _decided<K in Persistence>(wait: _Wait<K>) -> Int:
+  if wait->decided is For(position):
+    _stayRunning(wait->call)
+    _losersCancelled(wait)
+    return position
+  wait->decided = GivenUp
+  const cancels = clone(wait->cancels)
+  wait->cancels = []
+  for cancel in cancels: cancel(true)
+  -1
+
+# The run's primitives the futures above stand on (ir-first design, decision 6).
+extern K fn _settled<T, K in Persistence>(future: Future<T, K>) -> Bool
+
+extern K fn _valueOf<T, K in Persistence>(future: Future<T, K>) -> T
+
+# What waits on `future`, pending, once something came to wait on it (`_wait`): none or one.
+extern K fn _waitersOf<T, K in Persistence>(future: Future<T, K>) -> Array<_Waiters<T, K>>
+
+# Whether the run itself waits on `future`, pending: a context's call waiting on its invocation, or
+# a caller in another instance following what a function this one holds answers, while that
+# caller's own code waits on what follows it.
+extern K fn _followed<T, K in Persistence>(future: Future<T, K>) -> Bool
+
+# Tells the run something of its own came to wait on `future` (`_awaitedBy`), and how it asks
+# whether that still takes what `future` gives (`_taken`): a future following, across instances,
+# what a function another instance holds answers tells that holder whenever it changes, which a
+# take it gave decides by.
+extern K fn _cameToWait<T, K in Persistence>(
+  future: Future<T, K>
+  taken: Fn<(Future<T, K>,), Bool, K>
+)
+
+# Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
+# as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
+# `awaited` is what the run calls as something of its own comes to wait on `future`, as a function
+# another instance holds is followed (`_whenAwaited`).
+@Keeps{["future": ["waiters", "arrived", "disposed", "awaited"]]}
+extern K fn _wait<T, K in Persistence>(
+  future: Future<T, K>
+  waiters: _Waiters<T, K>
+  esc arrived: Fn<(esc T,), Unit, K>
+  esc disposed: Fn<(), Unit, K>
+  esc awaited: Fn<(), Unit, K>
+)
+
+extern K fn _pendingFuture<T, K in Persistence>() -> Future<T, K>
+
+extern K fn _settle<T, K in Persistence>(future: Future<T, K>, value: T)
+
+# Settles each of `futures` with `value`, as one event.
+extern K fn _settleAll<T, K in Persistence>(futures: Array<Future<T, K>>, value: T)
+
+extern K fn _later<K in Persistence>(callback: Fn<(), Unit, K>)
+extern fn _unpark(call: _Call, position: Int)
+# Has `call` hold `future` until its wait is let go of (`_waitEnded`): a wait holds the futures its
+# cases' chains are registered on (§16), and a trace after it names `call` as awaiting each (§12).
+# The run holds it, as a future may reach what its callbacks do, so no value could hold it without a
+# cycle the analysis of lifetimes refuses.
+@Keeps{[:]}
+extern K fn _awaiting<T, K in Persistence>(call: _Call, future: Future<T, K>)
+
+# Lets go of what `call` holds for its wait (`_awaiting`).
+extern fn _waitEnded(call: _Call)
+extern fn _stayRunning(call: _Call)
+
+# What tethers a function's values to their instance (§6.4), the set of its captures' classes:
+# `Tethered` for what never leaves the instance that made it, `Disposing` for what may reach a
+# disposable. A sendable function's `Send` is `Never`, an inert one's `Tethered`, a plain one's
+# `Captures`.
+extern struct Tethered
+  """For the types of function values: marks one that can't leave the instance that made it."""
+
+extern struct Disposing
+  """For the types of function values: marks one that may keep something disposable alive."""
+
+# For the types of function values: what one that isn't `sendable` or `inert` may capture.
+type Captures = Tethered | Disposing
+
+# The one function type (§6.4): `Args` is the tuple of its parameters, `(A,)` for one, a pack, or
+# items written `&T` for parameters taken by reference. Every other spelling is its sugar:
+# `sendable live fn(A) -> R` is `Fn<(A,), R, Live, Never>`, `fn() using{g: G} -> R` is
+# `Fn<(), R, Never, Captures, {g: G}>`. `Context` is the struct of its context (§6.1), empty for none;
+# it is invariant, fitted by a conversion of its own.
+
+extern struct Fn<
+  takes Args
+  gives Result
+  gives Mark: Persistence = Never
+  # what tethers its values, a type within `Captures`
+  gives Send: Captures = Captures
+  # what its `using` clause takes
+  Context: {} = {}
+>
+  """
+  The type of every function value. Write `fn(Int) -> String`, `ista async fn(Order) -> Unit` or
+  `sendable fn()` instead; this long form is for generic code that takes a function apart.
+  """
+
+# What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.
+# `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.
+@Holds<()>
+extern sendable struct Instance<T>
+  """
+  A workflow that `spawn` started. `await order.result()` waits for its end. Letting go of this
+  doesn't stop the workflow. It can be sent to another instance, and is `==` only to itself.
+  """
+
+ista async fn result<T: Sendable>(self: Instance<T>) -> Result<T>:
+  """
+  Waits until the workflow ends: `Ok` with what it gave, or an `Err` with code `panic` if it
+  panicked.
+  """
+  resultOfEnding(await self._ended())
+
+# How an instance ended, as the run tells it: its outcome alone, finished, or none with its panic's
+# message and trace.
+extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(Array<T>, String, String), Ista>
+
+# Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
+# (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
+# the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
+@Sends
+extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
+  """
+  Starts a workflow of its own and goes on without waiting: `const order = spawn purchase(request)`.
+  It starts once this code is saved, at the next `await`, and lives on after the code that started
+  it. What it uses from here is copied, so that must be plain data. To run something alongside
+  within one workflow, just call an async function and keep its future.
+  """
+
+# Which function called the running one: what a function's `__caller` holds (§6.1), the key the
+# compiler spells for the calling function, as 16 hex digits of its name's digest, the same in
+# every build of the source. The runtime holds the text, so no code builds one in a form of its own,
+# and `==` and map keys compare callers.
+extern struct Caller
+  """
+  Which function made a call, for a library that tells its callers apart: reading `__caller` in a
+  function gives it. It stays the same between builds of the same source.
+  """
+
+extern fn toString(self: Caller) -> String
+  """The caller's key, 16 hex digits."""
+
+fn Caller.parse(text: String) -> Result<Caller>:
+  """Reads a caller's key as `toString` writes it."""
+  const read = Caller._read(text)
+  if read.length() == 1: Ok(read[0])
+  else: Err(Error.unparsed(text, "a caller's key"))
+
+# The caller `text` is the key of, if it is one.
+extern fn Caller._read(text: String) -> Array<Caller>
+
+# A slot (§15.1), empty or full: full, its one value is its contents' one item, so a value of any type,
+# `none` among them, fills it. Its waiting operations are one queue, longest waiter first, which
+# holds nothing (§16): it reaches each one's future, and a put's offer, weakly, so an operation its
+# holders let go of leaves the queue, as an inbox's retracted message does, and a put's value goes
+# with its future, which alone holds it while it waits. A put or read that can complete when it is
+# called completes then, its future settled, and a full slot never has a read waiting that it would
+# serve, nor an empty one such a put, so completing at once never jumps a waiter. A take waits until
+# it is awaited, even on a full slot, so a take a `select` evaluates but loses consumes nothing
+# (§15.4). Its operations declare what they keep: serving reads the queue's futures back through
+# weak references, which the analysis of lifetimes can't follow (§16).
+shared struct Slot<T>:
+  """
+  A place that holds one value or none, for calls of one workflow to hand things to each other.
+  `put` waits until it is empty, `take` until it is full. Every copy is the same place. For a queue,
+  use an `Inbox`.
+  """
+  contents: Array<T> = []
+  waiting: Array<_SlotOperation<T>> = []
+
+enum _SlotOperation<T>:
+  Put(future: WeakRef<Future<Unit, Ista>>, offer: WeakRef<_Offer<T>>)
+  Take(future: WeakRef<Future<T, Ista>>)
+  Read(future: WeakRef<Future<T, Ista>>)
+
+ista fn Slot.create<T>() -> Slot<T>:
+  """An empty slot."""
+  new Slot<T>{}
+
+@Keeps{["self": ["value"]]}
+ista fn put<T>(self: Slot<T>, esc value: T) -> Future<Unit, Ista>:
+  """
+  Fills the slot, once it is empty. On an empty slot this happens at once, even without an `await`.
+  Await what it gives or keep it: letting go of it withdraws a `put` still waiting.
+  """
+  const future = _pendingFuture<Unit, Ista>()
+  if self->contents.length() == 0:
+    self->contents = [value]
+    _settle(future, ())
+    _serve(self)
+  else:
+    const offer = new _Offer<T>{value}
+    self->waiting.push(Put(WeakRef(future), WeakRef(offer)))
+    _whenAwaited(future, _serving(self))
+    _keeps(future, _keeping(offer))
+  future
+
+# The value a waiting put fills its slot with, held by the put's future alone (`_keeping`), so the
+# value is let go of as the put settles or is disposed. Disposable only so its slot's queue reaches
+# it weakly.
+shared struct _Offer<T> { value: T }
+
+ista fn dispose<T>(self: _Offer<T>): ()
+
+# What keeps `offer` while its put waits; never called.
+ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
+  ista fn kept(): const retained = offer
+  kept
+
+# Empties the slot once it is full and the take is awaited, giving its value, which the slot no
+# longer holds: its future is settled through the queue's weak references, which the analysis of
+# lifetimes can't follow. Taking only once awaited, never as it is called, is what lets a take that
+# loses a `select` consume nothing (§15.4): the case awaited first decides the wait before a later
+# case's take is served, which the slot then passes over as given up on.
+@Keeps{[:]}
+@Takes
+ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
+  """
+  Waits for a value and takes it out. Only one of several takers gets it, the one that has waited
+  longest. It takes nothing until awaited, so a `take` that loses a `select` leaves the value there.
+  """
+  const future = _pendingFuture<T, Ista>()
+  self->waiting.push(Take(WeakRef(future)))
+  _whenAwaited(future, _serving(self))
+  future
+
+@Keeps{[:]}
+ista fn read<T>(self: Slot<T>) -> Future<T, Ista>:
+  """Waits for a value and leaves it there, so everyone who reads gets it."""
+  const future = _pendingFuture<T, Ista>()
+  if self->contents.length() == 1:
+    _settle(future, self->contents[0])
+  else:
+    self->waiting.push(Read(WeakRef(future)))
+    _whenAwaited(future, _serving(self))
+  future
+
+# What serves `slot`, run as an operation's future is awaited: one given up on is passed over, and
+# awaited again, it is served where it stands.
+ista fn _serving<T>(slot: Slot<T>) -> Fn<(), Unit, Ista>:
+  ista fn served(): _serve(slot)
+  served
+
+# Serves `slot`'s queue from its head, one event after another, as far as it can.
+ista fn _serve<T>(slot: Slot<T>):
+  let serving = true
+  while serving: serving = _servedOnce(slot)
+
+# Serves the next event of `slot`'s queue, if it can serve one: while it is full, the reads waiting
+# yield its value together, or else the first take something waits on to take (`_taken`) empties
+# it, so a `select` the reads decide has cancelled a losing take before it is reached; while it is
+# empty, the first waiting put fills it. What can't be served as the slot stands keeps its place:
+# puts while it is full, reads and takes while it is empty, a take nothing waits on to take. An
+# operation no longer held is dropped, one given up on, every case awaiting it lost, passed over
+# (§15.4).
+ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
+  const waiting = clone(slot->waiting)
+  const full = slot->contents.length() == 1
+  let readers: Array<Future<T, Ista>> = []
+  let kept: Array<_SlotOperation<T>> = []
+  for index in 0..waiting.length():
+    const operation = waiting[index]
+    match operation:
+      case Read(weak):
+        if _waiting(weak) is Future<T, Ista> as future:
+          if not full:
+            kept.push(operation)
+            continue
+          # Not pushed in place: a future pushed into a local it may reach would make the cycle §16
+          # forbids, which the analysis can't rule out.
+          readers = [...readers, future]
+        elif weak._held(): kept.push(operation)
+      case Take(weak):
+        if _waiting(weak) is Future<T, Ista> as future:
+          if not full or not _taken(future):
+            kept.push(operation)
+            continue
+          if readers.length() > 0:
+            return _readersServed(slot, readers, [...kept, ...waiting[index..]])
+          const value = slot->contents[0]
+          slot->contents = []
+          slot->waiting = [...kept, ...waiting[index + 1..]]
+          _settle(future, value)
+          return true
+        elif weak._held(): kept.push(operation)
+      case Put(weak, offered):
+        if _waiting(weak) is Future<Unit, Ista> as future:
+          if full:
+            kept.push(operation)
+            continue
+          # A put still waiting keeps its offer.
+          slot->contents = [offered._referent()->value]
+          slot->waiting = [...kept, ...waiting[index + 1..]]
+          _settle(future, ())
+          return true
+        elif weak._held(): kept.push(operation)
+  _readersServed(slot, readers, kept)
+
+# Settles `readers` with `slot`'s value as one event, `waiting` then its queue; whether there were any.
+ista fn _readersServed<T>(
+  slot: Slot<T>
+  readers: Array<Future<T, Ista>>
+  esc waiting: Array<_SlotOperation<T>>
+) -> Bool:
+  slot->waiting = waiting
+  if readers.length() == 0: return false
+  _settleAll(readers, slot->contents[0])
+  true
+
+# The future `weak` reaches, while something holds it and a case may still take what it gives.
+ista fn _waiting<U>(weak: WeakRef<Future<U, Ista>>) -> Future<U, Ista>?:
+  if weak.deref() is Future<U, Ista> as future:
+    if not _givenUp(future): return future
+  none
+
+extern fn WeakRef.from<T: Disposable>(value: T) -> WeakRef<T>
+  """The weak reference to `value`, as `WeakRef(value)`. Two to the same value are `==`."""
+
+fn deref<T: Disposable>(self: WeakRef<T>) -> T?:
+  """The value, or `none` once nothing holds it. Holding the result keeps it alive again."""
+  if self._held(): self._referent() else: none
+
+# Whether something still holds a weak reference's referent, which `_referent` then gives.
+extern fn _held<T: Disposable>(self: WeakRef<T>) -> Bool
+extern fn _referent<T: Disposable>(self: WeakRef<T>) -> T
+extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
+  """
+  Waits until nothing holds the value any more. Use it to notice that the other side of a
+  conversation is gone.
+  """
+
+# An async call's handle: whose wait a `_Wait` is (§15.2).
+extern shared struct _Call
+
+# A Shared value (§19.1) is a shared struct of any one value (§5.4): `new Shared{value: v}` makes
+# one, and `x->value` reads and writes it, for every copy.
+shared struct Shared<T>:
+  """
+  One value that several places can change: `const count = new Shared{value: 0}`, then `count->value
+  += 1`. Every copy is the same one. It can't be sent to another instance.
+  """
+  value: T
+
+# The cell a variable lives in when it is passed by `&` or a closure captures it (§7.3, §6.4),
+# which the runtime makes, reads and writes as it does a shared struct's.
+extern shared struct _Cell<T>
+
+# Disposal (§16): the runtime disposes a future and a slot once nothing holds them. Declaring their
+# `dispose` is what makes them Disposable (§8.4). A future's is the runtime's own. A slot's is ista,
+# so a slot is ista data, which only ista code handles (proposal 8, Rule 6); a slot dies along with
+# the values in it, so its disposal lets go of its contents, disposed in the slot's own round before
+# anything created before them.
+extern K fn dispose<T, K in Persistence>(self: Future<T, K>)
+  """
+  Called by the runtime once nothing holds the future: an async call stops where it waits, and a
+  timer is dropped.
+  """
+
+ista fn dispose<T>(self: Slot<T>):
+  """Called by the runtime once nothing holds the slot. The value in it goes with it."""
+  self->contents = []
+
+# `T?` is `T | None` (§4.2); this alias names it, so the statics declared on it are `T?`'s (§4.6).
+
+# Another name for `T?`: a `T` or `none`. A `T??` is just a `T?`. Take the value with `??`, `?.` or
+# `is`.
+type Optional<T> = T?
+
+fn Optional.default<T>() -> T?:
+  """`none`."""
+  none
+
+# `Pick` is the struct type with only the fields `K` names; `Omit` the one without them. Fields keep
+# their defaults and annotations. `Pick` takes only names the type has; `Omit` takes any.
+type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }
+type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }
+
+@MustUse{}
+enum Result<T, E = Error>:
+  """
+  A success, `Ok(value)`, or a failure, `Err(error)`: what a function gives when it can fail, as
+  there are no exceptions. `?` after one gives the value or returns the `Err` from the function.
+  Leaving one unused is a compile error; `_ =` discards it.
+  """
+  Ok(value: T)
+  Err(error: E)
+
+# What a cursor gives each time it is called (§8.4): the next item, or that there are no more. An
+# enum of its own, never `T?`, since an item may itself be `none` and `T??` is `T?`, so a stored
+# `none` would read as the end.
+enum Step<T>:
+  """What a cursor gives at each step of a `for`: the next item, or that there are no more."""
+  Next(value: T)
+  Done
+
+struct Error:
+  """
+  A failure: a `message` for people and a `code` for programs. `trace` fills itself in. Make one
+  with `Error{message: "Out of stock", code: "stock"}`, or use an enum of your own as the error of a
+  `Result`.
+  """
+  message: String
+  code: String
+  trace: String = _trace()
+
+enum RangeEnd:
+  """Where a range ends: before a number, `0..3`; at it, `0..=3`; or nowhere, `0..`."""
+  Open
+  Exclusive(value: Int)
+  Inclusive(value: Int)
+
+struct Range:
+  """
+  Whole numbers from `start` to `end`, written `0..3`, `0..=3` or `0..10 by 2`. In `[ ]` it selects
+  a part of an array or a string, where a negative position counts from the end. Loop over one with
+  `for i in 0..n`.
+  """
+  start: Int?
+  end: RangeEnd
+  step: Int = 1
+
+extern fn includes(self: Range, value: Int) -> Bool
+  """
+  Whether counting along the range reaches `value`, steps included. `3 in range` asks the same.
+  """
+
+extern fn panic(message: String) -> Never
+  """
+  Stops the workflow for a bug, never for a failure you expect: that is a `Result`. The workflow
+  freezes as it was last saved, for someone to look at and try again; nothing can catch it.
+  `runtime.isolate` keeps one from spreading.
+  """
+
+# What `a!` calls (§10.4): the value inside an optional or the `Ok` of a `Result`, else a panic. A
+# value of any other type comes into the optional overload, which the sugar warns of as redundant;
+# a `Result` whose error can't be written as text comes there too, which the sugar refuses. An
+# operand of no value, a `Never`, decides no type argument, each of which is then `Never` too (§4.1).
+fn _unwrap<T = Never>(value: T?) -> T:
+  value ?? panic("Force-unwrapped none.")
+
+fn _unwrap<T = Never, E: Stringable = Never>(value: Result<T, E>) -> T:
+  match value:
+    case Ok(ok): ok
+    case Err(error): panic(error.toString())
+
+fn toString(self: Error) -> String:
+  """The error's message, which is also what `!` panics with on an `Err`."""
+  self.message
+
+@Warn{"not implemented yet"}
+@BlocksRelease
+fn todo() -> Never:
+  """
+  Stands for code you haven't written yet, in a function of any type. It panics when reached, each
+  use is a warning, and a release build refuses it.
+  """
+  panic("not implemented")
+
+# Collections (§19.2, §10.2, §8.4). Indexing panics outside the bounds, while `at` and `get` return an
+# optional. Every sequence position counts a negative index from the end. A string
+# counts code points. Methods taking a function are code, below, since only code calls one.
+extern fn length<T>(self: Array<T>) -> Int
+  """How many items the array has."""
+
+fn at<T>(self: Array<T>, index: Int) -> T?:
+  """The item at `index`, or `none` outside the array."""
+  const position = _positionOf(index, self.length())
+  if position == -1: none else: self[position]
+
+confined extern fn push<T>(self: &Array<T>, esc item: T)
+  """Adds an item at the end, changing the array."""
+
+fn pop<T>(self: &Array<T>) -> T?:
+  """Takes the last item off and gives it, or `none` when the array is empty."""
+  if self.length() == 0: none else: self._popLast()
+
+# Removes and gives the last item of an array, which has one.
+@Takes
+extern fn _popLast<T>(self: &Array<T>) -> T
+
+@Warn{"write xs[a..b]"}
+extern fn slice<T>(self: Array<T>, start: Int = 0, end: Int? = none) -> Array<T>
+  """The items from `start` up to `end`. Write `items[start..end]` instead."""
+
+extern fn op_index<T>(self: Array<T>, key: Int) -> T
+  """
+  The item at `key`, counting from the end when negative. Panics outside the array; `at` gives
+  `none` there.
+  """
+
+extern fn op_index<T>(self: Array<T>, key: Range) -> Array<T>
+  """
+  A new array of the items a range selects. It never panics on a range past the ends: it gives what
+  there is.
+  """
+
+confined extern fn op_setIndex<T>(self: &Array<T>, key: Int, esc value: T)
+  """Changes the item at `key`. Panics outside the array: use `push` to add one."""
+
+confined extern fn op_setIndex<T>(self: &Array<T>, key: Range, esc value: Array<T>)
+  """
+  Puts the items of `value` in place of those the range selects, so the array may grow or shrink. A
+  range with a step needs exactly as many items as it selects, or panics.
+  """
+
+extern fn Array.default<T>() -> Array<T>
+  """An empty array."""
+
+# The first position of `item` at or after `from`, the last at or before it, as JavaScript's search
+# starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
+# `self[0..from]` applies, clamped to the array's ends, as strings' searches do; a last search from
+# before the start finds nothing.
+fn indexOf<T>(self: Array<T>, item: T, from: Int = 0) -> Int:
+  """Where `item` first stands at or after `from`, or `-1`."""
+  for position in self[0..from].length()..self.length():
+    if self[position] == item: return position
+  -1
+
+fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = none) -> Int:
+  """
+  Where `item` last stands at or before `from`, or `-1`. Without `from` it searches the whole array.
+  """
+  const end = from ?? self.length()
+  if end < -self.length(): return -1
+  let position = self[0..end].length()
+  if position == self.length(): position -= 1
+  while position >= 0 and self[position] != item: position -= 1
+  position
+
+fn unique<T>(self: Array<T>) -> Array<T>:
+  """A new array without repeats, each value where it first stood."""
+  let seen: Map<T, Unit> = [:]
+  for item in self:
+    if item not in seen: seen[item] = ()
+  seen.keys()
+
+fn contains<T>(self: Array<T>, item: T) -> Bool:
+  """As `includes`."""
+  self.includes(item)
+
+fn includes<T>(self: Array<T>, item: T) -> Bool:
+  """Whether an item is equal to this one. `item in items` asks the same."""
+  self.indexOf(item) >= 0
+
+fn reverse<T>(self: &Array<T>):
+  """Reverses the array in place, giving nothing. For a reversed copy, write `items[.. by -1]`."""
+  const last = self.length() - 1
+  self = [for position in 0..=last: self[last - position]]
+
+fn flat<T>(self: Array<Array<T>>) -> Array<T>:
+  """One array of the items of all the arrays in this one, one level deep."""
+  let items: Array<T> = []
+  for inner in self:
+    for item in inner: items.push(item)
+  items
+
+fn join(self: Array<String>, separator: String) -> String:
+  """
+  The strings as one, with `separator` between them. Turn other values into strings first:
+  `ages.map(fn age: String(age)).join(", ")`.
+  """
+  let joined = ""
+  for position in 0..self.length():
+    if position > 0: joined += separator
+    joined += self[position]
+  joined
+
+# What an array pattern reads once its length test passed (§11.3): the item `offset` from the start,
+# or from the end when negative, and the items between the first `before` and the last `after`.
+extern fn _patternItem<T>(self: Array<T>, offset: Int) -> T
+
+extern fn _patternRest<T>(self: Array<T>, before: Int, after: Int) -> Array<T>
+
+extern fn size<K, V>(self: Map<K, V>) -> Int
+  """How many entries the map has."""
+
+fn get<K, V>(self: Map<K, V>, key: K) -> V?:
+  """
+  The value for `key`, or `none`. When the map's values can be `none`, only `has` tells the two
+  apart.
+  """
+  const position = self._find(key)
+  if position == -1: none else: self._valueAt(position)
+
+# Where `key`'s entry is in a map's own order; -1 where it has none.
+extern fn _find<K, V>(self: Map<K, V>, key: K) -> Int
+
+# The value of the entry at `position` in a map's own order.
+extern fn _valueAt<K, V>(self: Map<K, V>, position: Int) -> V
+
+extern fn has<K, V>(self: Map<K, V>, key: K) -> Bool
+  """Whether the map has `key`. `key in map` asks the same."""
+
+extern fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
+  """Removes `key`, and says whether it was there."""
+
+extern fn op_index<K, V>(self: Map<K, V>, key: K) -> V
+  """The value for `key`. Panics when the map doesn't have it; `get` gives `none` then."""
+
+confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
+  """Sets the value for `key`. A new key goes last; one already there keeps its place."""
+
+extern fn Map.default<K, V>() -> Map<K, V>
+  """An empty map."""
+
+@Warn{"write m[k] = v"}
+fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
+  """Sets the value for `k`. Write `map[k] = v` instead."""
+  self[k] = v
+
+@AliasFor{"has"}
+fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
+
+@AliasFor{"has"}
+fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
+
+@AliasFor{"has"}
+fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
+
+fn keys<K, V>(self: Map<K, V>) -> Array<K>:
+  """The keys, in the order they were first set."""
+  [for key, _ in self: key]
+
+fn values<K, V>(self: Map<K, V>) -> Array<V>:
+  """The values, in the order of their keys."""
+  [for _, value in self: value]
+
+fn entries<K, V>(self: Map<K, V>) -> Array<(K, V)>:
+  """The key and value of each entry, as tuples, in order."""
+  [for entry in self: entry]
+
+# Where `index` falls in a sequence of `length`, counting from the end when negative; -1 past either
+# end (§10.2).
+extern fn _positionOf(index: Int, length: Int) -> Int
+
+# Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
+# order, a search only until it finds one.
+M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
+  """
+  A new array of what `f` gives for each item, in order. `f` can't wait: to call an async function
+  for each, map to futures and give those to `futures.all`.
+  """
+  [for item in self: f(item)]
+
+M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>:
+  """A new array of the items that `keep` gives `true` for."""
+  [for item in self if keep(item): item]
+
+M fn flatMap<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
+  """As `map`, for an `f` that gives an array each time, all joined into one."""
+  self.map(f).flat()
+
+M fn find<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
+  """The first item that `test` gives `true` for, or `none`."""
+  self._itemAt(self.findIndex(test))
+
+M fn findLast<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
+  """The last item that `test` gives `true` for, or `none`."""
+  self._itemAt(self.findLastIndex(test))
+
+M fn findIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
+  """Where the first item that `test` gives `true` for stands, or `-1`."""
+  for position in 0..self.length():
+    if test(self[position]): return position
+  -1
+
+M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
+  """Where the last item that `test` gives `true` for stands, or `-1`."""
+  let position = self.length() - 1
+  while position >= 0 and not test(self[position]): position -= 1
+  position
+
+@AliasFor{"some"}
+M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+
+@AliasFor{"every"}
+M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+
+M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
+  """Whether `test` gives `true` for any item. It is `false` for an empty array."""
+  self.findIndex(test) >= 0
+
+M fn every<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
+  """Whether `test` gives `true` for every item. It is `true` for an empty array."""
+  not self.some(fn item: not test(item))
+
+M fn reduce<T, A, M: Persistence>(self: Array<T>, mut initial: A, f: Fn<(mut A, T), A, M>) -> A:
+  """
+  Combines the items into one value, from `initial` on: `prices.reduce(0, fn(sum, price): sum +
+  price)`. `initial` comes first, unlike in JavaScript, and can't be left out.
+  """
+  for item in self: initial = f(initial, item)
+  initial
+
+fn sort<T: Comparable>(self: &Array<T>):
+  """
+  Sorts the array in place, smallest first, giving nothing. Numbers sort as numbers. Equal items
+  keep their order.
+  """
+  # A merge sort, which is stable.
+  self.sort(fn(left, right): op_compare(left, right))
+
+M fn sort<T, M: Persistence>(self: &Array<T>, order: Fn<(T, T), Int, M>):
+  """
+  Sorts the array in place by `order`, which gives a negative number when `left` goes first:
+  `people.sort(fn(left, right): left.age - right.age)`. Equal items keep their order.
+  """
+  self = _sorted(self, order)
+
+M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> Map<K, Array<T>>:
+  """
+  Puts the items into arrays by what `key` gives for each: `Map.groupBy(orders, fn order:
+  order.city)`.
+  """
+  let groups: Map<K, Array<T>> = [:]
+  for item in items:
+    const group = key(item)
+    groups[group] = [...(groups.get(group) ?? []), item]
+  groups
+
+# A map converted part by part (§8.1): each value made what `f` makes of it, its key kept.
+M fn _mapValues<K, V, W, M: Persistence>(self: Map<K, V>, f: Fn<(V,), W, M>) -> Map<K, W>:
+  let mapped: Map<K, W> = [:]
+  for (key, value) in self: mapped[key] = f(value)
+  mapped
+
+# The item at `position`, which a search found, or none for the -1 of a search that found none.
+fn _itemAt<T>(self: Array<T>, position: Int) -> T?:
+  if position < 0: none else: self[position]
+
+M fn _sorted<T, M: Persistence>(items: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
+  if items.length() <= 1: return items
+  const middle = div(items.length(), 2)
+  _merged(_sorted(items[..middle], order), _sorted(items[middle..], order), order)
+
+# `left` and `right`, each sorted, merged into one sorted array; `left`'s items go first on a tie.
+M fn _merged<T, M: Persistence>(
+  left: Array<T>
+  right: Array<T>
+  order: Fn<(T, T), Int, M>
+) -> Array<T>:
+  let merged: Array<T> = []
+  let fromLeft = 0
+  let fromRight = 0
+  while fromLeft < left.length() and fromRight < right.length():
+    if order(right[fromRight], left[fromLeft]) < 0:
+      merged.push(right[fromRight])
+      fromRight += 1
+    else:
+      merged.push(left[fromLeft])
+      fromLeft += 1
+  [...merged, ...left[fromLeft..], ...right[fromRight..]]
+
+# Iteration (§8.4): `iterate` gives a cursor, which gives the next item each time it is called and
+# `Done` once there are no more. A cursor holds what it runs over as `iterate` was given it, so
+# changing the original meanwhile changes nothing, and it persists as any closure does: a range's
+# holds its progress, never its items. An item shares its node with what the collection still
+# holds, so a loop writing its variable asks for a `clone` there (proposal 25B, rule 2).
+fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
+  """
+  Goes over the items. `for item in items` calls this. Changing the array inside the loop doesn't
+  change what it goes over.
+  """
+  _cursor(self.length(), fn position: self[position])
+
+fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
+  """
+  Goes over the entries. `for key, value in map` calls this. Changing the map inside the loop
+  doesn't change what it goes over.
+  """
+  _cursor(self.size(), fn position: self._entryAt(position))
+
+fn iterate(self: Range) -> fn() -> Step<Int>:
+  """
+  Goes over the numbers. `for i in range` calls this. A range with no end goes on until the loop is
+  left; one with no start panics.
+  """
+  const step = self.step
+  const bounds: (Int, Int?) = match self.end:
+    case RangeEnd.Open: (self._first(), none)
+    case _:
+      # Build the optional count here so the whole native tuple needs no conversion function.
+      const start, length = self._boundedSteps()
+      (start, length)
+  const first, count = bounds
+  _cursor(count, fn position: first + position * step)
+
+# The cursor takes an optional count. Istalang supplies none in the open case and wraps the
+# bounded count in the other, so each path reads the range once and natives return only ints.
+extern fn _first(self: Range) -> Int
+extern fn _boundedSteps(self: Range) -> (Int, Int)
+
+# The cursor reads the item at each position; an open count keeps advancing.
+fn _cursor<T>(count: Int?, esc item: fn(Int) -> T) -> fn() -> Step<T>:
+  let position = 0
+  fn next() -> Step<T>:
+    if position == count: return Done
+    position += 1
+    Next(item(position - 1))
+
+  next
+
+# The entry at `position` in a map's own order.
+extern fn _entryAt<K, V>(self: Map<K, V>, position: Int) -> (K, V)
+
+# Where the running frames are, innermost first, from the code that called for the value: the
+# default of an `Error`'s `trace`, which runs in an entry of its own (§5.2, §12).
+extern fn _trace() -> String
+
+fn toString(self: None) -> String:
+  """`none`."""
+  "none"
+
+fn toString(self: Bool) -> String:
+  """`true` or `false`."""
+  if self: "true" else: "false"
+
+fn Bool.parse(text: String) -> Result<Bool>:
+  """Reads `true` or `false`, and nothing else."""
+  if text == "true": Ok(true)
+  elif text == "false": Ok(false)
+  else: Err(Error.unparsed(text, "a Bool"))
+
+fn Error.unparsed(text: String, what: String) -> Error:
+  """
+  The error for text that doesn't read as `what`, for a `parse` of your own:
+  `Err(Error.unparsed(text, "an order number"))`. Its code is `parse`.
+  """
+  Error{
+    message: "'" + text + "' is not " + what + "."
+    code: "parse"
+  }
+
+trait Sendable
+  """
+  Types whose values can go to another workflow: plain data, structs and enums of it, a `sendable`
+  function, and the `Instance` that `spawn` gives. Slots, inboxes, futures and other `shared
+  struct`s can't. You never declare it. To cross as JSON, a type must be `Encodable` too.
+  """
+
+trait Inert
+  """
+  Types whose values keep nothing disposable alive, such as an inbox or a running call. You never
+  declare it.
+  """
+
+trait DataKind<M: Persistence>
+  """
+  Types whose values belong to code of the mark `M`, or to any code. For generic libraries; you
+  never declare it.
+  """
+
+trait Disposable:
+  """
+  Types that clean up after themselves. Declare `dispose` for a `shared struct`, and it runs once,
+  when nothing holds the value any more. It can't wait. Never call it yourself; use `drop` to let go
+  early.
+  """
+  fn dispose(self: Self)
+
+trait Iterable<T, C = Self>:
+  """
+  Types a `for` can go over. `iterate` gives a function that gives the next item each time it is
+  called, then `Done`.
+  """
+  fn iterate(self: C) -> fn() -> Step<T>
+
+trait Container<T, C = Self>:
+  """Types that `in` works on: `item in container` calls `includes`."""
+  fn includes(self: C, item: T) -> Bool
+
+trait Indexable<K, V, C = Self>:
+  """Types that can be read with `x[key]`."""
+  fn op_index(self: C, key: K) -> V
+
+trait IndexAssignable<K, V, C = Self>:
+  """Types that can be changed with `x[key] = value`."""
+  fn op_setIndex(self: &C, esc key: K, esc value: V)
+
+trait Convertible<From, T = Self>:
+  """
+  Types that can be made from a `From` by writing `T(value)`. For a conversion that can fail,
+  declare a `parse` that gives a `Result` instead.
+  """
+  fn Self.from(value: From) -> Self
+
+trait Default:
+  """Types with an empty or neutral value: an array, a map, an optional."""
+  fn Self.default() -> Self
+
+trait Addable<T = Self>:
+  """Types that work with `+`."""
+  fn op_add(left: T, right: T) -> T
+
+trait Subtractable<T = Self>:
+  """Types that work with `-` between two values."""
+  fn op_subtract(left: T, right: T) -> T
+
+trait Multipliable<T = Self>:
+  """Types that work with `*`."""
+  fn op_multiply(left: T, right: T) -> T
+
+trait Divisible<T = Self>:
+  """Types that work with `/`."""
+  fn op_divide(left: T, right: T) -> T
+
+trait Remaindering<T = Self>:
+  """Types that work with `%`."""
+  fn op_remainder(left: T, right: T) -> T
+
+trait Negatable<T = Self>:
+  """Types that work with a `-` before the value."""
+  fn op_negate(value: T) -> T
+
+trait Powerable<E = Self, T = Self>:
+  """Types that work with `**`. The exponent may be of another type."""
+  fn op_power(base: T, exponent: E) -> T
+
+trait Bitwise<T = Self>:
+  """
+  Types that work with `&`, `|`, `^` and `~`, such as a set of flags. Shifts are apart, in
+  `Shiftable`.
+  """
+  fn op_bitAnd(left: T, right: T) -> T
+  fn op_bitOr(left: T, right: T) -> T
+  fn op_bitXor(left: T, right: T) -> T
+  fn op_bitNot(value: T) -> T
+
+trait Shiftable<T = Self>:
+  """Types that work with `<<` and `>>`."""
+  fn op_shiftLeft(value: T, count: Int) -> T
+  fn op_shiftRight(value: T, count: Int) -> T
+
+trait Comparable<T = Self>:
+  """
+  Types that can be ordered, with `<`, `<=`, `>`, `>=`, `sort`, `min` and `max`. `op_compare` gives
+  a negative number when `left` goes first, 0 when neither does, and a positive one when `right`
+  does. `==` never uses it: that works on every type by itself.
+  """
+  fn op_compare(left: T, right: T) -> Int
+
+trait Stringable:
+  """Types that can be written as text: by `String(value)`, in a template, or added to a string."""
+  fn toString(self: Self) -> String
+
+trait Parsable:
+  """Types that can be read from text. Give `Error.unparsed` for text that doesn't fit."""
+  fn Self.parse(text: String) -> Result<Self>
+
+struct Warn:
+  """
+  On a function, a warning wherever it is used, with this message: `@Warn{"use charge instead"}`.
+  """
+  message: String
+
+struct BlocksRelease
+  """On a function that has `@Warn`, makes a release build refuse to use it."""
+
+struct OnEmpty:
+  """
+  On a type alias, the compiler's message when a use of it leaves no type. `{T}` in the message
+  names what `T` stands for.
+  """
+  message: String
+
+struct OnUnmet:
+  """
+  On a trait, the compiler's message when a type doesn't have it. `{Self}` in the message names the
+  type.
+  """
+  message: String
+  note: String = ""
+
+struct MustUse:
+  """
+  On a struct or an enum, a compile error wherever a value of it is left unused. `message` says why
+  it matters.
+  """
+  message: String = ""
+
+struct AliasFor:
+  """On a function without a body, makes it another name for the function named."""
+  name: String
+
+struct Waypoint:
+  """
+  On a statement that waits, a name for that wait, which tests and operators see:
+  `@Waypoint{"approval"}`.
+  """
+  label: String
+
+fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?:
+  """
+  The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
+  It is worked out when the program is compiled.
+  """
+  # The compiler decides a call's value from its type arguments, per field loop pass and
+  # instantiation (§5.5), so each body's call of itself is that value, read where it is named as a
+  # value.
+  annotation<A, S, K>()
+
+fn annotation<A: {}, S>() -> A?:
+  """
+  The annotation of type `A` on a struct or an enum itself, or `none`: `annotation<Table, User>()`.
+  It is worked out when the program is compiled.
+  """
+  annotation<A, S>()
+
+struct TypeName:
+  """
+  The name of a struct or an enum: `annotation<TypeName, User>()?.name`. The compiler answers it;
+  don't write it yourself.
+  """
+  name: String
+
+fn clone<T>(value: T) -> T:
+  """
+  A second copy of a value you go on using, made in no time. The compiler asks for it where a copy
+  would otherwise be made without you seeing it. A `shared struct` inside stays the same one.
+  """
+  # The cause of the copy the first write through either holder pays (proposal 25B). The checker reads
+  # this body; the compiler writes its own, one share a test build records as `clone`'s (lowering's
+  # own entries).
+  value

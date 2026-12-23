@@ -11,6 +11,10 @@ references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/06-functions/05-trailing-lambdas.md
+next:
+  - tools/cli
+  - tools/editors
+  - reference/testing
 ---
 
 `ista check` prints a problem as a place, a code and a sentence, then the line it is about:
@@ -112,8 +116,3 @@ Work out the value first, in a constant, and pass that.
 | 6000s | packages and `package.ista` |
 
 One mistake can cause several errors. Fix the first and check again.
-
-## See also
-
-- [Editors](/tools/editors/), which show the same errors as you type, and offer fixes for some.
-- [Testing](/reference/testing/), for what a compiler can't see.

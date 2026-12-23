@@ -8,6 +8,10 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
   - docs/spec/18-testing/00-testing.md
+next:
+  - how-to/json
+  - reference/computed-types
+  - reference/testing
 ---
 
 ```ista

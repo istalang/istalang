@@ -7,6 +7,11 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/19-standard-library/01-prelude.md
   - src/stdlib/futures/futures.ista
+next:
+  - reference/select
+  - reference/slots-and-inboxes
+  - how-to/parallel
+  - std/futures
 ---
 
 ```ista

@@ -42,7 +42,7 @@ extern struct Map<K, gives V>
 extern shared struct WeakRef<T: Disposable>
 # The mark of `live` code and data: it runs in memory, can call the outside world, and is lost when the process ends.
 extern struct Live
-# The mark of `ista` code and data: it is saved at every `await`, and goes on after a restart.
+# The mark `ista`, durable code's: it is saved at every `await`, and goes on after a restart.
 extern struct Ista
 # Either mark, for a function that works in both: `K async fn both<K in Persistence>()`.
 type Persistence = Live | Ista
@@ -375,7 +375,7 @@ ista async fn remind() -> Result<String>:
   Ok(time.now().format(berlin))
 ```
 
-In `ista` code, `now()` is the time the current segment started, so it only moves on after an
+In durable code, `now()` is the time the current segment started, so it only moves on after an
 `await`.
 
 ```text
@@ -722,7 +722,7 @@ live async fn main() -> String:
 An `ista const` is made once in a workflow, so a program started again carries on the purchase it
 began. `runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
 
-`ista` code is saved at every `await` and can't call the outside world itself: it hands that to
+Durable code is saved at every `await` and can't call the outside world itself: it hands that to
 `delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
 kept in the host's store.
 
@@ -1221,7 +1221,7 @@ fn charged(orderId: String, amount: Int):
   log.info("Charged the card", struct{orderId, amount})
 ```
 
-In `ista` code a record goes out only once its segment is saved, so work that is run again after a
+In durable code a record goes out only once its segment is saved, so work that is run again after a
 crash is logged once. In `live` code it goes out at once. Put values in `fields` rather than in the
 message, so they can be searched.
 

@@ -9,6 +9,10 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/03-literals-and-values/03-brackets.md
   - docs/spec/13-modules-and-packages/01-modules.md
+next:
+  - reference/literals
+  - reference/modules
+  - reference/variables-and-constants
 ---
 
 ```ista

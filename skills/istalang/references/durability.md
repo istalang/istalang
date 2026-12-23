@@ -2,7 +2,7 @@
 
 ## What is saved, and when
 
-- The code between two `await`s in `ista` code is one **step**. Its changes are saved together at the next `await`, or, after
+- The code between two `await`s in durable code is one **step**. Its changes are saved together at the next `await`, or, after
   a crash or a panic, never happened, and the step runs again.
 - Within a step `time.now()` stands still and `random` gives the same values when it runs again. No rule forbids either.
 - An `extern` called in a step isn't taken back: a step that runs again calls it again. Make the outside call safe to
@@ -15,7 +15,7 @@
 
 ## Calling `live` code
 
-`live` code runs in memory, may use sockets and HTTP, and is lost with the process. `ista` code hands it a job:
+`live` code runs in memory, may use sockets and HTTP, and is lost with the process. Durable code hands it a job:
 
 ```ista
 from '/std/runtime' import * as runtime

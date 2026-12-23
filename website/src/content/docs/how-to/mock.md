@@ -7,6 +7,10 @@ references:
   - website/programs/shop/orders.test.ista
   - website/programs/shop/orders.ista
   - docs/spec/15-concurrency/01-slots.md
+next:
+  - how-to/test-time
+  - how-to/test-crashes
+  - reference/testing
 ---
 
 ```ista title="pay.test.ista"
@@ -109,8 +113,3 @@ Put them in a setup, a function that runs the test in its middle:
 A test names it, `test("…", withShop, async fn(env): …)`, and gets what the setup made. One that needs something else replaces it again, and the newer one wins:
 
 ::program{file="shop/orders.test.ista" part="panic"}
-
-## See also
-
-- [Test a workflow that takes days](/how-to/test-time/).
-- [Testing](/reference/testing/#replacing-functions), for every rule.

@@ -9,6 +9,10 @@ references:
   - src/runtime/run/executions/fuel.ts
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+next:
+  - concepts/host
+  - reference/externs
+  - tools/runtime-api
 ---
 
 You may run code that a customer wrote, or a model. Three questions matter: what can it reach, how long can it run, and how large can it get?
@@ -89,8 +93,3 @@ The second line is how you help a frozen instance over one large step.
 ## Inside the language
 
 One part of a program can keep another in its place: [`runtime.isolate`](/std/runtime/#isolate) runs a function in an instance of its own, and gives an `Err` if it panics, over budget or not.
-
-## See also
-
-- [The host](/concepts/host/).
-- [JavaScript API](/tools/runtime-api/#createruntime).

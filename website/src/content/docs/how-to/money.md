@@ -5,6 +5,9 @@ references:
   - src/stdlib/decimal/decimal.ista
   - src/stdlib/math/math.ista
   - docs/spec/03-literals-and-values/04-numbers.md
+next:
+  - std/decimal
+  - reference/literals
 ---
 
 ```ista
@@ -74,7 +77,3 @@ fn plus(left: Money, right: Money) -> Money:
 - **As JSON** it is text, `"12.5"`, so no reader rounds it. Give it to JavaScript the same way.
 
 If a service works in whole cents, an `Int` of cents is just as exact.
-
-## See also
-
-- [`/std/decimal`](/std/decimal/), for every function.

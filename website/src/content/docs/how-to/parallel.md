@@ -8,6 +8,10 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - website/src/content/docs/reference/awaiting.md
+next:
+  - how-to/cancel
+  - std/fanout
+  - std/futures
 ---
 
 ```ista
@@ -89,8 +93,3 @@ ista async fn reviewAll(customers: Array<String>) -> Int:
 ```
 
 A review that panics is an `Err` here, and only that review is frozen.
-
-## See also
-
-- [Cancel work and clean up](/how-to/cancel/).
-- [`/std/futures`](/std/futures/), for each function's rules.

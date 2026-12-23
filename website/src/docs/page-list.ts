@@ -28,7 +28,7 @@ export const writtenSections = [
     label: 'Start',
     folder: 'start',
     kind: 'Start here',
-    pages: ['what-is-istalang', 'why-istalang', 'install', 'coding-agents', 'quickstart', 'tour'],
+    pages: ['what-is-ista', 'why-ista', 'install', 'coding-agents', 'quickstart', 'tour'],
   },
   {
     label: 'Tutorials',
@@ -53,12 +53,6 @@ export const writtenSections = [
       'processes-and-views',
       'reactive-state',
     ],
-  },
-  {
-    label: 'Coming from',
-    folder: 'coming-from',
-    kind: 'Coming from',
-    pages: ['python', 'typescript', 'kotlin', 'rust', 'workflow-engines'],
   },
   {
     label: 'How-to',

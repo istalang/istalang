@@ -5,5 +5,3 @@ struct Claim { id: String, person: String, amount: Int }
 
 extern fn askManager(claim: Claim)
 extern fn pay(person: String, amount: Int)
-
-ista const answers = Inbox.create<Bool>()

@@ -50,7 +50,7 @@ live async fn main() -> String:
 An `ista const` is made once in a workflow, so a program started again carries on the purchase it
 began. `runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
 
-`ista` code is saved at every `await` and can't call the outside world itself: it hands that to
+Durable code is saved at every `await` and can't call the outside world itself: it hands that to
 `delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
 kept in the host's store.
 """

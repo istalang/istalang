@@ -17,6 +17,10 @@ references:
   - src/live/program.ts
   - src/definition/formats/codec.ts
   - website/src/content/docs/how-to/own-store.md
+next:
+  - how-to/node-host
+  - how-to/own-store
+  - how-to/browser
 ---
 
 | Module | For |

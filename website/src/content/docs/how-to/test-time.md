@@ -7,6 +7,10 @@ references:
   - docs/spec/18-testing/00-testing.md
   - src/stdlib/testing/testing.ista
   - src/stdlib/time/time.ista
+next:
+  - how-to/mock
+  - how-to/test-crashes
+  - reference/testing
 ---
 
 This order is cancelled when it isn't paid within two weeks:
@@ -71,8 +75,3 @@ ista fn weekend() -> Array<Test>: [
 ```
 
 A workflow that also waits needs its timers on that clock: replace `time.at` with `clock.at` in the same way. `time.delay` follows.
-
-## See also
-
-- [Test that a crash changes nothing](/how-to/test-crashes/).
-- [Testing](/reference/testing/), for everything a test can use.

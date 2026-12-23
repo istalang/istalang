@@ -1,6 +1,6 @@
 ---
 title: A tour of the language
-description: Everyday Istalang on one page, from variables to waiting for days. Enough to read any program in these docs.
+description: Everyday Ista on one page, from variables to waiting for days. Enough to read any program in these docs.
 references:
   - docs/spec/00-cheat-sheet/00-cheat-sheet.md
   - docs/spec/07-variables-and-references/01-variables.md
@@ -16,6 +16,11 @@ references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
+next:
+  - tutorials/approval
+  - concepts/values-and-handles
+  - concepts/types
+  - reference/glossary
 ---
 
 If you know Python, TypeScript or Kotlin, most of this will look familiar. Each section ends with a link to the exact rules.
@@ -213,7 +218,3 @@ from '/std/inbox' import Inbox
 ```
 
 Your own files are imported by path: `from './expense' import Expense`. More in [Modules](/reference/modules/).
-
-## Next
-
-The [glossary](/reference/glossary/) explains the words these docs use. Put it together in [An approval workflow](/tutorials/approval/).

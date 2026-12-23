@@ -10,6 +10,10 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - website/src/content/docs/how-to/node-host.md
+next:
+  - how-to/node-host
+  - reference/slots-and-inboxes
+  - how-to/idempotent-calls
 ---
 
 A payment arrives, a manager clicks "approve", a sensor reports. The workflow that waits for it is one of thousands. This page uses the shop from [Write a host in Node.js](/how-to/node-host/). Build that first if you want to follow along.
@@ -88,9 +92,4 @@ ista fn paymentsSeen() -> Int: received->value.length()
 
 ## Without a host of your own
 
-From Istalang, live code does the same with `store.call("order-7") paid("p1", 40)`: see [Instances and messages](/concepts/instances-and-messages/).
-
-## See also
-
-- [Inboxes and slots](/reference/slots-and-inboxes/).
-- [Make an external call safe to repeat](/how-to/idempotent-calls/), for the other direction.
+From Ista, live code does the same with `store.call("order-7") paid("p1", 40)`: see [Instances and messages](/concepts/instances-and-messages/).

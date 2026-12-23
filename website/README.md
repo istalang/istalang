@@ -24,10 +24,16 @@ A page is a Markdown file in `src/content/docs/<section>/`. A new one also goes 
 ```md
 ---
 title: Set a deadline
-description: Race what you wait for against time.delay in a select. The loser is cancelled for you.
+description: How a workflow stops waiting after a fixed time, with a timer beside what it waits for.
+references:
+  - docs/spec/15-concurrency/04-select.md
+next:
+  - how-to/reminders
 ---
 ```
 
+- **How to write it** is in `WRITING.md`: what a page answers, its length, its prose, and how to name the language.
+- **`references`** are the files the page is written from, for whoever rewrites it. **`next`** are the slugs of up to four pages to go to; the site ends the page with their titles and descriptions, so the text never lists them.
 - **`description` is the page's answer.** It stands under the title, in search and in `llms.txt`, so the text doesn't repeat it.
 - **Remove `stub: true`** when you write a page. It keeps a page out of `llms.txt` and says so on it.
 - **Plain Markdown only,** no MDX: each page is also served as Markdown, and a component would be missing there.

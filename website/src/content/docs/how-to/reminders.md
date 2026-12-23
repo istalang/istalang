@@ -6,6 +6,10 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - docs/spec/15-concurrency/03-inboxes.md
   - src/stdlib/time/time.ista
+next:
+  - how-to/deadlines
+  - how-to/schedule
+  - concepts/lifetimes
 ---
 
 ```ista
@@ -80,8 +84,3 @@ ista async fn answerOrEscalate(person: String, boss: String, id: String) -> Stri
 ```
 
 `answer` is one wait, made before the `select` and used after it. Whoever answers first, answers.
-
-## See also
-
-- [Set a deadline](/how-to/deadlines/), to give up in the end.
-- [Lifetimes and cleanup](/concepts/lifetimes/), for why the loop stops.

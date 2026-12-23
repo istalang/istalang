@@ -1,4 +1,0 @@
-from '/std/json' import * as json
-
-ista async fn sendReceipt(id: String): return
-ista async fn archive(id: String): return

@@ -1,5 +1,5 @@
 ---
-title: Why Istalang
+title: Why Ista
 description: A library can make code durable, but it leaves you rules to remember. A language can keep them for you. Eight reasons, each with its limit, and when not to use it.
 references:
   - docs/spec/01-overview/00-overview.md
@@ -17,11 +17,15 @@ references:
   - website/src/content/docs/how-to/idempotent-calls.md
   - website/src/content/docs/concepts/versions.md
   - docs/spec/19-standard-library/02-standard-modules.md
+next:
+  - start/install
+  - concepts/awaits-and-commits
+  - tutorials/approval
 ---
 
 You could stay in the language you know and add a workflow library. Many teams do, and it works. What they carry afterwards is a list of rules: don't read the clock here, don't change the order of these calls, don't keep that object, remember to cancel this timer. The compiler of a general-purpose language can't check any of them.
 
-Istalang makes them part of the language. Here is what that gives you, and where each reason ends.
+Ista makes them part of the language. Here is what that gives you, and where each reason ends.
 
 ## Waiting is part of the program
 
@@ -46,7 +50,7 @@ The program is saved at every `await`, and carries on after a crash, a restart o
 
 **Elsewhere,** the process lives in a workflow tool and the screens in a web app. The two agree by convention. A business process suite avoids that by drawing the forms itself, and then you can only have the forms it draws.
 
-**Here** both are Istalang, so they share types and rules:
+**Here** both are Ista, so they share types and rules:
 
 ::program{file="expense/form.ista" part="rules"}
 

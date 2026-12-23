@@ -84,7 +84,7 @@ extern shared struct WeakRef<T: Disposable>
   """
 
 # Data is simple, live or ista, and code is marked with the set of kinds it may handle (proposals 8,
-# 23): `live` code waits in memory and never commits, `ista` code commits at every wait, and
+# 23): `live` code waits in memory and never commits, durable code commits at every wait, and
 # unmarked code handles neither, `Never`. `Persistence` is the two kinds, a mark is within it and
 # holds one at most, and a future is of the mark of the code waiting on it, its `Mode`.
 extern struct Live
@@ -94,7 +94,7 @@ extern struct Live
   """
 
 extern struct Ista
-  """The mark of `ista` code and data: it is saved at every `await`, and goes on after a restart."""
+  """The mark `ista`, durable code's: it is saved at every `await`, and goes on after a restart."""
 
 # Either mark, for a function that works in both: `K async fn both<K in Persistence>()`.
 type Persistence = Live | Ista

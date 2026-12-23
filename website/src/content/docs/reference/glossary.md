@@ -15,6 +15,10 @@ references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/05-declarations/05-annotations.md
   - website/src/content/docs/concepts/instances-and-messages.md
+next:
+  - start/tour
+  - concepts/awaits-and-commits
+  - concepts/instances-and-messages
 ---
 
 ```ista

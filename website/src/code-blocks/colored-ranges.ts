@@ -1,4 +1,4 @@
-/** Where each colour of a line of Istalang code goes, by the compiler's own reading of it. */
+/** Where each colour of a line of Ista code goes, by the compiler's own reading of it. */
 
 import { highlight } from 'istalang/documentation';
 import { tokenColors } from './token-colors.ts';

@@ -11,6 +11,9 @@ references:
   - skills/istalang/references/apps.md
   - website/src/content/docs/tutorials/interactive-form.md
   - website/src/content/docs/how-to/deliver-events.md
+next:
+  - concepts/reactive-state
+  - tutorials/interactive-form
 ---
 
 An app that people use has two halves. A request waits for days, decides, and must never be lost. A screen changes with every key, in a browser you don't control. Write them as two things:
@@ -22,7 +25,7 @@ An app that people use has two halves. A request waits for days, decides, and mu
 | Does | decides, and calls services | shows, and asks |
 | Ends | when the work is done | when the process no longer needs it |
 
-Both are Istalang, so they share the types and the rules. That is the point of having them in one program.
+Both are Ista, so they share the types and the rules. That is the point of having them in one program.
 
 ## The process opens the view
 
@@ -115,9 +118,3 @@ ista async fn decision(request: Request) -> Answer:
 | text being typed, a filter, an open panel | the view's state |
 | a list over many requests | a view that asks your database through the host |
 | "what happens next" | the process, and only there |
-
-## See also
-
-- [A form that drives a workflow](/tutorials/interactive-form/), step by step.
-- [Reactive state](/concepts/reactive-state/), for the inside of a view.
-- [Instances and messages](/concepts/instances-and-messages/), when a view and a process talk more than once.

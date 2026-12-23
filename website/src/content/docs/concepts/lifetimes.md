@@ -9,6 +9,10 @@ references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - src/stdlib/lifetimes/lifetimes.ista
   - website/src/content/docs/how-to/deadlines.md
+next:
+  - concepts/errors-and-panics
+  - reference/disposal
+  - how-to/cancel
 ---
 
 Things that wait must also be stopped: a timer nobody needs, a request that was answered elsewhere, a call whose result no longer matters. Here you never list them. Each lives as long as something holds it:
@@ -99,8 +103,3 @@ ista async fn forgets(claim: String) -> String:
 :::caution[Watch out]
 A [panic](/concepts/errors-and-panics/) is not a way out of the block. The instance freezes where it was last saved, still holding everything, and no cleanup runs. That happens when the instance is ended.
 :::
-
-## See also
-
-- [Holding and disposal](/reference/disposal/), for the exact order and for [a resource of your own](/reference/disposal/#a-resource-of-your-own).
-- [Cancel work and clean up](/how-to/cancel/).

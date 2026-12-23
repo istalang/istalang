@@ -13,7 +13,7 @@ fn charged(orderId: String, amount: Int):
   log.info("Charged the card", struct{orderId, amount})
 ```
 
-In `ista` code a record goes out only once its segment is saved, so work that is run again after a
+In durable code a record goes out only once its segment is saved, so work that is run again after a
 crash is logged once. In `live` code it goes out at once. Put values in `fields` rather than in the
 message, so they can be searched.
 """

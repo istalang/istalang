@@ -6,6 +6,9 @@ references:
   - docs/spec/06-functions/04-function-types-and-closures.md
   - docs/spec/06-functions/02-methods-and-static-functions.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
+next:
+  - reference/closures
+  - reference/indented-values
 ---
 
 ```ista

@@ -7,6 +7,10 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/instance-state.ts
   - src/cli/log-lines.ts
+next:
+  - how-to/fix-frozen
+  - std/log
+  - how-to/test-crashes
 ---
 
 ```ista
@@ -73,8 +77,3 @@ ista async fn order(id: String):
 ```
 
 The host writes the status to a table, and your pages read that table. Writing it twice does no harm.
-
-## See also
-
-- [Look at a frozen instance](/how-to/fix-frozen/).
-- [`/std/log`](/std/log/), and [the crash that logs once](/how-to/test-crashes/).

@@ -11,6 +11,9 @@ const repositoryFile = z.string().refine((path) => existsSync(`../${path}`), {
   error: ({ input }) => `No file of the repository is at '${String(input)}'.`,
 });
 
+/** More to choose from is no longer a way on. */
+const mostNext = 4;
+
 export const collections = {
   docs: defineCollection({
     loader: pagesLoader(),
@@ -25,6 +28,8 @@ export const collections = {
          * and other files that hold every fact it states. Never shown.
          */
         references: z.array(repositoryFile).default([]),
+        /** The slugs of the pages to go to from here, which the page ends with (src/docs/next-pages.ts). */
+        next: z.array(z.string()).max(mostNext).default([]),
       }),
     }),
   }),

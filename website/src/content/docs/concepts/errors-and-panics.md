@@ -10,6 +10,11 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/stdlib/runtime/runtime.ista
   - website/src/content/docs/how-to/fix-frozen.md
+next:
+  - reference/errors
+  - how-to/validate
+  - how-to/retry
+  - how-to/fix-frozen
 ---
 
 A declined card and a wrong index are both "errors", but they need different answers. One is an ordinary day, and your code should handle it. The other is a mistake in the code, and code can't handle its own mistakes.
@@ -96,8 +101,3 @@ ista async fn summary(text: String) -> String:
 ```
 
 Its panic arrives as an `Err`, and that instance is ended for you.
-
-## See also
-
-- [`Result`, `?` and `panic`](/reference/errors/), for every rule, [`try` and `catch`](/reference/errors/#try-and-catch) included.
-- [Refuse bad input](/how-to/validate/) and [Retry a failing call](/how-to/retry/).

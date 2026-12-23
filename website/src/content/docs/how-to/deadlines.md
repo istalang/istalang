@@ -5,6 +5,10 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - src/stdlib/time/time.ista
   - docs/spec/15-concurrency/03-inboxes.md
+next:
+  - how-to/reminders
+  - reference/select
+  - how-to/test-time
 ---
 
 ```ista
@@ -51,9 +55,3 @@ ista async fn untilNoon(noon: time.Time) -> String?:
 ```
 
 A moment that has passed is ready at once.
-
-## See also
-
-- [Send reminders](/how-to/reminders/) while you wait.
-- [`select`](/reference/select/), for every rule.
-- [Test a workflow that takes days](/how-to/test-time/).

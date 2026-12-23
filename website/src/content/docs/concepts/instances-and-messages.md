@@ -13,6 +13,11 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/stdlib/runtime/runtime.ista
   - website/src/content/docs/how-to/deliver-events.md
+next:
+  - concepts/host
+  - reference/programs
+  - reference/slots-and-inboxes
+  - how-to/deliver-events
 ---
 
 One claim, one order, one agent at work: each is an **instance**. It has its own memory, is saved on its own, and freezes on its own. A thousand claims are a thousand instances of one program.
@@ -123,8 +128,3 @@ Within one instance, tasks talk through the same two things:
 - A **`Slot`** holds one value. `put` waits until it is empty, and `take` until it is full.
 
 A message can also be sent so that it is taken back if nobody reads it in time: keep the result of `sendRevertible`, as in [Lifetimes and cleanup](/concepts/lifetimes/).
-
-## See also
-
-- [Programs and instances](/reference/programs/#contexts) and [Slots and inboxes](/reference/slots-and-inboxes/), for every rule.
-- [`/std/rpc`](/std/rpc/), for questions and replies between the tasks of one instance.

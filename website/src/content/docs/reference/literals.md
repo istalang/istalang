@@ -10,6 +10,10 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
   - docs/spec/19-standard-library/03-built-in-types.md
+next:
+  - reference/indented-values
+  - reference/built-in-types
+  - reference/operators
 ---
 
 ```ista statements

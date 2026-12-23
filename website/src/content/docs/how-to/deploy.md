@@ -10,6 +10,10 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - website/src/content/docs/tools/runtime-api.md
   - website/src/content/docs/how-to/node-host.md
+next:
+  - concepts/versions
+  - how-to/fix-frozen
+  - tools/cli
 ---
 
 This page uses the shop from [Write a host in Node.js](/how-to/node-host/), whose server loads every file in `builds`.
@@ -97,8 +101,3 @@ npx ista build orders.ista --out builds/2.mjs --release
 ```
 
 A release build leaves out names and lines, so the trace of a panic is empty. It is meant for a browser, where size matters. On a server, keep the traces.
-
-## See also
-
-- [Versions and deploys](/concepts/versions/), for why it works this way.
-- [The `ista` command](/tools/cli/#build).

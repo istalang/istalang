@@ -7,6 +7,10 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/14-persistence/00-persistence.md
   - website/src/content/docs/concepts/versions.md
+next:
+  - how-to/reminders
+  - std/time
+  - how-to/deploy
 ---
 
 ```ista
@@ -85,8 +89,3 @@ live async fn main():
 ## Or let your host do it
 
 An instance stays on [the version of the code it started with](/concepts/versions/), so a loop that never ends doesn't get your fixes. For work that runs for years, let something outside start each run, such as your host's timer or a cron job that calls it. Each run is then short and always on the current version. Give it a name with the date in it, such as `report-2026-12-22`, and starting it twice does no harm.
-
-## See also
-
-- [`/std/time`](/std/time/), for zones and calendar days.
-- [Deploy a new version](/how-to/deploy/).

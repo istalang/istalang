@@ -7,6 +7,10 @@ references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - website/src/content/docs/how-to/idempotent-calls.md
+next:
+  - how-to/idempotent-calls
+  - std/futures
+  - tutorials/payment
 ---
 
 ```ista
@@ -72,8 +76,3 @@ ista async fn untilItWorks(card: String) -> String?:
 ## When you have given up
 
 Return the `Err` or a value that says so, and let the caller decide. If a person should look at it, ask one, as in [An approval workflow](/tutorials/approval/): a workflow can wait for them. Use `panic` only when going on makes no sense at all: it [freezes the instance](/how-to/fix-frozen/).
-
-## See also
-
-- [`futures.retry`](/std/futures/#retry), for its defaults.
-- [A payment that undoes itself](/tutorials/payment/), for undoing what came before.

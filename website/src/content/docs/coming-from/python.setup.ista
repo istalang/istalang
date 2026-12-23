@@ -1,4 +1,0 @@
-extern fn chargeCard(id: String) -> Result<String>
-extern fn archive(id: String)
-
-ista async fn load(id: String) -> Int: id.length()

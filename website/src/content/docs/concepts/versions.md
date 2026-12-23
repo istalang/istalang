@@ -10,6 +10,10 @@ references:
   - website/src/content/docs/start/quickstart.md
   - website/src/content/docs/how-to/deploy.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+next:
+  - how-to/deploy
+  - how-to/fix-frozen
+  - reference/programs
 ---
 
 A claim started on Monday waits until Friday. On Wednesday you deploy new code. What happens to it?
@@ -69,8 +73,3 @@ ista async fn month(account: String):
 ```
 
 Something with the current code, such as your host's own schedule, starts the next month. [Deploy a new version](/how-to/deploy/) has patterns for this, and for finding out which versions still run.
-
-## See also
-
-- [Errors and panics](/concepts/errors-and-panics/), for what a frozen instance is.
-- [Programs and instances](/reference/programs/), for the rules.

@@ -1,4 +1,4 @@
-/** Istalang code as lines of coloured pieces, for the landing's components to draw. */
+/** Ista code as lines of coloured pieces, for the landing's components to draw. */
 
 import { coloredRanges } from '../../code-blocks/colored-ranges.ts';
 

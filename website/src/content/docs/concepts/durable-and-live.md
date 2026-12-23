@@ -14,9 +14,13 @@ references:
   - docs/spec/15-concurrency/03-inboxes.md
   - website/src/content/docs/how-to/idempotent-calls.md
   - website/src/content/docs/how-to/node-host.md
+next:
+  - concepts/values-and-handles
+  - concepts/host
+  - reference/marks
 ---
 
-An open socket can't be saved to a database. A five-day wait can't be kept in memory. So Istalang has two kinds of waiting code, and the word before `fn` says which one a function is:
+An open socket can't be saved to a database. A five-day wait can't be kept in memory. So Ista has two kinds of waiting code, and the word before `fn` says which one a function is:
 
 | | `ista async fn` | `live async fn` |
 | --- | --- | --- |
@@ -83,7 +87,7 @@ live async fn main() -> String:
   await runtime.run("order-17") outcome()
 ```
 
-`runtime.run` opens the store and calls `outcome` in the workflow named `order-17`. An application that hosts Istalang does the same from JavaScript. [Instances and messages](/concepts/instances-and-messages/) has more on names.
+`runtime.run` opens the store and calls `outcome` in the workflow named `order-17`. An application that hosts Ista does the same from JavaScript. [Instances and messages](/concepts/instances-and-messages/) has more on names.
 
 :::caution[Watch out]
 Each start of the program makes that call again. If `main` called `purchase` itself, a restart would begin a second purchase beside the first. The `ista const` is made once in the workflow, so every start waits for the same one. [One value per context](/reference/variables-and-constants/#one-value-per-context) has the rule.
@@ -115,9 +119,3 @@ From durable code it is a saved wait. From live code it waits in memory. Librari
 :::caution[Watch out]
 A durable `await` always saves, even when there is nothing to wait for. In a loop over ten thousand items, do the work of many items between two awaits.
 :::
-
-## See also
-
-- [Awaits and commits](/concepts/awaits-and-commits/), for what a save covers.
-- [Marks](/reference/marks/), for every rule, `sendable` and `inert` included.
-- [Awaiting](/reference/awaiting/#work-that-touches-the-outside), for jobs.

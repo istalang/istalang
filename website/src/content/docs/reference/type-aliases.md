@@ -6,6 +6,9 @@ references:
   - docs/spec/04-types/04-type-annotations.md
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/07-variables-and-references/01-variables.md
+next:
+  - reference/generics
+  - reference/computed-types
 ---
 
 ```ista

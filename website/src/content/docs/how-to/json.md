@@ -4,6 +4,10 @@ description: json.parse gives your own type or an error that says what doesn't f
 references:
   - src/stdlib/json/json.ista
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+next:
+  - how-to/validate
+  - std/json
+  - reference/annotations
 ---
 
 ```ista
@@ -69,8 +73,3 @@ fn kindOf(text: String) -> Result<String>:
 - **Fields you didn't declare are ignored,** so a service can add some without breaking you.
 - **Keys are sorted** when written, so equal values give equal text.
 - **You rarely need this at the host.** What an `extern` takes and gives [crosses as JSON](/reference/externs/#values-as-json) by itself, already checked.
-
-## See also
-
-- [Refuse bad input](/how-to/validate/), for rules a type can't say.
-- [`/std/json`](/std/json/), for a form of your own.

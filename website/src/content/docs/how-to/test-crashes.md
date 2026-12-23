@@ -7,6 +7,10 @@ references:
   - docs/spec/18-testing/00-testing.md
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
+next:
+  - how-to/idempotent-calls
+  - concepts/awaits-and-commits
+  - reference/testing
 ---
 
 ::program{file="shop/orders.test.ista" part="crash"}
@@ -47,8 +51,3 @@ The program's own values are the same in both runs: `time.now()`, random numbers
 ## Jobs
 
 A job from `runtime.delegate` can also run twice in production, but a test runs no jobs at all. For those, pass a key and [test that the key is what you expect](/how-to/mock/).
-
-## See also
-
-- [Awaits and commits](/concepts/awaits-and-commits/).
-- [Testing](/reference/testing/#crashing-on-purpose).

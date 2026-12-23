@@ -11,6 +11,10 @@ references:
   - src/cli/commands/check.ts
   - src/cli/commands/fmt.ts
   - src/cli/commands/run.ts
+next:
+  - tools/editors
+  - tools/compiler-errors
+  - reference/packages
 ---
 
 Run it anywhere inside a package. It finds the `package.ista` above the folder you are in. `ista help <command>` shows a command's options.

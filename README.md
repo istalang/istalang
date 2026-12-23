@@ -1,8 +1,8 @@
-# Istalang
+# Ista
 
-**A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`.
+**A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`. The npm package is called `istalang`, short for "the Ista language".
 
-[Documentation](https://istalang.com) · [Quickstart](https://istalang.com/start/quickstart/) · [Why Istalang](https://istalang.com/start/why-istalang/) · [Agent skill](skills/istalang/SKILL.md)
+[Documentation](https://istalang.com) · [Quickstart](https://istalang.com/start/quickstart/) · [Why Ista](https://istalang.com/start/why-ista/) · [Agent skill](skills/istalang/SKILL.md)
 
 ```ista title="expense.ista"
 from '/std/inbox' import Inbox
@@ -45,7 +45,7 @@ One package brings the compiler, the runtime, the test runner, the formatter and
 
 ## Why a language
 
-You can add a workflow library to the language you know. It leaves you rules to remember, which that language's compiler can't check. Istalang makes them part of the language:
+You can add a workflow library to the language you know. It leaves you rules to remember, which that language's compiler can't check. Ista makes them part of the language:
 
 - **Waiting is part of the program.** In a loop, in a `match`, for a person or a date. It is saved and loaded again, never replayed, so you can read the clock or draw a random number anywhere.
 - **The app and its workflow are one program.** Screens and the process behind them share types and functions, so they can't disagree.
@@ -56,7 +56,7 @@ You can add a workflow library to the language you know. It leaves you rules to 
 - **Deploys don't break running work.** An instance stays on the version it started with, beside the new one. One that meets a bug freezes at its last save, to be retried or ended.
 - **It lives in your stack.** It compiles to JavaScript, runs in Node.js or a browser, and saves to a store you choose.
 
-Each has a limit. [Why Istalang](https://istalang.com/start/why-istalang/) gives them, and says when not to use it: when nothing waits, for heavy computation, or if you can't take on a young language.
+Each has a limit. [Why Ista](https://istalang.com/start/why-ista/) gives them, and says when not to use it: when nothing waits, for heavy computation, or if you can't take on a young language.
 
 ## What it believes
 
@@ -69,18 +69,18 @@ Each has a limit. [Why Istalang](https://istalang.com/start/why-istalang/) gives
 
 | | You write | To continue after a crash | You run |
 | --- | --- | --- | --- |
-| **Istalang** | its own language | loads the saved program, and goes on from its last `await` | your own process and a store |
+| **Ista** | its own language | loads the saved program, and goes on from its last `await` | your own process and a store |
 | **Temporal** | [a library in your language](https://docs.temporal.io/encyclopedia/temporal-sdks) | [replays](https://docs.temporal.io/workflow-definition) the workflow's code, which must be deterministic | [the Temporal Service](https://docs.temporal.io/temporal-service) and your workers |
 | **Restate** | [a library in your language](https://docs.restate.dev/) | [replays a journal](https://docs.restate.dev/concepts/durable_execution) of the steps it finished | [the Restate server](https://docs.restate.dev/references/architecture) and your services |
 | **DBOS** | [a library in your language](https://docs.dbos.dev/architecture) | runs [the workflow, which must be deterministic](https://docs.dbos.dev/typescript/tutorials/workflow-tutorial), from its last finished step | [your own process and Postgres](https://docs.dbos.dev/architecture) |
 | **AWS Step Functions** | [a state machine in JSON](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-amazon-states-language.html) | in a Standard workflow, [the service saves the state between steps](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html) | [nothing: it is a service of AWS](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html) |
 | **Camunda** | [a BPMN diagram](https://docs.camunda.io/docs/components/modeler/bpmn/bpmn-primer/) | [its engine](https://docs.camunda.io/docs/components/zeebe/technical-concepts/internal-processing/) keeps where the process stands | the engine [on your servers](https://docs.camunda.io/docs/self-managed/about-self-managed/), or [their cloud](https://docs.camunda.io/docs/components/saas/saas/) |
 
-Istalang has no hosted service and no dashboard, and its workflows are written in one language. If you need one of those, take an engine that has it. [Coming from a workflow engine](https://istalang.com/coming-from/workflow-engines/) compares them idea by idea.
+Ista has no hosted service and no dashboard, and its workflows are written in one language. If you need one of those, take an engine that has it.
 
 ## For coding agents
 
-Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
+Models have seen little Ista. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
 
 | Answers that passed | With nothing | With the skill's main file |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in
 
 [Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md), and those with nothing in [the first one](scripts/skill-bench/reports/skill-first.md).
 
-## Work on Istalang
+## Work on Ista
 
 ```sh
 npm install
@@ -104,4 +104,4 @@ npm run verify   # typecheck, lint, test, build
 
 ## License
 
-[Apache-2.0](LICENSE), with Swift's runtime library exception for the parts of Istalang that a compiled program carries.
+[Apache-2.0](LICENSE), with Swift's runtime library exception for the parts of Ista that a compiled program carries.

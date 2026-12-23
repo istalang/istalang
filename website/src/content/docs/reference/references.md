@@ -6,6 +6,10 @@ references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/06-functions/02-methods-and-static-functions.md
+next:
+  - concepts/values-and-handles
+  - reference/functions
+  - reference/methods
 ---
 
 ```ista
@@ -63,8 +67,3 @@ fn reorder(i: Int, j: Int):
 **What you pass can't be changed another way during the call.** A function that got `&prices[0]` can't also be given a closure that changes `prices`.
 
 **An async function can't take an element, or what a shared struct holds.** The call goes on after the line that made it, and the element could be gone by then. Copy it into a `let`, pass that, and assign it back. A whole variable is fine, and lives as long as the call needs it.
-
-## See also
-
-- [Values and handles](/concepts/values-and-handles/), for when to share instead.
-- [Methods](/reference/methods/).

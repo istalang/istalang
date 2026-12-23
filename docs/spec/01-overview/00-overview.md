@@ -1,5 +1,5 @@
 ---
-description: what Istalang is for and its design principles (visible persistence, one coordination primitive, predictable disposal, value semantics); read to understand why the rules are as they are
+description: what Ista is for and its design principles (visible persistence, one coordination primitive, predictable disposal, value semantics); read to understand why the rules are as they are
 owner: tech-lead
 status: active
 applies_to: istalang

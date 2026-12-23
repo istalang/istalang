@@ -7,6 +7,10 @@ references:
   - docs/spec/10-expressions-and-operators/05-comprehensions.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/13-modules-and-packages/01-modules.md
+next:
+  - reference/enums
+  - reference/shared-structs
+  - reference/methods
 ---
 
 ```ista

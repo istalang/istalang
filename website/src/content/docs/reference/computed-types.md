@@ -11,6 +11,10 @@ references:
   - docs/spec/10-expressions-and-operators/05-comprehensions.md
   - docs/spec/11-control-flow-and-patterns/02-field-loops.md
   - docs/spec/19-standard-library/01-prelude.md
+next:
+  - reference/type-conditions
+  - reference/annotations
+  - reference/generics
 ---
 
 ```ista

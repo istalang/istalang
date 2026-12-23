@@ -1,11 +1,11 @@
 ---
 name: istalang
-description: Write Istalang, a typed, Python-shaped language for durable workflows and the apps around them (`.ista` files). Use when creating, changing, testing or reviewing Istalang code.
+description: Write Ista, a typed, Python-shaped language for durable workflows and the apps around them (`.ista` files). Use when creating, changing, testing or reviewing Ista code.
 ---
 
-# Istalang
+# Ista
 
-Statically typed and Python-shaped, for programs that wait for days. At every `await` in `ista` code the whole state is
+Statically typed and Python-shaped, for programs that wait for days. At every `await` in durable code, that of an `ista` function, the whole state is
 saved, and after a crash the program carries on from there.
 
 Your habits from Python, TypeScript, Kotlin and Rust compile less often than you expect: use only forms shown here,
@@ -343,7 +343,7 @@ every step twice.
 
 ## What you would wrongly assume
 
-| You would write | Istalang |
+| You would write | Ista |
 | --- | --- |
 | `!a`, `a && b`, `a \|\| b`, `null`, `Some(x)` | `not a`, `a and b`, `a or b`, `none`, `x` |
 | `case Some(x)`, `match s:` on a String without `case _:` | `case x:`, and `case _:` last |

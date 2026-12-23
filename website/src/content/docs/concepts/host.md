@@ -11,9 +11,14 @@ references:
   - website/src/content/docs/how-to/limit-code.md
   - src/cli/host-module.ts
   - docs/spec/18-testing/00-testing.md
+next:
+  - how-to/node-host
+  - reference/externs
+  - how-to/limit-code
+  - how-to/own-store
 ---
 
-An Istalang program can compute and wait. Everything else, such as sending an email, reading a table or asking a person, is done by the application it runs in. That application is its **host**.
+An Ista program can compute and wait. Everything else, such as sending an email, reading a table or asking a person, is done by the application it runs in. That application is its **host**.
 
 The program says what it needs:
 
@@ -87,10 +92,3 @@ You don't need any of it to begin. `ista run` is a host for development: `--host
 ## Why it is built this way
 
 Since a program reaches only what its host gives it, you can read its `extern` lines and know everything it can do. A test replaces those functions and needs no network. And one program runs in Node.js and in a browser, with a different host in each.
-
-## See also
-
-- [Write a host in Node.js](/how-to/node-host/) and [in the browser](/how-to/browser/).
-- [Keep instances in your own database](/how-to/own-store/).
-- [Limit what code can do](/how-to/limit-code/).
-- [JavaScript API](/tools/runtime-api/).

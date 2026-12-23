@@ -10,6 +10,10 @@ references:
   - docs/spec/13-modules-and-packages/02-packages.md
   - src/stdlib/runtime/runtime.ista
   - website/src/content/docs/concepts/versions.md
+next:
+  - concepts/instances-and-messages
+  - reference/externs
+  - concepts/versions
 ---
 
 ```ista

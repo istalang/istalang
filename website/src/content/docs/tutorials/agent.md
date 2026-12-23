@@ -15,6 +15,10 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/tools/runtime-api.md
   - website/src/content/docs/how-to/deliver-events.md
+next:
+  - tutorials/interactive-form
+  - how-to/call-an-api
+  - how-to/parallel
 ---
 
 An agent's work is mostly waiting: seconds for a model, minutes for a tool, days for the person who must approve. You will write that as one loop. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/). It needs no model: a stand-in answers, and you put yours in its place at the end.
@@ -127,9 +131,3 @@ The test replaces `write`, not `callModel`. A test runs no jobs, so replace the 
 ## Put a real model in
 
 Change `callModel` in the host to call your model's API, and return the text it gives. The agent stays as it is. A person at a terminal becomes a message with a link, and the page behind it calls `reviewed`: see [Deliver an event](/how-to/deliver-events/). Send the draft's `revision` along and compare it, so that a second click can't approve a draft nobody has read.
-
-## Where to go next
-
-- [Retry a failing call](/how-to/retry/), for a model that is sometimes busy.
-- [Run work in parallel](/how-to/parallel/), for several searches at once.
-- [Set a deadline](/how-to/deadlines/), for an analyst who never answers.

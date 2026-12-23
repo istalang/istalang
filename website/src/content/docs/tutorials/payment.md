@@ -12,6 +12,10 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/how-to/idempotent-calls.md
+next:
+  - tutorials/agent
+  - concepts/errors-and-panics
+  - how-to/idempotent-calls
 ---
 
 When the courier can't come, the customer must get their money back and the lamp must go back on the shelf. You will write each undo beside the step it undoes, once. It takes about ten minutes, and it assumes you have [installed `ista`](/start/install/).
@@ -116,9 +120,3 @@ The order is right in the end, but the card service was asked twice. So the serv
 ## The finished program
 
 ::program{file="payment/order.ista"}
-
-## Where to go next
-
-- [Lifetimes and cleanup](/concepts/lifetimes/) explains what else is let go of when a function ends.
-- [Errors and panics](/concepts/errors-and-panics/) says when to return a failure, and what a bug does.
-- [An AI agent that waits for people](/tutorials/agent/) runs a program with a real host.

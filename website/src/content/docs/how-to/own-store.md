@@ -10,6 +10,10 @@ references:
   - website/src/content/docs/concepts/versions.md
   - src/runtime/host/entries/activation.ts
   - src/definition/formats/format.ts
+next:
+  - how-to/node-host
+  - how-to/deploy
+  - tools/runtime-api
 ---
 
 The runtime keeps nothing itself. You give it a store, an object with these functions:
@@ -102,8 +106,3 @@ The runtime never deletes. An instance that is called by name stays, since someb
 :::caution[Watch out]
 The text belongs to the version of `istalang` that can read it. An update may change it. The release notes will say so.
 :::
-
-## See also
-
-- [Write a host in Node.js](/how-to/node-host/), which uses this store.
-- [JavaScript API](/tools/runtime-api/#istalangstore).

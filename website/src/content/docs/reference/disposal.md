@@ -11,6 +11,10 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/stdlib/lifetimes/lifetimes.ista
   - website/src/content/docs/concepts/lifetimes.md
+next:
+  - concepts/lifetimes
+  - how-to/cancel
+  - std/lifetimes
 ---
 
 ```ista

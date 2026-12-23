@@ -9,6 +9,10 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - src/runtime/host/boundary/host-natives.ts
+next:
+  - concepts/lifetimes
+  - reference/disposal
+  - how-to/deadlines
 ---
 
 ```ista
@@ -88,8 +92,3 @@ Your host calls `cancel` in the instance, as in [Deliver an event](/how-to/deliv
 A job that hasn't started never runs. One that is running is let go of: an `extern live async fn` learns it in JavaScript through [`onCancel`](/tools/runtime-api/#functions-that-answer-later), so it can abort its request. What the service has done by then is done.
 
 Your own host [can't interrupt a job](/how-to/node-host/#5-the-host) with a timer or a call, since the instance waits until the job is done. So give a slow request its limit in the host function, not in a `select`.
-
-## See also
-
-- [Lifetimes and cleanup](/concepts/lifetimes/), for the idea.
-- [Holding and disposal](/reference/disposal/), for the exact order.

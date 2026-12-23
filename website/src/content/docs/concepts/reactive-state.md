@@ -7,6 +7,10 @@ references:
   - website/programs/expense/form.ista
   - skills/istalang/references/apps.md
   - website/src/content/docs/reference/context-parameters.md
+next:
+  - tutorials/interactive-form
+  - std/reactives
+  - reference/context-parameters
 ---
 
 A screen shows values that change, and other values that follow from them: a total, an error message, whether a button is there. If you update those by hand, sooner or later you forget one. With `/std/reactives` you say how each value follows from the others, once:
@@ -125,8 +129,3 @@ ista async fn keepShown(person: String):
 This loop is `ista`, so the states are saved with it, and a half-typed form survives a restart. Written as `live`, it would start empty.
 
 In an app that has a component library, you never write these lines. You write the setup, and use `state`, `computed` and what the library draws with.
-
-## See also
-
-- [Processes and views](/concepts/processes-and-views/), for how a screen and a workflow divide the work.
-- [`/std/reactives`](/std/reactives/), for every function.

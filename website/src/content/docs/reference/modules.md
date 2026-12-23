@@ -5,6 +5,10 @@ references:
   - docs/spec/13-modules-and-packages/01-modules.md
   - docs/spec/06-functions/03-overloading.md
   - docs/spec/19-standard-library/01-prelude.md
+next:
+  - reference/packages
+  - how-to/share-code
+  - reference/files-and-names
 ---
 
 ```ista

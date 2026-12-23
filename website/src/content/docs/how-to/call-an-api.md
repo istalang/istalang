@@ -8,6 +8,10 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/stdlib/futures/futures.ista
   - website/src/content/docs/how-to/idempotent-calls.md
+next:
+  - how-to/retry
+  - how-to/idempotent-calls
+  - tutorials/agent
 ---
 
 A program has no network of its own. It says what it needs, and your host makes the request.
@@ -114,8 +118,3 @@ A model's answer is saved when it arrives. A restart later on doesn't ask again.
 
 - [Run work in parallel](/how-to/parallel/) makes several at once.
 - For an answer that comes piece by piece, collect the pieces in the host, and give back the whole. To show progress meanwhile, let the host send it to the screen itself.
-
-## See also
-
-- [An AI agent that waits for people](/tutorials/agent/).
-- [Externs and values at the boundary](/reference/externs/), for how each type looks in JSON.

@@ -9,6 +9,10 @@ references:
   - docs/spec/15-concurrency/02-futures-and-resolvers.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+next:
+  - reference/traits
+  - reference/operators
+  - reference/methods
 ---
 
 ```ista

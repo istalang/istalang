@@ -5,6 +5,9 @@ references:
   - docs/spec/03-literals-and-values/02-indented-values.md
   - docs/spec/02-lexical-structure/01-source-text.md
   - docs/spec/05-declarations/02-structs.md
+next:
+  - reference/structs-and-tuples
+  - reference/trailing-lambdas
 ---
 
 ```ista

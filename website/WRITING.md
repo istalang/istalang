@@ -10,15 +10,23 @@ tags: [website, docs, writing]
 
 # How to write a docs page
 
-Short, and to the point. A page answers, in this order:
+Short, and to the point. A page answers these, usually in this order:
 
 1. **What it is, and when it is used.** This is the description, the line under the title (below).
 2. **What problem it solves.** The text opens with it, in one short paragraph: what goes wrong, or what you would have to write, without it. No story, no scene, and no repeating of the description.
 3. **How it works.** The few rules that let the reader predict what a program will do, each with its reason in a clause: "because …", "so …".
 4. **An example, explained.** One believable program, then what its important lines do and what happens when it runs.
-5. **Gotchas.** What surprises people, what goes wrong, and what to do about it.
+5. **What surprises.** What people get wrong, what goes wrong by itself, and what to do about it.
 
-Then links to what comes next. Every sentence tells the reader something they need and don't have yet; cut any that doesn't.
+These five are what a page answers, **never its headings**. A reader who opens three pages must not see one template. So:
+
+- No heading names one of the five: not "Gotchas", "Pitfalls", "How it works", "The problem", "Example" or anything like them. A heading says what its section says about this subject: "A losing receive keeps its message", "Time stands still inside a segment".
+- Put each surprise where it belongs. Most stand in the section of the rule they come from, as a sentence, a list item or a caution. A section of its own is for one surprise large enough to need it, under its own name.
+- The parts take the form the subject asks for. A small page may answer three of them in one paragraph. A page about one rule needs one heading, a page about five forms needs five. The order may change where the subject reads better so.
+
+A page has no closing links and no summary: the site adds the list of next pages itself, from the page's front matter. Links inside the text stand where a reader needs them.
+
+Every sentence tells the reader something they need and don't have yet; cut any that doesn't.
 
 ## The description
 
@@ -29,12 +37,32 @@ One or two sentences under the title, also shown in search results and in lists 
 - For a how-to or a tutorial, say what the page covers and what comes out of it: "How a workflow stops waiting after a fixed time, using a timer beside the thing it waits for.", "A leave request that waits days for its manager, built and tested step by step."
 - Plain text, at most 200 characters, no Markdown.
 
-| Instead of | Write |
-| --- | --- |
+| Instead of                                                                    | Write                                                                                                                                                                  |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wait for several things at once. The first to happen decides which case runs. | An expression that waits for several things at once and runs the code of the first to happen. It is for deadlines, reminders and any wait that something else may end. |
-| Give each piece of work a time limit. | How a workflow gives a piece of work a time limit, and what happens to the work when the time is up. |
+| Give each piece of work a time limit.                                         | How a workflow gives a piece of work a time limit, and what happens to the work when the time is up.                                                                   |
 
-The same holds for the text: describe what things are and do. An instruction belongs only where the reader has a step to carry out, or in a gotcha that says what to do.
+The same holds for the text: describe what things are and do. An instruction belongs only where the reader has a step to carry out, or where a surprise needs an answer.
+
+## The language's name, and the word `ista`
+
+The language is called **Ista**. "Istalang" is short for "the Ista language", and appears only in names that can't be plain "Ista": the npm package `istalang`, its imports such as `istalang/runtime`, the site istalang.com, and the GitHub address. Never write "Istalang" for the language.
+
+In the language, `ista` is also a word you write: the mark of durable code. The capital letter and the backticks keep the two apart, together with the noun that follows:
+
+| Meaning | Write | Not |
+| --- | --- | --- |
+| The language, and what is written in it | Ista; an Ista program; Ista's types; in Ista | Istalang; `Ista`; ista |
+| The mark on a function, constant or async function | an `ista` function; an `ista const`; an `ista async fn`; the mark `ista`; a function marked `ista` | an Ista function; an ista function; `ista` alone where a noun should follow |
+| What such functions are, taken together | durable code | `ista` code, which reads as "code in Ista" |
+| The command-line tool | the `ista` command; `ista check` | Ista check; the Ista CLI |
+| The type of what durable code waits for | the type `Ista`, as in `Future<String, Ista>` | Ista without backticks |
+| Files | an `.ista` file; `package.ista` | an Ista file, where the ending matters |
+| The package | the `istalang` package | the Ista package |
+
+- "Ista function" is never right: every function in the language is one, and a reader would take it for an `ista` function.
+- Don't start a sentence with `ista`. Write "The mark `ista` says …".
+- Titles and descriptions have no backticks. There the lowercase word always has its noun: "The ista command", "What an ista function is".
 
 ## The reader
 
@@ -65,7 +93,7 @@ Draw one where the idea is about time, order, or who talks to whom, and the pict
 
 - Whole sentences in short paragraphs, two to four sentences each, joined by "because", "so", "but". Not clipped notes, and not long chains of clauses.
 - Plain words, active voice, present tense, "you".
-- Lists for parallel things: options, steps, rules, gotchas. An item is a sentence or two; it may begin with its point in bold.
+- Lists for parallel things: options, steps, rules. An item is a sentence or two; it may begin with its point in bold.
 - No filler ("it is worth noting", "simply", "just", "powerful"), no hype, no rhetorical questions, no talk about the page itself ("in this section").
 - No dashes joining two sentences.
 - Headings are short and say what is there: "Outside calls can repeat". A page of a few hundred words needs two to five.
@@ -74,11 +102,10 @@ Draw one where the idea is about time, order, or who talks to whom, and the pict
 
 Word counts leave out code. They are limits, not targets: shorter is better when nothing needed is missing.
 
-- **Concept** (`concepts/`, at most 600 words): the five parts above.
-- **Reference** (`reference/`, at most 700 words): the five parts, the problem in two or three sentences. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
+- **Concept** (`concepts/`, at most 600 words): what the five questions above ask.
+- **Reference** (`reference/`, at most 700 words): the problem in two or three sentences and one explained example. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
 - **Tutorial** (`tutorials/`, at most 1,000 words): open with what the program does and what building it teaches, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
 - **How-to** (`how-to/`, at most 500 words): when this comes up and the short answer first, then the code, what to change for your case, and what goes wrong.
-- **Coming from** (`coming-from/`, at most 800 words): what changes in how you think, in a few sentences. Then the differences, each with what you wrote there, what you write here, and why. Then what looks the same and isn't.
 
 ## True
 
@@ -96,14 +123,14 @@ Word counts leave out code. They are limits, not targets: shorter is better when
 - A note is for something that hurts if missed, one or two at most: a line `:::caution[Watch out]`, the text, a line `:::`. `:::note` is for an aside.
 - A fence says what its code is, and each is compiled:
 
-| Fence | The code is |
-| --- | --- |
-| ` ```ista ` | a whole file: declarations only |
-| ` ```ista statements ` | lines inside an `ista async fn` (`statements live`: inside a live one) |
-| ` ```ista error 5025 ` | refused, with exactly that one error code; the compiler's message is shown below it for you |
-| ` ```ista title="leave.ista" ` | shown under that name; a name ending in `.test.ista` makes it a test file, the only kind that may import `/std/testing` |
-| ` ```mermaid ` | a diagram |
-| ` ```text `, ` ```sh `, ` ```js `, ` ```json ` | not compiled |
+| Fence                                          | The code is                                                                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| ` ```ista `                                    | a whole file: declarations only                                                                                         |
+| ` ```ista statements `                         | lines inside an `ista async fn` (`statements live`: inside a live one)                                                  |
+| ` ```ista error 5025 `                         | refused, with exactly that one error code; the compiler's message is shown below it for you                             |
+| ` ```ista title="leave.ista" `                 | shown under that name; a name ending in `.test.ista` makes it a test file, the only kind that may import `/std/testing` |
+| ` ```mermaid `                                 | a diagram                                                                                                               |
+| ` ```text `, ` ```sh `, ` ```js `, ` ```json ` | not compiled                                                                                                            |
 
 - An example sees what earlier `ista` examples on the page declare and import. A later one may not declare a name again with another meaning. What the page uses without showing goes in the setup file: externs and small types only, never something the reader needs to understand the example.
 - `::program{file="approval/leave.ista" part="decide"}` alone on a line shows that part of a tested program, titled by its file. Use the files and parts there are (a part lies between `# part: name` and `# end`). Don't copy such code into a fence, and don't invent a part.

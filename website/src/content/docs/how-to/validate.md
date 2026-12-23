@@ -6,6 +6,10 @@ references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/05-declarations/02-structs.md
   - src/stdlib/regex/regex.ista
+next:
+  - how-to/json
+  - reference/errors
+  - std/regex
 ---
 
 ```ista
@@ -69,8 +73,3 @@ For JSON text, [`json.parse`](/how-to/json/) does the same check.
 ## Not a panic
 
 Bad input is no bug. Return an `Err`. A [panic](/concepts/errors-and-panics/) would freeze the workflow because somebody mistyped a number.
-
-## See also
-
-- [`Result` and `?`](/reference/errors/), for passing an error on.
-- [`/std/regex`](/std/regex/), for what a pattern can contain.

@@ -6,6 +6,10 @@ references:
   - docs/spec/05-declarations/05-annotations.md
   - docs/spec/04-types/01-built-in-types-and-conversions.md
   - docs/spec/13-modules-and-packages/01-modules.md
+next:
+  - reference/functions
+  - reference/methods
+  - reference/generics
 ---
 
 ```ista
