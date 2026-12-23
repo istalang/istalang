@@ -50,7 +50,10 @@ Each key is a build's hash, which the module has as `program.compiled.hash`. Whe
 
 If you delete it too early, the newest build takes over the orders that still needed it, wherever [it can](/concepts/versions/#when-the-old-code-is-gone). An order it can't take over stops the server from starting. The error names the order, and what the new build lacks:
 
-@@OUT@@
+```text
+The instance 'order-7' was committed by another program, which the one running can't stand for. It has no:
+✖ function /pkg/orders.place as it was, where the instance waits
+```
 
 Put the file back, and it goes on.
 
