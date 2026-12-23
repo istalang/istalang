@@ -72,7 +72,7 @@ No cleanup runs while it is frozen, and it still holds everything it held. So a 
 [Repair a frozen instance](/how-to/fix-frozen/) shows both.
 
 :::caution[Watch out]
-A retry runs the same code. If the bug is in the program, the instance meets it again and freezes again. A corrected program [reaches new instances only](/concepts/versions/), so end this one and start its work anew.
+A retry runs the same code. If the bug is in the program, the instance meets it again and freezes again. A corrected program [is for new instances](/concepts/versions/) while the old build is there, so end this one and start its work anew.
 :::
 
 Calls to the host aren't undone by a panic. An email that was sent stays sent, and a retry may [send it again](/concepts/awaits-and-commits/).

@@ -93,7 +93,7 @@ ista async fn decision(id: String) -> String:
 
 Work that has begun stays on the build of the program it began with, and new work runs the new one. No code asks for a version number. [Versions and deploys](/concepts/versions/) explains how.
 
-**The limit:** a fix doesn't reach what already runs.
+**The limit:** while you keep the old build, a fix doesn't reach the work that began on it.
 
 ## It lives in your stack
 

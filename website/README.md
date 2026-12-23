@@ -32,7 +32,7 @@ next:
 ---
 ```
 
-- **How to write it** is in `WRITING.md`: what a page answers, its length, its prose, and how to name the language.
+- **How to write it** is in `WRITING.md`: what a page answers, its length, its prose, and how to name the language. Its words and the examples' shop are in `WORDS-AND-EXAMPLES.md`.
 - **`references`** are the files the page is written from, for whoever rewrites it. The site ends a page with where to go next, by title and description, so the text never lists that. In the sections read in order it starts with the page after this one; **`next`** are the slugs of up to three others, none of an earlier page.
 - **`description` is the page's answer.** It stands under the title, in search and in `llms.txt`, so the text doesn't repeat it.
 - **Remove `stub: true`** when you write a page. It keeps a page out of `llms.txt` and says so on it.
@@ -43,16 +43,7 @@ next:
 
 ### Examples
 
-Every `ista` fence is compiled. What its words mean is in `docs/reuse/documentation.md`; the ones a page needs:
-
-| Fence | The code is |
-| --- | --- |
-| `ista` | a whole file |
-| `ista statements` | lines inside an `ista async fn` (`statements live`: inside a live one) |
-| `ista error 5025` | refused with that one code; the compiler's message is added below it for you |
-| `ista title="leave.ista"` | shown under that name; `….test.ista` makes it a test file, which may import `testing` |
-
-An example sees what the page's earlier `ista` examples declare and import; a later one of the same name replaces it, and is refused if that breaks an earlier example, so give it another name. `error` examples and test files give nothing on. What the page never shows goes in `<page>.setup.ista` beside it.
+Every `ista` fence is compiled. What its words mean, and what an example sees of the others, is in `WRITING.md` ("The format"). What the page never shows goes in `<page>.setup.ista` beside it.
 
 ### Programs
 

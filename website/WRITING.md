@@ -93,6 +93,8 @@ Draw one where the idea is about time, order, or who talks to whom, and the pict
 
 ## Prose
 
+The word for each thing, the page that explains each term, and the shop that examples are taken from are in `WORDS-AND-EXAMPLES.md`.
+
 - Whole sentences in short paragraphs, two to four sentences each, joined by "because", "so", "but". Not clipped notes, and not long chains of clauses.
 - Plain words, active voice, present tense, "you".
 - Lists for parallel things: options, steps, rules. An item is a sentence or two; it may begin with its point in bold.
@@ -102,7 +104,7 @@ Draw one where the idea is about time, order, or who talks to whom, and the pict
 
 ## Shape, by kind of page
 
-Word counts leave out code. They are limits, not targets: shorter is better when nothing needed is missing.
+Word counts leave out code. They are limits, not targets: shorter is better when nothing needed is missing. Two pages are longer, since each builds a whole thing that no part of is useful alone: `tutorials/interactive-form` and `how-to/node-host`. Another may pass its limit a little, never to say more than was asked.
 
 - **Concept** (`concepts/`, at most 600 words): what the five questions above ask.
 - **Reference** (`reference/`, at most 700 words): the problem in two or three sentences and one explained example. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
@@ -134,5 +136,5 @@ Word counts leave out code. They are limits, not targets: shorter is better when
 | ` ```mermaid `                                 | a diagram                                                                                                               |
 | ` ```text `, ` ```sh `, ` ```js `, ` ```json ` | not compiled                                                                                                            |
 
-- An example sees what earlier `ista` examples on the page declare and import. A later one may not declare a name again with another meaning. What the page uses without showing goes in the setup file: externs and small types only, never something the reader needs to understand the example.
+- An example sees what earlier `ista` examples on the page declare and import. A later one that declares a name again replaces it, and is refused if that breaks an earlier example, so give it another name. `error` examples and test files give nothing on. What the page uses without showing goes in the setup file: externs and small types only, never something the reader needs to understand the example.
 - `::program{file="approval/leave.ista" part="decide"}` alone on a line shows that part of a tested program, titled by its file. Use the files and parts there are (a part lies between `# part: name` and `# end`). Don't copy such code into a fence, and don't invent a part.

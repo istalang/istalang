@@ -64,11 +64,12 @@ Put the file back, and the order goes on.
 
 ## A bug in the old version
 
-A fix reaches only new orders. For those that wait on the old build, there are three ways:
+While the old build is there, a fix reaches only new orders. For those that wait on it, there are four ways:
 
 - **Leave them,** if they won't meet the bug.
 - **Let them freeze,** then [end them](/how-to/fix-frozen/) and start the work again.
 - **Ask them to stop,** if the program [listens for that](/how-to/cancel/).
+- **Take the old build away,** if the fix is in a function that the waiting one calls, and [the waiting one is unchanged](/concepts/versions/#changing-a-program-that-is-running). The newest build then takes over every order of the old one, not only those with the bug.
 
 ## Work that never ends
 

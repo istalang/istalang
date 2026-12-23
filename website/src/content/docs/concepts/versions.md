@@ -27,7 +27,7 @@ You can watch this with the program from the [Quickstart](/start/quickstart/). S
 
 The old instance finishes with the old text. `ista run` keeps each build in the store, next to the instances that need it. A host of your own keeps them as files.
 
-This also holds for a fix: it reaches new instances only. An instance that already runs keeps the mistake it started with.
+This also holds for a fix. While the old build is there, an instance that already runs keeps the mistake it started with.
 
 ## When the old build is gone
 
@@ -54,7 +54,7 @@ An instance that waits stands inside certain functions and holds certain values.
 
 ## Work that never ends
 
-An instance that runs for years would need its first build for years, and no fix would ever reach it. So give such work an end. Here one instance covers one month of a customer's account:
+An instance that runs for years would need its first build for years, with every mistake in it. So give such work an end. Here one instance covers one month of a customer's account:
 
 ```ista
 ista async fn month(customer: String):
