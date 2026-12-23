@@ -38,7 +38,7 @@ These functions of [`/std/futures`](/std/futures/) take a list of futures, excep
 | `futures.allSettled` | every value | the values in order, each `Err` among them |
 | `futures.any` | the first `Ok` | that `Ok`, or an `Err` with every error |
 | `futures.race` | the first to arrive | its value, whatever it is |
-| `futures.quorum(n, …)` | `n` times an `Ok` | `Ok` with those `n`, or an `Err` with the errors once `n` can't be reached |
+| `futures.quorum(n, …)` | `n` of them to be `Ok` | `Ok` with those `n`, or an `Err` with the errors once `n` can't be reached |
 | `futures.timeout(call, 2m)` | the value, or the end of the time | the value, or `none` |
 
 Once a function has its answer, it lets go of the rest. A call that nothing else holds is then stopped. One that you also keep in a variable goes on.

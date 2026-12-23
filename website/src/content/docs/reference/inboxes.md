@@ -70,7 +70,7 @@ ista async fn ask(desk: Inbox<String>, answers: Inbox<Bool>) -> Bool?:
 
 ## How long an inbox lives
 
-An inbox lives as long as something holds it, such as a variable, a field or a call that waits at it. It is saved with its instance, along with its messages. When nothing holds it any longer, it goes, and unread messages go with it.
+An inbox lives as long as something holds it, such as a variable or a field. It is saved with its instance, along with its messages. When nothing holds it any longer, it goes, and unread messages go with it.
 
 An `ista const` holds its inbox for the whole life of the instance. That suits one that others send to from outside.
 

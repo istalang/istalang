@@ -1,6 +1,6 @@
 ---
 title: Awaits and commits
-description: A commit is the moment durable code is saved, at every await. It lets a workflow wait for days and carry on after a crash, repeating only the code since the last commit.
+description: A commit is the moment durable code is saved, at every await. It lets a program wait for days and carry on after a crash, repeating only the code since the last commit.
 references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
@@ -17,7 +17,7 @@ A process that stops loses its memory. Without commits, you would save each step
 
 The mark `ista` on an `ista async fn` makes it durable: Ista saves the whole program at every `await` in it. The variables, the place in the code and what the program waits for are all kept. This is a **commit**, and it happens even when the awaited result is already there, so the code alone shows you where the program is saved.
 
-This workflow waits three days between two steps:
+This function waits three days between two steps:
 
 ```ista
 ista async fn onboard(user: String):
@@ -36,14 +36,14 @@ A **segment** is a stretch of code that ends at an `await` or at the end of the 
 
 After a crash, the program goes back to its last commit and runs the segment after it again. You therefore never need a check such as "did I already do this step?" for the program's own variables, messages and timers.
 
-A [panic](/concepts/errors-and-panics/), which signals a bug, also discards the segment. The program then stays frozen at its last commit until someone retries or ends it.
+A [panic](/concepts/errors-and-panics/), which signals a bug, also discards the segment. The instance then stays frozen at its last commit until someone retries or ends it.
 
 ## Outside calls are the exception
 
 A commit covers only what is inside the program. An `extern fn` is a function provided by the host, the application that runs your program, and its effects are outside. When a segment is discarded, an email it sent stays sent, and the repeat sends another.
 
 :::caution[Watch out]
-Any `extern` call may run more than once, so make each one safe to repeat. Most payment and messaging services accept a key by which they recognize a repeat. When durable code calls an `extern fn` directly, the host receives a key that is the same when the segment runs again. A [job](/reference/awaiting/), outside work handed over with `runtime.delegate`, gets none, so pass it an id of your own. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows both.
+Any `extern` call may run more than once, so make each one safe to repeat. Most payment and messaging services accept a key by which they recognize a repeat. When durable code calls an `extern fn` directly, the host receives a key that is the same when the segment runs again. A [job](/reference/jobs/), outside work handed over with `runtime.delegate`, gets none, so pass it an id of your own. [Make a call safe to repeat](/how-to/idempotent-calls/) shows both.
 :::
 
 A commit right after an important call makes a repeat less likely. `await runtime.commit()` saves the program without waiting for anything:

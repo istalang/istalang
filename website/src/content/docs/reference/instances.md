@@ -1,6 +1,6 @@
 ---
 title: Instances
-description: How to name an instance, call into it, start one from durable code and wait for its end, and how each instance keeps constants of its own.
+description: An instance is one running piece of durable work. It is reached by its name or started from other durable code, and it keeps constants of its own.
 references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/07-variables-and-references/01-variables.md
@@ -41,6 +41,19 @@ In durable code `runtime.id()` gives the name of the instance it runs in. Send i
 :::caution[Watch out]
 Every `rt.call` starts the function it is given, also after a restart. To carry on what is saved, opening the store is enough. Call a function such as `place` only once for each order, or begin it in an `ista const`.
 :::
+
+Durable code of one instance reaches another by its name too. `rt.call` is live, so the call goes into a live function that is handed over as a [job](/reference/jobs/):
+
+```ista
+live async fn tellPaid(order: String, euros: Int):
+  const rt = await Runtime.open(runtime.hostStore())
+  _ = await rt.call(order) paid(euros)
+
+ista async fn passOn(order: String, euros: Int):
+  await runtime.delegate tellPaid(order, euros)
+```
+
+A job may run twice, and `paid` then puts the same payment in twice. Where that matters, send an id along and ignore one you have seen.
 
 ## Started from durable code
 

@@ -74,6 +74,6 @@ ista fn say(guest: Guest, text: String):
   guest.news.deref()?.send(guest.name + ": " + text)
 ```
 
-The room holds its guests, and nothing holds the room from below. When the last one outside lets go of it, the room, its guests and its inbox all go.
+The room holds its guests, and no guest holds the room. When the last one outside lets go of it, the room, its guests and its inbox all go.
 
 A `WeakRef` to the room itself is possible only if `Room` has a `dispose` of its own, since only then is there a moment at which it is gone.

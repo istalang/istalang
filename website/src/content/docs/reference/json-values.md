@@ -1,6 +1,6 @@
 ---
 title: Values as JSON
-description: How each type is written as JSON when it goes to the host or through json.stringify, how a missing field is read, and how to change a type's form.
+description: JSON is the form in which values go to the host and come back. Every type of plain data has one, and annotations or two functions of your own change it.
 references:
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
   - src/stdlib/json/json.ista
@@ -39,7 +39,7 @@ Reading goes the same way back, and checks that everything fits. The rules are t
 | `json.Json` | any JSON at all |
 
 - Keys come out in alphabetical order, so equal values give equal text.
-- A `null` can't be read back as a `Float`. One that may be `NaN` is better a `Float?`.
+- A `null` can't be read back as a `Float`, so a number that may be `NaN` needs the type `Float?`.
 - The keys of an object are text. So a map with keys of your own type needs that type's `toString` to be written and its `parse` to be read.
 - In a JavaScript host an `Int` arrives as a `bigint`. It may give back a `bigint` or a whole number.
 
@@ -64,7 +64,7 @@ fn account() -> String: json.stringify(Account{id: "u-1", points: 12345678901234
 
 - `@JsonName` gives the field another name.
 - `@JsonBigInt` writes a whole number as text, for readers that would round a large one. It reads both forms.
-- `@JsonSkip` leaves the field out. When read, it gets its default, so it needs one.
+- `@JsonSkip` leaves the field out. When read, it gets its default, so it needs one, unless its type has a `default` function.
 
 ## What a missing field becomes
 
@@ -99,6 +99,6 @@ fn OrderNumber.fromJson(value: Json, path: String) -> Result<OrderNumber>:
 These have none, and the compiler says so where one would cross:
 
 - functions, futures, inboxes, slots and shared structs;
-- a union such as `Int | String`, because a reader couldn't always tell its members apart. Optionals and unions of literals are fine. An enum takes the place of any other;
+- a union such as `Int | String`. Optionals and unions of literals are fine, and an enum, whose JSON names its variant, takes the place of any other;
 - a map whose keys have no `toString`;
 - an enum with a variant that has a field called `_type`.

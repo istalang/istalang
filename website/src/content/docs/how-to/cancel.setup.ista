@@ -1,0 +1,16 @@
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+extern fn reserveShelf(id: String)
+extern fn freeShelf(id: String)
+extern fn sendEmail(to: String, text: String)
+
+ista const parcels = Inbox.create<String>()
+ista const pickups = Inbox.create<String>()
+
+ista async fn packed(id: String) -> String: await parcels.receive()
+ista async fn pickedUp(parcel: String) -> String: await pickups.receive()
+ista async fn informDaily(id: String):
+  while true:
+    await time.delay(1d)
+    sendEmail("sam@shop.example", `Order ${id} is being packed.`)

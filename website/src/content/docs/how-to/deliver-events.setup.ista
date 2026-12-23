@@ -1,0 +1,1 @@
+ista const received = new Shared<Array<String>>{value: []}

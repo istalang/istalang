@@ -25,6 +25,8 @@ fn receipt() -> String:
 
 `using { currency: String }` stands after the parameters. In the body, `currency` is read by its name, and can't be changed. For several values, list them with commas. Their order doesn't matter, since each is found by its name.
 
+`using { currency: String } as c` gives the values one name together, so you read `c.currency`. After `using` there can also be the name of a [shape](/reference/shapes/), a list of fields declared once for many functions, or a [type parameter](/reference/generics/) that stands for any such list. Their fields are read only through `as`.
+
 ## Providing it
 
 `Using{currency: "EUR"} { … }` provides the value to every call written in its block. A function called there may hand it on to the functions it calls, however many lie between.
@@ -39,6 +41,19 @@ fn prices() -> String:
   }
 ```
 
+A struct without a name can provide all its fields at once, spread with `...` as the call's last argument. The function then takes its values only from there:
+
+```ista
+shape Shop { currency: String, country: String }
+
+fn label(amount: Int) using Shop as shop -> String:
+  `${amount} ${shop.currency}, sent from ${shop.country}`
+
+fn example() -> String:
+  const context = struct{currency: "EUR", country: "Spain"}
+  label(40, ...context)                              # "40 EUR, sent from Spain"
+```
+
 ## Leaving `using` out
 
 A function without `using` takes on what the calls in its body need. `total` would work the same without its clause, and your editor shows what it needs.
@@ -50,7 +65,7 @@ Write the clause on functions that other files use. If the body later needs some
 A call without the value is refused:
 
 ```ista error 5553
-fn label() using {} -> String: price(40)
+fn tag() using {} -> String: price(40)
 ```
 
 If the field is optional, as in `using { currency: String? }`, it is `none` instead.
@@ -67,7 +82,7 @@ A function that takes a block can provide something to it. The type of the block
 fn printed(line: fn() using { currency: String } -> String) -> String:
   Using{currency: "EUR"} { line() }
 
-fn example() -> String: printed { price(40) }        # "40 EUR"
+fn lamp() -> String: printed { price(40) }        # "40 EUR"
 ```
 
 The block needs no `using` of its own, because its type has one.
