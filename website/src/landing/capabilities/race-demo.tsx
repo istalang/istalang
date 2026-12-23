@@ -2,12 +2,7 @@
 
 import { useState } from 'preact/hooks';
 import { useTimeline } from '../motion/use-timeline.ts';
-
-const lanes = [
-  { waits: 'verdicts.receive()', outcome: '"answered by cfo"' },
-  { waits: 'cancels.receive()', outcome: '"cancelled: changed my mind"' },
-  { waits: 'deadline', outcome: '"expired"' },
-] as const;
+import { lanes } from './shown-parts.ts';
 
 /**
  * How long a race is shown for, in seconds, whoever wins it. The clock knows nothing of the cases, so

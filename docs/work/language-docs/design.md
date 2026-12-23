@@ -185,7 +185,6 @@ It keeps the design's sections and interactions; each claim and program is rewri
 - Hero: durable workflows as ordinary code, the tangle of services beside one function, `npm i -D istalang`.
 - Why Istalang: the reasons below, one line each, linking to `start/why-istalang`.
 - How it works: the snapshot animation on a real program.
-- The language: a few ideas with a "coming from" switch.
 - Capabilities: `select`, cleanup with `hold`, and errors at compile time, with real compiler output.
 - Where it fits: approvals first, as an app with its screens, then payments, agents and rollouts.
 - Testing: five days in a test, on a fake clock.

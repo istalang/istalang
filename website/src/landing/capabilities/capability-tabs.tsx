@@ -5,6 +5,7 @@ import { CodeLines } from '../code/code-lines.tsx';
 import { type Lines, marksIn } from '../code/lines.ts';
 import { CleanupDemo } from './cleanup-demo.tsx';
 import { RaceDemo } from './race-demo.tsx';
+import { held, raced } from './shown-parts.ts';
 
 interface CapabilityTabsProps {
   readonly race: Lines;
@@ -46,8 +47,8 @@ const answered = 'as answer: answer';
 type TabId = (typeof tabs)[number]['id'];
 
 export function CapabilityTabs({ race, cleanup, refused }: CapabilityTabsProps) {
-  const raceMarks = marksIn(race, [waiting]);
-  const cleanupMarks = marksIn(cleanup, [answered]);
+  const raceMarks = marksIn(race, [waiting, ...raced]);
+  const cleanupMarks = marksIn(cleanup, [answered, ...held]);
   const [open, setOpen] = useState<TabId>('race');
   const [isReturned, setReturned] = useState(false);
   const id = useId();

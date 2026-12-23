@@ -87,7 +87,7 @@ Runs the tests in files that end in `.test.ista`: all of the package, or those i
 | `--filter <text>` | runs only the tests whose full title holds this text |
 | `--timeout <ms>` | how long one test may take, in milliseconds. 5000 without it |
 
-An error in any of the files stops all tests. If no test was found, the command ends with 1, so a wrong path doesn't pass for success. [Tests](/reference/testing/) explains how to write them and what the output shows.
+An error in a test file, or in code it uses, stops all tests. If no test was found, the command ends with 1, so a wrong path doesn't pass for success. [Tests](/reference/testing/) explains how to write them and what the output shows.
 
 ## run
 
@@ -109,7 +109,7 @@ The outcome goes to the standard output, and nothing else does. What the program
 
 The command ends with 1 in these cases:
 
-- The program has errors, or no `main`.
+- The code that `main` uses has errors, or there is no `main`.
 - `main` panics.
 - An instance panics and nothing was waiting for its end.
 - `main` waits for something that can't come any more, because no timer and no promise of your host is left. The message says where the instances wait.
@@ -127,6 +127,8 @@ ista build --out app.mjs --start render --start save --release
 ```
 
 Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/node-host/) or [a page in the browser](/how-to/browser/). It takes a program's name or a file, as `run` does. No `main` is needed, because a host starts functions by their keys.
+
+`run` and `build` check only the code that the program uses. A mistake elsewhere doesn't stop them, so run `ista check` too: it checks every file.
 
 | Option | Does |
 | --- | --- |

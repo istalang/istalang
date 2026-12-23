@@ -1,13 +1,6 @@
 /** What `approve` holds while it waits, and what becomes of each as it returns. */
 
-/** In the order they go: the last made first. */
-const holdings = [
-  { kind: 'timer', name: 'time.delay(5d)', end: 'cancelled' },
-  { kind: 'call', name: 'remindDaily(id)', end: 'stopped' },
-  { kind: 'message', name: 'to finance, unread', end: 'taken back' },
-  { kind: 'message', name: 'to legal, unread', end: 'taken back' },
-  { kind: 'onExit', name: 'log("approval closed")', end: 'ran' },
-] as const;
+import { holdings } from './shown-parts.ts';
 
 const staggered = 0.12;
 
