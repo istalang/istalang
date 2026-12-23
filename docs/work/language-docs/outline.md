@@ -114,6 +114,7 @@ An earlier page that can't avoid it says it in a clause of plain words and links
 | waypoint | reference/testing-instances | a name for a place where an instance waits |
 | type parameter, type argument | reference/generics | a type left open in a declaration; the type put there |
 | condition | reference/type-conditions | what a type parameter must be |
+| `extends`, `within`, `in`, `exactly` | reference/type-conditions | has these functions or fields; every value is one of these; is one member of this union; is this very type |
 | associated type | reference/associated-types | a type that belongs to another and is read from it |
 | shape | reference/shapes | a list of fields a struct must store |
 | mapped type | reference/mapped-types | a struct type made from another's fields |
@@ -1172,16 +1173,19 @@ Must warn: each type parameter must be used; one that nothing can tell is an err
 Leave out: `<` read as a comparison, the order inference settles in, endless instantiation.
 
 ### reference/type-conditions · Conditions on a type
-Answers: how do I say what a type must be?
+Answers: how do I say what a type must be, and what do `:`, `extends`, `within`, `in` and `exactly` each ask?
 From: 8.5, 8.1
-Example: the dearest of some items, whatever they are.
+Example: the dearest of some items, whatever they are; then `Status`, and `Point` beside a `Point3` with one field more.
 - **After the colon**: one table with what each lets the body do: a trait (`T: Comparable`: its functions), a type (`T: Status`: use it as a `Status`), fields in braces (`T: { total: Int }`: read them).
-- **More than one**: `T: Comparable & Stringable` for both, `|` for either; with `|` the body tests first.
+- **What the colon stands for**: it is short for one of two words, chosen by what follows. Before a trait or fields it is `extends`: the type *has* these. Before a type it is `within`: each of its values *is* one of these. `T: Comparable` is `T extends Comparable`, `T: Status` is `T within Status`; both spellings are accepted, `ista fmt` writes the colon, and the wrong word is an error that says so (`T extends Status`).
+- **Four questions about a type**: the page's main table, a row for each word, with what it asks, a type that passes, one that doesn't: `T extends Point` (has `Point`'s fields: `Point3` passes), `T within Status` (some of its values: `"draft"`, `"draft" | "sent"`, `Status`), `S in Status` (one member: `"draft"`, not `"draft" | "sent"`), `exactly Status` (that type and no other). Below it where each may stand: `extends`, `within` and `in` on a type parameter; `exactly` only on a shape's field or in a type `match`.
+- **When you must write the word**: `T: Point` means "a `Point`", which only `Point` is, and gets a warning; any struct with its fields is `T extends Point`. `in` and `exactly` have no short form.
+- **More than one**: `T: Comparable & Stringable` for both, `|` for either; between conditions with a word, `and` and `or`: `S in Status and Stringable`, `T: None or extends Point`. With `|` or `or` the body tests first.
 - **What a caller sees**: the message for a type that doesn't fit, whole, and what to add to the type.
-- **A type inside another**: `fn pick<T: Status>(a: T, b: T) -> T` gives back the caller's exact type; a plain `Status` parameter would give a `Status`. Where only the value matters, use the plain parameter: the compiler says so too.
+- **Why not a plain parameter?**: `fn pick<T: Status>(a: T, b: T) -> T` gives back the caller's exact type, a plain `Status` parameter a `Status`. Where only the value matters, use the plain one.
 - **A condition between two parameters**: `<U, T: U>`: every `T` is a `U`; one example that widens a list's item.
-- **When the bare form isn't enough**: `T extends Point`, any struct with `Point`'s fields (since `T: Point` means a `Point`); `S in Status`, exactly one member → member-parameters; `exactly`, a field you may write → shapes.
-Leave out: `within` as a spelling, canonical forms, `_`, limits on alternatives.
+Elsewhere: `in` in practice → member-parameters; `exactly` in practice → shapes; the same words in a type `match` → type-matches.
+Leave out: `_`, limits on alternatives, how nested conditions are read.
 
 ### reference/traits · Traits
 Answers: how do I ask for what a type can do, and how does a type offer it?
@@ -1314,10 +1318,10 @@ Example: a report of what changed between two orders.
 Answers: how do I say "for an array its item, else the type itself"?
 From: 4.6, 5.5
 Example: the data a form field gives, for a field, a list and a group of fields.
-- **A `match` on a type**: `type ItemOf<T> = match T:` with `case Array<infer I>: I` and `case _: T`; the first case that fits gives the type. A case takes any condition: a trait, a shape, a type.
+- **A `match` on a type**: `type ItemOf<T> = match T:` with `case Array<infer I>: I` and `case _: T`; the first case that fits gives the type. A case takes any condition, with the same words and the same short form as a type parameter: `case Comparable:`, `case extends Point:`, `case in Status:`, `case { id: Int }:`, `case String:` (short for `within String`).
 - **Naming a part**: `infer I` in a list, a struct's field (`case { id: infer K }:`), a function's result.
 - **A union goes through one member at a time**: so `ItemOf<Array<Int> | String>` is `Int | String`; a member that no case takes drops out, which filters a union: `case String: T`.
-- **Matching a union whole**: put it in a tuple: `match (T,):`.
+- **Matching a union whole**: put it in a tuple: `match (T,):` with `case (exactly Status,):`, the one place `exactly` is needed here.
 - **Types that go deep**: an alias that uses itself: the data of a form whose fields may be forms; it must end.
 - **What generic code can do with one**: inside a function it is unknown until the type is; it can't be worked out from an argument: give the type.
 - **A better message for no match**: `@OnEmpty{"wants a list, given {T}"}`.
@@ -1331,14 +1335,17 @@ Example: `counted(f)`, a function that counts its calls and passes them on.
 - **Keeping the function's mark**: `Fn<A, R, M, S>` read part by part: parameters, result, mark, whether it can be sent; so a wrapper of a live function stays live.
 - **What can't be done with one**: no reading its parts, no condition on it, one for each function and last; types can't have one.
 
-### reference/type-operators · Combining and subtracting types
-Answers: what does `T & Named` or `Int - 0` in a message mean?
-From: 4.2
-Example: `divide(a: Int, by: Int - 0)`.
-- **All but some values**: `Int - 0`, `Status - "draft"`, `T - None`; what is taken away is something a test can see: a literal, a type's name, `None`. A test proves it: after `if by == 0: return …`, `by` fits.
-- **Both at once**: `T & any(Stringable)`: a `T` that can also be printed; parts can be read, not changed; one with no values, `Int & String`, is an error.
-- **Where they come from**: narrowing makes them, so you meet them in messages; two messages read aloud.
-Leave out: precedence beyond one line, exact pairing rules.
+### reference/type-operators · The algebra of types
+Answers: which ways are there to make a type out of others, and what does `Int - 0` mean?
+From: 4.2, 4.3, 5.2, 4.6, 8.3
+Example: `divide(a: Int, by: Int - 0)`, which can't be given a zero.
+- **Every way to make a type**: a table to come back to, a row each with an example, how to say it aloud and its page: `A | B`, `T?`, `"draft"`, `A & B`, `A - B`, `any(X & Y)`, `keyof(S)`, `S["id"]`, `typeof(x)`, `{ [F in keyof(S)]: … }`, `match T: …`. Below it one line on what binds first: `?`, then `-`, `&`, `|`.
+- **All but some values**: `Int - 0`, `Status - "paid"`, `T - None`. Subtraction as with sets: `Status - "paid"` is `"draft" | "sent"`. What is taken away is something a test can see: a literal, a type's name, `None`.
+- **Proving it**: an `Int` doesn't fit an `Int - 0`, one refused call; after `if by != 0:` it does, since the test took the zero away. So the check stands once, at the caller, and `divide` needs none.
+- **Both at once**: `A & B`: a value that is an `A` and also a `B`: `T & any(Stringable)`, a `T` that can also be printed. With sets: `Status & ("paid" | "late")` is `"paid"`. Parts can be read, not changed; one with no values, `Int & String`, is an error.
+- **Where you meet them without writing them**: a test makes them, so they stand in messages and in what an editor shows; two messages read aloud.
+Elsewhere: `&` and `|` between conditions → type-conditions; unions → unions.
+Leave out: exact pairing rules, how a union's members merge.
 
 ## For library authors
 
