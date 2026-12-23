@@ -9,6 +9,10 @@
  *   host activates or starts, or, for a host call naming none, the one deployed last. The store
  *   keeps the legend of every program deployed that makes instances, a Definition's and a built
  *   module's alike, so what its snapshots mean outlives the program.
+ * - **A legend is written and read once per process,** however many runtimes deploy its program, as a
+ *   host making a runtime an activation does: its text is kept by the program's legend, and an older
+ *   one's reading by that text and the legend it translates to, so instances share its plan too and
+ *   a store holding another text is read afresh.
  * - Which program an instance should run while its own still can is the host's to say, not this
  *   module's.
  */
@@ -19,7 +23,12 @@ import {
   requireDefinitionEnvelope,
 } from '../../../definition/definition.ts';
 import { FormatError } from '../../../definition/formats/format.ts';
-import { type Legend, legendFormat, legendOf } from '../../../definition/run/legend.ts';
+import {
+  type Legend,
+  legendFormat,
+  legendOf,
+  legendTextOf,
+} from '../../../definition/run/legend.ts';
 import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { Refusal } from '../../refusal.ts';
@@ -31,6 +40,18 @@ import type { WorldProgram } from './program.ts';
 import { translated } from './translation/index.ts';
 import { asItIs } from './translation/translated.ts';
 
+/** Each legend's older ones, by the text a store keeps of each (the banner). */
+const olderLegends = new WeakMap<Legend, Map<string, Legend>>();
+
+/** The legend `text` writes, an older program's than the one of legend `running`. */
+function olderLegendOf(running: Legend, text: string): Legend {
+  return memo(
+    memo(olderLegends, running, () => new Map<string, Legend>()),
+    text,
+    () => legendFormat.read(text),
+  );
+}
+
 /** The programs deployed to a runtime over `store`, and those the store keeps. */
 export class DeployedPrograms implements KnownPrograms {
   readonly #store: InstanceStore;
@@ -38,8 +59,6 @@ export class DeployedPrograms implements KnownPrograms {
   /** The Definitions and the legends this runtime wrote to the store, by hash. */
   readonly #definitions = new Set<string>();
   readonly #legends = new Set<string>();
-  /** The legends read from the store, by hash: kept, so instances of one program share a plan. */
-  readonly #olderLegends = new Map<string, Legend>();
   #last: WorldProgram | undefined;
 
   constructor(store: InstanceStore) {
@@ -64,8 +83,7 @@ export class DeployedPrograms implements KnownPrograms {
       'bytes' in given ? worldProgram(given) : given,
     );
     if (program.keys !== undefined && !this.#legends.has(program.hash)) {
-      const legend = legendOf(program.tables, program.keys);
-      this.#store.writeLegend(program.hash, legendFormat.write(legend));
+      this.#store.writeLegend(program.hash, legendTextOf(program.tables, program.keys));
       this.#legends.add(program.hash);
     }
     this.#last = program;
@@ -97,9 +115,8 @@ export class DeployedPrograms implements KnownPrograms {
     if (legend === undefined) {
       return { program, ...asItIs(snapshot) };
     }
-    const from = memo(this.#olderLegends, hash, () => legendFormat.read(legend));
     const to = { hash: program.hash, legend: legendOfRunning(program) };
-    return { program, ...translated(snapshot, from, to) };
+    return { program, ...translated(snapshot, olderLegendOf(to.legend, legend), to) };
   };
 
   readonly readEnd = (snapshot: Snapshot, running?: WorldProgram): ReadSnapshot => {

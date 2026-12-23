@@ -23,7 +23,7 @@ How the run works: docs/arch/runtime.md.
 - what only traces, `waitingAt()` and messages read, kept with the compiled code → `ProgramDebug`, `lineFrameOf`, `sourcesOf` (`src/codegen/program-debug.ts`); a function's name for a message, where the build keeps one → `Traces.nameOf` (`src/runtime/run/compiled/traces.ts`)
 - say how a run failed, a panic, a refused capability or running out of fuel, to any layer → `RunFailure` (`src/foundation/language/run-failure.ts`); never a panic message matched
 - bytes as base64 and back, in Node and a browser → `base64Of`, `bytesOfBase64` (`src/foundation/text/base64.ts`)
-- what a snapshot's numbers mean to another build → `legendOf`, `legendFormat` (`src/definition/run/legend.ts`), over the program's keys → `programKeysOf` (`src/definition/run/program-keys.ts`)
+- what a snapshot's numbers mean to another build → `legendOf`, `legendFormat` (`src/definition/run/legend.ts`), as the text a store keeps, written once a process → `legendTextOf`, over the program's keys → `programKeysOf` (`src/definition/run/program-keys.ts`)
 - whether a program can make an instance, so persists anything → `makesInstances` (`src/definition/analysis/instance-makers.ts`)
 - read a snapshot in another program than wrote it → `translated` (`src/runtime/host/programs/translation/index.ts`), what only its code finishes → `settled` (`src/runtime/host/programs/translation/settle.ts`); which program runs an instance read back → `KnownPrograms`, `onlyProgram` (`src/runtime/host/programs/known-programs.ts`), a runtime's → `DeployedPrograms` (`src/runtime/host/programs/deployed-programs.ts`)
 - map what a snapshot's status holds → `statusWith` (`src/runtime/host/instances/snapshot/format.ts`)

@@ -7,7 +7,7 @@
  * of it, then goes on in a fresh runtime over that store with the newer one deployed.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { embeddedOf } from '../../../../codegen/build/built-module.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
 import { legendFormat } from '../../../../definition/run/legend.ts';
@@ -15,7 +15,15 @@ import { Refusal } from '../../../refusal.ts';
 import { recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
 import { snapshotFormat } from '../../instances/snapshot/format.ts';
 
-import { answered, type Built, built, call, upgraded, waiting } from './translation.test-kit.ts';
+import {
+  answered,
+  type Built,
+  built,
+  call,
+  encoded,
+  upgraded,
+  waiting,
+} from './translation.test-kit.ts';
 
 const asking = [
   ...waiting,
@@ -297,6 +305,54 @@ describe("a program's legend", () => {
     const legend = legendFormat.read(text);
     expect(legend.functions.map(({ name }) => name)).toContain('/pkg/main.ask');
     expect(legendFormat.write(legend)).toBe(text);
+  });
+
+  /** A program of its own for each `added`: a process shares what it read for one. */
+  const edited = (added: string) => [...asking, `ista fn ${added}() -> Int: 1`];
+
+  it.each([
+    { deployed: 'a built module', newer: built(...edited('inModule')) },
+    { deployed: 'a Definition', newer: encoded(...edited('inDefinition')) },
+  ])(
+    'is read once by $deployed going on for another, in however many runtimes',
+    async ({ newer }) => {
+      const store = recordingStore();
+      const older = testRuntime({ store }).runtime.deploy(built(...asking));
+      const instances = ['one', 'two', 'three'];
+      await Promise.all(
+        instances.map((instance) =>
+          older.activate(instance, { call: call('ask', 'ask(String)', [instance]) }),
+        ),
+      );
+      const read = vi.spyOn(legendFormat, 'read');
+      const ends = await Promise.all(
+        instances.map((instance) =>
+          testRuntime({ store })
+            .runtime.deploy(newer)
+            .activate(instance, { call: call('deliver', 'deliver(String)', ['more']) }),
+        ),
+      );
+      expect(ends.map(({ answers }) => answers.find((each) => each.call === 'ask'))).toEqual(
+        instances.map((instance) => expect.objectContaining({ value: `${instance} and more` })),
+      );
+      expect(read).toHaveBeenCalledTimes(1);
+      read.mockRestore();
+    },
+  );
+
+  it('is refused where the store holds another text of it than was read before', async () => {
+    const store = recordingStore();
+    const older = built(...asking);
+    const running = testRuntime({ store }).runtime.deploy(older);
+    await running.activate('one', { call: call('ask', 'ask(String)', ['one']) });
+    await running.activate('two', { call: call('ask', 'ask(String)', ['two']) });
+    const newer = built(...edited('overBroken'));
+    const deliver = { call: call('deliver', 'deliver(String)', ['more']) };
+    await testRuntime({ store }).runtime.deploy(newer).activate('one', deliver);
+    store.writeLegend(older.hash, 'broken');
+    await expect(
+      testRuntime({ store }).runtime.deploy(newer).activate('two', deliver),
+    ).rejects.toThrow("it isn't JSON");
   });
 
   it('is in no module of a program making none', () => {

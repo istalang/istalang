@@ -14,9 +14,9 @@ import { type RecordingStore, recordingStore, testRuntime } from '../../../runti
 import type { HostExterns } from '../../boundary/host-natives.ts';
 import type { DeployedProgram } from '../../entries/programs.ts';
 
-/** `source`'s program as a host deploys its built module. */
-export function built(...source: readonly string[]) {
-  const { definition } = compiledEncoded(
+/** `source`'s program as a host deploys its Definition. */
+export function encoded(...source: readonly string[]) {
+  return compiledEncoded(
     lines(
       runtimeImport,
       "from '/std/inbox' import Inbox",
@@ -24,6 +24,11 @@ export function built(...source: readonly string[]) {
       'live async fn main(): return',
     ),
   );
+}
+
+/** `source`'s program as a host deploys its built module. */
+export function built(...source: readonly string[]) {
+  const { definition } = encoded(...source);
   return builtProgram(embeddedOf(definition), compiledInProcess(definition)).compiled;
 }
 
