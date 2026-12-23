@@ -65,7 +65,8 @@ describe('ista test', () => {
 
   it('checks its test modules whole, and of the rest only what they use (§17.3)', async () => {
     const files = {
-      'lib.ista': 'fn used<T>(x: T) -> Int: 1\nfn unused<T>(x: T) -> Int: "no"',
+      'lib.ista':
+        'fn used<T>(x: T) -> Int: 1\nfn unused(x: Int) -> Int: "no"\nfn odd(x: Missing) -> Int: 1\nconst broken = nope()',
       'a.test.ista': `from './lib' import used\n${passingModule('a')}\nfn uses() -> Int: used("a")`,
     };
     const run = await ista(project(files), 'test');

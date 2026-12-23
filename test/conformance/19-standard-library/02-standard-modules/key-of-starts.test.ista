@@ -1,4 +1,4 @@
-# A test program's starts are a whole build's (§18, §17.3), so runtime.keyOf (§19.2) gives code under
+# A test program lists every start its tests reach (§18, §17.3), so runtime.keyOf (§19.2) gives code under
 # test the keys a host's build gives: of a generic instance a top-level constant holds, of a lambda
 # anywhere in a constant's value, keyed by its place there, and of a function keyOf names through a
 # type parameter; none for a function value only a run knows.

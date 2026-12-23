@@ -28,6 +28,7 @@ import type { CheckedClean } from '../checker/surface/declared/constants/constan
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { UsedCode } from '../checker/surface/used-code.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type { SyntaxNode } from '../syntax/tree/index.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
 import { cleanCodeOnly, unlessMistaken, usedCodeOnly } from './checked-reading.ts';
 import type { Lowering } from './context.ts';
@@ -46,9 +47,9 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
-import { startDeclarationOf } from './tables/entries.ts';
+import { type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { rootInstance } from './tables/instances/index.ts';
+import { ownerNode, rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
@@ -177,12 +178,14 @@ export function lowerProgram<Prepared>(
     mainStart !== undefined && wanted.some(({ key }) => key === mainStart.key)
       ? mainStart.key
       : undefined;
-  lowerFromStarts(lowering, wanted, used);
+  lowerFromStarts(lowering, wanted, { used });
   const jobServer = lowerReached(checker, tables, {
     reach: (lowerEntry) => tables.lowerFieldDefaults(lowerEntry),
     used,
   });
-  requireReadStarts(unread);
+  if (unread.size > 0) {
+    throw new LoweredMistake("A mistake hides whether something is a start, or a start's key.");
+  }
   const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
@@ -243,9 +246,10 @@ export interface Suite {
 
 /**
  * The Definition of a program's tests (§18): everything its `suites` and the testing module's
- * listing and running of their tests reach, which every test's instance starts from, and the
- * starts a whole build lists, so code under test reads a function's key (`runtime.keyOf`) as the
- * build a host runs gives it.
+ * listing and running of their tests reach, which every test's instance starts from. Of the starts
+ * a whole build lists, it lists those the tests reach, so code under test reads the key of any
+ * function it holds (`runtime.keyOf`) as the build a host runs gives it; a start no test reaches is
+ * code they don't use.
  */
 export function lowerTests(
   checker: Checker,
@@ -266,16 +270,35 @@ export function lowerTests(
     suites: suites.map(({ title, declaration }) => ({ title, function: indexOf(declaration) })),
   } as const;
   const { used } = options;
-  const unread = used === undefined ? new Set() : unreadStarts(checker, undefined, used);
-  lowerFromStarts(lowering, startables(lowering), used);
-  requireReadStarts(unread);
+  const lowered = new Set<SyntaxNode>();
+  const reach: DefinitionTables['lowerReached'] = (lowerEntry) =>
+    tables.lowerReached((entry) => {
+      const node = codeOfEntry(entry);
+      if (node !== undefined) {
+        lowered.add(node);
+      }
+      return lowerEntry(entry);
+    });
+  lowerReached(checker, tables, { reach, used });
+  // Listing a start reaches what reads its arguments and writes its outcome, which may reach others.
+  let unlisted = startables(lowering);
+  for (let reached = unlisted; reached.length > 0; ) {
+    reached = unlisted.filter(({ target }) => lowered.has(startDeclarationOf(target)));
+    unlisted = unlisted.filter((each) => !reached.includes(each));
+    lowerFromStarts(lowering, reached, { used, reach });
+  }
   return tables.finish(purpose);
 }
 
-/** Stops a lowering a mistake hid starts of, once all it uses is lowered and so checked. */
-function requireReadStarts(unread: ReadonlySet<unknown>): void {
-  if (unread.size > 0) {
-    throw new LoweredMistake("A mistake hides whether something is a start, or a start's key.");
+/** The declaration whose code `entry` runs, a lambda's the one holding it; none for one written for no code. */
+function codeOfEntry(entry: LoweredEntry): SyntaxNode | undefined {
+  switch (entry.kind) {
+    case 'instance':
+      return entry.instance.declaration;
+    case 'nested':
+      return ownerNode(entry.nested.owner);
+    default:
+      return undefined;
   }
 }
 
@@ -286,13 +309,20 @@ function requireReadStarts(unread: ReadonlySet<unknown>): void {
 function lowerFromStarts(
   lowering: { readonly checker: Checker; readonly tables: DefinitionTables },
   starts: readonly Startable[],
-  used: UsedCode | undefined,
+  reaching: Reaching,
 ): void {
-  used?.use(...starts.map(({ target }) => startDeclarationOf(target)));
+  reaching.used?.use(...starts.map(({ target }) => startDeclarationOf(target)));
   for (const startable of starts) {
     listStart(lowering, startable);
   }
-  lowerReached(lowering.checker, lowering.tables, { used });
+  lowerReached(lowering.checker, lowering.tables, reaching);
+}
+
+/** How what is reached is lowered. */
+interface Reaching {
+  /** Every entry referenced so far, and every one those reference, unless told. */
+  readonly reach?: DefinitionTables['lowerReached'];
+  readonly used?: UsedCode | undefined;
 }
 
 /**
@@ -303,13 +333,7 @@ function lowerFromStarts(
 export function lowerReached(
   checker: Checker,
   tables: DefinitionTables,
-  {
-    reach = (lowerEntry) => tables.lowerReached(lowerEntry),
-    used,
-  }: {
-    readonly reach?: DefinitionTables['lowerReached'];
-    readonly used?: UsedCode | undefined;
-  } = {},
+  { reach = (lowerEntry) => tables.lowerReached(lowerEntry), used }: Reaching = {},
 ): FunctionId | undefined {
   const runtime = runtimeFunctionsOf(checker);
   const server =

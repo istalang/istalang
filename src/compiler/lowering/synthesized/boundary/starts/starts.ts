@@ -27,7 +27,6 @@
  */
 
 import type { Register } from '../../../../../definition/operands.ts';
-import type { FunctionId } from '../../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../../definition/tables/functions.ts';
 import {
   hostGives,
@@ -63,6 +62,7 @@ import { constantValue } from '../../../tables/constants.ts';
 import {
   type HeldLambda,
   type InstanceEntry,
+  type LoweredEntry,
   type StartTarget,
   startDeclarationOf,
 } from '../../../tables/entries.ts';
@@ -252,13 +252,12 @@ function codeOf(
  * The entry a function value of `target` runs, which the start lists as its target: its
  * function's own, or its constant's lambda's.
  */
-function targetEntry(lowering: Lowering, target: StartTarget): FunctionId {
-  const { tables } = lowering;
+function targetEntry(target: StartTarget): LoweredEntry {
   if (target.kind === 'instance') {
-    return tables.index(target);
+    return target;
   }
   const code = lambdaRunBy(target.form) ?? unreachable('A held lambda runs a lambda.');
-  return tables.index({ kind: 'nested', nested: { owner: code.owner, node: code.lambda } });
+  return { kind: 'nested', nested: { owner: code.owner, node: code.lambda } };
 }
 
 /** `signature` started when what it takes can be read from JSON and what it gives written. */
@@ -286,7 +285,7 @@ function runsOf(startable: Pick<Startable, 'mark'>) {
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
   const { target, key, encoder } = startable;
-  const entry = targetEntry(lowering, target);
+  const entry = lowering.tables.index(targetEntry(target));
   lowering.tables.startIndex(
     { kind: 'start', target },
     { key, encoder, entry, runs: runsOf(startable) },
@@ -342,7 +341,7 @@ function calledTarget(
     // The host passes no caller and provides nothing (§6.1): its context is `none`s.
     const filling = { type: hidden?.type, span: code.span, caller: undefined };
     return withContext(code, filling, (laidOut) =>
-      code.call(targetEntry(code, target), laidOut(values), given),
+      code.call(tables.index(target), laidOut(values), given),
     );
   }
   // A place's type is as written; a value is laid out by its concrete type, as the whole
