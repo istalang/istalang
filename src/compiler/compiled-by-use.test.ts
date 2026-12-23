@@ -146,6 +146,16 @@ describe('a mistake in code a build uses', () => {
       ['Missing'],
     ],
     [
+      'the signature of a witness over an alias of the type',
+      'from \'/std/json\' import Json\nstruct L<T> { a: T, secret: Int }\ntype M<T> = L<T>\nfn toJson<T>(self: M<T>, o: Missing) -> Json: "mine"\nlive async fn main() -> L<Int>: L{a: 1, secret: 2}',
+      ['Missing'],
+    ],
+    [
+      'the signature of a witness over any type',
+      'from \'/std/json\' import Json\ntrait Named { fn name(self: Self) -> String }\nstruct L { a: Int, secret: Int }\nfn name(self: L) -> String: "l"\nfn toJson<T: Named>(self: T, o: Missing) -> Json: "mine"\nlive async fn main() -> L: L{a: 1, secret: 2}',
+      ['Missing'],
+    ],
+    [
       'the result of a witness',
       'struct L { a: Int }\nfn toJson(self: L) -> Jsn: none\nlive async fn main() -> L: L{a: 1}',
       ['Jsn'],
@@ -178,6 +188,34 @@ describe('a mistake in code a build uses', () => {
     });
     const expected = errorsIn(diagnose(program));
     expect(refusedFor(program, { starts: main })).toEqual(expected);
+  });
+
+  it.each([
+    [
+      'a method',
+      'struct P { n: Int }\nfn d<T>(self: P, y: T) -> Int: 1',
+      `${from('d, P')}fn d<T>(self: P, y: T) -> Int: 2\nlive async fn main() -> Int: P{n: 1}.d(1)`,
+    ],
+    [
+      'a witness',
+      "from '/std/json' import Json\nstruct P<T> { n: T }\nfn toJson<T>(self: P<T>) -> Json: 1",
+      `from '/std/json' import Json\n${from('toJson, P')}fn toJson<T>(self: P<T>) -> Json: 2\nlive async fn main() -> P<Int>: P{n: 1}`,
+    ],
+  ])('is reported where an import and a declaration take the name of %s', (_, lib, text) => {
+    const program = programOf({ main: text, lib });
+    expect(Object.keys(errorsIn(diagnose(program)))).toEqual([idOf('main')]);
+    expect(refusedFor(program, { starts: main })).toBeDefined();
+  });
+
+  it('is reported, and by a check too, where another module chooses the witness that grows', () => {
+    const program = programOf({
+      main: "from '/pkg/lib' import *\nstruct CB { n: Int }\nfn b<Z>(self: CB, x: Z) -> Int: viaA(self, x)\nlive async fn main() -> Int: runA(CA{n: 0}, CB{n: 1}, 1)",
+      lib: 'trait A { fn a<X, M: B>(self: Self, m: M, x: Array<X>) -> Int }\ntrait B { fn b<X>(self: Self, x: X) -> Int }\nstruct CA { n: Int }\nfn a<Y, N: B>(self: CA, m: N, x: Y) -> Int: m.b(x)\nfn runA<L: A, M: B, W>(l: L, m: M, x: W) -> Int: l.a(m, [x])\nfn viaA<M: B, W>(m: M, x: W) -> Int: runA(CA{n: 0}, m, x)',
+    });
+    expect(refusedFor(program, { starts: main })).toBeDefined();
+    expect(errorsIn(diagnose(program))).toEqual({
+      [idOf('main')]: ['runA(CA{n: 0}, CB{n: 1}, 1)'],
+    });
   });
 
   it('is a use a release refuses in what a constant’s call runs', () => {

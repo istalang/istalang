@@ -42,7 +42,7 @@ export function codeBodiesOf(
 
 /** The flows of `checker`'s functions, each an entry (the banner). */
 export function programFlows(checker: FlowReader & Pick<CheckerContext, 'entries'>): FunctionFlows {
-  // On a cycle, a default typing its own function, a function reads as having no code.
+  // A precaution: were a flow reached while it is built, its function would read as having no code.
   const bodies = checker.entries.table({
     name: 'body flows',
     compute: (declaration: FunctionDeclaration) => builtBodyFlow(checker, declaration),

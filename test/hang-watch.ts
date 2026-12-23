@@ -6,7 +6,7 @@
  * the test named here.
  *
  * Silence is the measure, not a test's time, so a slow hook or a test of no limit is left alone
- * while it yields, and a loop outside any test, as a file loads or in a file's own hooks, is ended
+ * while it yields (one blocking past the test's limit is not), and a loop outside any test, as a file loads or in a file's own hooks, is ended
  * too, past the long limit.
  */
 

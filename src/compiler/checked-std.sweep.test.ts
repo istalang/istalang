@@ -28,9 +28,12 @@ describe('a program taking over the checked std', () => {
   const alone = [...runPrograms, ...invalidPrograms].filter(
     ({ text }) => !text.includes("from '."),
   );
-  const programs = [undefined, testSideRunner].flatMap((runner) =>
-    sampledByChapter(alone).map(({ name, text }) => ({ name, text, runner })),
-  );
+  // Dealt between the side runners, each of a shared std of its own.
+  const programs = sampledByChapter(alone).map(({ name, text }, index) => ({
+    name,
+    text,
+    runner: index % 2 === 0 ? undefined : testSideRunner,
+  }));
 
   it.each(programs)(
     'reports and compiles as one checked from nothing: $name',

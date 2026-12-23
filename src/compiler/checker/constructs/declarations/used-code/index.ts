@@ -277,13 +277,27 @@ export class UsedCode implements UsedCodeQueries {
     const { bindings } = this.#checks.checker;
     const { tree } = programModule(this.#program, module);
     const named = new Map<Entity, string>();
+    const members = new Set<string>();
     for (const node of nodesUnder(tree, item)) {
       const entity = node.kind === 'Identifier' ? bindings.entityOf(module, node) : undefined;
-      if (node.kind === 'Identifier' && entity !== undefined && bindings.isTopLevel(entity)) {
+      if (node.kind === 'Identifier' && entity === undefined) {
+        members.add(node.text);
+      } else if (
+        node.kind === 'Identifier' &&
+        entity !== undefined &&
+        bindings.isTopLevel(entity)
+      ) {
         named.set(entity, node.text);
       }
     }
-    return [...named].flatMap(([entity, name]) => {
+    // A member's name may be a function's, called as a method.
+    const called = [...members].flatMap((name) =>
+      this.#choices
+        .redeclaring(module, name)
+        .filter(({ kind }) => kind === 'FunctionDeclaration')
+        .map((each) => ({ item: each, module })),
+    );
+    const declared = [...named].flatMap(([entity, name]) => {
       const node = declaringNode(entity);
       const declaring = bindings.moduleOf(entity);
       const redeclaring = [module, ...(declaring === undefined ? [] : [declaring])].flatMap((at) =>
@@ -296,6 +310,7 @@ export class UsedCode implements UsedCodeQueries {
         ...aliases,
       ];
     });
+    return [...declared, ...called];
   }
 
   /** The top-level item `declaration` is or stands in; a fields function's struct or enum. */

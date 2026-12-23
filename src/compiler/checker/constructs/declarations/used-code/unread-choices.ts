@@ -21,9 +21,9 @@ import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { spanIn } from '../../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { textMistakesIn } from './mistaken-text.ts';
 
 type Reading = Pick<
@@ -114,26 +114,26 @@ export class UnreadChoices {
     );
   }
 
-  /** Whether what `item` is a method or a static function of names an item `isUsed` holds. */
+  /**
+   * Whether `item` is a method or a static function of a type `isUsed` holds, whatever name its
+   * `self` is written by, or a method of any type its type parameter may be.
+   */
   #isOver(
     module: ModuleId,
     item: FunctionDeclaration,
     isUsed: (node: SyntaxNode) => boolean,
   ): boolean {
-    const { bindings, inputs } = this.#checker;
-    const [self] = item.parameters;
-    const names = [
-      ...(item.owner === undefined ? [] : [item.owner]),
-      ...(self === undefined
-        ? []
-        : nodesUnder(inputs.treeOf(module), self).filter((node) => node.kind === 'Identifier')),
-    ];
-    return names.some((name) => {
-      const entity = bindings.entityOf(module, name);
-      return (
-        entity?.kind === 'type' && entity.declaration !== undefined && isUsed(entity.declaration)
-      );
-    });
+    const owner =
+      item.owner === undefined ? undefined : this.#checker.bindings.entityOf(module, item.owner);
+    if (owner?.kind === 'type' && owner.declaration !== undefined && isUsed(owner.declaration)) {
+      return true;
+    }
+    const [self] = this.#checker.parametersOf(item);
+    const over = self === undefined ? [] : membersOf(self.type);
+    return over.some(
+      (type) =>
+        type.kind === 'parameter' || (type.kind === 'nominal' && isUsed(type.entity.declaration)),
+    );
   }
 
   /** Whether an error stands in what `item` declares before its body, or in what that names. */
@@ -147,6 +147,11 @@ export class UnreadChoices {
       (item.returnType !== undefined && mentionsError(this.#checker.resultOf(item)))
     );
   }
+}
+
+/** The types a value of `type` may be of: a union's members, or itself. */
+function membersOf(type: Type): readonly Type[] {
+  return type.kind === 'union' ? type.members : [type];
 }
 
 /** Where `item`'s head ends: a function's own span covers no body. */

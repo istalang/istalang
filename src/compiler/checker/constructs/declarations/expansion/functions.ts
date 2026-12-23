@@ -105,7 +105,7 @@ export class Expansion {
       name: 'endless expansions',
       compute: (module) => {
         const own = this.#own(module);
-        return this.#endlessFrom(own).filter((edge) => own.has(edge.maker));
+        return this.#endlessFrom(own, own);
       },
       equal: sameEdges,
     });
@@ -139,24 +139,28 @@ export class Expansion {
   expandingAmong(
     functions: ReadonlySet<FunctionDeclaration>,
   ): ReadonlyMap<FunctionDeclaration, readonly CheckerDiagnostic[]> {
-    const byMaker = Map.groupBy(this.#endlessFrom(functions), ({ maker }) => maker);
+    const byMaker = Map.groupBy(this.#endlessFrom(functions, functions), ({ maker }) => maker);
     return new Map(
       [...byMaker].map(([maker, endless]) => [maker, this.#expanding(maker, endless)]),
     );
   }
 
   /**
-   * The expanding edges on cycles, among those the code of `roots` leads to. Where several calls
-   * choose one witness, those the cycle comes back to make it, rather than those only entering it.
+   * The expanding edges on cycles that `judged` make, among those the code of `roots` leads to.
+   * Where several of their calls choose one witness, those the cycle comes back to make it, rather
+   * than those only entering it.
    */
-  #endlessFrom(roots: ReadonlySet<FunctionDeclaration>): readonly Edge[] {
+  #endlessFrom(
+    roots: ReadonlySet<FunctionDeclaration>,
+    judged: ReadonlySet<FunctionDeclaration>,
+  ): readonly Edge[] {
     const growing = growingEdgesFrom(
       roots,
       (caller) => this.#edges.get(caller),
       ({ callee }) => (this.#isNode(callee) ? callee : undefined),
     );
     const onCycle = new Set(growing.map(({ caller }) => caller));
-    const endless = growing.filter(({ expanding }) => expanding);
+    const endless = growing.filter(({ expanding, maker }) => expanding && judged.has(maker));
     return endless.filter(
       (edge) =>
         onCycle.has(edge.maker) ||
