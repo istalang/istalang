@@ -79,7 +79,7 @@ A future in a variable declared outside the `select` survives, because the varia
 
 What the winning case started lives until the block around the `select` ends. In `decision`, that block is the loop's body.
 
-If you build your own [awaitable](/reference/futures/), a value that `await` accepts, on `Resolver.of`, which calls a function when a value arrives, it isn't safe to lose. The value it was about to get, such as a message, can be lost with it.
+If you build your own [awaitable](/reference/awaitables/), a value that `await` accepts, on `Resolver.of`, which calls a function when a value arrives, it isn't safe to lose. The value it was about to get, such as a message, can be lost with it.
 
 ## Every case gives a value
 

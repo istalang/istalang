@@ -81,6 +81,6 @@ ista async fn approvedBySomebody(manager: String, deputy: String, id: String) ->
   await answers.receive()
 ```
 
-After three days the `select` runs its second case. The assignment lets go of the first loop, so Dana's reminders stop and the deputy's begin.
+After three days the `select` runs its second case. The assignment lets go of the first loop, so Dana's reminders stop after the second and the deputy's begin.
 
 Both waits read the same inbox, so an answer counts whoever gives it, Dana included. The first wait took nothing when it lost, so no answer can be lost between the two. To end the waiting as well, [set a deadline](/how-to/deadlines/).

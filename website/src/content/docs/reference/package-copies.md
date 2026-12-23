@@ -40,7 +40,7 @@ The way out is one copy for both: use a version of `forms` that is compatible wi
 
 ## Sharing one copy
 
-Where two versions are compatible, `ista add` and `ista update` let both use one copy, the one with the higher version. Had the shop asked for version 1.7.0, `ista add` would write this line among the links in `package.ista`:
+Where two versions are compatible, `ista add` and `ista update` let both use one copy, the one with the higher version. If yours is the lower one, nothing is shared, because you asked for that version. Had the shop asked for version 1.7.0, `ista add` would write this line among the links in `package.ista`:
 
 ```text
 "/lib/router:/lib/forms": Symlink(path: "/lib/forms")
