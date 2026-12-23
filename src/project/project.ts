@@ -13,6 +13,7 @@
  */
 
 import { join, resolve } from 'node:path';
+import { checkerOf } from '../compiler/compile.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
@@ -142,6 +143,22 @@ export function loadProject(
     ],
     unloadable,
   };
+}
+
+/**
+ * The project `loadProject` gives, its check starting from that of the program `checked`: both
+ * halves of starting from a program, whose trees alone it would otherwise reuse. For a process
+ * checking many projects sharing modules; `checked` may be started from again.
+ */
+export function loadProjectAfter(
+  checked: Program | undefined,
+  cwd: string,
+  paths: readonly string[],
+  options: Omit<ProjectOptions, 'previous'>,
+): Project {
+  const project = loadProject(cwd, paths, { ...options, previous: checked });
+  checkerOf(project.program, { previous: checked, tentative: true });
+  return project;
 }
 
 /**

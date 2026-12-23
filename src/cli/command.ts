@@ -30,8 +30,8 @@ export interface CliEnvironment {
    */
   readonly localRepositories: boolean;
   /**
-   * A program checked already on the commands' side runner, whose trees and checks theirs start
-   * from where nothing changed: a process running many commands over one project.
+   * A program checked already, whose trees and checks `ista test`'s start from where nothing changed:
+   * a process running many commands over one project.
    */
   readonly snapshot?: Program | undefined;
 }
