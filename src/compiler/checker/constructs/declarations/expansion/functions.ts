@@ -17,11 +17,12 @@
  * (foundation/structures/graphs/closed-sets.ts), and a call making the type known leads to the
  * witness, closed as lowering closes it.
  *
- * Checking stays lazy. A module's diagnostics follow edges only from its own generic functions,
- * so only the bodies those edges reach are checked. Every cycle through one of the module's calls
- * is among them, since a cycle comes back to where it starts. A build judges the functions it runs
- * together instead (`expandingAmong`): a cycle through a requirement is closed by whichever call
- * chooses its witness, so no function's own edges show it.
+ * Checking stays lazy. A module's diagnostics follow edges only from its own functions, so only the
+ * bodies those edges reach are checked. A function that isn't generic has no node, but its call may
+ * choose the witness closing a cycle. A cycle is reported at the calls making its expanding edges, an edge from a
+ * requirement to its witness at the call choosing the witness. A build judges the functions it runs
+ * together instead (`expandingAmong`), so it also finds a cycle whose witness another module's
+ * call chooses.
  *
  * Four entries keep it incremental (docs/work/done/m6-m7/incremental-checking.md §1): the
  * requirement calls a function leaves its instantiation; a function's edges apart from where their
@@ -58,12 +59,17 @@ import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
-import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
+import { type ArgumentEdge, argumentEdges, growingEdgesFrom } from './edges.ts';
 
-/** An edge of the graph, made by a call in `caller`'s code to `callee`, wherever it stands. */
+/** An edge of the graph, leading from `caller` to `callee`, wherever the call making it stands. */
 interface Edge extends ArgumentEdge {
   readonly caller: FunctionDeclaration;
   readonly callee: FunctionDeclaration;
+  /**
+   * The function whose code holds the call: `caller` itself, or, for an edge from a requirement to
+   * its witness, the one whose call chooses the witness.
+   */
+  readonly maker: FunctionDeclaration;
 }
 
 /** An edge, at the call that makes it. */
@@ -84,7 +90,7 @@ export class Expansion {
   readonly #endless: EntryTable<CheckerNote, ModuleId, readonly Edge[]>;
   /** The functions each function's code runs, the witnesses its calls choose among them. */
   readonly #runs: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
-  /** Each generic function's reports, at the calls making its expanding edges. */
+  /** Each function's reports, at the calls making its expanding edges. */
   readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
 
   constructor(checker: CheckerContext) {
@@ -98,8 +104,8 @@ export class Expansion {
     this.#endless = checker.entries.table({
       name: 'endless expansions',
       compute: (module) => {
-        const own = this.#ownGeneric(module);
-        return this.#endlessFrom(own).filter((edge) => own.has(edge.caller));
+        const own = this.#own(module);
+        return this.#endlessFrom(own).filter((edge) => own.has(edge.maker));
       },
       equal: sameEdges,
     });
@@ -114,10 +120,10 @@ export class Expansion {
     });
   }
 
-  /** Reports every call in a generic function of `module` that makes an expanding cycle. */
+  /** Reports every call in a function of `module` that makes an expanding cycle. */
   check(module: ModuleId): void {
-    for (const caller of this.#ownGeneric(module)) {
-      this.#reports.get(caller, module);
+    for (const maker of this.#own(module)) {
+      this.#reports.get(maker, module);
     }
   }
 
@@ -133,24 +139,40 @@ export class Expansion {
   expandingAmong(
     functions: ReadonlySet<FunctionDeclaration>,
   ): ReadonlyMap<FunctionDeclaration, readonly CheckerDiagnostic[]> {
-    const byCaller = Map.groupBy(this.#endlessFrom(functions), ({ caller }) => caller);
+    const byMaker = Map.groupBy(this.#endlessFrom(functions), ({ maker }) => maker);
     return new Map(
-      [...byCaller].map(([caller, endless]) => [caller, this.#expanding(caller, endless)]),
+      [...byMaker].map(([maker, endless]) => [maker, this.#expanding(maker, endless)]),
     );
   }
 
-  /** The expanding edges on cycles, among those the code of `roots` leads to. */
+  /**
+   * The expanding edges on cycles, among those the code of `roots` leads to. Where several calls
+   * choose one witness, those the cycle comes back to make it, rather than those only entering it.
+   */
   #endlessFrom(roots: ReadonlySet<FunctionDeclaration>): readonly Edge[] {
-    return endlessEdgesFrom(
+    const growing = growingEdgesFrom(
       roots,
       (caller) => this.#edges.get(caller),
       ({ callee }) => (this.#isNode(callee) ? callee : undefined),
     );
+    const onCycle = new Set(growing.map(({ caller }) => caller));
+    const endless = growing.filter(({ expanding }) => expanding);
+    return endless.filter(
+      (edge) =>
+        onCycle.has(edge.maker) ||
+        !endless.some(
+          ({ from, to, maker }) => from === edge.from && to === edge.to && onCycle.has(maker),
+        ),
+    );
+  }
+
+  /** The functions `module` declares at its top level, or reads its fields as. */
+  #own(module: ModuleId): ReadonlySet<FunctionDeclaration> {
+    return new Set(functionsOf({ items: this.#checker.inputs.itemsOf(module) }));
   }
 
   #ownGeneric(module: ModuleId): ReadonlySet<FunctionDeclaration> {
-    const items = this.#checker.inputs.itemsOf(module);
-    return new Set(functionsOf({ items }).filter(isGeneric));
+    return new Set([...this.#own(module)].filter(isGeneric));
   }
 
   /**
@@ -176,24 +198,24 @@ export class Expansion {
     );
   }
 
-  /** Reports `caller`'s calls that make one of its module's expanding edges, each call once. */
-  #report(caller: FunctionDeclaration, module: ModuleId): void {
-    const endless = this.#endless.get(module).filter((edge) => edge.caller === caller);
-    for (const diagnostic of this.#expanding(caller, endless)) {
+  /** Reports `maker`'s calls that make one of its module's expanding edges, each call once. */
+  #report(maker: FunctionDeclaration, module: ModuleId): void {
+    const endless = this.#endless.get(module).filter((edge) => edge.maker === maker);
+    for (const diagnostic of this.#expanding(maker, endless)) {
       this.#checker.report(module, diagnostic);
     }
   }
 
-  /** The diagnostic of each call in `caller` making one of its expanding edges `endless`. */
-  #expanding(caller: FunctionDeclaration, endless: readonly Edge[]): readonly CheckerDiagnostic[] {
+  /** The diagnostic of each call in `maker` making one of its expanding edges `endless`. */
+  #expanding(maker: FunctionDeclaration, endless: readonly Edge[]): readonly CheckerDiagnostic[] {
     if (endless.length === 0) {
       return [];
     }
-    const sites = this.#sitedEdges(caller)
+    const sites = this.#sitedEdges(maker)
       .filter(({ site: _site, ...edge }) => endless.some((each) => sameProperties(each, edge)))
       .map((edge) => edge.site);
     return [...new Set(sites)].map((site) =>
-      checkerDiagnostics.expandingInstantiation(site.span, caller.name.text),
+      checkerDiagnostics.expandingInstantiation(site.span, maker.name.text),
     );
   }
 
@@ -224,7 +246,7 @@ export class Expansion {
               ? usedBy(caller, witness.function, witness.typeArguments)
               : [],
           ),
-        ].map((edge) => ({ ...edge, site })),
+        ].map((edge) => ({ ...edge, maker: caller, site })),
       );
   }
 
@@ -261,7 +283,7 @@ function usedBy(
   caller: FunctionDeclaration,
   callee: FunctionDeclaration,
   typeArguments: readonly Type[],
-): readonly Edge[] {
+): readonly Omit<Edge, 'maker'>[] {
   const own = new Set<ParameterKey>(typeParametersOf(caller.typeParameters));
   return argumentEdges(own, callee.typeParameters, typeArguments).map((edge) => ({
     ...edge,
@@ -276,7 +298,7 @@ function usedBy(
  * arguments are built from the requirement's own (§8.2). A requirement call names the
  * requirement, so a cycle through a witness runs through the requirement it meets.
  */
-function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] {
+function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Omit<Edge, 'maker'>[] {
   return metRequirements(checker, call.witnesses).flatMap(({ required, witness }) =>
     usedBy(required, witness.function, witness.typeArguments),
   );
