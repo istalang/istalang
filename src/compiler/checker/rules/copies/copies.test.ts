@@ -21,7 +21,7 @@ describe('a second holder of a value a write copies', () => {
     ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
   });
 
-  it('says which write copies by where the writes stand, never by the order they were analysed', () => {
+  it('names one write that copies whatever order the writes were analysed in', () => {
     const source = `fn f(c: Bool) -> Int:
   let xs = [1, 2, 3]
   let ys = xs

@@ -26,8 +26,8 @@
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';

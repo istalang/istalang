@@ -18,7 +18,7 @@
  */
 
 import { testProgramOf } from '../../src/cli/commands/test.ts';
-import { overCheckedStd } from '../../src/compiler/binder/bind.test-kit.ts';
+import { checkedStd } from '../../src/compiler/binder/bind.test-kit.ts';
 import type { Checker } from '../../src/compiler/checker/check.ts';
 import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { compileTests, mainOf } from '../../src/compiler/compile.ts';
@@ -320,8 +320,11 @@ interface SuiteCompiled {
 /** `subject`'s tests compiled as `ista test` loads them; throws when they don't compile. */
 export function suiteCompiledOf(subject: SuiteSubject): SuiteCompiled {
   return memo(suiteCompiles, subject, () => {
-    const { program, unloadable } = overCheckedStd(testSideRunner, (previous) =>
-      testProgramOf(suiteDirectory(subject.project), subject.paths, testSideRunner, previous),
+    const { program, unloadable } = testProgramOf(
+      suiteDirectory(subject.project),
+      subject.paths,
+      testSideRunner,
+      checkedStd(testSideRunner),
     );
     const compiled = compileTests(program);
     if (unloadable.length > 0 || compiled.kind !== 'compiled') {

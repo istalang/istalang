@@ -50,8 +50,9 @@ export interface CopyEvent {
 
 /**
  * The copy events among `openings`, of `copy`'s flow: those copying with or without a cause, a
- * disposal's only where one runs (holders/disposals.ts). They come by where they stand in the flow,
- * whatever order its analysis ran in: of the demands at one place, a report keeps the last.
+ * disposal's only where one runs (holders/disposals.ts). They come by their block's number, as the
+ * builder made it, whatever order the analysis ran in: of the demands at one place, a report keeps
+ * the last.
  */
 export function copyEventsOf(
   copy: CopyFlow,

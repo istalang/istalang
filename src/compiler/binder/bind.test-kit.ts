@@ -90,7 +90,7 @@ const checkedStds = new Map<SideProgramRunner | undefined, Program>();
 const stdAskers = 8;
 
 /** A program diagnosed already, holding what whole programs of the corpus ask of the std. */
-function checkedStd(sideRunner: SideProgramRunner | undefined): Program {
+export function checkedStd(sideRunner: SideProgramRunner | undefined): Program {
   return memo(checkedStds, sideRunner, () => {
     const whole = runPrograms.filter(({ text }) => !text.includes("from '."));
     const every = Math.ceil(whole.length / stdAskers);

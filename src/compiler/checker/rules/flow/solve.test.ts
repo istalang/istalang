@@ -26,14 +26,19 @@ function loopOfArms(arms: number): FlowFunction {
   return { blocks } as unknown as FlowFunction;
 }
 
+/** `flow`, each block's one operation its own number. */
+function numbered(flow: FlowFunction): FlowFunction {
+  return {
+    ...flow,
+    blocks: flow.blocks.map((block, index) => ({ ...block, operations: [index] })),
+  } as unknown as FlowFunction;
+}
+
 /** Runs `flow` gathering the blocks passed on the way to each; how often a block ran, and these. */
 function passedThrough(flow: FlowFunction) {
   let runs = 0;
   const reaching = runForward<ReadonlySet<number>>(
-    {
-      ...flow,
-      blocks: flow.blocks.map((block, index) => ({ ...block, operations: [index] })),
-    } as unknown as FlowFunction,
+    numbered(flow),
     {
       join: (states) => new Set(states.flatMap((state) => [...state])),
       settled: (earlier, later) => earlier.size === later.size,
@@ -60,7 +65,8 @@ describe('runForward', () => {
  * How `flow` was recorded: how often a block ran before recording began, and, by block, how many
  * blocks reached each time it was recorded.
  */
-function recordedRuns(flow: FlowFunction) {
+function recordedRuns(subject: FlowFunction) {
+  const flow = numbered(subject);
   const recorded = new Map<FlowBlock, number[]>();
   let recording = false;
   let unrecorded = 0;
@@ -69,7 +75,7 @@ function recordedRuns(flow: FlowFunction) {
     {
       join: (states) => new Set(states.flatMap((state) => [...state])),
       settled: (earlier, later) => earlier.size === later.size,
-      operation: (_, state) => state,
+      operation: (operation, state) => new Set([...state, operation as unknown as number]),
       enter: (state) => {
         unrecorded += 1;
         return state;
@@ -108,14 +114,12 @@ const flows = fc
   );
 
 describe('runRecorded', () => {
-  it('records each block reached once, never a block no path reaches', () => {
+  it('records each block reached once, from its settled state, never a block no path reaches', () => {
     fc.assert(
       fc.property(flows, (flow) => {
         const { sizes } = recordedRuns(flow);
         const { reaching } = passedThrough(flow);
-        expect(sizes.map(({ length }) => length)).toEqual(
-          reaching.map((state) => (state === undefined ? 0 : 1)),
-        );
+        expect(sizes).toEqual(reaching.map((state) => (state === undefined ? [] : [state.size])));
       }),
     );
   });

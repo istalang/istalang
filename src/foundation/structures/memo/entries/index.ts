@@ -54,15 +54,12 @@ import {
   isTakeable,
   logInput,
   named,
-  notesFrom,
-  notesOfReads,
   type Read,
   standInOf,
   type Table,
   type TableOptions,
-  unwalkedNotes,
-  type WalkedEntries,
 } from './entry.ts';
+import { notesFrom, notesOfReads, unwalkedNotes, type WalkedEntries } from './notes.ts';
 import { UnchangedEntries } from './unchanged.ts';
 
 /** One kind of result, by key, computed once in its revision. */

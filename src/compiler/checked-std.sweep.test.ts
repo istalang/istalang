@@ -1,5 +1,5 @@
 /**
- * A program taking over what is checked already of the std (`overCheckedStd`) reports, and compiles
+ * A program taking over what is checked already of the std (`checkedStd`) reports, and compiles
  * to, what it does checked from nothing: what lets a day's tests check the std once per worker. A
  * program in memory, a project of several modules and a std module's own suite, whose module is the
  * one taken over, each load another way.
@@ -17,7 +17,7 @@ import { encodeDefinition } from '../definition/definition.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { toolchainFile } from '../project/toolchain-files.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
-import { overCheckedStd, stdProgramApart, stdProgramOf } from './binder/bind.test-kit.ts';
+import { checkedStd, stdProgramApart, stdProgramOf } from './binder/bind.test-kit.ts';
 import { compileProgram, compileTests, diagnose } from './compile.ts';
 import { idOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
@@ -78,7 +78,7 @@ describe('a program taking over the checked std', () => {
   }, () => {
     const suite = (std?: Program) =>
       testProgramOf(toolchainFile('src/stdlib/'), ['regex'], testSideRunner, std);
-    const { program } = overCheckedStd(testSideRunner, suite);
+    const { program } = suite(checkedStd(testSideRunner));
     const results = resultsOf(program, compileTests);
     expect(results.compiled).toHaveProperty('hash');
     expect(results).toEqual(resultsOf(suite().program, compileTests));
