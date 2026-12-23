@@ -19,6 +19,9 @@ Decided in one session, so that no two pages explain one thing and no page needs
   what a page must not spend text on. Such a rule is met in a compiler message, and that is enough.
 - **A concept gives the idea, the language reference every form.** Where both touch a subject, the concept stops at what
   lets the reader predict a program, and links on.
+- **A way to build an app is not the language.** Splitting an app into a process and its views, a form builder or an ORM
+  are uses of Ista: no concept or reference page presents one or relies on its words. One simplified app with a screen is
+  a tutorial, and says it is one way to do it. `examples/` is never named.
 - `From` is the specification's sections (and other files) a page is written from.
 
 # Start · `start/`
@@ -29,7 +32,7 @@ Written.
 ### start/why-ista · Why Ista
 Answers: why a language, and not a library in the one I know?
 - **Waiting is part of the program**: control flow in place of state tables, queues and cron jobs.
-- **The app and its workflow are one program**: types checked across both.
+- **Quick code and long work are one program**: one set of types and functions, checked across both.
 - **Code reaches only what you give it**
 - **Mistakes show before anything runs**
 - **Weeks are tested in moments**
@@ -161,25 +164,6 @@ Answers: when does a timer, a call or a message go away?
 - **Your own cleanup**: `onExit`.
 - **Nothing is dropped by accident**: an unused future is a compile error.
 
-## Apps with screens
-
-### concepts/processes-and-views · Processes and views
-Answers: how do I split an app into durable work and the screens people see?
-- **The process holds the facts**: decides, waits, is saved.
-- **A view shows and asks**: a live function in the browser; its answer goes back as a message. A sequence diagram.
-- **Several people at once**
-- **The process checks every answer**: who, whether they may, whether it still applies.
-- **What belongs where**: a table.
-
-### concepts/reactive-state · Reactive state
-Answers: how does a screen stay current?
-- **A state is set, a computed follows**
-- **Reading is a call**: `count()`, and why.
-- **A setup runs once**
-- **One state for one fact**
-- **Only live code has it**
-Elsewhere: every function → std/reactives.
-
 # Tutorials · `tutorials/`
 
 ### tutorials/approval · An approval workflow
@@ -207,13 +191,15 @@ Builds: a research agent with a model, a slow tool and a person's verdict.
 - **Put a real model in**
 
 ### tutorials/interactive-form · A form that drives a workflow
-Builds: an expense claim with a form in the browser and a process waiting for a manager.
-- **Say what a screen is**
-- **Write the rules once**
-- **Make the form keep itself up to date**
-- **Write the process**
-- **Keep what each person sees**
-- **Put the form on a screen**
+Builds: an expense claim: a form in the browser, and durable work that waits for a manager. One simple way to connect the
+two, out of plain functions and messages; the page says so, and explains its own words ("screen", "claim").
+- **Two parts, and what passes between them**: a sequence diagram: the durable part sends what to show, the browser sends an answer.
+- **Write the rules once**: the same check runs in the form and in the durable part.
+- **Make the form keep itself up to date**: states and computeds, explained as far as the form needs them.
+- **Write the durable part**
+- **Check every answer again**: who sent it, whether they may, whether it still applies; the browser can't be trusted.
+- **Remember what each person sees**
+- **Put the form on a page**
 - **Host it**
 - **Try it**
 - **Test it without a browser**
@@ -533,9 +519,9 @@ Leave out: tie-breaking among generic overloads.
 
 ### reference/context-parameters · Context parameters
 From: 6.1, 19.1
-Example: a theme that every view below needs.
-- **Asking for something from around you**: `using { theme: Theme }`.
-- **Providing it**: `Using{theme: dark} { … }`, passed down by itself.
+Example: a currency that every price function below needs.
+- **Asking for something from around you**: `using { currency: Currency }`.
+- **Providing it**: `Using{currency: euro} { … }`, passed down by itself.
 - **Leaving `using` out**: what a function needs is found.
 - **When nobody provides it**: an error, or `none` for an optional.
 - **Who called this function**: `__caller`.
@@ -1014,10 +1000,15 @@ Every page: when it comes up and the short answer, the code, then the variations
 - **The program** · **Building it** · **A place for saves** · **The functions it asks for** · **Turning instances over** · **A web server** · **Running it** · **When a function of yours fails**
 ### how-to/own-store · Keep instances in your database
 - **Over SQLite** · **Over a network** · **Several servers** · **Deleting what is done**
-### how-to/browser · Run a program in the browser
-- **Setting it up** · **The page as the host** · **What a page can run**
 ### how-to/limit-code · Limit what code can do
 - **What it can reach** · **How long it runs** · **How large it gets** · **For one run**
+
+## In the browser
+### how-to/browser · Run a program in the browser
+- **Setting it up** · **The page as the host** · **What a page can run**
+### how-to/reactive-state · Keep values up to date on a page
+A library of the std, `/std/reactives`, not a part of the language.
+- **A state is set, a computed follows** · **Reading is a call** · **Running something when a value changes** · **One state for one fact** · **Only live code has it**
 
 ## In production
 ### how-to/observe · Log, and see where work waits
