@@ -1,0 +1,3 @@
+from '/std/log' import * as log
+
+ista async fn askCard(id: String, total: Int) -> Result<String>: Ok(id)

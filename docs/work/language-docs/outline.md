@@ -563,7 +563,7 @@ Leave out: when a slash is a division, the rarer escapes.
 Answers: which operators are there, and what binds first?
 From: 10.2, 10.3
 Example: none beyond each section's lines.
-- **All of them**: one table by strength, tightest first, with an example of each. Not in it: `++`, `&&`, `? :`; write `and`, `if a: b else: c`. `-x ** 2` and `??` beside `and` or `or` need parentheses. `??` comes last of all, after `>` and `+`: `(discount ?? 0) > 10`; without the parentheses it is refused.
+- **All of them**: one table by strength, tightest first, with an example of each. Not in it: `++`, `&&`, `? :`; write `and`, `if a: b else: c`. `-x ** 2` and `??` beside `and` or `or` need parentheses. `??` comes last of all, after `>` and `+`: `(discount ?? 0) > 10`; `discount ?? 0 > 10` is refused, and `discount ?? 0 + 1` means `discount ?? (0 + 1)`.
 - **Equality compares contents**: structs, lists and maps alike, handles by which one they are. Types that can never be equal are refused: `count == name`. `NaN` isn't equal to itself.
 - **Comparisons chain**: `0 <= x < 10`, with `x` worked out once. `in` finds an item in a list, a key in a map, a piece in a text, a number in a range. The opposites are `not in` and `is not`.
 - **`and`, `or` and `not`**: take only a `Bool`, and stop once the answer is known: `names.length() > 0`, not `names`.
@@ -829,7 +829,7 @@ From: 4.6
 Example: `type Prices = Map<String, Int>`.
 - **Another name for the same type**: the two mix freely; with parameters: `type Entries<T> = Array<(String, T)>`. A function declared on the alias takes every value of the type; other files import it by name. An alias of a struct can't build it: `Order{…}`, not `Row{…}`.
 - **A new type, not a new name**: `struct OrderId { value: String }`, so an order's id can't be passed for a customer's; one refused example.
-- **Types that contain themselves**: `type Tree<T> = T | Array<Tree<T>>`; it must pass through a list, a map, a field or an optional, and every value must be able to end.
+- **Types that contain themselves**: `type Tree<T> = T | Array<Tree<T>>`; it must pass through a list, a map or a field, and every value must be able to end.
 Elsewhere: a type chosen by `match` → type-matches.
 
 ### reference/type-inference · How types are worked out
@@ -1516,7 +1516,7 @@ Answers: how do I check what a person typed, and say what to change?
 Example: a leave request's email and number of days.
 - **Opening**: turn input into a struct once, at the edge; an `Err` whose message says what to enter.
 - **Every problem at once**: a map from field to message.
-- **A value that can't be wrong**: a struct with two private fields, `struct Email { _text: String, _checked: Unit }`, made only by `Email.parse`, and a getter to read it. One private field isn't enough: anyone could write `Email{"nonsense"}`.
+- **A value that can't be wrong**: a struct of at least two fields, one of them private and without a default, `struct Email { _text: String, _checked: Unit }`, made by `Email.parse`, and a getter to read it. A single private field isn't enough: anyone could write `Email{"nonsense"}`. It guards against mistakes, not intent: a changed copy and `json.parse` still make one (see reference/structs).
 - **What is already checked for you**: types of what your host passes in; check only what a type can't say.
 Must say: bad input is no bug, so never a `panic`.
 

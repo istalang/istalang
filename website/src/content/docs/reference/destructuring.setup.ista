@@ -1,0 +1,9 @@
+from '/std/log' import * as log
+
+fn range(prices: Array<Int>) -> (Int, Int):
+  let low = prices[0]
+  let high = prices[0]
+  for price in prices:
+    if price < low: low = price
+    if price > high: high = price
+  (low, high)

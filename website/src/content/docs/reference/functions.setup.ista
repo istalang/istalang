@@ -1,0 +1,3 @@
+from '/std/time' import * as time
+
+extern fn ping(orderId: String) -> Bool

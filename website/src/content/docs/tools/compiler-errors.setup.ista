@@ -1,0 +1,15 @@
+from '/std/inbox' import Inbox
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+struct Customer { name: String, email: String? }
+enum Payment { Paid(by: String, amount: Int), Declined(reason: String), Expired }
+
+extern fn sendInvoice(order: Order)
+extern fn sendEmail(to: String, text: String)
+extern live async fn charge(id: String, total: Int) -> Result<String>
+
+ista async fn askCard(id: String, total: Int) -> Result<String>: await runtime.delegate charge(id, total)
+ista async fn place(id: String) -> String: id

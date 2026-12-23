@@ -1,0 +1,4 @@
+from '/std/inbox' import Inbox
+
+extern fn askDana(days: Int)
+extern fn tellSam(text: String)
