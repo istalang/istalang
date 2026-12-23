@@ -100,3 +100,8 @@ export function entered(region: Region, outer: Region): Region {
     ? region
     : { ...region, until };
 }
+
+/** Whether a line break before the token at `index` ends the construct `region` holds there. */
+export function breaksBefore(index: number, { lineBreaks, start }: Region): boolean {
+  return index > start && (lineBreaks === 'end' || lineBreaks === 'separate');
+}
