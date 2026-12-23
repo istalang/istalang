@@ -1,0 +1,106 @@
+# A local function writing no clause infers a context of its own (§6.1): where it needs one field
+# as two types it is reported at it (5558), a value of it is typed as what it needs so it fits no
+# type giving none, others alone or another type for a field (5560), returned too, and a call
+# through a value of it is no direct call, so it takes what is provided around it (5553). A call of
+# it by its name is one, reported where a clause pins the context around it whole (5553). A context
+# is the whole of what a local function's calls take, as a module function's is: past its own,
+# written or inferred, nothing around its declaration provides (5553).
+
+fn reads() using{ g: Int } -> Int: g
+fn readsText() using{ g: String } -> Int: g.length()
+
+fn bare(body: fn() -> Int) -> Int: body()
+fn withH(body: fn() using{ h: Int } -> Int) -> Int:
+  Using{h: 1} { body() }
+
+fn withText(body: fn() using{ g: String } -> Int) -> Int:
+  Using{g: "a"} { body() }
+
+fn conflicting() -> Int:
+  fn handler() -> Int: reads() + readsText()
+  #~^ 5558 `handler`
+  bare(handler)
+
+fn givenNone() -> Int:
+  fn handler() -> Int: reads()
+  bare(handler)
+  #~^ 5560 `handler`
+
+fn givenAnotherField() -> Int:
+  fn handler() -> Int: reads()
+  withH(handler)
+  #~^ 5560 `handler`
+
+fn givenAnotherType() -> Int:
+  fn handler() -> Int: reads()
+  withText(handler)
+  #~^ 5560 `handler`
+
+fn throughValue() -> Int:
+  fn handler() -> Int: reads()
+  const held = handler
+  held()
+  #~^ 5553 `held()`
+
+fn pinned() using{} -> Int:
+  fn handler() -> Int: reads()
+  handler()
+  #~^ 5553 `handler()`
+
+fn returned():
+  fn handler() -> Int: reads()
+  handler
+
+const lost: fn() -> Int = returned()
+#~^ 5560 `returned()`
+
+fn pastItsClause() -> Int:
+  Using{g: 1} {
+    fn handler() using{ h: Int } -> Int: h + reads()
+    #~^ 5553 `reads()`
+    Using{h: 1} { handler() }
+  }
+
+fn valueCalled() -> Int:
+  Using{g: 1} {
+    const value: fn() using{ g: Int } -> Int = reads
+    fn handler() -> Int: value()
+    #~^ 5553 `value()`
+    handler()
+  }
+
+fn orInt(body: Int | fn() -> Int) -> Int: 1
+fn madeBy<U>(body: fn() -> U) -> U: body()
+fn madeOr<U>(body: fn() -> U, other: U) -> U: other
+fn asText(body: fn() -> String) -> Int: 1
+
+fn givenUnions() -> Int:
+  fn handler() -> Int: reads()
+  const held: (fn() -> Int)? = handler
+  #~^ 5560 `handler`
+  orInt(handler)
+  #~^ 5560 `handler`
+
+fn givenInferred() -> Int:
+  fn handler() -> Int: reads()
+  fn each(x: Int) -> Int: x + reads()
+  const mapped = [1].map(each)
+  #~^ 5560 `each`
+  const either = madeOr(handler, 1)
+  #~^ 5560 `handler`
+  madeBy(handler)
+  #~^ 5560 `handler`
+
+fn givenAnotherResult() -> Int:
+  fn handler() -> Int: reads()
+  asText(handler)
+  #~^ 5001 `handler`
+
+# An enclosing function's type parameter is a type of its own, so one misfitting is why too.
+fn givenOwnParameter<T>(x: T) -> Int:
+  fn handler(n: Int) -> Int: reads() + n
+  const gives: fn(Int) -> T = handler
+  #~^ 5001 `handler`
+  const takes: fn(T) -> Int = handler
+  #~^ 5001 `handler`
+  1

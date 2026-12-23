@@ -26,7 +26,8 @@ import type {
   Type,
   UnionType,
 } from '../../../types/type/index.ts';
-import { type FunctionCall, sameWitness } from '../../calls/resolved-call.ts';
+import type { Binding } from '../../calls/call-bindings.ts';
+import { sameWitness } from '../../calls/resolved-call.ts';
 import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
 import type { TargetStep } from '../../patterns/checked-steps.ts';
 
@@ -45,7 +46,12 @@ export type ConstantClosureOwner =
  */
 export type ConstantCode =
   | { readonly kind: 'lambda'; readonly lambda: Lambda; readonly owner: ConstantClosureOwner }
-  | { readonly kind: 'named'; readonly call: FunctionCall }
+  | {
+      readonly kind: 'named';
+      readonly instance: FunctionInstance;
+      /** Which parameters the value's caller passes and which it leaves to defaults (§6.4). */
+      readonly binding: Binding;
+    }
   | {
       readonly kind: 'converted';
       readonly from: FunctionType;
@@ -211,7 +217,7 @@ function sameBody(first: ConstantCode, second: ConstantCode): boolean {
     case 'lambda':
       return second.kind === 'lambda' && first.lambda === second.lambda;
     case 'named':
-      return second.kind === 'named' && first.call.function === second.call.function;
+      return second.kind === 'named' && first.instance.declaration === second.instance.declaration;
     case 'converted':
       return unreachable('`==` sees a converted function value as the value it converts.');
     default: {
@@ -298,9 +304,9 @@ function sameCode(left: ConstantCode, right: ConstantCode): boolean {
     case 'named':
       return (
         right.kind === 'named' &&
-        left.call.function === right.call.function &&
-        sameTypeArguments(left.call.typeArguments, right.call.typeArguments) &&
-        sameWitnesses(left.call.witnesses, right.call.witnesses)
+        left.instance.declaration === right.instance.declaration &&
+        sameTypeArguments(left.instance.typeArguments, right.instance.typeArguments) &&
+        sameWitnesses(left.instance.witnesses, right.instance.witnesses)
       );
     case 'converted':
       return (

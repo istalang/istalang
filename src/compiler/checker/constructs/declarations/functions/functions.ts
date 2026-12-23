@@ -16,7 +16,7 @@
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { ContextReading, ContextRecords } from '../../../contexts/body/context-records.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
@@ -115,7 +115,7 @@ export class FunctionChecks {
     return this.#hasBody(declaration) ? this.#bodies.final(declaration) : undefined;
   }
 
-  /** What `declaration`'s provisional pass recorded (the banner); none for one without a body. */
+  /** What the provisional pass of `declaration`'s body recorded; none for one without a body. */
   contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
     return this.#provisionalOf(declaration)?.records;
   }

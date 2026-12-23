@@ -205,6 +205,23 @@ export default {
       },
     },
     {
+      // A Definition is compiled in process only by the runtime: its host deploys and test runner,
+      // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
+      // run code at build time.
+      name: 'in-process-compiled-outside-runtime',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/runtime/' },
+      to: { path: '^src/runtime/run/compiled/in-process\\.ts$' },
+    },
+    {
+      // A program's checker is made where its constants' evaluator is given (compile.ts
+      // `checkerOf`), so no app checks a program another way than another app does.
+      name: 'program-checker-made-outside-compile',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/compiler/(compile\\.ts$|checker/)' },
+      to: { path: '^src/compiler/checker/wiring/program/program-checking\\.ts$' },
+    },
+    {
       name: 'checker-internals-imported',
       severity: 'error',
       from: { path: '^src/', pathNot: '^src/compiler/checker/' },

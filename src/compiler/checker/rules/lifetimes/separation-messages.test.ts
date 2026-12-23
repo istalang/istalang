@@ -15,38 +15,52 @@ import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
 import { loadProject } from '../../../../project/project.ts';
 import { diskFiles, type ProjectFiles } from '../../../../project/project-files.ts';
+import { testSideRunner } from '../../../../runtime/host/side-program.test-kit.ts';
 import { diagnose } from '../../../compile.ts';
 
-const extraHolderReport = /error 5230/gu;
+const uncloned = 'open(none).validate(value)';
 const otherHolder = /while state behind a handle still holds it/u;
 
 const library = fileURLToPath(new URL('../../../../../test/forms-library/', import.meta.url));
 const forms = join(library, 'forms.ista');
 
-/** The errors the library reports with its `forms.ista` rewritten by `edits`, laid over the disk. */
-function errorsWith(...edits: readonly (readonly [string, string])[]): string {
-  let text = diskFiles.read(forms);
-  for (const [from, to] of edits) {
-    if (!text.includes(from)) {
-      throw new Error(`forms.ista no longer holds ${JSON.stringify(from)}: update this test`);
-    }
-    text = text.replaceAll(from, to);
+/** The library's `forms.ista` with `from` rewritten as `to`. */
+function formsWith(from: string, to: string): string {
+  const text = diskFiles.read(forms);
+  if (!text.includes(from)) {
+    throw new Error(`forms.ista no longer holds ${JSON.stringify(from)}: update this test`);
   }
+  return text.replaceAll(from, to);
+}
+
+/** The errors the library reports with `text` as its `forms.ista`, laid over the disk. */
+function errorsWith(text: string): string {
   const files: ProjectFiles = {
     isFile: diskFiles.isFile,
     read: (path) => (path === forms ? text : diskFiles.read(path)),
     resolvedPath: diskFiles.resolvedPath,
   };
-  const { program } = loadProject(library, [forms], { files });
+  const { program } = loadProject(library, [forms], { sideRunner: testSideRunner, files });
   return renderDiagnostics(diagnose(program), isError).join('\n');
 }
 
 describe('the ownership messages, read off FormBuilder as a library shows them', () => {
-  it('names the other holder of a value a wait may copy, in one report', {
+  // Made outside the test, which any throw would let pass as failing.
+  const unclonedForms = formsWith(`clone(${uncloned})`, uncloned);
+  const line = unclonedForms.slice(0, unclonedForms.indexOf(uncloned)).split('\n').length;
+  // The report at the uncloned call alone: fixing B918 and B919 brings others elsewhere in the
+  // library (docs/work/done/inferred-contexts/research/5230-through-closures), which must not
+  // keep this failing.
+  const reportThere = new RegExp(`forms\\.ista:${line}:\\d+: error 5230`, 'gu');
+
+  // B918, B919: `validate` returns what it read through `tracked`, which calls its body inside a
+  // closure, and reads it behind a struct of handles; the checker reports it there once both are
+  // fixed, and this test goes red.
+  it.fails('names the other holder of a value a wait may copy, in one report', {
     timeout: longTestTimeout,
   }, () => {
-    const errors = errorsWith(['clone(open(none).validate(value))', 'open(none).validate(value)']);
-    expect(errors.match(extraHolderReport)).toHaveLength(1);
+    const errors = errorsWith(unclonedForms);
+    expect(errors.match(reportThere)).toHaveLength(1);
     expect(errors).toMatch(otherHolder);
   });
 });

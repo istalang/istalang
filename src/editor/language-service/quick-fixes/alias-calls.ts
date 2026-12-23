@@ -5,6 +5,7 @@
  */
 
 import { aliasOccurrenceAt, aliasRewriteOf } from '../../../compiler/alias-rewrites/index.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Fix } from './quick-fix.ts';
@@ -14,11 +15,12 @@ export const respellAlias: Fix<readonly [string, string]> = (
   { span },
   { program, module, tree },
 ) => {
+  const checker = checkerOf(program);
   const use =
-    aliasOccurrenceAt(program, module, span.start) ??
+    aliasOccurrenceAt(checker, module, span.start) ??
     unreachable(`An alias hint at ${span.start} names no alias occurrence.`);
   const title = `Use '${target}' for '${name}'`;
-  const rewrite = aliasRewriteOf(program, module, use);
+  const rewrite = aliasRewriteOf(checker, module, use);
   return [
     rewrite.kind === 'refused'
       ? { kind: 'refused', title, reason: rewrite.reason }

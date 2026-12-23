@@ -13,9 +13,9 @@
  *   name means something else in the module, the fix is refused, saying which.
  */
 
-import { checkProgram } from '../../../compiler/checker/check.ts';
 import type { NamedDeclaration } from '../../../compiler/checker/types/text/naming.ts';
 import { typeTextAt } from '../../../compiler/checker/types/text/type-text.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import {
   isNominalDeclaration,
   type NominalDeclaration,
@@ -37,7 +37,7 @@ const emptyBraces = /\{\s*\}$/u;
 export const declareMissingMembers: Fix<readonly unknown[]> = (_, { span }, site) => {
   const { program, module, tree } = site;
   const declaration = claimingAt(tree, span);
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const missing =
     declaration === undefined ? undefined : checker.lookup.missingMembersOf(module, declaration);
   if (declaration === undefined || missing === undefined) {

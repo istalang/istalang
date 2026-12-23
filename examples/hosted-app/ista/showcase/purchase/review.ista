@@ -13,7 +13,7 @@ from '/lib/appkit/pages/page' import * as pages
 from '/lib/appkit/views/handlers' import call, modal
 from '/lib/appkit/views/show' import serve
 from '/lib/contract/people' import PersonId, Viewer
-from '/std/reactives' import computed, ReactiveRunner, state
+from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   Action, actions, alert, Align, avatar, badge, button
   ButtonVariant, card, Children, ColumnPriority, descriptionItem
@@ -45,7 +45,7 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
   const notify = state<Array<String>>([])
   const comment = state("")
   const refused = state<Array<String>>([])
-  ista async fn submit() using ReactiveRunner:
+  ista async fn submit():
     const chosen = outcome()
     if chosen is None:
       refused.set(["Choose a decision."])

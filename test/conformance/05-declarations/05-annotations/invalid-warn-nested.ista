@@ -23,7 +23,13 @@ fn parenthesized() -> Int:
   @Warn{"old"}
   fn old(n: Int) -> Int: n
   (old)(true)
-  #~^ 5915 `old` #~^ 5001 `true`
+  #~^ 5001 `true`
+
+fn parenthesizedRight() -> Int:
+  @Warn{"old"}
+  fn old(n: Int) -> Int: n
+  (old)(1)
+  #~^ 5915 `(old)(1)`
 
 fn applied() -> Int:
   @Warn{"old"}

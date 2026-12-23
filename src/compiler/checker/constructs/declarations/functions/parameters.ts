@@ -38,7 +38,7 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
-import type { ContextReading, ContextRecords } from '../../../contexts/body/context-records.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
@@ -241,6 +241,13 @@ export class Parameters {
     return checked !== undefined && this.#ends.get(declaration)
       ? this.#defaults.final(declaration)
       : undefined;
+  }
+
+  /** What the provisional pass of `declaration`'s defaults recorded, if it has any. */
+  contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
+    return defaultValuesOf(declaration.parameters).length === 0
+      ? undefined
+      : this.#defaults.provisional(declaration).records;
   }
 
   /** The provisional pass of `declaration`'s defaults (../body-passes.ts), if it has any. */

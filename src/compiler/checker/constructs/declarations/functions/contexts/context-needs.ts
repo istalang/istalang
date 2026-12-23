@@ -1,5 +1,5 @@
 /**
- * What an inferred context needs (§6.1, docs/work/inferred-contexts/design.md, "Solving"): the
+ * What an inferred context needs (§6.1, docs/work/done/inferred-contexts/design.md, "Solving"): the
  * fields its function's provisional pass needed of its own frame, and through each call to a
  * function whose context is inferred too, that function's needs, read at the call: its type
  * arguments substituted, less what the call's nearer frames provide, and less `__caller`, which
@@ -18,7 +18,7 @@ import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type {
   ContextEdge,
   ContextNeed,
-  ContextRecords,
+  FrameRecords,
 } from '../../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
@@ -26,7 +26,7 @@ import { substitute } from '../../../../types/parts/substitution.ts';
 
 /** What closing needs reads of each function. */
 interface NeedSources {
-  readonly recordsOf: (declaration: FunctionDeclaration) => ContextRecords | undefined;
+  readonly recordsOf: (declaration: FunctionDeclaration) => FrameRecords | undefined;
   /** Whether `declaration`'s context is inferred, so its calls carry needs to it. */
   readonly inferred: (declaration: FunctionDeclaration) => boolean;
 }

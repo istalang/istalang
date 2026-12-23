@@ -15,6 +15,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compileTests, diagnose } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
 import { packageRootOf } from '../../project/package-root.ts';
 import { loadProject } from '../../project/project.ts';
@@ -27,10 +28,11 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
+import { type ConstantFuelOption, loadedSideRunner, withConstantFuel } from '../compile-entry.ts';
 import { logLine } from '../log-lines.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
-interface TestOptions {
+interface TestOptions extends ConstantFuelOption {
   readonly filter?: string;
   readonly timeout: string;
 }
@@ -49,15 +51,16 @@ const marks: Record<TestReport['outcome']['kind'], string> = {
 };
 
 export const defineTestCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('test')
-    .description("run the tests of the program's test modules")
-    .argument('[paths...]', 'test modules, or directories to find them in (default: the project)')
-    .option('--filter <text>', 'run only the tests whose full title contains this')
-    .option('--timeout <ms>', 'how long one test may run', defaultTimeout)
-    .action(async (paths: string[], options: TestOptions) => {
-      exitWith(await testModules(paths, options, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('test')
+      .description("run the tests of the program's test modules")
+      .argument('[paths...]', 'test modules, or directories to find them in (default: the project)')
+      .option('--filter <text>', 'run only the tests whose full title contains this')
+      .option('--timeout <ms>', 'how long one test may run', defaultTimeout),
+  ).action(async (paths: string[], options: TestOptions) => {
+    exitWith(await testModules(paths, options, environment));
+  });
 };
 
 /** Runs the tests of the test modules `paths` name, as `ista test` does; its exit code. */
@@ -73,7 +76,8 @@ async function testModules(
     );
     return exitCodes.couldNotRun;
   }
-  const { program, unloadable } = testProgramOf(environment.cwd, paths);
+  const sideRunner = await loadedSideRunner(options.constantFuel);
+  const { program, unloadable } = testProgramOf(environment.cwd, paths, sideRunner);
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
@@ -133,9 +137,13 @@ function reportOf({ title, outcome }: TestReport): string {
  * The program of the test modules `paths` name in `cwd`, the package's own without any, as `ista
  * test` loads it, and what it couldn't load, a path naming nothing among them.
  */
-export function testProgramOf(cwd: string, paths: readonly string[]) {
+export function testProgramOf(
+  cwd: string,
+  paths: readonly string[],
+  sideRunner: SideProgramRunner,
+) {
   const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
-  const { program, unloadable } = loadProject(cwd, found.modules);
+  const { program, unloadable } = loadProject(cwd, found.modules, { sideRunner });
   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
   return { program, unloadable: [...missing, ...unloadable] };
 }

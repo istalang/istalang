@@ -16,7 +16,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { explainedCaptures } from '../../resolution/applying/captured-sends.ts';
+import { explainedFunctionValue } from '../../resolution/applying/function-value-misfits.ts';
 import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
@@ -69,7 +69,7 @@ function reportMisfit(
   if (matchConversion(producer, expected, budgetHolding(checker.fitting)) !== undefined) {
     context.report(checkerDiagnostics.questionTooLarge(at, 'Whether this value fits'));
   } else if (
-    !(isValueExpression(site) && explainedCaptures(context, site, expected)) &&
+    !(isValueExpression(site) && explainedFunctionValue(context, site, found, { expected })) &&
     (expected.kind !== 'any' || !reportUnmet(bodySite(context, node, at), found, expected))
   ) {
     context.report(

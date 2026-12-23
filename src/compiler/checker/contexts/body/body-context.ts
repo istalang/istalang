@@ -35,16 +35,16 @@ import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
 import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
 import type { KeySource } from '../../surface/fields/checked-keys.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
-import type { Admits } from '../../types/fitting/expected.ts';
+import type { Admits } from '../../types/fitting/expected/member-taken.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
 import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts';
 import type { CheckedModule } from '../context.ts';
 import type { Narrowing } from '../narrowing.ts';
 import type { FieldPassType } from '../passes/passes.ts';
-import type { ContextRecorder } from './context-records.ts';
 import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
+import type { ContextRecorder } from './pass-records.ts';
 import type { Scopes } from './scopes.ts';
 import type {
   CallRecord,

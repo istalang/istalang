@@ -139,4 +139,10 @@ export const closureTemplates = {
     message: (name: string) =>
       `'${name}' writes no 'using' clause, and its context is needed while it is inferred, as where a value of it is typed by what its own body reads: write its clause (§6.1).`,
   },
+  contextValueMisfit: {
+    code: 5560,
+    /** `value` as reports name it, quoted where a name. */
+    message: (value: string, field: string, type: string, expected: string) =>
+      `${value} needs '${field}' (${type}) of its context, which ${expected} doesn't give: pass it where a function type gives '${field}', or provide '${field}' inside it with 'Using{${field}: …}' (§6.1, §6.4).`,
+  },
 } as const;

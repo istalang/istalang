@@ -9,11 +9,10 @@
  * check's.
  */
 
-import { randomBytes } from 'node:crypto';
 import { expect } from 'vitest';
 import { realTime } from '../../../src/runtime/clock.ts';
 import { createRuntime } from '../../../src/runtime/host/index.ts';
-import { seedBytes } from '../../../src/runtime/random-draws.ts';
+import { freshSeed } from '../../../src/runtime/random-draws.ts';
 import { memoryStore } from '../../../src/runtime/store.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { logLine } from '../../golden/observation.ts';
@@ -31,7 +30,7 @@ async function endsAsStated(_: undefined, { subject }: { readonly subject: Progr
     natives: stdNatives,
     store: memoryStore(),
     clock: realTime,
-    seed: randomBytes(seedBytes),
+    seed: freshSeed(),
     reports: {
       logs: (records) => logs.push(...records.map(logLine)),
       panicked: (instance, { message }) => unheard.push(`${instance}: ${message}`),

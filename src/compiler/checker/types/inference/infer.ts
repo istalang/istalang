@@ -40,7 +40,7 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
-import type { Admits } from '../fitting/expected.ts';
+import type { Admits } from '../fitting/expected/member-taken.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { WrittenProducer } from '../fitting/producer.ts';
 import { literalTypeWhileInferring } from '../parts/literal-types.ts';
@@ -475,9 +475,9 @@ export class Inference {
     return this.#found((parameter) => this.boundOf(parameter));
   }
 
-  /** `declared` with what has been found so far substituted. */
-  substituted(declared: Type): Type {
-    return substitute(declared, this.substitution(), this.#fitting);
+  /** `declared` with what has been `found`, so far unless given, substituted. */
+  substituted(declared: Type, found = this.substitution()): Type {
+    return substitute(declared, found, this.#fitting);
   }
 
   /**

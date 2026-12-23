@@ -244,3 +244,15 @@ function mapRowFields<Row extends { readonly fields: readonly FieldMember[] }>(
   const fields = map(row.fields);
   return fields === row.fields ? row : { ...row, fields };
 }
+
+/**
+ * Lowering met what checking found a mistake in: a body or constant its checker answers for with
+ * an error (lower.ts `LoweringOptions.checkedClean`), or the error type a mistaken declaration
+ * leaves (tables/type-table/). A build lowers only a program checked clean, so there it is a bug;
+ * a constant's call, lowered while the program is checked, may reach code only its arguments'
+ * values hold, or a type declared in a module not checked yet (§5.1), whose mistake is reported
+ * where it is, so the call doesn't run (synthesized/side-programs/constant-evaluator.ts).
+ */
+export class LoweredMistake extends Error {
+  override readonly name = 'LoweredMistake';
+}

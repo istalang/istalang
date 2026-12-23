@@ -11,7 +11,7 @@
 
 from '/std/json' import * as json, Encodable, Json
 from '/lib/contract/people' import Viewer
-from '/std/reactives' import Reactive, ReactiveRunner, untrackedTask, valueOf
+from '/std/reactives' import eval, Reactive, ReactiveRunner, Thunk, untrackedTask, valueOf
 from './component' import Handled, nothingThere
 from './wire-key' import wireKey
 
@@ -23,7 +23,7 @@ enum Act<E>:
   Run(handler: inert ista async fn() -> Unit)
 
 struct Action<E>:
-  act: inert fn() using ReactiveRunner -> Act<E>
+  act: Thunk<Act<E>>
 
 # Responds with what `value` holds when pressed.
 fn responds<E: Inert>(value: Reactive<E>) -> Action<E>:
@@ -46,6 +46,6 @@ fn runs(esc handler: inert ista async fn() using ReactiveRunner -> Unit) -> Acti
 
 fn drawn<E>(self: Action<E>) -> Json: json.encode(true)
 
-fn handle<E>(self: Action<E>, path: Array<String>, value: Json) using ReactiveRunner -> Handled<E>:
+fn handle<E>(self: Action<E>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() > 0: nothingThere()
-  else: Handled.Press((self.act)())
+  else: Handled.Press(self.act.eval())

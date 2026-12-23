@@ -1,45 +1,47 @@
 /**
  * A built program's interface (`ista build --interface`, definition/formats/interface.ts): the
  * compilation describes it and assembles it; the build runs the one thing only a run can give, the
- * JSON each exported value's leaves are written as, by their own codecs, in one run of the leaves'
- * program, so no part's JSON is spelled twice.
+ * JSON each exported value's leaves are written as, by their own codecs, in one run of its side
+ * program (definition/run/side-programs.ts), so no part's JSON is spelled twice.
  *
- * The leaves' program runs once, in process, on the std's natives and no host's: every leaf is a
- * value compile time computed, so writing it calls no extern.
+ * The side program runs in process on the build's runner (compile-entry.ts `loadedSideRunner`), as a constant's call
+ * does: every leaf is a value compile time computed, so writing it calls no extern.
  */
 
-import { randomBytes } from 'node:crypto';
 import type { DescribedBuild } from '../compiler/compile.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
-import { realTime } from '../runtime/clock.ts';
-import { seedBytes } from '../runtime/random-draws.ts';
+import type { LiveEnd } from '../definition/run/live-ends.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
+import { failureMessage } from '../foundation/language/failure-messages.ts';
 
-/** The interface `described`, its leaves written by a run of their program. */
-export async function programInterface(
+/** The interface `described`, its leaves written by a run of their side program on `runner`. */
+export function programInterface(
   described: DescribedBuild,
-): Promise<ReturnType<DescribedBuild['interfaceOf']>> {
+  runner: SideProgramRunner,
+): ReturnType<DescribedBuild['interfaceOf']> {
   const { leaves } = described;
   if (leaves === undefined) {
     return described.interfaceOf(undefined);
   }
-  const [{ startLive }, { compiledInProcess }, { stdNatives }] = await Promise.all([
-    import('../runtime/program.ts'),
-    import('../runtime/run/compiled/in-process.ts'),
-    import('../stdlib/natives.ts'),
-  ]);
-  const { definition, key, location } = leaves;
-  const { end } = await startLive(
-    keyedTablesOf({ definition }),
-    { natives: stdNatives, clock: realTime, seed: randomBytes(seedBytes) },
-    { key },
-    { code: compiledInProcess(definition) },
+  const ends = runner.run(leaves.program);
+  // Every leaf is a codec's call, so its end carries its JSON.
+  const texts = ends.flatMap((end) =>
+    end.kind === 'finished' && end.encoded !== undefined ? [end.encoded.text] : [],
   );
-  if (end.kind === 'finished') {
-    return described.interfaceOf(end.text);
+  const failed = ends.find((end) => end.kind !== 'finished');
+  if (failed === undefined) {
+    return described.interfaceOf(texts);
   }
-  const why = end.kind === 'panicked' ? `${end.message}\n${end.trace}` : 'it waited on nothing';
   return {
     kind: 'problems',
-    problems: [{ location, message: `writing the exported values failed: ${why}` }],
+    problems: [
+      { location: leaves.location, message: `writing the exported values failed: ${why(failed)}` },
+    ],
   };
+}
+
+/** Why a leaf's run didn't finish. */
+function why(end: Exclude<LiveEnd, { kind: 'finished' }>): string {
+  return end.kind === 'failed'
+    ? `${failureMessage(end.failure)}\n${end.failure.trace}`
+    : 'it waited on nothing';
 }

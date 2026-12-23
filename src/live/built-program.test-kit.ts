@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
 import { whenFileDone } from '../../test/teardowns.ts';
+import { failureMessage } from '../foundation/language/failure-messages.ts';
 import type { LiveProgram, LiveStart } from './program.ts';
 
 /** The module `text` written into a folder under `dist/`, removed after the file's tests, and loaded. */
@@ -27,7 +28,7 @@ export async function builtProgram(text: string): Promise<LiveProgram> {
 export async function endedAs(text: string, externs: LiveStart['externs']): Promise<string> {
   const ended = await (await builtProgram(text)).start(externs === undefined ? {} : { externs });
   if (ended.kind === 'finished') {
-    return ended.text;
+    return ended.encoded?.text ?? 'unencoded';
   }
-  return ended.kind === 'panicked' ? `panicked: ${ended.message}` : ended.kind;
+  return ended.kind === 'failed' ? `panicked: ${failureMessage(ended.failure)}` : ended.kind;
 }

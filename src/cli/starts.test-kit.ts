@@ -4,7 +4,7 @@ import { runtimeImport } from '../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { ManualClock } from '../runtime/clock.ts';
 import { startLive } from '../runtime/program.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
@@ -50,7 +50,7 @@ export async function startedGives(
     { key, arguments: args },
     { code: compiledInProcess(definition) },
   );
-  return end.kind === 'finished' ? end.outcome : end;
+  return end.kind === 'finished' ? end.encoded?.outcome : end;
 }
 
 /** A framework's wiring: pages whose `open` draws a view, keying its render through `V`. */

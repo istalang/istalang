@@ -39,7 +39,7 @@ import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';
 import { unknownInstance } from '../instances/residents.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
 import type { Hosting } from './hosting.ts';
 import { advancedOf, inspectionOf } from './standing.ts';
@@ -83,10 +83,12 @@ export async function activate(
   const { clock } = hosting.binding;
   const at = now ?? clock.now();
   const store = new Batch(hosting.binding.store);
-  const { world, logs } = hosting.instanceWorld(instance, entry, {
-    store,
-    clock: { now: () => at, until: clock.until },
-  });
+  const { world, logs } = hosting.instanceWorld(
+    instance,
+    entry,
+    { store, clock: { now: () => at, until: clock.until } },
+    program,
+  );
   const held = world.residents.held(instance);
   if (held !== undefined && held.program.hash !== program.hash) {
     throw new Refusal('otherProgram', `The instance '${instance}' runs another program.`);
@@ -127,7 +129,11 @@ function called(
   world.into.fromHost({ program, options }, context, {
     closure: closureValue(start.function, []),
     passed: passed.map((each) => jsonIn(program.tables, each)),
-    host: { call: call.id, encoder: start.encode },
+    host: {
+      call: call.id,
+      // Lowering lists a start with no encoder only for a build's side call, a run of its own.
+      encoder: start.encode ?? unreachable("A context's start has no encoder."),
+    },
   });
 }
 
@@ -173,6 +179,10 @@ class Batch implements InstanceStore {
 
   readonly writeDefinition = (hash: string, bytes: Uint8Array): void =>
     this.#store.writeDefinition(hash, bytes);
+
+  readonly readLegend = (hash: string): string | undefined => this.#store.readLegend(hash);
+
+  readonly writeLegend = (hash: string, text: string): void => this.#store.writeLegend(hash, text);
 
   readonly readSnapshot = (instance: string): string | undefined =>
     this.#written.get(instance) ?? this.#store.readSnapshot(instance);

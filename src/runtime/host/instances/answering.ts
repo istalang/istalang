@@ -9,8 +9,8 @@
  *   again, whose caller was told of the panic it retries.
  */
 
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import { tooDeepToPersist } from '../../../definition/values/depth.ts';
 import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/json-values.ts';
 import { copied } from '../../../definition/values/replacing.ts';

@@ -17,7 +17,7 @@
  *   test world's, which keeps none (§18).
  */
 
-import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
+import { frameOf, type RunTables } from '../../definition/run/run-tables.ts';
 import { outcomeEncoderOf } from '../../definition/tables/type-facts.ts';
 import { closureValue, externValue } from '../../definition/values/builders.ts';
 import { instanceHandle } from '../../definition/values/instance-handles.ts';
@@ -28,6 +28,7 @@ import type { LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
 import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
+import { type Refusing, requireAllowed } from './executions/refused-capabilities.ts';
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
 import { Future } from './objects/future.ts';
@@ -38,10 +39,11 @@ import type { Run } from './run.ts';
 import { runPrimitivesOf } from './run-primitives.ts';
 import { startKeyOf } from './start-keys.ts';
 
-/** What the run's capabilities read of the host: its clock and where logs go. */
+/** What the run's capabilities read of the host: its clock, where logs go, and what it refuses. */
 interface CapabilitySeams {
   readonly clock: Clock;
   readonly log: (record: LogRecord) => void;
+  readonly refusing?: Refusing | undefined;
 }
 
 /** The capabilities of `run`. */
@@ -53,11 +55,18 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
       create: (type, payload) => new Resource(run.newId(), type, payload) as unknown as Value,
       payloadOf: (handle) => (handle as unknown as Resource).payload,
     },
-    random: { draw: () => run.draw() },
+    random: {
+      draw: () => {
+        requireAllowed(seams.refusing, 'random');
+        return run.draw();
+      },
+    },
     effects: { key: () => effectKeyOf(run) },
     logs: {
-      write: (record) =>
-        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record }),
+      write: (record) => {
+        requireAllowed(seams.refusing, 'log');
+        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record });
+      },
     },
     instances: {
       spawn: (closure, type, options) => {

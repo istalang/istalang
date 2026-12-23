@@ -1,8 +1,7 @@
 /**
  * A Definition numbered by its keys (docs/arch/definition.md, "Names"): each table, functions,
- * types and dictionaries alike, lands in the ascending order of its keys' numbers, and carries
- * those numbers beside it, so an entry's number is its key's rank. Two keys of one kind with one
- * number refuse the program, whichever kind.
+ * types and dictionaries alike, lands in the order of its keys' spellings, and carries the keys'
+ * numbers beside it. Two keys of one kind with one number refuse the program, whichever kind.
  */
 
 import fc from 'fast-check';
@@ -11,6 +10,7 @@ import { codeEntry, programOf } from '../../../../definition/definition.test-kit
 import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { UnnumberedDefinition } from '../../../../definition/tables/index.ts';
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { orderedByKeys } from './key-order.ts';
 
 /** A function or a type named `name`, so where it lands shows by its name. */
@@ -47,12 +47,12 @@ const distinctNames = fc.uniqueArray(fc.string({ minLength: 1, maxLength: 6 }), 
 });
 
 describe('numbering by key', () => {
-  it('puts each table in its keys’ ascending order, each entry beside its key', () => {
+  it('puts each table in its keys’ spelled order, each entry beside its key', () => {
     fc.assert(
       fc.property(distinctNames, (names) => {
         const spelled = { functions: names, types: names, dictionaries: names };
         const numbered = orderedByKeys(programNamed(names), spelled);
-        const ranked = names.toSorted((a, b) => (keyNumberOf(a) < keyNumberOf(b) ? -1 : 1));
+        const ranked = names.toSorted(compareOrdered);
         const keys = ranked.map(keyNumberOf);
         expect(numbered.functionKeys).toEqual(keys);
         expect(numbered.typeKeys).toEqual(keys);

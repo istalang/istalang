@@ -3,8 +3,8 @@ import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkProgram } from '../checker/check.ts';
 import { writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
+import { checkProgram } from '../checker/wiring/program/program-checking.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import { idOf } from '../program/program.test-kit.ts';
@@ -20,13 +20,13 @@ function occurrencesOf(program: Program, module: ModuleId) {
   return checkProgram(program)
     .diagnosticsOf(module)
     .flatMap(({ code, span }) =>
-      code === 5146 ? (aliasOccurrenceAt(program, module, span.start) ?? []) : [],
+      code === 5146 ? (aliasOccurrenceAt(checkProgram(program), module, span.start) ?? []) : [],
     );
 }
 function inspect(main: string, files: Readonly<Record<string, string>> = {}, previous?: Program) {
   const program = stdProgramOf({ main, ...files }, previous);
   const { tree } = programModule(program, id);
-  const edits = [...aliasReplacementsOf(program, id)].map(([node, text]) => ({
+  const edits = [...aliasReplacementsOf(checkProgram(program), id)].map(([node, text]) => ({
     span: spanIn(tree, node.span),
     text,
   }));
@@ -39,7 +39,7 @@ function inspect(main: string, files: Readonly<Record<string, string>> = {}, pre
         main,
       ),
     reasons: occurrencesOf(program, id).map((use) => {
-      const result = aliasRewriteOf(program, id, use);
+      const result = aliasRewriteOf(checkProgram(program), id, use);
       return result.kind === 'refused' ? result.reason : undefined;
     }),
   };
@@ -222,7 +222,7 @@ it('honors the private namespace access of the importing module', () => {
     const module = idOf(file);
     const program = stdProgramOf({ [file]: source, lib: provider });
     const [use] = occurrencesOf(program, module);
-    const result = use && aliasRewriteOf(program, module, use);
+    const result = use && aliasRewriteOf(checkProgram(program), module, use);
     const outcome = result?.kind === 'rewrite' ? [...result.replacements.values()] : result?.kind;
     expect(outcome).toEqual(file === 'main' ? 'refused' : ['_real']);
   }

@@ -1,0 +1,198 @@
+#@ spec: §6.1
+# A local function writing no `using` clause takes the context its own body needs, however its name
+# is used (§6.1): passed on, called, both, kept in a constant, called by itself or by another local
+# function, written in a lambda, with parameters, or reading a field `none` can stand for. So
+# neither a use beside another nor a helper taken out of it changes what it reads.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn reads() using{ g: Int } -> Int: g
+fn maybe() using{ o: Int? } -> Int:
+  if o is None: -1 else: 7
+
+fn withG(body: fn() using{ g: Int } -> Int) -> Int:
+  Using{g: 2} { body() }
+
+fn withGH(body: fn() using{ g: Int, h: Int } -> Int) -> Int:
+  Using{g: 3, h: 4} { body() }
+
+fn withStep(body: fn(Int) using{ g: Int } -> Int) -> Int:
+  Using{g: 5} { body(1) }
+
+fn bare(body: fn() -> Int) -> Int: body()
+
+# Passed on, its needs stay its own: the function around it needs nothing, so a clause pinning none
+# holds.
+fn pinned() using{} -> Int:
+  fn handler() -> Int: reads() + 1
+  withG(handler)
+
+# Passed twice, to types giving just what it needs and more, it fits each.
+fn twice() -> Int:
+  fn handler() -> Int: reads()
+  withG(handler) + withGH(handler)
+
+# Passed on, it takes `g` from where it is called, not from what provides it around it.
+fn shadowed() -> Int:
+  Using{g: 100} {
+    fn handler() -> Int: reads()
+    withG(handler)
+  }
+
+# Passed and called: each call reads the `g` around it, `both`'s caller's for its own call and
+# `withG`'s for the one it makes.
+fn both() -> Int:
+  fn handler() -> Int: reads()
+  handler() + withG(handler)
+
+# Kept in a constant first, it is still only a value.
+fn kept() -> Int:
+  fn handler() -> Int: reads()
+  const held = handler
+  withG(held)
+
+# Calling itself, it needs what it needs already.
+fn selfCalling() -> Int:
+  fn countdown(n: Int) -> Int:
+    if n == 0: reads() else: countdown(n - 1)
+
+  withStep(countdown)
+
+# Inside a lambda, it infers its own as well.
+fn inLambda() -> Int:
+  bare {
+    fn handler() -> Int: reads() + 1
+    withG(handler)
+  }
+
+# Providing inside it leaves it nothing to need.
+fn provided() -> Int:
+  fn handler() -> Int: Using{g: 9} { reads() }
+  bare(handler)
+
+# An optional field it reads, a type giving none leaves out: it reads `none`.
+fn optional() -> Int:
+  fn handler() -> Int: maybe()
+  bare(handler)
+
+# A helper it calls brings it its needs, so taking one out of it changes nothing.
+fn withHelper() -> Int:
+  fn inner() -> Int: reads()
+  fn handler() -> Int: inner() + 1
+  withG(handler)
+
+# One written inside it brings it its needs as well.
+fn nested() -> Int:
+  fn handler() -> Int:
+    fn inner() -> Int: reads() * 10
+    inner()
+
+  withG(handler)
+
+# In parentheses, its name still calls it.
+fn parenthesized() -> Int:
+  fn handler() -> Int: reads()
+  (handler)()
+
+# A clause it writes is its context, which a call of it by its name needs too.
+fn writing() -> Int:
+  fn handler() using{ g: Int } -> Int: g + 1
+  handler()
+
+# What provides around its declaration isn't its; what provides around its call is.
+fn providedAtCall() -> Int:
+  Using{g: 100} {
+    fn handler() -> Int: reads()
+    Using{g: 8} { handler() }
+  }
+
+# Returned, its value keeps its context in the result inferred from it.
+fn made():
+  fn handler() -> Int: reads()
+  handler
+
+# A struct spread fills it as it fills any function's.
+fn spreading() -> Int:
+  fn handler() -> Int: reads() + 1
+  handler(...struct{g: 6})
+
+# A constant's lambda holds one as a function does.
+const held = fn() using{ g: Int } -> Int: {
+  fn handler() -> Int: reads() + 1
+  handler() + withG(handler)
+}
+
+# So does a lambda in an annotation's value.
+struct Holding { f: fn() using{ g: Int } -> Int }
+@Holding{
+  f: fn() using{ g: Int } -> Int: {
+    fn handler() -> Int: reads() + 1
+    handler() + withG(handler)
+  }
+}
+fn annotated() -> Int: 1
+
+# In a generic function, it needs a field of the function's own type.
+fn ofType<T>() using{ v: T } -> T: v
+fn generic<T>() -> T:
+  fn handler() -> T: ofType<T>()
+  handler()
+
+# One cycle through a module's function, which takes what the local one reads.
+fn countedDown(n: Int) -> Int:
+  fn step() -> Int:
+    if n == 0: reads() else: countedDown(n - 1) + 1
+
+  step()
+
+fn withParameter() -> Int:
+  fn handler(x: Int) -> Int: reads() + x
+  withStep(handler)
+
+@Suite{"local function uses"}
+fn tests() -> Array<Test>: [
+  test("passed on, the function around it needs nothing", fn(): assertEq(pinned(), 3))
+  test("it fits each type it is passed as", fn(): assertEq(twice(), 5))
+  test("passed on, a provider around it is not its", fn(): assertEq(shadowed(), 2))
+  test(
+    "passed and called, each call reads the context around it"
+    fn(): assertEq(Using{g: 1} { both() }, 3)
+  )
+  test("kept in a constant it is still a value", fn(): assertEq(kept(), 2))
+  test("recursing by name alone infers its own", fn(): assertEq(selfCalling(), 5))
+  test(
+    "in a lambda it infers its own"
+    fn(): assertEq(Using{g: 1} { inLambda() }, 3)
+  )
+  test("a block inside it provides what it reads", fn(): assertEq(provided(), 9))
+  test("an optional field is read as none", fn(): assertEq(optional(), -1))
+  test("a helper it calls changes nothing it reads", fn(): assertEq(withHelper(), 3))
+  test("a local function in it brings it its needs", fn(): assertEq(nested(), 20))
+  test(
+    "called in parentheses"
+    fn(): assertEq(Using{g: 1} { parenthesized() }, 1)
+  )
+  test(
+    "its written clause is needed where it is called"
+    fn(): assertEq(Using{g: 1} { writing() }, 2)
+  )
+  test("a call of it reads the context around the call", fn(): assertEq(providedAtCall(), 8))
+  test(
+    "returned, it keeps its context"
+    fn(): assertEq(Using{g: 3} { made()() }, 3)
+  )
+  test("a struct spread fills it", fn(): assertEq(spreading(), 7))
+  test(
+    "inside a constant's lambda"
+    fn(): assertEq(Using{g: 1} { held() }, 5)
+  )
+  test(
+    "inside a generic function"
+    fn(): assertEq(Using{v: "x"} { generic<String>() }, "x")
+  )
+  test(
+    "a cycle through a module's function"
+    fn(): assertEq(Using{g: 1} { countedDown(2) }, 3)
+  )
+  test("with a parameter it fits a type with one", fn(): assertEq(withParameter(), 6))
+]

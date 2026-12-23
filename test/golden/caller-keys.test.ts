@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { checkProgram } from '../../src/compiler/checker/check.ts';
+import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { programModule } from '../../src/compiler/program/modules.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
 import { calleeNameOf } from '../../src/compiler/syntax/expressions/calls/readings.ts';

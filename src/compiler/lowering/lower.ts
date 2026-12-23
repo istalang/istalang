@@ -11,45 +11,27 @@
  * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
  *
- * A build describing its interface (`ista build --interface`, proposal 26 §7) lowers through here
- * too (`describeProgram`): the constants it exports walked before the starts are listed, so each
- * function they hold is listed as a start whatever the build names; then the interface described
- * (synthesized/boundary/program-interface/); and the build's own program writing every exported
- * value's leaves, lowered apart, so the module described holds none of it.
+ * A build describing its interface lowers through here too
+ * (synthesized/boundary/program-interface/described-program.ts), as a side program does
+ * (synthesized/side-programs/side-lowering.ts): each over the tables (`tablesOf`) and the worklist
+ * (`lowerReached`) every lowering shares.
  */
 
-import { heldHostExterns } from '../../definition/analysis/host-externs.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Checker } from '../checker/check.ts';
+import type { CheckedConstant, Checker } from '../checker/check.ts';
+import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
-import type { PackageIdentity } from '../program/program.ts';
+import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
 import type { Lowering } from './context.ts';
+import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
-import {
-  assembledInterface,
-  type InterfaceOutcome,
-} from './synthesized/boundary/program-interface/assemble.ts';
-import {
-  type ConstantLeaf,
-  leavesIn,
-} from './synthesized/boundary/program-interface/constant-export.ts';
-import {
-  constantLeavesKey,
-  listConstantLeaves,
-} from './synthesized/boundary/program-interface/constant-leaves.ts';
-import {
-  type DescribedInterface,
-  describedInterface,
-  exportedConstants,
-  exportedJsonsOf,
-} from './synthesized/boundary/program-interface/description.ts';
-import { declarationLocation } from './synthesized/boundary/program-interface/locations.ts';
 import {
   type StartClash,
   type StartNames,
@@ -63,7 +45,8 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { rootInstance } from './tables/instances/index.ts';
+import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
+import { ownerInstance, ownerModule, rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
@@ -76,16 +59,23 @@ export interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
   readonly fold?: boolean;
+  /**
+   * Where given, whether everything checked so far holds no error, asked before a declaration is
+   * named by its key and as each body is read, before it is written: a side program lowered while
+   * its program is checked stops at a mistake (`cleanCodeOnly`), as a build, lowering only a program
+   * checked clean, never meets one.
+   */
+  readonly checkedClean?: CheckedClean | undefined;
 }
 
 /**
  * The tables of `checker`'s program, a test build's functions' slots `rebindable` (§18), taking over
  * the entries `std` kept for the build.
  */
-function tablesOf(
+export function tablesOf(
   checker: Checker,
   rebindable: boolean,
-  { std = stdLoweringOf(checker.program), order, fold = true }: LoweringOptions,
+  { std = stdLoweringOf(checker.program), order, fold = true, checkedClean }: LoweringOptions,
 ): DefinitionTables {
   const kept = std.of({ rebindable });
   return new DefinitionTables(checker, {
@@ -94,7 +84,57 @@ function tablesOf(
     kept,
     fold,
     ...(order === undefined ? {} : { order }),
+    ...(checkedClean === undefined ? {} : cleanCodeOnly(checker, checkedClean)),
   });
+}
+
+/**
+ * What a lowering reads of `checker` and names entries by, giving a declaration's key and a body only
+ * once `checkedClean` says everything checked holds no error, and a constant only with its value,
+ * else stopping lowering there (`LoweredMistake`), before any of the body reading it is written: a
+ * constant with none failed, its own call's failure reported.
+ *
+ * A key is asked for first, before any body: a call's argument may hold a lambda of a constant
+ * declared twice (4005), whose two declarations no key tells apart.
+ */
+function cleanCodeOnly(
+  checker: Checker,
+  checkedClean: CheckedClean,
+): { readonly declared: DeclaredTypes; readonly keys: EntryKeys } {
+  const declared = declaredTypesOf(checker);
+  const keys = entryKeysOf(checker);
+  const cleanModules = new Map<ModuleId, boolean>();
+  const valued = (constant: CheckedConstant | undefined) => {
+    if (constant !== undefined && constant.form === undefined) {
+      throw new LoweredMistake('A constant lowered code reads has no value.');
+    }
+    return constant;
+  };
+  return {
+    declared: {
+      ...declared,
+      bodyOf: (owner) => {
+        const body = declared.bodyOf(owner);
+        if (!checkedClean(ownerModule(checker, owner), ownerInstance(owner)?.declaration)) {
+          throw new LoweredMistake('A body lowered holds a mistake checking reported.');
+        }
+        return body;
+      },
+      constantOf: (declaration) => valued(declared.constantOf(declaration)),
+      constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
+      writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)),
+    },
+    keys: {
+      ...keys,
+      declaration: (declaration) => {
+        const module = checker.moduleOf(declaration);
+        if (!memo(cleanModules, module, () => checkedClean(module))) {
+          throw new LoweredMistake('A declaration named stands in a module holding a mistake.');
+        }
+        return keys.declaration(declaration);
+      },
+    },
+  };
 }
 
 /**
@@ -111,14 +151,14 @@ export function lowerStarts(
 }
 
 /** The functions a program's lowering starts from: `main`, and the starts `names` names. */
-interface ProgramRoots {
+export interface ProgramRoots {
   readonly main: FunctionDeclaration | undefined;
   /** Every start of a whole build when undefined. */
   readonly names: StartNames | undefined;
 }
 
 /** A program's lowering, its Definition and what it listed, with what `prepare` gave. */
-interface LoweredProgram<Prepared> {
+export interface LoweredProgram<Prepared> {
   readonly definition: Definition;
   /** Those of the start names naming none. */
   readonly unnamed: readonly UnnamedStart[];
@@ -132,7 +172,7 @@ interface LoweredProgram<Prepared> {
  * What a caller adds to a program's lowering before it lists the starts: more starts to list,
  * whatever `names` names, and what it keeps of the lowering.
  */
-type Preparing<Prepared> = (lowering: Lowering) => {
+export type Preparing<Prepared> = (lowering: Lowering) => {
   readonly starts: readonly Startable[];
   readonly prepared: Prepared;
 };
@@ -141,7 +181,7 @@ type Preparing<Prepared> = (lowering: Lowering) => {
  * A program's lowering, of every start or only those `roots` names, with what `prepare` adds:
  * `main`, where the program has one, among the starts only if named.
  */
-function lowerProgram<Prepared>(
+export function lowerProgram<Prepared>(
   checker: Checker,
   { main, names }: ProgramRoots,
   options: LoweringOptions,
@@ -170,7 +210,10 @@ function lowerProgram<Prepared>(
     mainStart !== undefined && wanted.some(({ key }) => key === mainStart.key)
       ? mainStart.key
       : undefined;
-  const jobServer = lowerFromStarts(lowering, wanted);
+  lowerFromStarts(lowering, wanted);
+  const jobServer = lowerReached(checker, tables, (lowerEntry) =>
+    tables.lowerFieldDefaults(lowerEntry),
+  );
   const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
@@ -223,99 +266,6 @@ function clashesIn(checker: Checker, listed: readonly ListedStart[]): readonly S
   });
 }
 
-/** What a program's interface asks of it: its roots, and the constants exported by name. */
-export interface DescribedRoots extends ProgramRoots {
-  /** By qualified name or name alone (`exportedConstants`). */
-  readonly constants: readonly string[];
-}
-
-/** A program lowered with its interface still to describe (`describeProgram`). */
-export interface DescribedProgram {
-  readonly definition: Definition;
-  /** Those of the start names naming none. */
-  readonly unnamed: readonly UnnamedStart[];
-  readonly clashes: readonly StartClash[];
-  /** Those of the constant names naming none. */
-  readonly unnamedConstants: readonly string[];
-  /**
-   * The interface of the module `optimized` is, the optimized `definition`, whose host externs it
-   * lists: the one input every extern listed and every start's reach reads.
-   */
-  readonly describedAt: (optimized: Definition) => DescribedModule;
-}
-
-/** A module's interface: the build's program writing its exported values' leaves, then the interface. */
-export interface DescribedModule {
-  /** The leaves' program, started by `key`; none without leaves. */
-  readonly leaves:
-    | { readonly definition: Definition; readonly key: string; readonly location: string }
-    | undefined;
-  /** The interface, given what only the build has: its packages and the leaves' run's text. */
-  readonly interfaceOf: (built: {
-    readonly packages: ReadonlyMap<string, PackageIdentity>;
-    readonly written: string | undefined;
-  }) => InterfaceOutcome;
-}
-
-/**
- * The Definition `lowerStarts` gives, with the top-level constants `roots.constants` names
- * exported: each function they hold is listed as a start; its interface described once the module
- * is optimized.
- */
-export function describeProgram(
-  checker: Checker,
-  roots: DescribedRoots,
-  options: LoweringOptions = {},
-): DescribedProgram {
-  const lowered = lowerProgram(checker, roots, options, (pass) => {
-    const exported = exportedConstants(pass, roots.constants);
-    const starts = exported.functions.flatMap((target) => {
-      const startable = startableOf(pass, target);
-      return startable === undefined ? [] : [startable];
-    });
-    return { starts, prepared: { lowering: pass, exported } };
-  });
-  const { lowering, exported } = lowered.prepared;
-  const describedAt = (optimized: Definition): DescribedModule => {
-    const held = heldHostExterns(optimized);
-    const described = describedInterface(lowering, { listed: lowered.listed, held, exported });
-    const leaves = exportedJsonsOf(described).flatMap(leavesIn);
-    const { anchor } = described;
-    return {
-      leaves:
-        anchor === undefined || leaves.length === 0
-          ? undefined
-          : {
-              definition: lowerConstantLeaves(checker, anchor, leaves, options),
-              key: constantLeavesKey,
-              location: declarationLocation(lowering, anchor),
-            },
-      interfaceOf: (built) =>
-        assembledInterface(described, { ...built, definition: optimized, leaves }),
-    };
-  };
-  return {
-    definition: lowered.definition,
-    unnamed: lowered.unnamed,
-    clashes: lowered.clashes,
-    unnamedConstants: exported.unnamed,
-    describedAt,
-  };
-}
-
-/** The program giving `leaves` (constant-leaves.ts), standing at `anchor`. */
-function lowerConstantLeaves(
-  checker: Checker,
-  anchor: NonNullable<DescribedInterface['anchor']>,
-  leaves: readonly ConstantLeaf[],
-  options: LoweringOptions,
-): Definition {
-  const tables = tablesOf(checker, false, options);
-  listConstantLeaves({ checker, tables }, anchor, leaves);
-  lowerReached(checker, tables);
-  return tables.finish({ kind: 'program' });
-}
-
 /** A `@Suite` function (§18), with the title its annotation gives. */
 export interface Suite {
   readonly title: string;
@@ -352,30 +302,34 @@ export function lowerTests(
 
 /**
  * Lists `starts`, then lowers everything reached from them and from what was asked for before: the
- * one way every build lowers, so a rule of what a build starts holds in each; the job server's
- * index (`lowerReached`).
+ * one way every build lowers, so a rule of what a build starts holds in each.
  */
 function lowerFromStarts(
   lowering: { readonly checker: Checker; readonly tables: DefinitionTables },
   starts: readonly Startable[],
-): FunctionId | undefined {
+): void {
   for (const startable of starts) {
     listStart(lowering, startable);
   }
-  return lowerReached(lowering.checker, lowering.tables);
+  lowerReached(lowering.checker, lowering.tables);
 }
 
 /**
- * Lowers every entry referenced so far, and every entry those reference; the index of the job
- * server, which lowering asks for as it reaches an instance of `delegate`.
+ * Lowers what `reach` reaches, every entry referenced so far and every entry those reference
+ * unless told; the index of the job server, which lowering asks for as it reaches an instance of
+ * `delegate`.
  */
-function lowerReached(checker: Checker, tables: DefinitionTables): FunctionId | undefined {
+export function lowerReached(
+  checker: Checker,
+  tables: DefinitionTables,
+  reach: DefinitionTables['lowerReached'] = (lowerEntry) => tables.lowerReached(lowerEntry),
+): FunctionId | undefined {
   const runtime = runtimeFunctionsOf(checker);
   const server =
     runtime === undefined
       ? undefined
       : ({ kind: 'instance', instance: rootInstance(checker, runtime.jobServer) } as const);
-  tables.lowerReached((entry) => {
+  reach((entry) => {
     const delegates = entry.kind === 'instance' && entry.instance.declaration === runtime?.delegate;
     if (delegates && server !== undefined) {
       tables.index(server);

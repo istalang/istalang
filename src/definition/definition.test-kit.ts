@@ -31,7 +31,7 @@ export function codeEntry(
     annotations: [],
     mode: 'simple',
     parameters: [],
-    captures: 0,
+    captures: [],
     registers: [...registers],
     instructions: [...instructions],
     spans: instructions.map(() => noSpan),

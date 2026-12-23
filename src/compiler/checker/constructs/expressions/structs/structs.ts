@@ -25,7 +25,7 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { builtFrom } from '../../../types/fitting/expected.ts';
+import { builtFrom } from '../../../types/fitting/expected/index.ts';
 import { takesAnonymousStruct } from '../../../types/inference/anonymous-struct-expectations.ts';
 import { anonymousStructFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -195,7 +195,7 @@ function checkAnonymousLiteral(
  * (§5.2).
  */
 function hasKeys(context: BodyContext, type: Type): boolean {
-  return knownKeys(context.checker.typeRules.keysOf(type, [])) !== undefined;
+  return knownKeys(context.checker.typeRules.keysOf(type)) !== undefined;
 }
 
 /**
@@ -232,7 +232,7 @@ function openShapeOf(context: BodyContext, type: Type): LiteralShape | undefined
 
 /**
  * `expected`, when it is a union with a member of `entity`'s type: none of them took the literal,
- * or it would be expected alone (types/fitting/expected.ts), so a literal inferring no type
+ * or it would be expected alone (types/fitting/expected/index.ts), so a literal inferring no type
  * arguments of its own doesn't fit it.
  */
 function unionHolding(expected: Type | undefined, entity: NominalEntity): Type | undefined {

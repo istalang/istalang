@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { keyedTablesOf } from '../../../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { ManualClock } from '../../clock.ts';
 import { startLive } from '../../program.ts';
@@ -248,7 +248,7 @@ describe('a value given to a host again', () => {
     if (end.kind !== 'finished') {
       throw new Error(`The program didn't finish: ${JSON.stringify(end)}`);
     }
-    const { outcome } = end;
+    const outcome = end.encoded?.outcome;
     expect(at(outcome, 0)).toBe(seen[0]);
     expect(at(outcome, 1)).toBe(at(seen[0], 'items', 0));
     expect(encodedItems).toBe(1);

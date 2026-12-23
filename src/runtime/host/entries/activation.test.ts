@@ -7,9 +7,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
+import { embeddedOf } from '../../../codegen/build/built-module.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
-import { embeddedOf, runTablesOf } from '../../../definition/tables/run-tables.ts';
 import { program as builtProgram } from '../../../live/program.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
@@ -297,8 +297,5 @@ describe('an activation', () => {
 
 /** `cases` as a built module would give it: its tables and its code. */
 function builtCases() {
-  return builtProgram(
-    embeddedOf(runTablesOf(cases.definition)),
-    compiledInProcess(cases.definition),
-  );
+  return builtProgram(embeddedOf(cases.definition), compiledInProcess(cases.definition));
 }

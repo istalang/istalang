@@ -270,8 +270,8 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
 
 - `format.ts`: the persisted shape. Objects by id (cells; futures, a pending one with what waits
   on it, `waiting`, as the prelude keeps it; executions; calls that ended, which a handle may
-  outlive and which keep no frame; weak references; resources; mocks), each saying whether its
-  holders are counted; a node reached more than once (two holders, or a holder and a borrow) as an
+  outlive and which keep no frame; weak references; resources; mocks), none saying whether its
+  holders are counted, which the program reading it derives from its types (`Cell`); a node reached more than once (two holders, or a holder and a borrow) as an
   object of its own, `node`, under an id past the serial, every value naming it as a handle; any
   other value as a tree, with run objects as handles; frames as data (function, the
   label of the `park` it stands at, the registers that park keeps, in its `keeps` order, the rest
@@ -282,23 +282,54 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   draws, spawned count, the outcome's encoder (a closure), options and status (a finished one with its outcome
   and, where encoded, its JSON).
 - `write.ts`: a root walk from what the instance keeps, twice: a first pass tallies how often each
-  node is reached, the second writes. Holders are not written.
+  node is reached, the second writes. Holders are not written. A weak
+  reference whose `disposed()` was asked for is written with its target, though nothing names it.
 - `holdings.ts`: what holds what, the one statement of it, which restoring and the count audit read.
 - `restore.ts`: objects made first, then filled; every holder counted again as the writing run
   counted it (`Lifetimes.adopt`, holdings.ts), so a node shared before a commit is one node
   after it, and a write copies it as it would have. The root invocation ends the instance again as
   it returns; any other is re-answered from the resident's last commit, or dropped when its caller
-  is gone. A snapshot naming an object it doesn't hold is refused (`snapshotMismatch`), as are an
-  unknown format version or shape (`FormatError`) and a Definition the store lacks
-  (`unknownDefinition`), before anything of it resumes.
+  is gone. A snapshot naming an object it doesn't hold is refused (`snapshotMismatch`), as is an
+  unknown format version or shape (`FormatError`), before anything of it resumes.
+
+### In another program (`host/programs/translation/`)
+
+An instance runs its own program while the store can (`host/programs/deployed-programs.ts`): the one deployed,
+or the Definition kept. Once it can't, as when a built module was replaced, the program the host
+activates or starts reads its snapshot by the older one's legend (definition.md, "Legend"), or the
+one deployed last, for a host call naming none (`KnownPrograms.runs`, asked alone by `programOf`). A
+snapshot another program runs is `translated` into its terms.
+
+- `plan.ts`: how two legends meet, kept per pair. An instance by its key, one of several sharing an
+  entry only where all of them still do; a closure's captures and a row's fields by name, each of
+  the same type; a type by its key.
+- `values.ts`, `frames.ts`, `index.ts`: the walk. A frame moves only to a function of an equal
+  fingerprint, at the same site, its registers by keep key. A field no more is let go of; one added is
+  what its declaration computes, else `none` where its type admits it. Objects keep their ids, so what
+  was shared still is. Each field of the format is stated (`allOf`), so one added later fails to
+  compile here until it says how it is read. A type that came to reach a disposable, or no longer
+  does, needs nothing: its holders are counted by the running program's types.
+- `settle.ts`: what only code can finish, in a run of the instance's own that reaches no other: the
+  fields declarations compute, each as something first reads it, so a default sees what another
+  fills and two reading each other are refused; a map's keys told apart again where their type lost a
+  field, refused where two are equal; then disposing what a dropped field held. The instance is then written
+  at once, so neither happens twice, but for a crash between the two; the log records they wrote leave
+  with it, to the host call reading it or the host's reports, as a segment's do.
+- **Read only for how it ended,** an instance a world doesn't run is translated no further than its
+  status (`readEnd`): nothing else it holds refuses whoever watches it, or is disposed. Its outcome's defaults are
+  computed at each such read, and what they log is dropped.
+- **Refused whole** (`untranslatable`): whatever has no counterpart, all of it named in one message,
+  or a default or disposal that panics. The store keeps the older snapshot. A panicked instance is terminated all the same
+  (`Residents.heldToEnd`): read for how it panicked alone, so nothing it held is disposed, and what
+  an extern holds for it is the host's to release.
 
 ## The host runtime (`host/`)
 
 - `index.ts`: `createRuntime(binding)`, a binding without externs, gives `deploy`, `retry`,
-  `terminate`, `inspect` and `programOf`. A program's identity is its run tables' hash, a
-  Definition's or a built module's alike; a Definition is read, validated and compiled in process
+  `terminate`, `inspect` and `programOf`. A program's identity is a Definition's or a built module's
+  alike (definition.md, "Legend"); a Definition is read, validated and compiled in process
   once per identity and written to the store under it, and a built module (`istalang/live`'s
-  `compiled`) is taken as it is, known until the runtime ends.
+  `compiled`) is taken as it is, known until the runtime ends. Either's legend is written too.
 - **A world per host call** (`hosting.ts`): each call that runs code runs in a world of its own over
   the shared store, bound to the externs it gives, so nothing of it outlives the call but what it
   committed. Which call runs an instance when is the host's to serialize.

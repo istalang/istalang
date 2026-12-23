@@ -12,6 +12,18 @@ fn reads() using{g: Int} -> Int: g * 10
 # Directly, and through two calls.
 fn direct() -> Int: reads() + 1
 fn twoCalls() -> Int: direct() + 1
+fn parenthesized() -> Int: (direct)()
+
+# A qualified name in parentheses calls it too: a static's, a generic type's, a namespace's, a
+# variant's.
+struct Made { n: Int }
+fn Made.make(n: Int) -> Made: Made{n: reads() + n}
+struct Box<T> { value: T }
+fn Box.of<T>(value: T) -> Box<T>: { _ = reads(); Box{value} }
+enum Shape { Circle(radius: Int), Dot }
+fn parenthesizedStatic() -> Int: ((Made.make))(1).n + (Box.of)("abc").value.length()
+fn parenthesizedMember() -> Int: (lib.shown)(2)
+fn parenthesizedVariant() -> Shape: (Shape.Circle)(radius: 4)
 
 # Functions calling each other take their needs together.
 fn even(n: Int) -> Int: if n == 0: reads() else: odd(n - 1)
@@ -52,6 +64,10 @@ fn spreadInto() -> Int: direct(...struct{g: 5})
 fn tests() -> Array<Test>: [
   test("a function takes what its calls need", fn(): assertEq(Using{g: 2} { direct() }, 21))
   test("a need reaches through two calls", fn(): assertEq(Using{g: 2} { twoCalls() }, 22))
+  test("a call of its name in parentheses", fn(): assertEq(Using{g: 2} { parenthesized() }, 21))
+  test("a call of a static's name in parentheses", fn(): assertEq(Using{g: 2} { parenthesizedStatic() }, 24))
+  test("a call of a namespace's name in parentheses", fn(): assertEq(Using{scale: 3} { parenthesizedMember() }, 7))
+  test("a call of a variant's name in parentheses", fn(): assertEq(parenthesizedVariant(), Shape.Circle(4)))
   test("functions calling each other take their needs together", fn(): assertEq(Using{g: 3} { odd(3) }, 30))
   test("a block's context cuts a need", fn(): assertEq(aboveCut(), 30))
   test("a lambda's expected clause cuts a need", fn(): assertEq(cutByLambda(), 20))

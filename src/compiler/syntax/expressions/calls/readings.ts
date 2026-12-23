@@ -1,22 +1,39 @@
 /**
  * Reading a call as the language means it: what it calls by name, its type arguments and
- * arguments, and what may take a trailing lambda. One rule, read alike by every phase.
+ * arguments. One rule, read alike by every phase.
  */
 
-import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import type { SyntaxNode } from '../../tree/index.ts';
-import { type Identifier, isMissingName, type NodeOf } from '../../tree/node.ts';
+import type { Identifier, NodeOf } from '../../tree/node.ts';
 import type { TypeNode } from '../../types/index.ts';
-import type { Expression } from '../index.ts';
+import { type MemberAccess, qualifiedPath } from '../access/index.ts';
+import { type Expression, unparenthesized } from '../index.ts';
 import type { Call, CallArgument } from './index.ts';
 
 /**
  * What `node` calls by name, without the type arguments written after it, which are the call's
- * (§8.1): `f` of `f<Int>(x)`. An optional call's callee is a value, type arguments and all (§10.4).
+ * (§8.1): `f` of `f<Int>(x)`, and of `(f)(x)`, `P.make` of `(P.make)(x)`, as parentheses change
+ * nothing about a name; whether a member so named is a value is `calledMember`'s. An optional
+ * call's callee is a value, type arguments and all (§10.4).
  */
 export function calledName(node: Call): Expression {
-  const { callee } = node;
-  return callee.kind === 'TypeApplication' && !node.isOptional ? callee.target : callee;
+  const name = writtenName(node);
+  const bare = unparenthesized(name);
+  return qualifiedPath(bare) === undefined ? name : bare;
+}
+
+/**
+ * The member `node` calls on what holds it, `x.f(…)`, a method or a value `f` gives; undefined for
+ * one in parentheses, which where it names no function is a value read first (§6.4).
+ */
+export function calledMember(node: Call): MemberAccess | undefined {
+  const name = writtenName(node);
+  return name.kind === 'MemberAccess' ? name : undefined;
+}
+
+/** What `node` calls as written, without the type arguments after it (`calledName`). */
+function writtenName({ callee, isOptional }: Call): Expression {
+  return callee.kind === 'TypeApplication' && !isOptional ? callee.target : callee;
 }
 
 /** The name spelling the function `node` calls: a bare name, or a member's; undefined for any other callee. */
@@ -42,16 +59,13 @@ export function writtenArgumentsOf(node: Call): readonly CallArgument[] {
 
 /**
  * The call `node` is the callee of, among `holders`, the nodes holding it innermost first: as
- * written, or by name before type arguments that are the call's (`calledName`); undefined when it
- * is no callee.
+ * written, or by name (`calledName`); undefined when it is no callee.
  */
 export function callOfCallee(node: SyntaxNode, holders: readonly SyntaxNode[]): Call | undefined {
-  const [holder, ...outer] = holders;
-  if (holder?.kind === 'TypeApplication' && holder.target === node) {
-    const [call] = outer;
-    return call?.kind === 'Call' && calledName(call) === node ? call : undefined;
-  }
-  return holder?.kind === 'Call' && holder.callee === node ? holder : undefined;
+  const call = holders.find(({ kind }) => kind !== 'TypeApplication' && kind !== 'Parenthesized');
+  return call?.kind === 'Call' && (call.callee === node || calledName(call) === node)
+    ? call
+    : undefined;
 }
 
 /**
@@ -65,52 +79,4 @@ export function endsInShortForm(node: NodeOf<string>): boolean {
 /** Whether `node` is a call ending in a trailing lambda, its last argument (§6.5). */
 export function endsInTrailingLambda(node: NodeOf<string>): boolean {
   return node.kind === 'Call' && (node as Call).trailing !== undefined;
-}
-
-/**
- * Whether `expression` is a head a trailing lambda may follow (§6.5): a camelCase name, a member
- * named so of anything, or either given type arguments. After a PascalCase one, a `{` opens a
- * struct literal instead (§5.2): the last segment's case decides; a name cut short is neither.
- */
-export function isCamelHead(expression: SyntaxNode): boolean {
-  switch (expression.kind) {
-    case 'Identifier':
-      return !(isMissingName(expression) || casedAsType(expression.text));
-    case 'MemberAccess':
-      return isCamelHead(expression.member);
-    case 'TypeApplication':
-      return isCamelHead(expression.target);
-    default:
-      return false;
-  }
-}
-
-/**
- * The postfix value operands a trailing lambda may follow (§6.5) besides a camelCase head: each a
- * complete value after which a `{` on its line had no other meaning. A PascalCase name or path is
- * absent, since a `{` after it builds a struct (§5.2).
- */
-const postfixHeads: ReadonlySet<SyntaxNode['kind']> = new Set<Expression['kind']>([
-  'Call',
-  'StructLiteral',
-  'NewStructLiteral',
-  'Index',
-  'Parenthesized',
-  'TupleElement',
-  'Unwrap',
-  'Propagate',
-]);
-
-/**
- * Whether a trailing lambda may follow `node` (§6.5): a camelCase head, or any postfix value operand,
- * a call included, which one without a trailing lambda takes, and one with one calls the function
- * it gives.
- */
-export function canTakeTrailing(node: SyntaxNode): boolean {
-  return postfixHeads.has(node.kind) || isCamelHead(node);
-}
-
-/** Whether a trailing lambda written after `node` is its own: a call taking none yet (§6.5). */
-export function joinsTrailing(node: SyntaxNode): node is Call {
-  return node.kind === 'Call' && (node as Call).trailing === undefined;
 }

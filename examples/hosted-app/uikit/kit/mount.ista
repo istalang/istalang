@@ -9,36 +9,39 @@
 #   evaluate again.
 
 from '/std/json' import * as json
-from '/std/reactives' import * as reactives, Scope
+from '/std/reactives' import * as reactives, ReactiveScope
 from './queries' import * as queries, Queries, ViewSetup
 from './action' import Act
 from './component' import Node
 
+# A view: its setup, run once in its mount's `ViewSetup`, from its props to the tree it draws.
+# Sendable, so a page can hand it to the process that serves it.
+type View<P, E> = sendable fn(P) using ViewSetup -> Node<E>
+
+# A view that takes no props.
+type ViewWithoutProps<E> = sendable fn() using ViewSetup -> Node<E>
+
 struct Mounted<E: Inert>:
-  scope: Scope
+  scope: ReactiveScope
   queries: Queries
   # The tree its setup gave.
   _root: Node<E>
 
 # Runs `view(props)`'s setup once.
-fn mount<P, E: Inert>(view: fn(P) using ViewSetup -> Node<E>, props: P) -> Mounted<E>:
+fn mount<P, E: Inert>(view: View<P, E>, props: P) -> Mounted<E>:
   const scope = reactives.scope()
   _mounted(view, props, scope, queries.queries(scope))
 
 # `view` set up again on new props, each state kept (the same state: what still holds the old one
 # writes the new mount's) and each query at its last answer; every query is asked again.
-fn remount<P, E: Inert>(
-  self: Mounted<E>
-  view: fn(P) using ViewSetup -> Node<E>
-  props: P
-) -> Mounted<E>:
+fn remount<P, E: Inert>(self: Mounted<E>, view: View<P, E>, props: P) -> Mounted<E>:
   const scope = self.scope.next()
   _mounted(view, props, scope, self.queries.next(scope))
 
 fn _mounted<P, E: Inert>(
-  view: fn(P) using ViewSetup -> Node<E>
+  view: View<P, E>
   props: P
-  scope: Scope
+  scope: ReactiveScope
   queries: Queries
 ) -> Mounted<E>:
   Mounted{

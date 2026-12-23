@@ -6,12 +6,12 @@
 # Expressions are pasted from the schema verbatim.
 
 from '/pkg/form-builder/forms/checks' import * as checks
-from '/pkg/form-builder/computed/computed' import Graph
 from '/pkg/form-builder/forms/form' import Form, Problems, User
 from '/pkg/form-builder/forms/list' import List
 from '/pkg/form-builder/forms/place' import ViewNode
 from '/pkg/form-builder/forms/repeat-views' import Recompute, RepeatView
 from '/pkg/form-builder/forms/variant-views' import CaseView, VariantView
+from '/std/reactives' import eval, Graph, Thunk
 from '/pkg/form-builder/forms/model' import (
   Date, DateTime, Dynamic, Field, FileId, Group, Hidden, Local
   Variant
@@ -42,13 +42,11 @@ const translations: Map<String, Map<String, String>> = [
 
 struct AddressParams { country: String }
 
-struct AddressCtx:
-  user: User
-  paramsFrom: inert fn() -> AddressParams
+struct AddressCtx { user: User, paramsFrom: Thunk<AddressParams> }
 
 # Its params as its mount gives them, read when an expression reads them.
 fn get params(self: AddressCtx) -> AddressParams:
-  (self.paramsFrom)()
+  self.paramsFrom.eval()
 
 struct AddressModel:
   street: Field<String>
@@ -101,11 +99,11 @@ struct CategoryParams
 
 struct CategoryCtx:
   user: User
-  paramsFrom: inert fn() -> CategoryParams
+  paramsFrom: Thunk<CategoryParams>
 
 # Its params as its mount gives them, read when an expression reads them.
 fn get params(self: CategoryCtx) -> CategoryParams:
-  (self.paramsFrom)()
+  self.paramsFrom.eval()
 
 struct CategoryModel:
   name: Field<String>
@@ -910,7 +908,7 @@ fn openSupplier(params: SupplierParams, user: User) -> Form<SupplierModel>:
 # ═══════════ The entry points its hosts start ═══════════
 
 # The browser's: serves the form until a valid submit, and gives the value to submit.
-live async fn supplierForm(esc params: SupplierParams, user: User) -> Group<SupplierModel>.Seen:
+live async fn supplierForm(params: SupplierParams, user: User) -> Group<SupplierModel>.Seen:
   await openSupplier(params, user).serve()
 
 # The backend's: validates a whole value.

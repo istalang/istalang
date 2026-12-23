@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagnose } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { packageRootOf } from './package-root.ts';
 import { tempProject } from './project.test-kit.ts';
 import { loadProject } from './project.ts';
@@ -56,7 +57,7 @@ describe("a package's sources", () => {
       'package-lock.ista': '',
       'main.ista': "from '/pkg/package' import * as p\nfrom '/pkg/package-lock' import * as l\n",
     });
-    const { program } = loadProject(root, ['main.ista']);
+    const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
     const [main] = [...diagnose(program).values()];
     expect(main?.diagnostics.map(({ code }) => code)).toEqual([
       programDiagnostics.unresolvedImport.code,
@@ -71,7 +72,9 @@ describe("a package's sources", () => {
       'shared/b.ista': '',
       'shared/deep/c.ista': '',
     });
-    const { program, unloadable } = loadProject(root, ['main.ista', 'shared/b.ista']);
+    const { program, unloadable } = loadProject(root, ['main.ista', 'shared/b.ista'], {
+      sideRunner: testSideRunner,
+    });
     expect(unloadable).toEqual([{ path: 'shared/b.ista', reason: 'nested' }]);
     const [main] = [...diagnose(program).values()];
     expect(main?.diagnostics.map(({ code }) => code)).toEqual([
@@ -82,7 +85,7 @@ describe("a package's sources", () => {
 
   it('are named in diagnostics from where the toolchain runs, below the root', () => {
     const root = tempProject({ 'package.ista': manifest, 'src/a.ista': 'fn f() -> Int: "x"\n' });
-    const { program } = loadProject(join(root, 'src'), ['a.ista']);
+    const { program } = loadProject(join(root, 'src'), ['a.ista'], { sideRunner: testSideRunner });
     const labels = [...program.modules.values()].map(({ tree }) => tree.source.path);
     expect(labels).toContain('a.ista');
   });

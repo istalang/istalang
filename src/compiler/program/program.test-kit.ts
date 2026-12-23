@@ -65,6 +65,7 @@ export interface ProgramOfOptions {
   readonly stdLiterals?: ProgramOptions['stdLiterals'];
   /** Loaders asked after the in-memory one, such as the std modules'. */
   readonly loaders?: readonly ModuleLoader[] | undefined;
+  readonly sideRunner?: ProgramOptions['sideRunner'];
 }
 
 /** The program over `files`, loaded from `roots`. */
@@ -76,6 +77,7 @@ export function programOf(
     roles,
     stdLiterals: literals = stdLiterals,
     loaders = [],
+    sideRunner,
   }: ProgramOfOptions = {},
 ): Program {
   const load = memoryLoader(files);
@@ -86,6 +88,7 @@ export function programOf(
       roots: located,
       loaders: [projectImports(load), ...loaders],
       ...(roles === undefined ? {} : { roles }),
+      sideRunner,
     },
     previous,
   );

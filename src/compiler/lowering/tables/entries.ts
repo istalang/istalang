@@ -30,7 +30,7 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { LoweringChecker } from '../declared-types.ts';
-import type { ConstantLeaf } from '../synthesized/boundary/program-interface/constant-export.ts';
+import type { SideAnchor, SideCall } from '../synthesized/side-programs/side-calls.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances/index.ts';
 import type { NameParts } from './instances/instance-keys.ts';
@@ -99,18 +99,14 @@ export type LoweredEntry =
     }
   | { readonly kind: 'start'; readonly target: StartTarget }
   /**
-   * The parts of the constants a program's interface exports that their codecs write, as one tuple
-   * (synthesized/boundary/constant-leaves.ts), lowered only in the build's own program running them,
-   * never in the module it describes.
+   * A call a side program runs, as a start of its own keyed `key` (synthesized/side-programs/side-calls.ts),
+   * lowered only in its side program, never in the module the build builds.
    */
   | {
-      readonly kind: 'constantLeaves';
-      /**
-       * Where it stands, for its traces: an exported constant, or a start's declaration, one of
-       * which every interface with values has.
-       */
-      readonly anchor: ConstantDeclaration | FunctionDeclaration;
-      readonly leaves: readonly ConstantLeaf[];
+      readonly kind: 'sideCall';
+      readonly anchor: SideAnchor;
+      readonly call: SideCall;
+      readonly key: string;
     }
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }
   | ConversionEntry
@@ -146,6 +142,12 @@ export interface EntryIdentity<Kind extends EntryKind> {
   };
   /** Whether the entry is closing: written first once the worklist is empty (the banner). */
   readonly closing?: true;
+  /**
+   * Whether the identity tells the entry apart only within its own program, spelling less than what
+   * it runs: another program's entry of one key is another entry, so none is ever taken over
+   * (std/std-reuse.ts).
+   */
+  readonly programLocal?: true;
 }
 
 /** Every kind's identity, as the kind table gives it. */

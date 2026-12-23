@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
 import type { Call } from '../../../../compiler/syntax/expressions/calls/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';

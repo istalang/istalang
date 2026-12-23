@@ -7,27 +7,40 @@
  * - `alloc`: allocation sampling, objects the collector already took included
  *   (`<name>.heapprofile`), which allocations.ts reads: what the GC's share is spent on.
  * `fb-cold` runs first in the process, so it is the one cold, unjitted check; the rest are warm.
+ * `hosted:<package>` checks one hosted-app package; `edit:<name>` is an editor's re-check after one
+ * of inputs.ts's edits, toggled each repeat over one workspace, its first repeat the cold open.
+ * Comparing two commits: copy this file, inputs.ts and from-dist.ts into the other's checkout, build
+ * both, run the same workloads in each, and compare the medians (docs/work/perf/README.md).
  * Counting slows code down, so compare times only between runs of the same mode.
  *
  * Usage: npm run profile:check -- <out-dir> <cpu|count|alloc> [workload ...]
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type HeapProfiler, Session } from 'node:inspector/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { checkProgram } from '../../src/compiler/checker/check.ts';
-import { diagnose } from '../../src/compiler/compile.ts';
+import { checkerOf, diagnose } from '../../src/compiler/compile.ts';
+import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
+import { Workspace } from '../../src/editor/language-service/workspace.ts';
+import { projectProgramLoader } from '../../src/editor/lsp/project-loader.ts';
+import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { fileOfUrl, round, withCpuProfile } from './cpu-profile.ts';
 import {
   corpusPaths,
   corpusProgram,
   decimalTests,
+  type Edit,
   everyStdProgram,
   formBuilderProgram,
+  hostedAppDir,
+  hostedAppPackages,
+  hostedAppProgram,
+  leaveEdits,
   programOf,
   repeated,
   stdTestsProgram,
+  togglingEdit,
 } from './inputs.ts';
 
 interface Workload {
@@ -36,6 +49,9 @@ interface Workload {
 }
 
 const decimalScale = 16;
+const hostedRepeat = 3;
+const editRepeat = 21;
+const istaExtension = /\.ista$/u;
 const allocationSamplingBytes = 4096;
 const jsonIndent = 2;
 
@@ -47,7 +63,7 @@ const workloads = {
     repeat: 5,
     run: () => {
       const program = everyStdProgram();
-      const checker = checkProgram(program);
+      const checker = checkerOf(program);
       for (const [id, module] of program.modules) {
         if (module.isStd) {
           checker.diagnosticsOf(id);
@@ -67,7 +83,45 @@ const workloads = {
       }
     },
   },
+  ...Object.fromEntries(
+    hostedAppPackages().map((name) => [
+      `hosted:${name}`,
+      { repeat: hostedRepeat, run: () => diagnose(hostedAppProgram(name)) },
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(leaveEdits).map(([name, edit]) => [`edit:${name}`, editing(edit)]),
+  ),
 } satisfies Record<string, Workload>;
+
+/**
+ * An editor's re-check after `edit`: its package, whose root holds its manifest, opened in a
+ * workspace on the first repeat (the cold open); its text changed, then changed back, on each; the
+ * edited module's diagnostics read.
+ */
+function editing({ pkg, file, open, from, to }: Edit): Workload {
+  const folder = resolve(hostedAppDir, pkg);
+  const path = resolve(folder, file);
+  const text = open(readFileSync(path, 'utf8'));
+  const edited = text.replace(from, to);
+  if (edited === text) {
+    throw new Error(`No '${from}' in ${path} to edit.`);
+  }
+  const module = projectModuleId(file.replace(istaExtension, ''));
+  let step: (() => void) | undefined;
+  return {
+    repeat: editRepeat,
+    run: () => {
+      step ??= togglingEdit(
+        new Workspace(projectProgramLoader(folder, testSideRunner)),
+        module,
+        text,
+        edited,
+      );
+      step();
+    },
+  };
+}
 
 type Mode = 'cpu' | 'count' | 'alloc';
 

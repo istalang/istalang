@@ -982,6 +982,11 @@ fn Optional.default<T>() -> T?:
   """`none`."""
   none
 
+# `Pick` is the struct type with only the fields `K` names; `Omit` the one without them. Fields keep
+# their defaults and annotations. `Pick` takes only names the type has; `Omit` takes any.
+type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }
+type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }
+
 @MustUse{}
 enum Result<T, E = Error>:
   """

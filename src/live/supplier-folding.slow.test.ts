@@ -3,7 +3,7 @@
  * entries of the generic declarations the form reaches, which a fold that stops short of a closure
  * made from a slot or of a `variantField` leaves in the dozens. A ceiling per declaration is the
  * regression net for every later phase: a change that splits what folded fails here, naming the
- * declaration. A later phase lowers a ceiling; none raises one.
+ * declaration. A later phase lowers a ceiling; one that raises it says why below.
  */
 
 import { expect, it } from 'vitest';
@@ -21,16 +21,20 @@ import { supplierDemo, supplierForm } from './bench-programs.test-kit.ts';
  * the supplier's `notes`, whose conditional `required` makes it an optional `Field<String?>`, a
  * value type of its own. `model.seen` (11) is 9 + 2 and `model.setJson` falls from 6 to 2, a
  * `T?` parse folding whatever `T`.
+ *
+ * inferred-contexts P6 moved FormBuilder onto /std/reactives, whose reads take the reactive
+ * context as a parameter: `model.read` and `model.seen` each gain one type-erased instance (22 →
+ * 23, 9 → 10), the context-taking split of one that folded.
  */
 const ceilings = {
   '/pkg/form-builder/forms/views.build': 9,
   '/pkg/form-builder/forms/repeat-views.build': 8,
   '/pkg/form-builder/forms/variant-views.build': 6,
   '/pkg/form-builder/forms/list.List.make': 7,
-  '/pkg/form-builder/forms/model.read': 22,
+  '/pkg/form-builder/forms/model.read': 23,
   '/pkg/form-builder/forms/list.read': 3,
   '/pkg/form-builder/forms/model.Group.make': 9,
-  '/pkg/form-builder/forms/model.seen': 9,
+  '/pkg/form-builder/forms/model.seen': 10,
   '/pkg/form-builder/forms/list.seen': 2,
   '/pkg/form-builder/forms/model.setJson': 2,
   '/std/prelude._cursor': 7,

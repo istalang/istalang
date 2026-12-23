@@ -7,7 +7,7 @@
  */
 
 import type { PostponedMember } from '../../../../contexts/body/scopes.ts';
-import { expectedFunction } from '../../../../types/fitting/expected.ts';
+import { expectedFunction } from '../../../../types/fitting/expected/index.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
 import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
 import { expectationIn, fixedIn, waitsOn } from '../../../../types/inference/system-reading.ts';

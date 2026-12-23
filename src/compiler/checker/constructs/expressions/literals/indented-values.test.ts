@@ -16,9 +16,9 @@ import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { reported } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 function constantTypeOf(source: string, name = 'target'): Type | undefined {
   const program = stdProgramOf({ 'main.ista': source });

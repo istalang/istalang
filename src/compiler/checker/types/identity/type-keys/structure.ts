@@ -120,7 +120,7 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   difference: ({ key }, type) => `minus{${key(type.of)},${key(type.minus)}}`,
   associated: ({ key }, type) => `${key(type.of)}.${type.name}`,
   field: ({ key }, type) => `${key(type.of)}[${key(type.key)}]`,
-  keys: ({ key }, type) => `keyof(${key(type.of)})-${JSON.stringify(type.without)}`,
+  keys: ({ key }, type) => `keyof(${key(type.of)})`,
 };
 
 /**

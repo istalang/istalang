@@ -4,8 +4,8 @@
  * runtime would tell it, and reading it runs nothing. One spawned that hasn't run yet is ready.
  */
 
-import { parkAt } from '../../../definition/tables/functions.ts';
-import { frameOf } from '../../../definition/tables/run-tables.ts';
+import { parkOf } from '../../../definition/run/run-frames.ts';
+import { frameOf } from '../../../definition/run/run-tables.ts';
 import type {
   Advanced,
   Inspection,
@@ -22,7 +22,7 @@ import {
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';
 import type { Snapshot } from '../instances/snapshot/format.ts';
-import { tracedOf, type WorldProgram } from '../program.ts';
+import { tracedOf, type WorldProgram } from '../programs/program.ts';
 
 /**
  * What a host call running `resident` in `world` did (`Advanced`): where it stands, the instances
@@ -116,7 +116,7 @@ function parkedAt(
     return undefined;
   }
   const frame = frameOf(program.tables, index);
-  const park = frame === undefined ? undefined : parkAt(frame, at);
+  const park = frame === undefined ? undefined : parkOf(frame, at);
   if (park === undefined) {
     return undefined;
   }

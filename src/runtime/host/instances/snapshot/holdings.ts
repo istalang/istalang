@@ -3,7 +3,7 @@
  * each holder again by it (restore.ts), and a test's audit holds the run's own counts to it
  * (count-audit.ts).
  *
- * - **An object** holds what its kind keeps: a cell its value, where that is counted; a future its
+ * - **An object** holds what its kind keeps: a cell its value; a future its
  *   value once settled and what waits on it; a running call each register of its frame that owns a
  *   counted value, what it was given and awaits, and the transients' cells it keeps. A disposed
  *   object holds nothing, its disposal having let go of it (§16).
@@ -13,7 +13,7 @@
  *   disposable (run/holders/lifetimes/).
  */
 
-import { frameOf } from '../../../../definition/tables/run-tables.ts';
+import { frameOf } from '../../../../definition/run/run-tables.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { Cell } from '../../../run/objects/cell.ts';
@@ -28,7 +28,7 @@ export function heldBy(run: Run, object: RunObject): readonly (Value | undefined
     return [];
   }
   if (object instanceof Cell) {
-    return object.valueCounted ? [object.value] : [];
+    return [object.value];
   }
   if (object instanceof Future) {
     const { waiting } = object;

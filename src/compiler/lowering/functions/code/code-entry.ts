@@ -19,7 +19,8 @@ interface CodeEntryShape {
   readonly mode: CodeMode;
   /** Whether each parameter has a default, which the entry's prologue computes (§6.1). */
   readonly parameters: readonly { readonly hasDefault: boolean }[];
-  readonly captures: number;
+  /** The names of what its closure carries, in order. */
+  readonly captures: readonly string[];
   /** Where its epilogues stand. */
   readonly span: AnchoredSpan;
   /**
@@ -54,7 +55,7 @@ export function codeEntry(
     ...header,
     mode,
     parameters: parameters.map(({ hasDefault }) => ({ hasDefault })),
-    captures,
+    captures: [...captures],
     registers,
     instructions,
     spans,

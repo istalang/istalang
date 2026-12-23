@@ -246,9 +246,9 @@ digit. Its value is walked at compile time (`constant-export.ts`) through every 
 derived, as the encoder shapes it from the same form, a union's member only where the union has a
 codec (an optional, literals), refused elsewhere as untagged, a value an `any` type holds as its own
 type writes it, untagged too; each function is written as its start key;
-every other part is a *leaf*, written by its own codec (its type's, or a field's `@JsonBigInt`) in one
-run of a program of the build's own (`constant-leaves.ts`), lowered apart from the
-module it describes, its text read exactly. A property test holds a function-free constant's walked
+every other part is a *leaf*, written by its own codec (its type's, or a field's `@JsonBigInt`) in a
+run of the build's side program (`constant-leaves.ts`; architecture.md, Build-time execution), one
+call per leaf, lowered apart from the module it describes, its text read exactly. A property test holds a function-free constant's walked
 JSON equal to what its codec writes, and admitted by its schema. A constant, and every annotation,
 carries its root type and its schema as written, the shape a start's result has; its parts' types
 are those its schema's named types give, never listed per part, but where an `any` type holds a
@@ -263,7 +263,7 @@ wrote, to a fixpoint, since describing an annotation writes its type's schema; e
 its JSON form's member (`JsonField` is a `FieldMember`), keyed as its schema keys it, a skipped one
 by its name apart. Only held externs are described, so an extern no start reaches puts no type in `types`; every
 value the interface holds is then reached from an exported constant or a listed start, where the
-leaves' program stands.
+side program writing the leaves stands.
 
 ## Packages
 
@@ -271,6 +271,7 @@ leaves' program stands.
 program's start, over the std's natives, with no Node built-in so it bundles for a browser),
 `istalang/store` (the instance store seam and a store in memory), `istalang/clock` (real time and a manual clock),
 `istalang/documentation` (examples checked, code highlighted and modules described, for a site or a skill)
+`istalang/failure-messages` (what a run's typed failure says, for a host showing it)
 and `istalang/formatter` are subpath exports, each a tsdown entry. Their declarations come from TypeScript itself (`tsconfig.declarations.json`):
 tsdown's declaration plugin needs TypeScript's JS API, which TypeScript 7 lacks, or isolated
 declarations, which the definition layer's schemas aren't.

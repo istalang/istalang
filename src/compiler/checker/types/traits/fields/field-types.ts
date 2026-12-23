@@ -5,7 +5,6 @@
  * supplies its own owner and exclusions; only the loop over those domains combines their pass,
  * whose field no one part types.
  */
-import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf, unionOfEach } from '../../algebra/index.ts';
 import { guaranteedBy, isMistaken, shapeEntryOf } from '../../conditions/reading/guarantees.ts';
@@ -18,7 +17,7 @@ import { outerLayoutOf } from '../../type/recursive-types.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
 import { entryConditionOf, fieldConditionOf, knownShapeOf } from '../conditions/known.ts';
 import { mappedFields } from './mapped-fields.ts';
-import { isKeyWithin, isOpenStruct, isStructType, rowKeys } from './struct-keys.ts';
+import { isKeyWithin, isOpenStruct, isStructType, withoutKeys } from './struct-keys.ts';
 
 interface RowValue {
   /** True when the selected key is a single name established in every instance. */
@@ -26,7 +25,7 @@ interface RowValue {
   readonly type: Type;
 }
 type KeyRead = (key: Type) => RowValue | undefined;
-type FieldDomain = { readonly keys: (without: readonly string[]) => Type } & (
+type FieldDomain = { readonly keys: () => Type } & (
   | { readonly kind: 'closed'; readonly entries: () => readonly FieldMember[] }
   | { readonly kind: 'open' }
 );
@@ -37,14 +36,14 @@ type FieldSource = FieldDomain & { readonly provided: KeyRead };
 function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined {
   if (isStructType(of) && !isOpenStruct(checker, of)) {
     const entries = () => checker.fieldsOf(of) ?? [];
-    const keys = (without: readonly string[]) => {
-      const domain = rowKeys(
-        checker,
-        entries().map((field) => field.name),
-        without,
+    const keys = () =>
+      aliasedAs(
+        unionOf(
+          entries().map((field) => literalType(field.name)),
+          checker.typeRules,
+        ),
+        { kind: 'keyof', of },
       );
-      return without.length === 0 ? aliasedAs(domain, { kind: 'keyof', of }) : domain;
-    };
     return {
       kind: 'closed',
       entries,
@@ -80,16 +79,22 @@ function shapeSource(checker: CheckerContext, of: Type): FieldSource | undefined
     return undefined;
   }
   const mistaken = isMistaken(shape);
-  const keys = (without: readonly string[]) => {
+  const keys = () => {
     if (mistaken) {
       return errorType;
     }
-    const names = shape.entries.map((entry) => entry.field).toSorted(compareOrdered);
-    return rowKeys(checker, names, without, {
-      kind: 'keys',
-      of,
-      without: [...new Set([...names, ...without])].sort(compareOrdered),
-    });
+    const names = shape.entries.map((entry) => literalType(entry.field));
+    return unionOf(
+      [
+        ...names,
+        withoutKeys(
+          checker.typeRules,
+          { kind: 'keys', of },
+          shape.entries.map((entry) => entry.field),
+        ),
+      ],
+      checker.typeRules,
+    );
   };
   return {
     kind: 'open',
@@ -124,7 +129,7 @@ export function recordRowOfPart(checker: CheckerContext, of: Type): RecordRow | 
     if (keyName(key) !== undefined) {
       return provided(key);
     }
-    if (!isKeyWithin(checker, key, source.keys([]))) {
+    if (!isKeyWithin(checker, key, source.keys())) {
       return undefined;
     }
     const field = { kind: 'field', of, key } as const;
@@ -138,18 +143,14 @@ export function recordRowOfPart(checker: CheckerContext, of: Type): RecordRow | 
   return { ...domain, at };
 }
 
-/** The keys of a value's rows, with the written keyof alias on an unfiltered closed row. */
-export function keysOf(
-  checker: CheckerContext,
-  of: Type,
-  without: readonly string[],
-): Type | undefined {
+/** The keys of a value's rows, with the written keyof alias on a closed row. */
+export function keysOf(checker: CheckerContext, of: Type): Type | undefined {
   if (of.kind === 'error') {
     return of;
   }
   return askLaidOut(
     of,
-    (part) => recordRowOfPart(checker, part)?.keys(without),
+    (part) => recordRowOfPart(checker, part)?.keys(),
     (keys) => {
       const found = keys.filter((key) => key !== undefined);
       return found.length < 2 ? found[0] : unionOf(found, checker.typeRules);

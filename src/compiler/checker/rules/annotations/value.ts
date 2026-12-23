@@ -17,6 +17,10 @@ import {
 import { formsIn } from '../../surface/declared/constants/constant-form.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { computeConstant, computedValues } from '../computation/index.ts';
+import type { ConstantCalls } from '../computation/scope.ts';
+
+/** An annotation calls no function (§5.5): its value is one for every instantiation it annotates. */
+const annotationCalls = { kind: 'refused' } as const satisfies ConstantCalls;
 
 /** `node`'s value as an annotation, `checked` its body; undefined after reporting why it isn't one. */
 export function annotationValue(
@@ -37,10 +41,14 @@ export function annotationValue(
     body: checked,
     module,
     valueNamed: (name) => checker.constantNamed(module, name),
+    calls: annotationCalls,
   });
   if (outcome.kind === 'refused') {
     const { span } = outcome.part;
-    checker.report(module, checkerDiagnostics.annotationNotConstant(span, computedValues));
+    checker.report(
+      module,
+      checkerDiagnostics.annotationNotConstant(span, computedValues(annotationCalls)),
+    );
   }
   if (outcome.kind !== 'computed') {
     return undefined;

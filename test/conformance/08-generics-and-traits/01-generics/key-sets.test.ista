@@ -1,0 +1,50 @@
+#@ spec: §5.2
+#@ spec: §19.1
+# A type parameter within a struct's keys, `K: keyof(R)`, is a key set (§8.1): some of `R`'s keys,
+# inferred as the union of the keys a call gives. It keys a mapped struct type, `R[K]` and a
+# difference, so the prelude's `Pick` and `Omit` (§19.1) project a generic struct, by keys its shape
+# need not name. A key set is any parameter within keys, however its bound is spelled, over a
+# concrete struct too.
+
+from '/std/json' import Encodable, stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Row { id: Int, name: String, email: String }
+
+fn pick<R: { [_]: Encodable }, K: keyof(R)>(r: R, ...keys: Array<K>) -> Pick<R, K>:
+  struct{for F in keyof(Pick<R, K>): [F]: r[F]}
+fn omit<R: { [_]: Encodable }, K: keyof(R)>(r: R, ...keys: Array<K>) -> Omit<R, K>:
+  struct{for F in keyof(Omit<R, K>): [F]: r[F]}
+fn withoutId<R: { [_]: Encodable }>(r: R) -> Omit<R, "id">:
+  struct{for F in keyof(Omit<R, "id">): [F]: r[F]}
+fn omitWritten<R: { [_]: Encodable }, K: keyof(R)>(r: R, k: K) -> { [F in keyof(R) - K]: R[F] }:
+  struct{for F in keyof({ [G in keyof(R) - K]: R[G] }): [F]: r[F]}
+fn read<R: { [_]: Encodable }, K: keyof(R)>(r: R, k: K) -> R[K]: r[k]
+
+type RowKeys = keyof(Row)
+fn pickRow<K: keyof(Row)>(r: Row, ...keys: Array<K>) -> Pick<Row, K>:
+  struct{for F in keyof(Pick<Row, K>): [F]: r[F]}
+fn pickAliased<K: RowKeys>(r: Row, ...keys: Array<K>) -> Pick<Row, K>:
+  struct{for F in keyof(Pick<Row, K>): [F]: r[F]}
+fn pickWritten<K: "id" | "name" | "email">(r: Row, ...keys: Array<K>) -> Pick<Row, K>:
+  struct{for F in keyof(Pick<Row, K>): [F]: r[F]}
+
+fn row() -> Row: Row{id: 1, name: "a", email: "e"}
+fn concrete() -> { id: Int, name: String }: pickRow(row(), "id", "name")
+fn aliased() -> { id: Int, name: String }: pickAliased(row(), "id", "name")
+fn written() -> { id: Int, name: String }: pickWritten(row(), "id", "name")
+
+fn picked() -> { id: Int, name: String }: pick(row(), "id", "name")
+
+fn names<R: { [_]: Encodable }, K: keyof(R)>(r: Pick<R, K>) -> Array<String>: [for k, _ in ...r: k]
+
+@Suite{"key sets"}
+fn suite() -> Array<Test>: [
+  test("pick infers the keys it is given, together", fn(): assertEq(stringify(picked()), `{"id":1,"name":"a"}`))
+  test("omit leaves out the keys it is given", fn(): assertEq(stringify(omit(row(), "email", "id")), `{"name":"a"}`))
+  test("Omit takes a key the shape doesn't name", fn(): assertEq(stringify(withoutId(row())), `{"email":"e","name":"a"}`))
+  test("a written difference by a key set", fn(): assertEq(stringify(omitWritten(row(), "name")), `{"email":"e","id":1}`))
+  test("a key set over a concrete struct, however spelled", fn(): assertEq([stringify(concrete()), stringify(aliased()), stringify(written())], [`{"id":1,"name":"a"}`, `{"id":1,"name":"a"}`, `{"id":1,"name":"a"}`]))
+  test("a loop's key over a key set's fields is collected as a String", fn(): assertEq(names<Row, "id" | "name">(struct{id: 1, name: "a"}), ["id", "name"]))
+  test("R[K] reads the field a key names", fn(): assertEq(stringify(read(row(), "email")), `"e"`))
+]

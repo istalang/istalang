@@ -12,7 +12,7 @@
  *   deep, as the start ends.
  */
 
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import { JsonError, jsonOfPlain, jsonTypeOf } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { Refusal } from '../../refusal.ts';

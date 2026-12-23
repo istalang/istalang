@@ -65,8 +65,8 @@ import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
 import type { BodyContext, CheckedPasses } from '../../../contexts/body/body-context.ts';
-import { ContextRecorder } from '../../../contexts/body/context-records.ts';
 import type { Enclosing, Returns } from '../../../contexts/body/function-frames.ts';
+import { type ContextRecorder, contextRecorder } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldPassType, PassTable } from '../../../contexts/passes/passes.ts';
 import { keyBinding, Passes } from '../../../contexts/passes/passes.ts';
@@ -81,7 +81,8 @@ import { entityInBody } from '../../../surface/body/chosen-names.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import { statementPlace } from '../../../surface/declared/annotations/checked-annotation.ts';
 import type { FieldRead, FieldReading } from '../../../surface/fields/checked-field.ts';
-import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
+import { collectionTarget } from '../../../types/fitting/expected/index.ts';
+import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -144,7 +145,7 @@ export class BodyChecker implements BodyContext {
   constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind, turns: LoopTurns) {
     this.checker = checker;
     this.module = module;
-    this.provisional = kind.reading === 'declared' ? new ContextRecorder() : undefined;
+    this.provisional = kind.reading === 'declared' ? contextRecorder() : undefined;
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
       this.#records,

@@ -4,7 +4,8 @@
  * (a std module shown read-only) has syntax alone, which these features don't read.
  */
 
-import { type Checker, checkProgram } from '../../../compiler/checker/check.ts';
+import type { Checker } from '../../../compiler/checker/check.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
@@ -20,5 +21,5 @@ export interface CheckedModule {
  */
 export function checkedModule(program: Program, module: ModuleId): CheckedModule | undefined {
   const tree = program.modules.get(module)?.tree;
-  return tree && { checker: checkProgram(program), module, tree };
+  return tree && { checker: checkerOf(program), module, tree };
 }

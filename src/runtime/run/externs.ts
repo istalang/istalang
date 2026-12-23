@@ -17,13 +17,13 @@
  *   extern as it loads, and calls few of them.
  */
 
+import type { RunTables } from '../../definition/run/run-tables.ts';
 import {
   type ExternSignature,
   externSignatureOf,
   type SharedSignature,
 } from '../../definition/tables/extern-signature.ts';
 import { rebindsFunctions } from '../../definition/tables/index.ts';
-import type { RunTables } from '../../definition/tables/run-tables.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { ClosureOf, CompositeValue, Value } from '../../definition/values/values.ts';
@@ -41,6 +41,11 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
+import {
+  CapabilityRefused,
+  type Refusing,
+  requireAllowed,
+} from './executions/refused-capabilities.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
 import type { World } from './instances/world.ts';
@@ -57,10 +62,12 @@ export interface RunSeams {
   /** The instances beside it. */
   readonly world: World;
   readonly log: (record: LogRecord) => void;
-  /** The program's version, its identity, its run tables' hash, which `runtime.version()` gives (§17.1). */
+  /** The program's version, its identity, which `runtime.version()` gives (§17.1). */
   readonly version: string;
   /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
   readonly fuel?: number | undefined;
+  /** The capabilities it refuses (executions/refused-capabilities.ts); none without. */
+  readonly refusing?: Refusing | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }
@@ -89,11 +96,15 @@ export function bindNatives(
 ): (index: number, signature: ExternSignature) => Entry {
   const { tables } = run;
   const { functions } = tables;
-  requireImplemented(tables, binding.natives);
+  const { refusing } = binding;
+  // A run refusing a host's externs runs with none, each refused where it is called.
+  if (refusing?.has('host') !== true) {
+    requireImplemented(tables, binding.natives);
+  }
   const capabilities = capabilitiesOf(run, binding);
   return (index, signature) => {
     const { key } = functions[index] as { readonly key: string };
-    const native = binding.natives[key] as Native;
+    const native = (binding.natives[key] ?? refusedHostExtern) as Native;
     const { walks = [], makes = false } = costOf(native) ?? {};
     let current: Call = { passed: [], removed: [] };
     let context: FullNativeContext | undefined;
@@ -139,6 +150,11 @@ export function bindNatives(
   };
 }
 
+/** What a host's extern is bound to in a run refusing a host (`RunSeams.refusing`). */
+const refusedHostExtern: Native = () => {
+  throw new CapabilityRefused('host');
+};
+
 /** A native's call in progress: what it was passed, and what it removed from a collection so far. */
 interface Call {
   readonly passed: readonly Value[];
@@ -155,7 +171,7 @@ function contextOf(
     capabilities,
     call,
   }: {
-    readonly binding: Pick<RunSeams, 'clock' | 'version'>;
+    readonly binding: Pick<RunSeams, 'clock' | 'version' | 'refusing'>;
     readonly capabilities: NativeCapabilities;
     readonly call: () => Call;
   },
@@ -171,7 +187,10 @@ function contextOf(
       return run.instance.name;
     },
     version: binding.version,
-    now: () => binding.clock.now(),
+    now: () => {
+      requireAllowed(binding.refusing, 'clock');
+      return binding.clock.now();
+    },
     changes: (position) => {
       if (signature.parameters[position]?.kind !== 'reference') {
         return unreachable(`${name} changes parameter ${position}, which is no reference.`);

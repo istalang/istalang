@@ -9,15 +9,15 @@
  * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
- *   for. The outcome is the JSON its start encoded; a panic ends the run with its message and
- *   trace.
+ *   for. It ends as a `LiveEnd` (definition/run/live-ends.ts): its value with the JSON its start
+ *   encoded, or its typed failure.
  */
 
-import type { KeyedTables } from '../definition/tables/run-tables.ts';
-import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
+import type { KeyedTables } from '../definition/run/run-tables.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
-import { deployed } from './host/entries/programs.ts';
+import { deployed, type StartRun } from './host/entries/programs.ts';
+import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
@@ -27,17 +27,6 @@ import { memoryStore } from './store.ts';
  * the budget, its entry's.
  */
 type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
-
-/** How a live start ended: its outcome as JSON, its panic, or waiting on nothing left to come. */
-export type LiveEnd =
-  | { readonly kind: 'finished'; readonly outcome: unknown; readonly text: string }
-  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string }
-  | { readonly kind: 'unsettled' };
-
-interface LiveRun {
-  readonly end: LiveEnd;
-  readonly logs: readonly LogRecord[];
-}
 
 /**
  * What a start names: its key, `main`'s without one, its arguments as JSON, the run's name; and
@@ -67,46 +56,54 @@ interface LiveCode {
  * the start, committed at every await as any host's are (§14).
  */
 export async function startLive(
+  keyed: KeyedTables,
+  binding: StartBinding,
+  start: Start,
+  live: LiveCode,
+): Promise<StartRun> {
+  const { started, logs, instance, request } = deployedStart(keyed, binding, start, live);
+  return withLogs(await started.startRun(instance, request), logs);
+}
+
+/**
+ * `startLive` of simple code, run now rather than on a turn of its own (host/entries/programs.ts):
+ * the build's side calls, run while the program is checked.
+ */
+export function startLiveNow(
+  keyed: KeyedTables,
+  binding: StartBinding,
+  start: Start,
+  live: LiveCode,
+): StartRun {
+  const { started, logs, instance, request } = deployedStart(keyed, binding, start, live);
+  return withLogs(started.startRunNow(instance, request), logs);
+}
+
+/** `keyed`'s live code deployed as `start` asks, on a store of its own, its logs kept. */
+function deployedStart(
   { tables, hash }: KeyedTables,
   binding: StartBinding,
   start: Start,
   live: LiveCode,
-): Promise<LiveRun> {
+) {
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const { key, instance = 'run', ...request } = start;
+  const { key, instance = 'run', ...rest } = start;
   const hosting = new Hosting(
     {
       ...binding,
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },
-    () => (readBack === undefined ? program : { ...program, code: readBack() }),
+    onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
-  const started = deployed(hosting, program);
-  const { state, logs: own } = await started.start(instance, {
-    ...request,
-    ...(key === undefined ? {} : { function: key }),
-  });
+  const request = { ...rest, ...(key === undefined ? {} : { function: key }) };
+  return { started: deployed(hosting, program), logs, instance, request };
+}
+
+/** A start's end, with what the world logged before it and what its run logged. */
+function withLogs({ end, logs: own }: StartRun, logs: LogRecord[]): StartRun {
   logs.push(...own);
-  switch (state.kind) {
-    case 'finished':
-      return {
-        end: {
-          kind: 'finished',
-          outcome:
-            state.encoded === undefined
-              ? plainOfJson(state.outcome, jsonTypeOf(tables.types))
-              : state.encoded,
-          text: started.outcomeText(state),
-        },
-        logs,
-      };
-    case 'panicked':
-    case 'terminated':
-      return { end: { kind: 'panicked', message: state.message, trace: state.trace }, logs };
-    default:
-      return { end: { kind: 'unsettled' }, logs };
-  }
+  return { end, logs };
 }

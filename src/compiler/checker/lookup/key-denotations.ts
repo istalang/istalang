@@ -4,10 +4,10 @@
  * field.
  *
  * - In code, checking decides it and records it with the body (`CheckedBody.keyFieldsOf`): a
- *   literal checked as a struct's keys or a member parameter within them, given for such a field or
+ *   literal checked as a struct's keys or a parameter ranging over them, given for such a field or
  *   parameter (read through the instantiation), compared with a key, or matched against one.
  * - In a type, the type is the record: the key of `S["region"]` (or of `S["a" | "b"]`) is a key
- *   of `S`, and a literal type given as a type argument for a member parameter within a struct's
+ *   of `S`, and a literal type given as a type argument for a parameter ranging over a struct's
  *   keys, `Entry<Settings, "region">`, is a key of the struct the instantiation makes it.
  *
  * A literal in an extern function's `@Keeps` names one of its parameters (§5.5), so it denotes
@@ -31,11 +31,10 @@ import { functionPlace } from '../surface/declared/annotations/checked-annotatio
 import type { Denotation } from '../surface/denotation.ts';
 import { distinctFields } from '../surface/fields/checked-keys.ts';
 import { variantOfName } from '../surface/fields/named-variants.ts';
-import { memberUnionOf } from '../types/conditions/reading/guarantees.ts';
 import { substitutionFor } from '../types/parts/substitution.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
-import { givenKeyType, keyTypeOperands } from '../types/written/keys/key-types.ts';
+import { argumentKeyType, keyTypeOperands } from '../types/written/keys/key-types.ts';
 
 /**
  * The field the String literal `literal` of `module` names as a key, or the parameter it names in a
@@ -140,12 +139,7 @@ function typeKeyFields(
   return given.flatMap(({ parameters, typeArguments: args }) => {
     const parameter = typeParametersOf(parameters)[index];
     const owner =
-      parameter &&
-      givenKeyType(
-        checker,
-        memberUnionOf(checker.conditionOf(parameter)),
-        substitutionFor(parameters, args),
-      );
+      parameter && argumentKeyType(checker, parameter, substitutionFor(parameters, args));
     return owner === undefined ? [] : checker.literalKey(module, owner, name).fields;
   });
 }

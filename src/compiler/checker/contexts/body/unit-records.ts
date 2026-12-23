@@ -82,6 +82,10 @@ export interface CollectionRecord {
 export interface ValueCallRecord {
   /** Remembers a named local function for its use diagnostics once value calls have settled. */
   readonly readLocal: (name: Identifier, declaration: FunctionDeclaration) => void;
+  /** The local functions the body reads as values, by the name reading each, called by none. */
+  readonly localValues: () => ReadonlyMap<Identifier, FunctionDeclaration>;
+  /** The local function `node` calls by its name; undefined for a call of any other value. */
+  readonly localCalled: (node: Call) => FunctionDeclaration | undefined;
   /** Records that `node` calls a function value, its arguments not judged yet. */
   readonly record: (node: Call) => void;
   /** Records how `node`'s arguments fill the value's parameters, as judging them bound them. */

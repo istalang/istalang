@@ -3,7 +3,7 @@
 # A kitchen page loads nothing (appkit's `page` without props): what it shows is its own.
 
 from '/lib/uikit/uikit' import Action, Children, Node, runs, section, text, toast, Tone
-from '/std/reactives' import computed, ReactiveRunner
+from '/std/reactives' import computed, eval, Thunk
 
 # One component's samples, under its name.
 fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:
@@ -15,5 +15,5 @@ fn told(what: String) -> Action<Never>:
   runs(tell)
 
 # What a sample holds now, under it.
-fn echo<T: Inert & Stringable>(esc value: inert fn() using ReactiveRunner -> T) -> Node<Never>:
-  text(computed { `Value: ${value()}` }, muted: true)
+fn echo<T: Inert & Stringable>(esc value: Thunk<T>) -> Node<Never>:
+  text(computed { `Value: ${value.eval()}` }, muted: true)

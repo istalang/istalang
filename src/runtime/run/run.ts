@@ -17,9 +17,9 @@
  * - **Fuel** (executions/fuel.ts) is the run's, refilled by the world at each step it drives.
  */
 
+import { ownedParametersOf, type RunTables } from '../../definition/run/run-tables.ts';
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
-import { ownedParametersOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';

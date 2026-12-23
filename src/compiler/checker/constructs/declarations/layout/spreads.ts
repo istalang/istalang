@@ -14,6 +14,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { OpenSpread } from '../../../surface/declared/checked-layout.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { withoutKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { keyParameter, type NominalType, type Type } from '../../../types/type/index.ts';
 import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
 
@@ -58,12 +59,14 @@ export function openSpread(
 ): OpenSpread | undefined {
   const rules = checker.typeRules;
   const node = declaration.spread ?? unreachable('A struct spreading a type writes its spread.');
-  const keys = knownKeys(
-    rules.keysOf(
-      spread,
+  const all = knownKeys(rules.keysOf(spread));
+  const keys =
+    all &&
+    withoutKeys(
+      rules,
+      all,
       own.map((field) => field.name),
-    ),
-  );
+    );
   const row =
     keys &&
     rules.mappedType({
@@ -92,7 +95,7 @@ export function checkSpread(checker: CheckerContext, declaration: DeclaredStruct
   const module = checker.moduleOf(declaration);
   if (declaration.kind === 'SharedStructDeclaration') {
     checker.report(module, checkerDiagnostics.sharedSpread(spread.span));
-  } else if (knownKeys(checker.typeRules.keysOf(type, [])) === undefined && type.kind !== 'error') {
+  } else if (knownKeys(checker.typeRules.keysOf(type)) === undefined && type.kind !== 'error') {
     checker.report(module, checkerDiagnostics.spreadNotStruct(spread.type.span, typeText(type)));
   }
   for (const field of validFields(declaration.fields)) {

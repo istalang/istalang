@@ -187,8 +187,8 @@ fn besideAnError() -> Both<Int>: Both.Make("not an int", missing)
 fn shortOfOne() -> Two: Two.Make(Options.Empty)
 #~^ 5004 `Two.Make(Options.Empty)`
 
-enum Pick { Items(a: Array<String>, b: Int) }
-fn positionalAfterNamed() -> Pick: Pick.Items(b: 1, [123])
+enum Choose { Items(a: Array<String>, b: Int) }
+fn positionalAfterNamed() -> Choose: Choose.Items(b: 1, [123])
 #~^ 2050 `[123]`
 
 fn asABlock() -> Verdict:

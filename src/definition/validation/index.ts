@@ -50,6 +50,7 @@ export function validationIssues(definition: Definition): readonly string[] {
     ...referenceIssues(definition, shared),
     ...startIssues(definition),
     ...keyIssues(definition),
+    ...captureIssues(definition),
     ...dictionaryIssues(definition),
     ...fingerprintIssues(definition, shared),
   ];
@@ -124,7 +125,7 @@ function codeIssues(
       `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
     );
   }
-  if (entry.wrapping === true && entry.captures === 0) {
+  if (entry.wrapping === true && entry.captures.length === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);
   }
   return issues;
@@ -196,10 +197,9 @@ function startIssues({ starts, purpose, functions, dictionaries }: Definition): 
       target.kind === 'entry' ? target.function : dictionaries[target.dictionary]?.function;
     return entry === undefined || functions[entry]?.kind !== 'code';
   });
-  const repeated = keys.filter((key, at) => keys.indexOf(key) !== at);
   const main = purpose.kind === 'program' ? purpose.main : undefined;
   return [
-    ...[...new Set(repeated)].map((key) => `start ${key}: another start has its key.`),
+    ...repeatedIn(keys).map((key) => `start ${key}: another start has its key.`),
     ...runningNoCode.map(({ key }) => `start ${key}: it runs no code entry.`),
     ...targetingNoCode.map(({ key }) => `start ${key}: its target is no code entry.`),
     ...(main === undefined || keys.includes(main) ? [] : [`main: no start has key ${main}.`]),
@@ -207,15 +207,40 @@ function startIssues({ starts, purpose, functions, dictionaries }: Definition): 
 }
 
 /**
- * Whether each function, type and dictionary has a key, each kind's keys ascending, so an entry's
- * number is its key's rank and a key finds it.
+ * Whether each function, type and dictionary has a key, no two instances or types one, so a key
+ * finds what it names: an entry's own, or that of another instance sharing it.
  */
 function keyIssues(definition: Definition): readonly string[] {
   const { functions, types, dictionaries } = definition;
+  const sharing = functions.flatMap((entry) => (entry.sharing ?? []).map(({ key }) => key));
   return [
-    ...keyedIssues('function', functions, definition.functionKeys),
+    ...keyedIssues('function', functions, definition.functionKeys, sharing),
     ...keyedIssues('type', types, definition.typeKeys),
     ...keyedIssues('dictionary', dictionaries, definition.dictionaryKeys),
+  ];
+}
+
+/**
+ * Whether what each closure of an entry carries is named apart, and typed for each instance the
+ * entry runs as, so another build finds each.
+ */
+function captureIssues({ functions, dictionaries }: Definition): readonly string[] {
+  const namesOf = (entry: FunctionDefinition | undefined) =>
+    entry?.kind === 'code' ? entry.captures : [];
+  const typed = (where: string, names: readonly string[], types: readonly unknown[]) =>
+    types.length === names.length
+      ? []
+      : [`${where}: ${String(types.length)} types for ${String(names.length)} captures.`];
+  return [
+    ...functions.flatMap((entry) => [
+      ...repeatedIn(namesOf(entry)).map((name) => `${entry.name}: it captures two '${name}'s.`),
+      ...(entry.sharing ?? []).flatMap(({ captures }) =>
+        typed(`${entry.name}, shared`, namesOf(entry), captures),
+      ),
+    ]),
+    ...dictionaries.flatMap(({ function: of, captures = [] }, at) =>
+      typed(`dictionary ${String(at)}`, namesOf(functions[of]), captures),
+    ),
   ];
 }
 
@@ -246,16 +271,22 @@ function keyedIssues(
   kind: string,
   entries: readonly unknown[],
   keys: readonly bigint[],
+  others: readonly bigint[] = [],
 ): readonly string[] {
-  const unordered = keys.findIndex((key, at) => at > 0 && key <= (keys[at - 1] ?? key));
   return [
     ...(keys.length === entries.length
       ? []
       : [`keys: ${String(keys.length)} keys for ${String(entries.length)} ${kind} entries.`]),
-    ...(unordered < 0
-      ? []
-      : [`keys: ${kind} key ${String(unordered)} isn't above the one before.`]),
+    ...repeatedIn([...keys, ...others]).map(
+      (key) => `keys: two ${kind}s are keyed ${String(key)}.`,
+    ),
   ];
+}
+
+/** The keys `keys` holds more than once. */
+function repeatedIn<Key>(keys: readonly Key[]): readonly Key[] {
+  const met = new Set<Key>();
+  return [...new Set(keys.filter((key) => met.size === met.add(key).size))];
 }
 
 /** The entries `purpose` names, each with the mode of the code calling it and where it is named. */

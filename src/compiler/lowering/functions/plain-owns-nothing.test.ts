@@ -13,7 +13,7 @@ import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../checker/check.ts';
+import { checkProgram } from '../../checker/wiring/program/program-checking.ts';
 import { mainOf } from '../../compile.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import { lowerStarts } from '../lower.ts';

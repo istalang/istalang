@@ -8,9 +8,9 @@
 import { describe, expect, it } from 'vitest';
 import { formatText } from '../formatter/format.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
-import { checkProgram } from './checker/check.ts';
 import { sameNormalForm } from './checker/types/identity/identity.ts';
 import type { Type } from './checker/types/type/index.ts';
+import { checkProgram } from './checker/wiring/program/program-checking.ts';
 import { dumpClean, lines } from './parser/parse.test-kit.ts';
 import { programModule } from './program/modules.ts';
 import { idOf } from './program/program.test-kit.ts';

@@ -7,7 +7,8 @@
  *   `Unpersistable`, which the instance panics with, at the await that would have committed it.
  * - A finished instance's outcome is written as any value is, a disposable one naming its object.
  * - A weak reference names its target only while the target lives, which it does only while
- *   something written holds it, so its target is written then anyway.
+ *   something written holds it, so its target is written then anyway. One whose `disposed()` was
+ *   asked for is written with its target, whether or not anything names it: the disposal settles it.
  * - A node the snapshot reaches more than once (two holders, or a holder and a borrow) is written
  *   once, as an object of its own, under an id past the instance's serial (format.ts), parts first,
  *   so its value names only nodes written before. A first pass tallies what each value reaches.
@@ -15,7 +16,7 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { Register } from '../../../../definition/operands.ts';
-import { frameOf } from '../../../../definition/tables/run-tables.ts';
+import { frameOf } from '../../../../definition/run/run-tables.ts';
 import { handleTo } from '../../../../definition/values/builders.ts';
 import { tooDeepToPersist } from '../../../../definition/values/depth.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
@@ -218,10 +219,7 @@ function writtenWith(
       bound: persisted(bound),
     })),
   };
-  const naming = { named, persisted, kept: keptIn(run) };
-  for (let object = pending.pop(); object !== undefined; object = pending.pop()) {
-    objects.set(object.object, objectOf(object, naming));
-  }
+  writeReached(run, { pending, objects, naming: { named, persisted, kept: keptIn(run) } });
   return {
     snapshot: {
       ...snapshot,
@@ -231,6 +229,28 @@ function writtenWith(
     },
     objects: wrote,
   };
+}
+
+/** Writes into `objects` each of `pending`, and each object those reach, which `naming` adds there. */
+function writeReached(
+  run: Run,
+  {
+    pending,
+    objects,
+    naming,
+  }: {
+    readonly pending: RunObject[];
+    readonly objects: Map<number, PersistedObject | undefined>;
+    readonly naming: Naming;
+  },
+): void {
+  for (let object = pending.pop(); object !== undefined; object = pending.pop()) {
+    objects.set(object.object, objectOf(object, naming));
+    const watching = run.weakReferences.watching(object);
+    if (watching !== undefined) {
+      naming.named(watching);
+    }
+  }
 }
 
 /** The registers a frame of `run` parked keeps (format.ts `keepsAt`). */
@@ -276,9 +296,7 @@ function fieldsOf(object: RunObject, naming: Naming): PersistedObject {
       kind: 'cell',
       id,
       value: persisted(object.value),
-      valueCounted: object.valueCounted,
-      counted: object.counted,
-      ...(object.disposing === undefined ? {} : { disposing: object.disposing }),
+      ...(object.shared === undefined ? {} : { shared: object.shared }),
     };
   }
   if (object instanceof Future) {

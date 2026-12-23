@@ -22,6 +22,7 @@ import {
   lockedOf,
   project,
 } from '../../project/packages/packages.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
 
@@ -85,7 +86,7 @@ describe('a vendored file in the editor', () => {
 
   it('is in the program the editor builds, with no diagnostic for a project that is whole', () => {
     const root = project(app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"), twins);
-    const program = projectProgramLoader(root)(new Map(), undefined);
+    const program = projectProgramLoader(root, testSideRunner)(new Map(), undefined);
     expect([...program.modules.keys()]).toEqual(
       expect.arrayContaining(['/lib/d/api', '/lib/d:/lib/forms/form']),
     );
@@ -99,7 +100,7 @@ describe('a vendored file in the editor', () => {
 describe('a stale lock in the editor', () => {
   it('is a diagnostic of the manifest, and the project has no packages beyond its own', () => {
     const root = project(app(mixes), dependencies, dependencies.slice(0, 2));
-    const program = projectProgramLoader(root)(new Map(), undefined);
+    const program = projectProgramLoader(root, testSideRunner)(new Map(), undefined);
     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
       diagnostics.map(({ message }) => [id, message] as const),
     );

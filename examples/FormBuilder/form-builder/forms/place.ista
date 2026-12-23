@@ -7,11 +7,11 @@
 #   needs a place of its own, a mounted form, is a node too (MountView). A node is `Inert`, as the
 #   computeds that draw it require of what they read (§8.3: an `any` is inert only through a trait).
 # - Visibility is a computed per place: a node's `when` and every ancestor's, read first, so a
-#   hidden node's expressions are never brought up to date (computed.ista), and a hidden data
+#   hidden node's expressions are never brought up to date (/std/reactives), and a hidden data
 #   node is shown exactly when one of its writers is visible (`Shown`).
 
 from '/std/json' import Encodable
-from '../computed/computed' import Computed, Graph, Source, Thunk
+from '/std/reactives' import Computed, eval, Graph, ReactiveRunner, Source, Thunk
 from './model' import Shown
 from './tree' import FormEvent, Node
 
@@ -37,8 +37,7 @@ fn within(self: Place, esc when: Thunk<Bool>?, hide: Shown?) -> Place:
 struct Drawn { nodes: Array<Node>, valid: Bool }
 
 # What a node of a form's view does: build at its place.
-trait Builds:
-  fn build(esc self: Self, at: Place) -> View
+trait Builds { fn build(esc self: Self, at: Place) -> View }
 
 # A node of a form's view as the form declares it, whatever its kind.
 type ViewNode = any(Builds & Inert)
@@ -46,7 +45,9 @@ type ViewNode = any(Builds & Inert)
 # A built view node.
 struct View:
   drawn: Computed<Drawn>
-  route: inert fn(FormEvent) -> Bool # applies an event meant for a key it shows, between views
+  # Applies an event meant for a key it shows, between views: what it reads (a node's visibility)
+  # is read as the driver reads, in no view of its own.
+  route: inert fn(FormEvent) using ReactiveRunner -> Bool
 
 # What a view shows of a prop: its value, or the value computed when drawn. A form writes a
 # constant as it is (`label: "Name"`) and anything reading its scope as a closure. `T` is data
@@ -60,5 +61,5 @@ fn toFn<T: Encodable>(esc self: Expr<T>) -> Thunk<T>:
 
 fn toValue<T: Encodable>(self: Expr<T>) -> T:
   match self:
-    case Thunk<T> as f: f()
+    case Thunk<T> as f: f.eval()
     case v: v

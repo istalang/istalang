@@ -7,7 +7,8 @@
  * against, is read off it, with no rule repeated here. One per parse, however many providers ask.
  */
 
-import { type Checker, checkProgram } from '../../../../compiler/checker/check.ts';
+import type { Checker } from '../../../../compiler/checker/check.ts';
+import { checkerOf } from '../../../../compiler/compile.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
@@ -19,7 +20,7 @@ const placeholderCheckers = new WeakMap<SyntaxTree, Checker>();
 /** The checker of the program with the cursor's module read as `tree`, its placeholder parse. */
 export function placeholderChecker({ checker, module }: Cursor, tree: SyntaxTree): Checker {
   return memo(placeholderCheckers, tree, () =>
-    checkProgram(withTree(checker.program, module, tree), {
+    checkerOf(withTree(checker.program, module, tree), {
       previous: checker.program,
       tentative: true,
     }),

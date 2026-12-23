@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { overBudget } from '../runtime/run/executions/fuel.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 import type { LiveStart } from './program.ts';
 
@@ -54,9 +53,12 @@ describe.each(builds)('a %s build started with a budget', (_name, build) => {
       ...(budget === undefined ? {} : { budget }),
     });
     if (end.kind === 'finished') {
-      return end.text;
+      return end.encoded?.text ?? 'unencoded';
     }
-    return end.kind === 'panicked' ? end.message : end.kind;
+    if (end.kind === 'unsettled') {
+      return end.kind;
+    }
+    return end.failure.kind === 'panicked' ? end.failure.message : end.failure.kind;
   }
 
   it('refills its fuel at every wait: a stretch is the step, not the run', {
@@ -64,7 +66,7 @@ describe.each(builds)('a %s build started with a budget', (_name, build) => {
   }, async () => {
     const waiting = '/pkg/main.waiting(Int, Int)';
     expect(await ended(waiting, [5, 400], { fuel: 1000 })).toBe('2000');
-    expect(await ended(waiting, [5, 400], { fuel: 300 })).toBe(overBudget);
+    expect(await ended(waiting, [5, 400], { fuel: 300 })).toBe('outOfFuel');
     expect(await ended(waiting, [5, 400])).toBe('2000');
   });
 
@@ -73,6 +75,6 @@ describe.each(builds)('a %s build started with a budget', (_name, build) => {
   }, async () => {
     const repeated = '/pkg/main.repeated(Int)';
     expect(await ended(repeated, [1000], { fuel: 100_000 })).toBe('1000');
-    expect(await ended(repeated, [5_000_000], { fuel: 100_000 })).toBe(overBudget);
+    expect(await ended(repeated, [5_000_000], { fuel: 100_000 })).toBe('outOfFuel');
   });
 });

@@ -8,8 +8,9 @@
  * - **Of what the functions around it provide:** each field from the nearest function providing its
  *   name, as any name resolves, nearest wins (contexts/body/function-frames.ts `nearestFrame`). The
  *   nearest provider of a name shadows every outer one: its value must fit the field's type,
- *   and is reported where it isn't, never looked for further out; a field nothing provides is
- *   `none` where its type admits it, and reported where it doesn't. `__caller` is the call's own
+ *   and is reported where it isn't, never looked for further out, nor past the named function the
+ *   call stands in, whose context is its whole one (`providingFrames`); a field nothing provides
+ *   is `none` where its type admits it, and reported where it doesn't. `__caller` is the call's own
  *   to give (§6.1), so it is never looked for, and a context an instantiation decides, a type
  *   parameter's, names no field here: only a spread fills it.
  *
@@ -35,13 +36,13 @@ import { calleeNameOf } from '../../../syntax/expressions/calls/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { ContextEdge, FrameRecorder } from '../../contexts/body/context-records.ts';
 import {
-  type ContextEdge,
-  type ContextRecorder,
-  type NeedOrigin,
-  readingOf,
-} from '../../contexts/body/context-records.ts';
-import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
+  nearestFrame,
+  type ProvidedContext,
+  providingFrames,
+} from '../../contexts/body/function-frames.ts';
+import { readingOf } from '../../contexts/body/pass-records.ts';
 import type { ContextNaming } from '../../diagnostics/closures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';
@@ -133,7 +134,7 @@ export function fillContext(
   if (argument?.type === undefined) {
     provideContext(context, call);
   } else if (call.needed?.kind === 'inferred') {
-    recordEdge(context, call, { provided: new Set(), spreads: true });
+    recordEdge(context, call, 'spread');
   } else if (call.needed !== undefined) {
     checkContextSpread(context, { site: argument.node, given: argument.type }, call.needed.type);
   }
@@ -169,7 +170,7 @@ export function captureProviders(
  */
 function mayProvide(context: BodyContext, name: string): readonly VariableEntity[] {
   const holders: VariableEntity[] = [];
-  for (const { provides } of context.functions.frames.toReversed()) {
+  for (const { provides } of providingFrames(context.functions.frames).toReversed()) {
     if (provides?.kind === 'known' && fieldOf(provides, name, (type) => type) !== undefined) {
       return [...holders, provides.holder];
     }
@@ -219,7 +220,7 @@ function checkContextSpread(
  */
 function provideContext(context: BodyContext, call: ContextCall): void {
   const { frames } = context.functions;
-  const around = frames.flatMap(({ provides }) =>
+  const around = providingFrames(frames).flatMap(({ provides }) =>
     provides?.kind === 'known' ? [provides.type] : [],
   );
   const deferred = context.scopes.whenHeldSolved(around, (solved) => {
@@ -238,13 +239,7 @@ function provideSolved(
 ): void {
   const { site, span, callee, needed, through } = call;
   if (needed?.kind === 'inferred') {
-    const provided = context.functions.frames.flatMap(({ provides }) =>
-      provides?.kind === 'known' ? (contextFieldsOf(solved(provides.type)) ?? []) : [],
-    );
-    recordEdge(context, call, {
-      provided: new Set(provided.map(({ name }) => name)),
-      spreads: false,
-    });
+    recordEdge(context, call, solved);
     return;
   }
   const settled = needed === undefined ? undefined : solved(needed.type);
@@ -256,11 +251,11 @@ function provideSolved(
   }
   const provided = new Map<string, Provision>();
   for (const field of settled.fields) {
-    const nearest = nearestFrame(context.functions.frames, ({ provides }) =>
+    const nearest = nearestFrame(providingFrames(context.functions.frames), ({ provides }) =>
       provisionOf(provides, field, { solved, through }),
     );
-    if (nearest?.found === 'needed') {
-      needOwn(context, field, { span, callee });
+    if (nearest?.found.kind === 'needed') {
+      frameRecords(context).need({ name: field.name, type: field.type, origin: { span, callee } });
     } else if (nearest !== undefined) {
       provided.set(field.name, nearest.found);
     }
@@ -300,45 +295,60 @@ function provisionOf(
   provides: ProvidedContext | undefined,
   field: FieldMember,
   { solved, through }: { readonly solved: (type: Type) => Type } & Pick<ContextCall, 'through'>,
-): Provision | 'needed' | undefined {
+): Provision | { readonly kind: 'needed' } | undefined {
   if (provides?.kind === 'open') {
-    return field.name === callerParameter || through === 'value' ? undefined : 'needed';
+    return field.name === callerParameter || through === 'value' ? undefined : { kind: 'needed' };
   }
   const type = provides === undefined ? undefined : fieldOf(provides, field.name, solved);
   return provides === undefined || type === undefined
     ? undefined
-    : { holder: provides.holder, type, whole: solved(provides.type) };
+    : { kind: 'provided', holder: provides.holder, type, whole: solved(provides.type) };
 }
 
-/** Records that the body's open frame needs `field`, for the call `origin` (the banner). */
-function needOwn(context: BodyContext, { name, type }: FieldMember, origin: NeedOrigin): void {
-  provisionalRecords(context).need({ name, type, origin });
-}
-
-/** Records the call `call`, to a function whose context is inferred, as an edge (the banner). */
+/**
+ * Records the call `call`, to a function whose context is inferred, as an edge of the named function
+ * around it (the banner): one spreading a struct as the context, or one filled by the frames
+ * providing it, with the names they give, read as `solved` gives them. Solving reads the edges of a
+ * function whose own context is inferred alone.
+ */
 function recordEdge(
   context: BodyContext,
-  { span, callee, inferred }: ContextCall,
-  { provided, spreads }: Pick<ContextEdge, 'provided' | 'spreads'>,
+  call: ContextCall,
+  filled: 'spread' | ((type: Type) => Type),
 ): void {
+  const { span, callee, inferred } = call;
   const { callee: declaration, substitution } =
     inferred ?? unreachable('A call to an inferred context names its function.');
-  provisionalRecords(context).edge({
+  const provided =
+    filled === 'spread'
+      ? []
+      : providingFrames(context.functions.frames).flatMap(({ provides }) =>
+          provides?.kind === 'known' ? (contextFieldsOf(filled(provides.type)) ?? []) : [],
+        );
+  frameRecords(context).edge({
     callee: declaration,
     substitution,
-    provided,
-    spreads,
+    provided: new Set(provided.map(({ name }) => name)),
+    spreads: filled === 'spread',
     origin: { span, callee },
   });
 }
 
-/** The records of the provisional pass checking the body, the only one reading an open context. */
-function provisionalRecords(context: BodyContext): ContextRecorder {
-  return context.provisional ?? unreachable('Only a provisional pass reads a context as declared.');
+/**
+ * Where the provisional pass checking the body, the only one reading an open context, records what
+ * the named function around the call needs: a local function's apart, any other the body's own.
+ */
+function frameRecords(context: BodyContext): FrameRecorder {
+  const { functions, provisional } = context;
+  const records =
+    provisional ?? unreachable('Only a provisional pass reads a context as declared.');
+  const around = providingFrames(functions.frames)[0]?.function;
+  return around?.kind === 'FunctionDeclaration' && around.isLocal ? records.local(around) : records;
 }
 
 /** A field provided to a call: its holder, its type, and the whole context it is a field of. */
 interface Provision {
+  readonly kind: 'provided';
   readonly holder: VariableEntity;
   readonly type: Type;
   readonly whole: Type;

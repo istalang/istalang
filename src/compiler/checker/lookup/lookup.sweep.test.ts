@@ -19,12 +19,13 @@ import { callOfCallee } from '../../syntax/expressions/calls/readings.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { ancestorsOf, nodesUnder, parentOf } from '../../syntax/tree/traversal.ts';
-import { type Checker, checkProgram } from '../check.ts';
+import type { Checker } from '../check.ts';
 import { entityInBody } from '../surface/body/chosen-names.ts';
 import type { Denotation, JoinedBody } from '../surface/denotation.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import type { Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
+import { checkProgram } from '../wiring/program/program-checking.ts';
 import { answersAt } from './lookup.test-kit.ts';
 
 const corpus = [...runPrograms, ...invalidPrograms].map(({ name, text }) => ({ name, text }));

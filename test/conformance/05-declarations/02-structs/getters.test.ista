@@ -83,6 +83,9 @@ fn get record(self: Adder) -> fn(Int) -> Unit:
   fn(x): {
     log->sum += x + n
   }
+fn givesOneInParentheses() -> Array<Int>:
+  const a = Adder{n: 2, log: new Log{}}
+  [(a.add)(3), (a.add(3))]
 fn givesAFunction() -> Array<Int>:
   const log = new Log{}
   const a = Adder{n: 2, log}
@@ -136,6 +139,7 @@ fn suite() -> Array<Test>: [
   test("takes its type arguments from its receiver", fn(): assertEq(Box{items: [4, 5]}.first, 4))
   test("is found like a method, beside an imported type or in the importing module", fn(): assertEq([ada.full, ada.initials], ["Ada Lovelace", "AL"]))
   test("gives a function a call calls, also in an optional chain or a release", fn(): assertEq(givesAFunction(), [5, 6, -1, 12]))
+  test("gives it in parentheses alike", fn(): assertEq(givesOneInParentheses(), [5, 5]))
   test("is no part of equality, hashing, patterns, a spread or a field loop", fn(): assertEq(neverStored(), [true, true, true, true]))
   test("is no part of its JSON", fn(): assertEq(noPartOfJson(), ["{\"first\":\"Ada\",\"last\":\"Lovelace\"}", "Ada Lovelace"]))
   test("is no member beside a field or method of its name", fn(): assertEq([Plain{label: "plain"}.label, Other{n: 1}.label()], ["plain", "other"]))

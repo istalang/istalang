@@ -23,8 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { exampleFolders } from '../examples/examples.ts';
 import { ista } from '../src/cli/cli.test-kit.ts';
-import { checkProgram } from '../src/compiler/checker/check.ts';
-import { diagnose, suitesOf } from '../src/compiler/compile.ts';
+import { checkerOf, diagnose, suitesOf } from '../src/compiler/compile.ts';
 import { projectModuleId } from '../src/compiler/program/module-ids.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
@@ -35,6 +34,7 @@ import { holdsManifestIn } from '../src/project/package-root.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
 import { diskFiles } from '../src/project/project-files.ts';
 import { findProjectSources, findSources } from '../src/project/sources.ts';
+import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
 import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { longTestTimeout } from './timeouts.ts';
 
@@ -77,14 +77,16 @@ const loaded = new Map<string, Project>();
 
 /** The example package in `folder` as `ista check` run in it loads it. */
 function examplePackage(folder: string): Project {
-  return memo(loaded, folder, () => loadProject(folder, findProjectSources(folder)));
+  return memo(loaded, folder, () =>
+    loadProject(folder, findProjectSources(folder), { sideRunner: testSideRunner }),
+  );
 }
 
 /** The test modules of example project `name` declaring a suite, each in its package. */
 function suiteModulesOf(name: string): readonly ExampleSuite[] {
   return packagesOf(name).flatMap(({ project, folder }) => {
     const { program } = examplePackage(folder);
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const declaring = new Set(
       suitesOf(program, checker).map(({ declaration }) => checker.moduleOf(declaration)),
     );

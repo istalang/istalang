@@ -31,11 +31,13 @@ import type { Program } from '../../../program/program.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
+import type { Annotation } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, TraitObjects } from '../../check.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
+import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
@@ -47,6 +49,7 @@ import { Parameters } from '../../constructs/declarations/functions/parameters.t
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
+import type { ContextRecords } from '../../contexts/body/pass-records.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -56,6 +59,7 @@ import type {
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
 import type { DeclaredOverloadSets } from '../../contexts/overload-sets.ts';
+import type { HeldBodies } from '../../contexts/passes/holding-body.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
 import { closureTypeOf } from '../../resolution/choosing/function-values.ts';
@@ -72,6 +76,10 @@ import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
+import type {
+  ConstantEvaluator,
+  ConstantEvaluatorOf,
+} from '../../surface/declared/constants/constant-evaluator.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
@@ -108,6 +116,8 @@ export interface CheckerOptions {
   readonly tentative?: boolean | undefined;
   /** Called each time an entry is computed rather than taken over: a seam for tests to count. */
   readonly observe?: ((table: string, key: unknown) => void) | undefined;
+  /** How the app computes constants' calls (constant-evaluator.ts); none reports each as needing it. */
+  readonly evaluatorOf?: ConstantEvaluatorOf | undefined;
 }
 
 export class ProgramChecker implements CheckerContext {
@@ -180,6 +190,8 @@ export class ProgramChecker implements CheckerContext {
   readonly #notedChecks: NotedChecks;
   readonly #moduleChecks: ModuleChecks;
   readonly annotations: Annotations;
+  /** Each annotation's value, checked in two passes as any body is. */
+  readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
   readonly functionAliasOf: CheckerContext['functionAliasOf'] = (declaration) =>
     this.#functions.functionAliasOf(declaration);
   readonly json: JsonForms;
@@ -187,6 +199,18 @@ export class ProgramChecker implements CheckerContext {
   readonly rootGoals: RootGoals;
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
+  /** Made with the checker: a constant taken over replays its reads of the evaluator's tables. */
+  readonly constantEvaluator: ConstantEvaluator | undefined;
+
+  /** What each body's provisional pass recorded. */
+  readonly #contextRecords: HeldBodies<ContextRecords> = {
+    functionBody: (declaration) => this.#functions.contextRecordsOf(declaration),
+    defaults: (declaration) => this.#parameters.contextRecordsOf(declaration),
+    constant: (declaration) => this.#constants.contextRecordsOf(declaration),
+    contextConstant: (declaration) => this.contextConstants.contextRecordsOf(declaration),
+    annotation: (module, annotation) =>
+      this.#annotationBodies.provisional(annotation, module).records,
+  };
 
   constructor(program: Program, options: CheckerOptions = {}) {
     this.program = program;
@@ -209,24 +233,13 @@ export class ProgramChecker implements CheckerContext {
     this.#bodies = new Bodies(this);
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
-    this.#functions = new FunctionChecks({
-      checker: this,
-      checkBody: (...read) => this.#bodyChecks.checkFunction(...read),
-    });
-    this.#constants = new ConstantChecks({
-      checker: this,
-      moduleOfItem: (node) => this.bindings.itemModuleOf(node),
-      checkConstant: (...read) => this.#bodyChecks.checkConstant(...read),
-      checkValue: (module, value) => this.#bodyChecks.checkValue(module, value),
-    });
-    this.contextConstants = new ContextConstantChecks(this, (...read) =>
-      this.#bodyChecks.checkInitializer(...read),
-    );
-    this.#parameters = new Parameters({
-      checker: this,
-      withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
-    });
-    this.#contexts = new FunctionContexts(this, (each) => this.#functions.contextRecordsOf(each));
+    ({
+      functions: this.#functions,
+      constants: this.#constants,
+      contextConstants: this.contextConstants,
+      parameters: this.#parameters,
+    } = this.#declarationChecks());
+    this.#contexts = new FunctionContexts(this, this.#contextRecords);
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
@@ -236,12 +249,37 @@ export class ProgramChecker implements CheckerContext {
       this,
       moduleRulesOf(this, { notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
-    this.annotations = new Annotations({ checker: this, checkValue: this.#bodyChecks.checkValue });
+    this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
+    this.annotations = new Annotations({ checker: this, bodies: this.#annotationBodies });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
+    this.constantEvaluator = options.evaluatorOf?.(this, this.entries);
+  }
+
+  /** The declaration checkers, each checking its bodies through `#bodyChecks`. */
+  #declarationChecks() {
+    return {
+      functions: new FunctionChecks({
+        checker: this,
+        checkBody: (...read) => this.#bodyChecks.checkFunction(...read),
+      }),
+      constants: new ConstantChecks({
+        checker: this,
+        moduleOfItem: (node) => this.bindings.itemModuleOf(node),
+        checkConstant: (...read) => this.#bodyChecks.checkConstant(...read),
+        checkValue: (module, value) => this.#bodyChecks.checkValue(module, value),
+      }),
+      contextConstants: new ContextConstantChecks(this, (...read) =>
+        this.#bodyChecks.checkInitializer(...read),
+      ),
+      parameters: new Parameters({
+        checker: this,
+        withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
+      }),
+    };
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
@@ -338,6 +376,10 @@ export class ProgramChecker implements CheckerContext {
 
   constantBodyOf(declaration: VariableDeclaration): CheckedBody | undefined {
     return this.#constants.bodyOf(declaration);
+  }
+
+  constantTypeNamed(module: ModuleId, name: Identifier): Type | undefined {
+    return this.#constants.constantTypeNamed(module, name);
   }
 
   constantNamed(module: ModuleId, name: Identifier): CheckedConstant | undefined {

@@ -2,8 +2,8 @@
 # an edit re-evaluates, and what validating a whole value gives. The live drivers wrap these steps;
 # test/examples.slow.test.ts runs them as their hosts do.
 
+from '/std/reactives' import Graph, untracked
 from '/std/testing' import assertEq, mock, Suite, Test, test
-from '../../../form-builder/computed/computed' import Graph
 from '../../../form-builder/forms/form' import Form, User, validate
 from '../../../form-builder/forms/model' import Group
 from '../../../form-builder/forms/tree' import FieldWidget, FormEvent, Node
@@ -57,104 +57,116 @@ fn enter(self: Form<OrderModel>, key: String, json: String):
   self.apply(FormEvent.Set(key: key, value: json))
 
 ista async fn showsVisible():
-  const countriesMock = mock(geo.countries, countries)
-  const citiesMock = mock(geo.cities, cities)
-  const form = open()
-  assertEq(keys(tree(form)), ["n1", "n2", "n4", "n8", "n9"])
-  form.enter("n2", "\"de\"")
-  assertEq(keys(tree(form)), ["n1", "n2", "n3", "n4", "n8", "n9"])
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const citiesMock = mock(geo.cities, cities)
+    const form = open()
+    assertEq(keys(tree(form)), ["n1", "n2", "n4", "n8", "n9"])
+    form.enter("n2", "\"de\"")
+    assertEq(keys(tree(form)), ["n1", "n2", "n3", "n4", "n8", "n9"])
+  }
 
 ista async fn hiddenNeverRuns():
-  const countriesMock = mock(geo.countries, countries)
-  const citiesCalls = mock(geo.cities, cities)
-  const form = open()
-  _ = tree(form)
-  form.apply(FormEvent.AddRow("n4"))
-  _ = tree(form) # the frontend sends events only to the keys it was shown
-  form.enter("n7@r1", "50")
-  _ = tree(form)
-  assertEq(citiesCalls.calls().length(), 0)
-  form.enter("n2", "\"de\"")
-  _ = tree(form)
-  assertEq(citiesCalls.calls(), [("de",)])
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const citiesCalls = mock(geo.cities, cities)
+    const form = open()
+    _ = tree(form)
+    form.apply(FormEvent.AddRow("n4"))
+    _ = tree(form) # the frontend sends events only to the keys it was shown
+    form.enter("n7@r1", "50")
+    _ = tree(form)
+    assertEq(citiesCalls.calls().length(), 0)
+    form.enter("n2", "\"de\"")
+    _ = tree(form)
+    assertEq(citiesCalls.calls(), [("de",)])
+  }
 
 ista async fn editsStayLocal():
-  const countriesCalls = mock(geo.countries, countries)
-  const citiesCalls = mock(geo.cities, cities)
-  const form = open()
-  form.enter("n2", "\"de\"")
-  _ = tree(form)
-  const countriesBefore = countriesCalls.calls().length()
-  const citiesBefore = citiesCalls.calls().length()
-  form.apply(FormEvent.AddRow("n4"))
-  _ = tree(form) # the frontend sends events only to the keys it was shown
-  form.enter("n6@r1", "\"sku-1\"")
-  form.enter("n7@r1", "3")
-  _ = tree(form)
-  assertEq(countriesCalls.calls().length(), countriesBefore)
-  assertEq(citiesCalls.calls().length(), citiesBefore)
+  untracked {
+    const countriesCalls = mock(geo.countries, countries)
+    const citiesCalls = mock(geo.cities, cities)
+    const form = open()
+    form.enter("n2", "\"de\"")
+    _ = tree(form)
+    const countriesBefore = countriesCalls.calls().length()
+    const citiesBefore = citiesCalls.calls().length()
+    form.apply(FormEvent.AddRow("n4"))
+    _ = tree(form) # the frontend sends events only to the keys it was shown
+    form.enter("n6@r1", "\"sku-1\"")
+    form.enter("n7@r1", "3")
+    _ = tree(form)
+    assertEq(countriesCalls.calls().length(), countriesBefore)
+    assertEq(citiesCalls.calls().length(), citiesBefore)
+  }
 
 ista async fn onceAView():
-  const countriesCalls = mock(geo.countries, countries)
-  const form = open()
-  _ = tree(form)
-  _ = tree(form)
-  assertEq(countriesCalls.calls().length(), 1) # `from` only: nothing to resolve yet, and no change
+  untracked {
+    const countriesCalls = mock(geo.countries, countries)
+    const form = open()
+    _ = tree(form)
+    _ = tree(form)
+    assertEq(countriesCalls.calls().length(), 1) # `from` only: nothing to resolve yet, and no change
+  }
 
 ista async fn validSubmit():
-  const countriesMock = mock(geo.countries, countries)
-  const citiesMock = mock(geo.cities, cities)
-  const askMock = mock(approvals.ask, approve)
-  const form = open()
-  form.enter("n2", "\"de\"")
-  form.enter("n3", "\"ber\"")
-  form.apply(FormEvent.AddRow("n4"))
-  _ = tree(form) # the frontend sends events only to the keys it was shown
-  form.enter("n6@r1", "\"sku-1\"")
-  form.enter("n7@r1", "2")
-  form.enter("n9", "\"card\"")
-  form.enter("n10", "\"1234\"")
-  form.apply(FormEvent.Submit)
-  match form.result():
-    case Ok(data): {
-      assertEq(data.country, "de")
-      assertEq(data.items, [struct{sku: "sku-1", qty: 2}])
-      assertEq(data.note, none)
-    }
-    case Err(problems): assertEq(problems, [:])
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const citiesMock = mock(geo.cities, cities)
+    const askMock = mock(approvals.ask, approve)
+    const form = open()
+    form.enter("n2", "\"de\"")
+    form.enter("n3", "\"ber\"")
+    form.apply(FormEvent.AddRow("n4"))
+    _ = tree(form) # the frontend sends events only to the keys it was shown
+    form.enter("n6@r1", "\"sku-1\"")
+    form.enter("n7@r1", "2")
+    form.enter("n9", "\"card\"")
+    form.enter("n10", "\"1234\"")
+    form.apply(FormEvent.Submit)
+    match form.result():
+      case Ok(data):
+        assertEq(data.country, "de")
+        assertEq(data.items, [struct{sku: "sku-1", qty: 2}])
+        assertEq(data.note, none)
+      case Err(problems): assertEq(problems, [:])
+  }
 
 ista async fn validValue():
-  const countriesMock = mock(geo.countries, countries)
-  const citiesMock = mock(geo.cities, cities)
-  const askMock = mock(approvals.ask, approve)
-  match clone(
-    open().validate(
-      struct{
-        country: "de"
-        city: "ber"
-        items: [struct{sku: "sku-1", qty: 2}]
-        payment: struct{
-          tag: "card"
-          value: struct{card: struct{last4: "1234"}, wire: none}
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const citiesMock = mock(geo.cities, cities)
+    const askMock = mock(approvals.ask, approve)
+    match clone(
+      open().validate(
+        struct{
+          country: "de"
+          city: "ber"
+          items: [struct{sku: "sku-1", qty: 2}]
+          payment: struct{
+            tag: "card"
+            value: struct{card: struct{last4: "1234"}, wire: none}
+          }
+          note: "a note the hidden field drops"
         }
-        note: "a note the hidden field drops"
-      }
-    )
-  ):
-    case Ok(data): {
-      assertEq(data.city, "ber")
-      assertEq(data.note, none)
-    }
-    case Err(problems): assertEq(problems, [:])
+      )
+    ):
+      case Ok(data):
+        assertEq(data.city, "ber")
+        assertEq(data.note, none)
+      case Err(problems): assertEq(problems, [:])
+  }
 
 ista async fn invalidValue():
-  const countriesMock = mock(geo.countries, countries)
-  const citiesMock = mock(geo.cities, cities)
-  const askMock = mock(approvals.ask, approve)
-  match open().validate(Group.make<OrderModel>(new Graph{}, none).seen()):
-    case Ok(...): assertEq("valid", "invalid")
-    case Err(problems):
-      assertEq(problems, ["n2": ["Required"], "n4": ["Minimum items is 1"], "n9": ["Required"]])
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const citiesMock = mock(geo.cities, cities)
+    const askMock = mock(approvals.ask, approve)
+    match open().validate(Group.make<OrderModel>(new Graph{}, none).seen()):
+      case Ok(...): assertEq("valid", "invalid")
+      case Err(problems):
+        assertEq(problems, ["n2": ["Required"], "n4": ["Minimum items is 1"], "n9": ["Required"]])
+  }
 
 # What node `key` shows: its errors, and its widget's text rows if a textarea, from `node`'s tree.
 fn errorsAt(node: Node, key: String) -> Array<String>?:
@@ -171,22 +183,23 @@ fn noteRows(node: Node) -> Int?:
     case _: none
 
 fn rows(self: Form<OrderModel>, quantities: Array<Int>):
-  for i in 0..quantities.length(): {
+  for i in 0..quantities.length():
     self.apply(FormEvent.AddRow("n4"))
     _ = tree(self) # the frontend sends events only to the keys it was shown
     self.enter(`n6@r${i + 1}`, `"S${i + 1}"`)
     self.enter(`n7@r${i + 1}`, `${quantities[i]}`)
-  }
 
 ista async fn localizedRule():
-  const countriesMock = mock(geo.countries, kpToo)
-  const citiesMock = mock(geo.cities, cities)
-  const form = openOrder(
-    OrderParams{region: "eu"}
-    User{...user, lang: "de"}
-  )
-  form.enter("n2", "\"kp\"")
-  assertEq(errorsAt(tree(form), "n2"), ["Wir liefern nicht nach kp"])
+  untracked {
+    const countriesMock = mock(geo.countries, kpToo)
+    const citiesMock = mock(geo.cities, cities)
+    const form = openOrder(
+      OrderParams{region: "eu"}
+      User{...user, lang: "de"}
+    )
+    form.enter("n2", "\"kp\"")
+    assertEq(errorsAt(tree(form), "n2"), ["Wir liefern nicht nach kp"])
+  }
 
 fn kpToo(region: String) -> Array<geo.Country>: [
   geo.Country{id: "de", name: "Germany"}
@@ -194,36 +207,42 @@ fn kpToo(region: String) -> Array<geo.Country>: [
 ]
 
 ista async fn rowsAndConditions():
-  const countriesMock = mock(geo.countries, countries)
-  const form = open()
-  form.rows([60, 50])
-  assertEq(fieldValue(tree(form), "n8"), "110")
-  assertEq(noteRows(tree(form)), 3)
-  form.apply(FormEvent.RemoveRow(key: "n4", row: "r2"))
-  assertEq(fieldValue(tree(form), "n8"), "60")
-  assertEq(keys(tree(form)).includes("n12"), false)
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const form = open()
+    form.rows([60, 50])
+    assertEq(fieldValue(tree(form), "n8"), "110")
+    assertEq(noteRows(tree(form)), 3)
+    form.apply(FormEvent.RemoveRow(key: "n4", row: "r2"))
+    assertEq(fieldValue(tree(form), "n8"), "60")
+    assertEq(keys(tree(form)).includes("n12"), false)
+  }
 
 ista async fn approvalBlocks():
-  const countriesMock = mock(geo.countries, countries)
-  const citiesMock = mock(geo.cities, cities)
-  const asked = mock(approvals.ask, refuse)
-  const form = open()
-  form.enter("n2", "\"de\"")
-  form.enter("n3", "\"ber\"")
-  form.rows([300, 300])
-  form.enter("n12", "\"leave at the door\"")
-  form.enter("n9", "\"card\"")
-  form.enter("n10", "\"1234\"")
-  form.apply(FormEvent.Submit)
-  assertEq(errorsAt(tree(form), "n1"), ["The order was not approved"])
-  assertEq(form.result() is Ok(...), false)
-  assertEq(asked.calls(), [("u1", 600)])
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const citiesMock = mock(geo.cities, cities)
+    const asked = mock(approvals.ask, refuse)
+    const form = open()
+    form.enter("n2", "\"de\"")
+    form.enter("n3", "\"ber\"")
+    form.rows([300, 300])
+    form.enter("n12", "\"leave at the door\"")
+    form.enter("n9", "\"card\"")
+    form.enter("n10", "\"1234\"")
+    form.apply(FormEvent.Submit)
+    assertEq(errorsAt(tree(form), "n1"), ["The order was not approved"])
+    assertEq(form.result() is Ok(...), false)
+    assertEq(asked.calls(), [("u1", 600)])
+  }
 
 fn refuse(userId: String, totalQty: Int) -> Bool: false
 
 ista async fn patternError():
-  const countriesMock = mock(geo.countries, countries)
-  const form = open()
-  form.enter("n9", "\"card\"")
-  form.enter("n10", "\"12a4\"")
-  assertEq(errorsAt(tree(form), "n10"), ["Invalid format"])
+  untracked {
+    const countriesMock = mock(geo.countries, countries)
+    const form = open()
+    form.enter("n9", "\"card\"")
+    form.enter("n10", "\"12a4\"")
+    assertEq(errorsAt(tree(form), "n10"), ["Invalid format"])
+  }

@@ -7,9 +7,15 @@
  * default), or as a file's path, `.ista` implied, whose package is the nearest manifest above it.
  * Diagnostics, warnings included, go to the error stream as `check` renders them; what stopped it is
  * an exit code.
+ *
+ * A program's constants' calls run as it is checked (§5.1), on the runner of what a build runs as it
+ * compiles (definition/run/side-programs.ts), loaded when a command first compiles
+ * (`loadedSideRunner`), so one that doesn't (`fmt`, the package manager) never loads the runtime
+ * and the std's natives.
  */
 
 import { dirname, relative, resolve } from 'node:path';
+import { type Command, InvalidArgumentError } from 'commander';
 import {
   type BuildRequest,
   compileProgram,
@@ -19,6 +25,7 @@ import {
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
+import { defaultSideFuel, type SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
@@ -53,6 +60,7 @@ interface Stopped {
 export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
+  sideRunner: SideProgramRunner,
   build: BuildRequest = {},
 ):
   | {
@@ -63,7 +71,7 @@ export function compiledEntry(
       readonly path: string;
     }
   | Stopped {
-  const loaded = loadedEntry(environment, entry, build.release === true);
+  const loaded = loadedEntry(environment, entry, { release: build.release === true, sideRunner });
   if ('exit' in loaded) {
     return loaded;
   }
@@ -74,13 +82,13 @@ export function compiledEntry(
 }
 
 /**
- * The program rooted at the module `entry` names, its diagnostics reported, as a release build
- * counts them when `release` says; or why it has none.
+ * The program rooted at the module `entry` names, its constants' calls run on `sideRunner`, its
+ * diagnostics reported, as a release build counts them when `release` says; or why it has none.
  */
 function loadedEntry(
   environment: CliEnvironment,
   entry: string | undefined,
-  release: boolean,
+  { release, sideRunner }: { readonly release: boolean; readonly sideRunner: SideProgramRunner },
 ): { readonly program: Program; readonly root: ModuleId; readonly path: string } | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
@@ -88,6 +96,7 @@ function loadedEntry(
   }
   const { program, named, unloadable } = loadProject(environment.cwd, [located.path], {
     root: located.root,
+    sideRunner,
   });
   const [root] = named;
   if (root === undefined) {
@@ -167,4 +176,36 @@ function entryFileOf(
     return { exit: exitCodes.couldNotRun };
   }
   return { path: relative(cwd, file), root };
+}
+
+/** The runner of a command's side programs, each start spending `fuel` at most, if given. */
+export async function loadedSideRunner(fuel?: number): Promise<SideProgramRunner> {
+  const [{ sideProgramRunner }, { stdNatives }] = await Promise.all([
+    import('../runtime/host/side-program.ts'),
+    import('../stdlib/natives.ts'),
+  ]);
+  return sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel });
+}
+
+/** What every command compiling a program takes of its constants' calls (§17.3). */
+export interface ConstantFuelOption {
+  readonly constantFuel?: number;
+}
+
+/** `command` taking `--constant-fuel`, the fuel each constant's call may spend as it is computed. */
+export function withConstantFuel(command: Command): Command {
+  return command.option(
+    '--constant-fuel <units>',
+    `the fuel each top-level constant's call may spend (default: ${defaultSideFuel})`,
+    fuelUnits,
+  );
+}
+
+/** `--constant-fuel`'s units, a whole number; refused otherwise. */
+function fuelUnits(text: string): number {
+  const units = Number(text);
+  if (!Number.isSafeInteger(units) || units < 0) {
+    throw new InvalidArgumentError('a whole number of fuel units');
+  }
+  return units;
 }

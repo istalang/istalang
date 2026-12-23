@@ -15,6 +15,7 @@ import type { Span } from '../../foundation/text/span.ts';
 import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
 import { findProjectSources } from '../../project/sources.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { projectDocuments } from './locations.ts';
 
 /** What `ista check` reports in `file` of `program`, as a client receives it. */
@@ -48,14 +49,17 @@ function rangeIn(source: SourceText, span: Span) {
 }
 
 /** The std modules every program loads, parsed once for every project loaded after. */
-const stdLoaded = loadProject(conformanceDirectory, []).program;
+const stdLoaded = loadProject(conformanceDirectory, [], { sideRunner: testSideRunner }).program;
 
 /**
  * The program `ista check` makes of the project at `root`: its std trees are parsed alike whenever
  * loaded, so they are taken from `stdLoaded`; its checker is made afresh.
  */
 export function projectProgram(root: string): Program {
-  return loadProject(root, findProjectSources(root), { previous: stdLoaded }).program;
+  return loadProject(root, findProjectSources(root), {
+    previous: stdLoaded,
+    sideRunner: testSideRunner,
+  }).program;
 }
 
 /** The URI a client opens `file` under. */

@@ -79,6 +79,18 @@ ista async fn takesNamedFieldsNameLoopsComprehends() -> String:
   const sum = viaKeys(struct{id: 1, x: 10, y: 100})
   `${names.join(",")}|${count}|${sum}`
 
+struct Card { id: Int, name: String, email: String }
+
+fn leftOfKeySet<R: { id: Int, [_]: json.Encodable }, K: keyof(R)>(r: Pick<R, K | "id">) -> String:
+  const struct{id, ...rest} = r
+  const left: { [F in K - "id"]: R[F] } = rest
+  `${id}:${[for k, _ in ...left: k].join(",")}`
+
+ista async fn leavesTakenFieldOutOfKeySet() -> String:
+  const without = leftOfKeySet<Card, "name">(struct{id: 1, name: "a"})
+  const within = leftOfKeySet<Card, "id" | "email">(struct{id: 1, email: "e"})
+  `${without}|${within}`
+
 @Suite{"rest-patterns"}
 fn suite() -> Array<Test>: [
   test(
@@ -92,5 +104,9 @@ fn suite() -> Array<Test>: [
   test(
     "takes the named fields by name and loops, comprehends and keys over the rest"
     async fn(): assertEq(await takesNamedFieldsNameLoopsComprehends(), "cfg.a,cfg.b|3|111")
+  )
+  test(
+    "leaves a field it took out of a struct keyed by a key set, whether or not the set names it"
+    async fn(): assertEq(await leavesTakenFieldOutOfKeySet(), "1:name|1:email")
   )
 ]

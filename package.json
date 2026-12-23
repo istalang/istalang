@@ -54,6 +54,10 @@
       "types": "./dist/definition/formats/codec.d.ts",
       "default": "./dist/definition/formats/codec.js"
     },
+    "./failure-messages": {
+      "types": "./dist/foundation/language/failure-messages.d.ts",
+      "default": "./dist/foundation/language/failure-messages.js"
+    },
     "./refusal": {
       "types": "./dist/runtime/refusal.d.ts",
       "default": "./dist/runtime/refusal.js"
@@ -67,9 +71,9 @@
     "test": "vitest run --project quick --bail=1",
     "test:full": "vitest run --project quick && vitest run --project slow",
     "test:std": "node dist/cli/main.js test src/stdlib",
-    "profile": "npm run build && node --import ./scripts/profile/from-dist.ts scripts/profile/toolchain.ts",
-    "profile:cold": "npm run build && node --import ./scripts/profile/from-dist.ts scripts/profile/cold-compile.ts",
-    "profile:check": "npm run build && node --import ./scripts/profile/from-dist.ts scripts/profile/check-workloads.ts",
+    "profile": "npm run build && node --import ./scripts/ista-text-hook.ts --import ./scripts/profile/from-dist.ts scripts/profile/toolchain.ts",
+    "profile:cold": "npm run build && node --import ./scripts/ista-text-hook.ts --import ./scripts/profile/from-dist.ts scripts/profile/cold-compile.ts",
+    "profile:check": "npm run build && node --import ./scripts/ista-text-hook.ts --import ./scripts/profile/from-dist.ts scripts/profile/check-workloads.ts",
     "profile:analyze": "node scripts/profile/analyze.ts",
     "profile:allocations": "node scripts/profile/allocations.ts",
     "profile:suite": "vitest run --project quick --config scripts/profile/suite-profile.config.ts",

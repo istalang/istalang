@@ -1,7 +1,8 @@
 /**
  * What a function's provisional pass records of the contexts it can't read yet (§6.1,
- * docs/work/inferred-contexts/design.md, "Two passes over a body"): what its open frame was asked
- * for, and the calls to functions whose contexts are still inferred. Solving reads them
+ * docs/work/done/inferred-contexts/design.md, "Two passes over a body"): what each named function's
+ * frame, the body's own or a local function's, was asked for where its context is open, and the
+ * calls in it to functions whose contexts are still inferred (pass-records.ts). Solving reads them
  * (constructs/declarations/functions/contexts/context-needs.ts); the final pass, which reads every
  * context solved, records none.
  */
@@ -11,16 +12,8 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 
-/** How a context is read in a body: as declared, in a provisional pass, or solved. */
-export type ContextReading = 'declared' | 'solved';
-
-/** How a body reads contexts: as declared where it is a provisional pass, recording into `records`. */
-export function readingOf(records: ContextRecords | undefined): ContextReading {
-  return records === undefined ? 'solved' : 'declared';
-}
-
 /** Where a need comes from: the call bringing it in, by where it is and how it names its callee. */
-export interface NeedOrigin {
+interface NeedOrigin {
   readonly span: AnchoredSpan;
   readonly callee: string;
 }
@@ -44,32 +37,14 @@ export interface ContextEdge {
   readonly origin: NeedOrigin;
 }
 
-/**
- * What a provisional pass recorded (the banner); and each function it named as a value taking a
- * context, which it typed as taking its written one, an inferred one none
- * (resolution/choosing/function-values.ts).
- */
-export interface ContextRecords {
+/** What one frame recorded (the banner): the fields it was asked for, and its calls. */
+export interface FrameRecords {
   readonly needs: readonly ContextNeed[];
   readonly edges: readonly ContextEdge[];
-  readonly values: readonly FunctionDeclaration[];
 }
 
-/** Collects a pass's records as its body is checked. */
-export class ContextRecorder implements ContextRecords {
-  readonly needs: ContextNeed[] = [];
-  readonly edges: ContextEdge[] = [];
-  readonly values: FunctionDeclaration[] = [];
-
-  need(need: ContextNeed): void {
-    this.needs.push(need);
-  }
-
-  edge(edge: ContextEdge): void {
-    this.edges.push(edge);
-  }
-
-  value(declaration: FunctionDeclaration): void {
-    this.values.push(declaration);
-  }
+/** Collects one frame's records as its body is checked. */
+export interface FrameRecorder extends FrameRecords {
+  readonly need: (need: ContextNeed) => void;
+  readonly edge: (edge: ContextEdge) => void;
 }

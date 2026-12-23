@@ -19,7 +19,6 @@
  */
 
 import type { HoldingPath } from '../../../../../foundation/language/values/constant-data.ts';
-import { instanceOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import {
   type ConstantForm,
   type FunctionForm,
@@ -131,7 +130,7 @@ function namedStartOf(form: FunctionForm): InstanceEntry | undefined {
   const { code } = form;
   switch (code.kind) {
     case 'named':
-      return { kind: 'instance', instance: instanceOf(code.call) };
+      return { kind: 'instance', instance: code.instance };
     case 'converted':
       return code.value.kind === 'function' ? namedStartOf(code.value) : undefined;
     case 'lambda':

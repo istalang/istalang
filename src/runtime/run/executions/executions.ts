@@ -14,11 +14,7 @@
  *   starts; a start of the other kind is a lowering bug.
  */
 
-import {
-  frameOf,
-  ownedParametersOf,
-  type RunTables,
-} from '../../../definition/tables/run-tables.ts';
+import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';

@@ -41,3 +41,14 @@ export function instanceRunning(entry: FunctionId, dictionary?: DictionaryId): I
     ? { kind: 'entry', function: entry }
     : { kind: 'instance', dictionary };
 }
+
+/**
+ * A row's defaults: its function, and for each of its parameters the field it gives, by layout
+ * position, and whether the function computes it where it is left out.
+ */
+export const fieldsEntry = z.strictObject({
+  runs: instanceReference,
+  fields: z.array(z.strictObject({ at: z.int().nonnegative(), hasDefault: z.boolean() })),
+});
+
+export type FieldsEntry = z.output<typeof fieldsEntry>;

@@ -15,8 +15,8 @@ import type { Program } from '../../../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../../../check.ts';
-import { checkProgram } from '../../../../check.ts';
 import { contextFieldsOf } from '../../../../types/fitting/fit/conversions/contexts.ts';
+import { checkProgram } from '../../../../wiring/program/program-checking.ts';
 
 /** The names of the context `f`, `main`'s first item, takes in `program`, checked after `previous`. */
 function contextNames(program: Program, previous: Program | undefined): readonly string[] {
@@ -106,6 +106,21 @@ it("solves a caller's context again where only its callee's body changed, cut of
   const alike = revised(`${head}fn g() -> Int: reads() + 1\n`, needing.program);
   expect(solvedNames(alike.checker, alike.program, 'f')).toEqual(['x']);
   expect(alike.checked.filter(({ name }) => name === 'f')).toEqual([]);
+});
+
+it("solves a local function's callers again where only a callee's body changed", () => {
+  // `h` is solved from records its enclosing body's pass keeps, which the edit leaves unchecked.
+  const head = 'fn reads() using{x: Int} -> Int: x\nfn f() -> Int:\n  fn h() -> Int: g()\n  h()\n';
+  let previous: Program | undefined;
+  for (const [body, names] of [
+    ['1', []],
+    ['reads()', ['x']],
+    ['1', []],
+  ] as const) {
+    const next = revised(`${head}fn g() -> Int: ${body}\n`, previous);
+    expect(solvedNames(next.checker, next.program, 'f')).toEqual(names);
+    previous = next.program;
+  }
 });
 
 it('checks a body again where its provisional pass read an inferred context, apart', () => {

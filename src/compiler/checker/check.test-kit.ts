@@ -26,13 +26,14 @@ import { isModuleDirective } from '../syntax/declarations/module-directives.ts';
 import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
-import { type Checker, checkProgram } from './check.ts';
+import type { Checker } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
 import { itemHolding } from './lookup/holders.ts';
 import type { Type } from './types/type/index.ts';
 import { namedPathOf } from './types/written/names/named-paths.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
+import { checkProgram } from './wiring/program/program-checking.ts';
 
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
 export function reported(text: string, others: Readonly<Record<string, string>> = {}) {

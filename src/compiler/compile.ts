@@ -11,6 +11,7 @@
  * know which to clear.
  */
 
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import {
   compareDiagnostics,
@@ -24,23 +25,27 @@ import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
-import { type Checker, checkProgram } from './checker/check.ts';
+import type { Checker } from './checker/check.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
+import type { ConstantEvaluatorOf } from './checker/surface/declared/constants/constant-evaluator.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
+import {
+  type CheckProgramOptions,
+  checkProgram,
+} from './checker/wiring/program/program-checking.ts';
+import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
   type DescribedModule,
   type DescribedRoots,
   describeProgram,
-  lowerStarts,
-  lowerTests,
-  type Suite,
-} from './lowering/lower.ts';
+} from './lowering/synthesized/boundary/program-interface/described-program.ts';
 import type {
   StartClash,
   UnnamedStart,
 } from './lowering/synthesized/boundary/starts/start-names.ts';
+import { constantEvaluatorOf } from './lowering/synthesized/side-programs/constant-evaluator.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -53,6 +58,27 @@ import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
 import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
 import { bodyOf } from './syntax/tree/index.ts';
 import { spanIn } from './syntax/tree/positions.ts';
+
+/** The evaluator of each runner's programs, made once, so every checker of them is asked alike. */
+const evaluators = new WeakMap<SideProgramRunner, ConstantEvaluatorOf>();
+
+/**
+ * The checker of `program`, made as `options` say the first time it is asked for: a constant's
+ * call run by the program's side runner (§5.1, `Program.sideRunner`). The one way an app asks for
+ * one (.dependency-cruiser.mjs), so every app checks a program alike, whoever asks first.
+ */
+export function checkerOf(
+  program: Program,
+  options: Omit<CheckProgramOptions, 'evaluatorOf'> = {},
+): Checker {
+  const runner = program.sideRunner;
+  return checkProgram(program, {
+    ...options,
+    ...(runner === undefined
+      ? {}
+      : { evaluatorOf: memo(evaluators, runner, () => constantEvaluatorOf(runner)) }),
+  });
+}
 
 export interface ModuleDiagnostics {
   readonly source: SourceText;
@@ -122,7 +148,7 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
  * the modules checked whole reached in it.
  */
 function checkedDiagnosticsOf(program: Program, id: ModuleId) {
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   if (checkedWhole(program, id)) {
     return checker.diagnosticsOf(id);
   }
@@ -150,7 +176,7 @@ export function formattingOf(program: Program, id: ModuleId) {
   return {
     anyGroupings: anyGroupingsIn(written),
     conditions: canonicalConditionsIn(written),
-    replacements: aliasReplacementsOf(program, id),
+    replacements: aliasReplacementsOf(checkerOf(program), id),
     module: id,
   };
 }
@@ -175,15 +201,15 @@ type Compilation =
   | { readonly kind: 'unconstant'; readonly names: readonly string[] };
 
 /**
- * A compiled program's interface: the build's own program writing its exported values' leaves,
- * started by `key`, which only a run can give; and the interface, given the text that run's outcome
- * is (none without leaves).
+ * A compiled program's interface: the build's side program writing its exported values' leaves,
+ * which only a run can give; and the interface, given each leaf's JSON text that run wrote (none
+ * without leaves).
  */
 export interface DescribedBuild {
-  readonly leaves:
-    | { readonly definition: Definition; readonly key: string; readonly location: string }
-    | undefined;
-  readonly interfaceOf: (written: string | undefined) => ReturnType<DescribedModule['interfaceOf']>;
+  readonly leaves: DescribedModule['leaves'];
+  readonly interfaceOf: (
+    written: readonly string[] | undefined,
+  ) => ReturnType<DescribedModule['interfaceOf']>;
 }
 
 /** What a build asks of a compilation beyond a whole program's `main` (`compileProgram`). */
@@ -228,7 +254,7 @@ function compile(program: Program, entry: ModuleId, build: BuildRequest): Compil
   if (describe !== undefined) {
     return compiledDescribed(program, { main, names, constants: describe.constants }, hasMain);
   }
-  const { definition, unnamed, clashes } = lowerStarts(checkProgram(program), main, { names });
+  const { definition, unnamed, clashes } = lowerStarts(checkerOf(program), main, { names });
   return (
     refusedStarts({ unnamed, clashes }) ?? {
       kind: 'compiled',
@@ -251,7 +277,7 @@ function refusedStarts({
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
 function compiledDescribed(program: Program, roots: DescribedRoots, hasMain: boolean): Compilation {
-  const lowered = describeProgram(checkProgram(program), roots);
+  const lowered = describeProgram(checkerOf(program), roots);
   const refused = refusedStarts(lowered);
   if (refused !== undefined) {
     return refused;
@@ -266,7 +292,10 @@ function compiledDescribed(program: Program, roots: DescribedRoots, hasMain: boo
     definition,
     hasMain,
     described: {
-      leaves: leaves && { ...leaves, definition: optimize(leaves.definition) },
+      leaves: leaves && {
+        ...leaves,
+        program: { ...leaves.program, definition: optimize(leaves.program.definition) },
+      },
       interfaceOf: (written) => interfaceOf({ packages: program.packages, written }),
     },
   };
@@ -288,7 +317,7 @@ export function compileTests(program: Program): TestCompilation {
     if (hasErrors(diagnose(program))) {
       return { kind: 'failed' };
     }
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const suites = suitesOf(program, checker);
     return suites.length === 0
       ? { kind: 'noTests' }
@@ -333,7 +362,7 @@ export function constantReadingOf(
   if (declared === undefined) {
     return { value: { kind: 'undeclared' }, imports, start };
   }
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const form = checker.constantNamed(module, declared.name)?.form;
   if (form === undefined) {
     return { value: { kind: 'uncomputed' }, imports, start };

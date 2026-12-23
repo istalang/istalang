@@ -19,6 +19,7 @@ import { rootManifest } from '../../project/package-root.ts';
 import { readManifest } from '../../project/packages/manifests.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';
 import { key } from '../graph/packages.test-kit.ts';
 import { manifestConstant } from './codec/manifest.ts';
@@ -53,7 +54,7 @@ function manifestProject(text: string): string {
 /** The program of a project whose manifest is `text`, rooted at the manifest. */
 function manifestProgram(text: string) {
   const root = manifestProject(text);
-  return loadProject(root, [join(root, 'package.ista')]).program;
+  return loadProject(root, [join(root, 'package.ista')], { sideRunner: testSideRunner }).program;
 }
 
 /** What diagnosing the manifest `text` reports. */
@@ -76,7 +77,9 @@ describe('a manifest', () => {
       '  "/lib/router:/lib/forms": Source.Symlink(path: "/lib/forms")',
     );
     const root = manifestProject(text);
-    const { program } = loadProject(root, [join(root, 'package.ista')]);
+    const { program } = loadProject(root, [join(root, 'package.ista')], {
+      sideRunner: testSideRunner,
+    });
     const { source, diagnostics } = diagnoseModule(program, rootManifest);
     // No lock pins the links and no vendor/ folder holds them: a stale lock at each of the two.
     expect(reportedIn(source, diagnostics).codes).toEqual([

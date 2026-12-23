@@ -19,7 +19,7 @@ import {
 import { declareParameter, declareTargets } from '../../../constructs/patterns/targets.ts';
 import { initializedType } from '../../../constructs/statements/variables.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { type ContextRecords, readingOf } from '../../../contexts/body/context-records.ts';
+import { type ContextRecords, readingOf } from '../../../contexts/body/pass-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { codeParameters } from '../../../surface/declared/parameters.ts';
@@ -39,9 +39,18 @@ export class BodyRoots {
     this.#finished = finish;
   }
 
-  /** What a provisional pass recorded of the contexts it read as declared; none for a final one. */
+  /**
+   * What a provisional pass, its body checked, recorded of the contexts it read as declared, the
+   * local functions it named as values among them; none for a final one.
+   */
   get contextRecords(): ContextRecords | undefined {
-    return this.#context.provisional;
+    const { provisional, valueCalls } = this.#context;
+    return (
+      provisional && {
+        ...provisional,
+        values: [...provisional.values, ...valueCalls.localValues().values()],
+      }
+    );
   }
 
   /** Checks a function's body against its parameters and its declared result, if any. */

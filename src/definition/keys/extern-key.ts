@@ -121,7 +121,7 @@ export function keyTypeText(type: KeyType): string {
     case 'anonymous':
       return `struct { ${type.fields.map((field) => `${field.name}: ${keyTypeText(field.type)}`).join(', ')} }`;
     case 'function':
-      return `${type.persistence === undefined ? '' : `${type.persistence} `}fn(${type.parameters.map(keyTypeText).join(', ')}) -> ${keyTypeText(type.result)}`;
+      return `${functionKeyHead(type.persistence)}${type.parameters.map(keyTypeText).join(', ')}) -> ${keyTypeText(type.result)}`;
     case 'any':
       return `any ${type.traits.map(keyTypeText).sort().join(' & ')}`;
     case 'literal':
@@ -137,6 +137,11 @@ export function keyTypeText(type: KeyType): string {
       return unhandled;
     }
   }
+}
+
+/** What a function type of kind `persistence` starts with in a key, its parameters after. */
+export function functionKeyHead(persistence: Persistence | undefined): string {
+  return `${persistence === undefined ? '' : `${persistence} `}fn(`;
 }
 
 /**

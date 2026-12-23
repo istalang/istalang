@@ -1,0 +1,27 @@
+#@ known-bug: B919
+# A value read out of a handle's state is a second holder of it (§7.2), which code running meanwhile
+# may copy, whether the reader was given the handle itself or a struct holding it.
+
+struct Order { lines: Array<Int> }
+
+shared struct Box { order: Order }
+
+struct Wrapped { box: Box }
+
+shared struct Hook { run: fn() -> Unit }
+
+fn ofBox(b: Box) -> Order: b->order
+
+fn ofWrapped(w: Wrapped) -> Order: w.box->order
+
+fn heldFromAHandle(b: Box, hook: Hook) -> Int:
+  const o = ofBox(b)
+  #~^ 5230 `ofBox(b)`
+  (hook->run)()
+  o.lines.length()
+
+fn heldFromAStruct(w: Wrapped, hook: Hook) -> Int:
+  const o = ofWrapped(w)
+  #~?^ 5230 `ofWrapped(w)`
+  (hook->run)()
+  o.lines.length()
