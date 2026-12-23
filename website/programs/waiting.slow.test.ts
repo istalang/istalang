@@ -213,6 +213,9 @@ describe.each(expiring)('$name, unanswered', ({ days, outcome, ...waiting }) => 
   it('expires in a run that stays open', async () => {
     const run = (await program(waiting.name)).start({ externs: externsOf(waiting) });
     await vi.advanceTimersByTimeAsync(days * day);
-    await expect(run).resolves.toMatchObject({ kind: 'finished', text: JSON.stringify(outcome) });
+    await expect(run).resolves.toMatchObject({
+      kind: 'finished',
+      encoded: { text: JSON.stringify(outcome) },
+    });
   });
 });

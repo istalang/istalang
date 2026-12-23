@@ -8,27 +8,46 @@ const ways = [
   {
     title: 'Learn by building',
     body: 'A working program first.',
-    pages: ['start/quickstart', 'tutorials/approval', 'tutorials/payment', 'tutorials/agent'],
+    pages: [
+      'start/quickstart',
+      'start/tour',
+      'tutorials/approval',
+      'tutorials/agent',
+      'tutorials/interactive-form',
+    ],
   },
   {
     title: 'Understand it',
     body: 'The few ideas that are new.',
     pages: [
-      'concepts/host',
+      'concepts/overview',
       'concepts/durable-and-live',
       'concepts/awaits-and-commits',
-      'concepts/values-and-handles',
+      'concepts/instances-and-messages',
+      'concepts/lifetimes',
     ],
   },
   {
     title: 'Get something done',
-    body: 'Short answers to one question each.',
-    pages: ['how-to/deadlines', 'how-to/retry', 'how-to/node-host', 'how-to/test-time'],
+    body: 'One short answer each.',
+    pages: [
+      'how-to/deliver-events',
+      'how-to/deadlines',
+      'how-to/call-an-api',
+      'how-to/node-host',
+      'how-to/deploy',
+    ],
   },
   {
     title: 'Look it up',
     body: 'Every rule, and the standard library.',
-    pages: ['reference/select', 'reference/enums', 'std/types/array', 'tools/cli'],
+    pages: [
+      'reference/built-in-types',
+      'reference/errors',
+      'reference/generics',
+      'std/types/array',
+      'tools/cli',
+    ],
   },
 ];
 
@@ -43,7 +62,7 @@ const shown = await Promise.all(
 ---
 <Section
   id="docs"
-  number="07"
+  number="06"
   label="Documentation"
   lead="Build something, understand why it works, then look up the exact rule."
 >

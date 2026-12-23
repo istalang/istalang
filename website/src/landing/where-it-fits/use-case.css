@@ -64,10 +64,6 @@
   text-decoration-color: color-mix(in oklch, var(--error) 70%, transparent);
 }
 
-.picture {
-  height: 100%;
-}
-
 .picture-status {
   display: flex;
   align-items: center;
@@ -76,14 +72,13 @@
 
 .picture-body {
   display: grid;
-  flex: 1;
   gap: 1.1rem;
-  align-content: center;
   padding: 1.35rem;
 }
 
 .picture-summary {
-  min-height: 4rem;
+  /* Room for two lines, so a longer summary moves nothing. */
+  min-height: 4.75rem;
   padding: 1rem 1.35rem;
   border-top: 1px solid var(--line);
   font-size: 0.88rem;
@@ -91,23 +86,44 @@
   color: var(--tone);
 }
 
+@media (min-width: 80rem) {
+  .picture-summary {
+    min-height: 0;
+  }
+}
+
 @media (min-width: 62rem) {
   .use-case {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    --words: 1;
+    --picture: 2;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   }
 
-  /* The code goes under the words, and the picture stands beside both. */
+  /* The sides swap from one case to the next. */
+  .use-case:nth-of-type(even) {
+    --words: 2;
+    --picture: 1;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .use-case header {
+    grid-column: var(--words);
+    grid-row: 1;
+  }
+
+  /* The code goes under the words, and the picture ends where the code does. */
   .use-case astro-island {
     display: contents;
   }
 
   .use-case .program {
-    grid-column: 1;
+    grid-column: var(--words);
     grid-row: 2;
   }
 
   .use-case astro-island > div {
-    grid-column: 2;
+    grid-column: var(--picture);
     grid-row: 1 / span 2;
+    align-self: end;
   }
 }

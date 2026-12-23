@@ -3,17 +3,18 @@
 from '/std/time' import * as time
 from '/std/inbox' import Inbox
 
+# part: externs
 struct Purchase { id: String, item: String, amount: Int }
 struct Verdict { role: String, ok: Bool }
 
-# part: externs
+# your host answers these
 extern fn askForReview(role: String, purchase: Purchase)
 extern fn chargeCard(id: String, amount: Int) -> Result<String>
 
 ista const verdicts = Inbox.create<Verdict>()
 ista const cancels = Inbox.create<String>()
 
-# your host calls these when somebody answers
+# and calls these when somebody answers
 ista fn decide(verdict: Verdict): verdicts.send(verdict)
 ista fn cancel(reason: String): cancels.send(reason)
 # end
@@ -40,7 +41,10 @@ ista async fn purchase(req: Purchase) -> String:
 
 # part: race
 ista async fn outcome(req: Purchase) -> String:
+  askForReview("cfo", req)
   const deadline = time.delay(5d)
+
+  # whichever is first; the others are let go of
   await select:
     case verdicts.receive() as verdict:
       `answered by ${verdict.role}`

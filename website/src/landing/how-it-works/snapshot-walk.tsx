@@ -145,27 +145,20 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
           </span>
         </div>
         <CodeLines lines={lines} marked={marked} tone={toneOf(step.mode)} />
-        <div class="walk-controls">
-          <ol class="walk-steps">
-            {steps.map((each, position) => (
-              <li key={each.event} data-long={each.mode === 'waiting'}>
-                <button
-                  type="button"
-                  aria-label={`Step ${position + 1}: ${each.event}`}
-                  aria-current={position === index ? 'step' : undefined}
-                  onClick={() => timeline.seek(position * secondsPerStep)}
-                >
-                  <span data-mode={each.mode} style={{ width: `${filled(position) * 100}%` }} />
-                </button>
-              </li>
-            ))}
+        <div class="walk-events">
+          <p class="small-label">what happened</p>
+          <ol class="events">
+            {steps
+              .slice(0, index + 1)
+              .slice(-recentEvents)
+              .toReversed()
+              .map((each) => (
+                <li key={each.event}>
+                  <time>{weekTime(each.from)}</time>
+                  {each.event}
+                </li>
+              ))}
           </ol>
-          <div class="walk-legend">
-            <span data-mode="running">running</span>
-            <span data-mode="saved">saved</span>
-            <span data-mode="waiting">waiting</span>
-            <PauseButton timeline={timeline} subject="the run" />
-          </div>
         </div>
       </div>
       <div class="panel instance">
@@ -193,20 +186,27 @@ export function SnapshotWalk({ lines }: { readonly lines: Lines }) {
             ))}
           </dl>
         </div>
-        <div class="instance-part">
-          <p class="small-label">what happened</p>
-          <ol class="events">
-            {steps
-              .slice(0, index + 1)
-              .slice(-recentEvents)
-              .toReversed()
-              .map((each) => (
-                <li key={each.event}>
-                  <time>{weekTime(each.from)}</time>
-                  {each.event}
-                </li>
-              ))}
+        <div class="walk-controls">
+          <ol class="walk-steps">
+            {steps.map((each, position) => (
+              <li key={each.event} data-long={each.mode === 'waiting'}>
+                <button
+                  type="button"
+                  aria-label={`Step ${position + 1}: ${each.event}`}
+                  aria-current={position === index ? 'step' : undefined}
+                  onClick={() => timeline.seek(position * secondsPerStep)}
+                >
+                  <span data-mode={each.mode} style={{ width: `${filled(position) * 100}%` }} />
+                </button>
+              </li>
+            ))}
           </ol>
+          <div class="walk-legend">
+            <span data-mode="running">running</span>
+            <span data-mode="saved">saved</span>
+            <span data-mode="waiting">waiting</span>
+            <PauseButton timeline={timeline} subject="the run" />
+          </div>
         </div>
       </div>
     </div>

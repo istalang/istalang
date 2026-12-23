@@ -1,7 +1,29 @@
 /* The host's two files, and the test's run. */
 
-.columns.host {
-  align-items: start;
+/* The host's file has the longer lines. */
+@media (min-width: 62rem) {
+  .columns.host {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  }
+}
+
+.host .expressive-code pre > code {
+  font-size: 0.75rem;
+}
+
+/* Both boxes are as tall as the longer file. */
+.host .expressive-code,
+.host .frame {
+  height: 100%;
+}
+
+.host .frame {
+  display: flex;
+  flex-direction: column;
+}
+
+.host .frame pre {
+  flex: 1;
 }
 
 .host + astro-island > .columns {

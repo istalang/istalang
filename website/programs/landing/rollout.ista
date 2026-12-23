@@ -10,15 +10,15 @@ ista async fn healthy(region: String) -> Result<Unit>:
   await runtime.delegate watchHealth(region)
 
 # part: rollout
-ista async fn rollout(version: String, regions: Array<String>) -> Result<String>:
+ista async fn rollout(tag: String, regions: Array<String>) -> Result<()>:
   let promoted = false
   const hold = holder()
   for region in regions:
-    deploy(region, version)?
+    deploy(region, tag)?
     hold onExit {
       if not promoted: rollBack(region)
     }
     (await healthy(region))? # an Err here rolls back every region
   promoted = true
-  Ok(version)
+  Ok(())
 # end
