@@ -70,10 +70,9 @@ export function checkClashes(checker: CheckerContext, module: ModuleId): void {
   const shapes = new Map<FunctionDeclaration, Shape | undefined>();
   const shape = (declaration: FunctionDeclaration) =>
     memo(shapes, declaration, () => shapeOf(checker, declaration));
-  for (const { name, span, pairs, all } of clashGroups(checker, module)) {
-    const overloads = all.map(directFunction);
-    const clashes = pairs.map(([first, second]) =>
-      clash(checker, shape(first), shape(second), overloads),
+  for (const { name, span, trials } of clashGroups(checker, module)) {
+    const clashes = trials.map(({ pair: [first, second], overloads }) =>
+      clash(checker, shape(first), shape(second), overloads.map(directFunction)),
     );
     if (clashes.includes('clash')) {
       checker.report(module, checkerDiagnostics.overloadClash(span, name));
@@ -113,7 +112,7 @@ interface Shape {
 
 /**
  * Whether some call by position fits both functions and choosing among `overloads`, every function
- * of their name, prefers neither, nor another over both: `clash`; `tooLarge` where only a question
+ * of their name that may take it, prefers neither, nor another over both: `clash`; `tooLarge` where only a question
  * past its budget, counted as no, tells them apart (proposal 21, Rule 2); else `apart`.
  */
 function clash(
