@@ -1,6 +1,12 @@
 ---
 title: Function types and closures
 description: Functions are values. Pass one by name, or write one in place, where it can use the variables around it.
+references:
+  - docs/spec/06-functions/04-function-types-and-closures.md
+  - docs/spec/06-functions/01-function-declarations.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/09-marks/02-mark-parameters.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
 ---
 
 ```ista

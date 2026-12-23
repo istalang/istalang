@@ -1,6 +1,12 @@
 ---
 title: Test that a crash changes nothing
 description: spawnCrashingEveryAwait runs each stretch of your workflow twice, as if it had crashed just before every save. Calls that repeat show up in the test.
+references:
+  - website/programs/shop/orders.test.ista
+  - website/programs/shop/orders.ista
+  - docs/spec/18-testing/00-testing.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
 ---
 
 ::program{file="shop/orders.test.ista" part="crash"}

@@ -1,6 +1,15 @@
 ---
 title: Externs and values at the boundary
 description: extern declares what the host provides - functions, values and types. Everything crosses as JSON, checked against the types you wrote.
+references:
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/08-generics-and-traits/01-generics.md
+  - docs/spec/02-lexical-structure/03-docstrings.md
+  - src/runtime/host/boundary/host-natives.ts
 ---
 
 ```ista

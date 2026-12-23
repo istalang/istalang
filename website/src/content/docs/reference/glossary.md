@@ -1,6 +1,20 @@
 ---
 title: Glossary
 description: The words these docs use for the parts of a running program, each in a line or two.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/15-concurrency/02-futures-and-resolvers.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/08-generics-and-traits/05-type-conditions.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/13-modules-and-packages/02-packages.md
+  - docs/spec/06-functions/01-function-declarations.md
+  - docs/spec/05-declarations/05-annotations.md
+  - website/src/content/docs/concepts/instances-and-messages.md
 ---
 
 ```ista

@@ -1,6 +1,18 @@
 ---
 title: Instances and messages
 description: Each running workflow is an instance with its own memory, found by its name. Reach one by calling a function in it, and let that function put a message in its inbox.
+references:
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/15-concurrency/01-slots.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - src/stdlib/runtime/runtime.ista
+  - website/src/content/docs/how-to/deliver-events.md
 ---
 
 One claim, one order, one agent at work: each is an **instance**. It has its own memory, is saved on its own, and freezes on its own. A thousand claims are a thousand instances of one program.

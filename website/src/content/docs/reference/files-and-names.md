@@ -1,6 +1,14 @@
 ---
 title: Files, names and comments
 description: A file holds declarations in any order. Indentation makes blocks, line breaks end statements, and the case of a name's first letter says what it is.
+references:
+  - docs/spec/02-lexical-structure/01-source-text.md
+  - docs/spec/02-lexical-structure/02-reserved-words-and-modifiers.md
+  - docs/spec/02-lexical-structure/03-docstrings.md
+  - docs/spec/05-declarations/01-top-level-declarations.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/03-literals-and-values/03-brackets.md
+  - docs/spec/13-modules-and-packages/01-modules.md
 ---
 
 ```ista

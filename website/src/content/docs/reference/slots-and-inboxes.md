@@ -1,6 +1,15 @@
 ---
 title: Slots and inboxes
 description: An inbox is a queue of messages inside an instance. A slot holds one value, which one side fills and the other waits for.
+references:
+  - docs/spec/15-concurrency/01-slots.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - src/stdlib/inbox/inbox.ista
 ---
 
 ```ista

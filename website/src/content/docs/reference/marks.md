@@ -1,6 +1,14 @@
 ---
 title: Marks
 description: ista marks durable code, live marks code that belongs to the running process, and no mark means plain code both can call.
+references:
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/09-marks/02-mark-parameters.md
+  - docs/spec/09-marks/03-requirement-marks.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/08-generics-and-traits/04-built-in-traits.md
+  - website/src/content/docs/concepts/durable-and-live.md
 ---
 
 ```ista

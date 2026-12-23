@@ -1,6 +1,14 @@
 ---
 title: Variables and constants
 description: let declares a variable that can change, const one that can't, inside or out. Both live until their block ends.
+references:
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/05-declarations/01-top-level-declarations.md
+  - docs/spec/04-types/03-literal-types.md
+  - docs/spec/04-types/05-tuples.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
 ---
 
 ```ista

@@ -1,6 +1,12 @@
 ---
 title: Traits
 description: A trait lists functions a type must have. A type meets it by having them, with nothing to declare.
+references:
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/08-generics-and-traits/03-trait-objects.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/04-types/02-unions.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
 ---
 
 ```ista

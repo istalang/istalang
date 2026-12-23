@@ -1,6 +1,13 @@
 ---
 title: Call an API or an AI model
 description: Declare the call as an extern, answer it with fetch in your host, and hand it over with runtime.delegate so it survives a restart.
+references:
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/14-persistence/00-persistence.md
+  - src/stdlib/futures/futures.ista
+  - website/src/content/docs/how-to/idempotent-calls.md
 ---
 
 A program has no network of its own. It says what it needs, and your host makes the request.

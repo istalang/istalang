@@ -1,6 +1,15 @@
 ---
 title: Keep instances in your own database
 description: A store is seven small functions that read and write by name. Write them over your database, and save each batch in one transaction.
+references:
+  - src/runtime/store.ts
+  - website/programs/shop/store.mjs
+  - website/programs/shop/remote.mjs
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - website/src/content/docs/concepts/versions.md
+  - src/runtime/host/entries/activation.ts
+  - src/definition/formats/format.ts
 ---
 
 The runtime keeps nothing itself. You give it a store, an object with these functions:

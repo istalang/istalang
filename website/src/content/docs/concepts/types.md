@@ -1,6 +1,16 @@
 ---
 title: How types fit together
 description: A type is a set of values. Unions join sets, traits describe what a type can do, and most types are worked out for you. What fits is decided by shape, not by declared families.
+references:
+  - docs/spec/04-types/02-unions.md
+  - docs/spec/04-types/03-literal-types.md
+  - docs/spec/05-declarations/03-enums.md
+  - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/08-generics-and-traits/03-trait-objects.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
 ---
 
 You write types where they help a reader: on parameters, on fields, and on results. The compiler works out the rest, and checks all of it before anything runs. Four ideas explain most of what it says.

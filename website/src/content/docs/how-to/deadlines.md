@@ -1,6 +1,10 @@
 ---
 title: Set a deadline
 description: Race what you wait for against time.delay in a select. The loser is cancelled for you.
+references:
+  - docs/spec/15-concurrency/04-select.md
+  - src/stdlib/time/time.ista
+  - docs/spec/15-concurrency/03-inboxes.md
 ---
 
 ```ista

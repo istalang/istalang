@@ -1,6 +1,16 @@
 ---
 title: Compiler errors
 description: How to read what ista check prints, and what the errors you will meet first are telling you.
+references:
+  - src/foundation/diagnostics/code-blocks.ts
+  - src/foundation/diagnostics/render.ts
+  - src/foundation/diagnostics/diagnostic.ts
+  - website/src/content/docs/concepts/lifetimes.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/06-functions/05-trailing-lambdas.md
 ---
 
 `ista check` prints a problem as a place, a code and a sentence, then the line it is about:

@@ -1,6 +1,15 @@
 ---
 title: Versions and deploys
 description: An instance stays on the version of the code it started with while you keep that version. Deploy whenever you like. New work runs the new version, beside the old.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/arch/runtime.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - website/programs/greeting/main.ista
+  - website/src/content/docs/start/quickstart.md
+  - website/src/content/docs/how-to/deploy.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
 ---
 
 A claim started on Monday waits until Friday. On Wednesday you deploy new code. What happens to it?

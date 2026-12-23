@@ -1,6 +1,16 @@
 ---
 title: Processes and views
 description: Split an app into a durable process that holds the facts and decides, and views that show them and ask. The process checks every answer, since a view can't be trusted.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - skills/istalang/references/apps.md
+  - website/src/content/docs/tutorials/interactive-form.md
+  - website/src/content/docs/how-to/deliver-events.md
 ---
 
 An app that people use has two halves. A request waits for days, decides, and must never be lost. A screen changes with every key, in a browser you don't control. Write them as two things:

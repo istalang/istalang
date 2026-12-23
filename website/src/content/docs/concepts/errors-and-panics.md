@@ -1,6 +1,15 @@
 ---
 title: Errors and panics
 description: Return a Result for what can go wrong in the world. Panic for a bug. A panic freezes the instance at its last save, so you can fix the cause and retry.
+references:
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/03-literals-and-values/04-numbers.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - src/stdlib/runtime/runtime.ista
+  - website/src/content/docs/how-to/fix-frozen.md
 ---
 
 A declined card and a wrong index are both "errors", but they need different answers. One is an ordinary day, and your code should handle it. The other is a mistake in the code, and code can't handle its own mistakes.

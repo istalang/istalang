@@ -1,6 +1,19 @@
 ---
 title: Durable and live code
 description: Write ista for work that must survive the process, and live for work that belongs to it. Leave plain code unmarked.
+references:
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/09-marks/02-mark-parameters.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - website/src/content/docs/how-to/idempotent-calls.md
+  - website/src/content/docs/how-to/node-host.md
 ---
 
 An open socket can't be saved to a database. A five-day wait can't be kept in memory. So Istalang has two kinds of waiting code, and the word before `fn` says which one a function is:

@@ -1,6 +1,11 @@
 ---
 title: Testing
 description: Tests live in files ending in .test.ista. They control the clock, replace outside calls, and can crash the program at every step.
+references:
+  - docs/spec/18-testing/00-testing.md
+  - src/stdlib/testing/testing.ista
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
 ---
 
 ```ista title="remind.test.ista"

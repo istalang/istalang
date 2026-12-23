@@ -1,6 +1,10 @@
 ---
 title: Modules and imports
 description: A file is a module. Import from it by path, by name or whole; everything without a leading underscore is public.
+references:
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - docs/spec/06-functions/03-overloading.md
+  - docs/spec/19-standard-library/01-prelude.md
 ---
 
 ```ista

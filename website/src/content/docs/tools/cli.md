@@ -1,6 +1,16 @@
 ---
 title: The ista command
 description: One command checks, formats, tests, runs and builds your code, and manages its packages. Run it as npx ista.
+references:
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/13-modules-and-packages/02-packages.md
+  - docs/spec/18-testing/00-testing.md
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - src/cli/command.ts
+  - src/cli/commands/init.ts
+  - src/cli/commands/check.ts
+  - src/cli/commands/fmt.ts
+  - src/cli/commands/run.ts
 ---
 
 Run it anywhere inside a package. It finds the `package.ista` above the folder you are in. `ista help <command>` shows a command's options.

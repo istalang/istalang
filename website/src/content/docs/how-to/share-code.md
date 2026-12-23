@@ -1,6 +1,13 @@
 ---
 title: Share code between packages
 description: A folder with a package.ista is a package. Link another one by its path while you work, or by its Git address, and import from it.
+references:
+  - website/programs/prices/prices.ista
+  - website/programs/prices/package.ista
+  - website/programs/till/package.ista
+  - website/programs/till/main.ista
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - docs/spec/13-modules-and-packages/02-packages.md
 ---
 
 Within one package you just import: `from './prices' import withTax`. When two programs need the same code, make it a package.

@@ -1,6 +1,11 @@
 ---
 title: Overloads and function aliases
 description: Several functions can share a name when their parameters differ. The arguments choose one, before the program runs.
+references:
+  - docs/spec/06-functions/03-overloading.md
+  - docs/spec/05-declarations/05-annotations.md
+  - docs/spec/04-types/01-built-in-types-and-conversions.md
+  - docs/spec/13-modules-and-packages/01-modules.md
 ---
 
 ```ista

@@ -1,6 +1,11 @@
 ---
 title: Refuse bad input
 description: Turn input into a type that can only hold good values, and return an Err that tells the person what to change.
+references:
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/05-declarations/02-structs.md
+  - src/stdlib/regex/regex.ista
 ---
 
 ```ista

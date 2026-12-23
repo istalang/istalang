@@ -1,6 +1,14 @@
 ---
 title: Lifetimes and cleanup
 description: What a block holds is let go of when the block ends, and then it is cleaned up. Timers, calls and unread messages are cancelled for you.
+references:
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - src/stdlib/lifetimes/lifetimes.ista
+  - website/src/content/docs/how-to/deadlines.md
 ---
 
 Things that wait must also be stopped: a timer nobody needs, a request that was answered elsewhere, a call whose result no longer matters. Here you never list them. Each lives as long as something holds it:

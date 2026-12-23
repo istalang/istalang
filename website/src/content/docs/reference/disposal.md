@@ -1,6 +1,16 @@
 ---
 title: Holding and disposal
 description: Timers, calls, messages and your own resources are cleaned up when nothing holds them, which is usually when the block that made them ends.
+references:
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/05-declarations/04-shared-structs.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/14-persistence/00-persistence.md
+  - src/stdlib/lifetimes/lifetimes.ista
+  - website/src/content/docs/concepts/lifetimes.md
 ---
 
 ```ista

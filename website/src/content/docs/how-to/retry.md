@@ -1,6 +1,12 @@
 ---
 title: Retry a failing call
 description: Return a Result from the call and wrap it in futures.retry. It waits longer after each failure and gives you the last error if every try fails.
+references:
+  - src/stdlib/futures/futures.ista
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - website/src/content/docs/how-to/idempotent-calls.md
 ---
 
 ```ista

@@ -1,6 +1,15 @@
 ---
 title: Look at a frozen instance
 description: A panic freezes an instance where it was last saved. See the message, fix the cause, and retry. Or end the instance.
+references:
+  - website/programs/shop/orders.ista
+  - website/programs/shop/host.mjs
+  - website/programs/shop/server.mjs
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/14-persistence/00-persistence.md
+  - src/runtime/host/entries/instance-calls.ts
+  - website/src/content/docs/how-to/node-host.md
 ---
 
 A frozen instance is the good outcome of a bug. Nothing went out half done, and everything it knew is still there. Now somebody has to look. This page uses the shop from [Write a host in Node.js](/how-to/node-host/). Build that first if you want to follow along.

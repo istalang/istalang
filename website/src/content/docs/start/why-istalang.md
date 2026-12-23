@@ -1,6 +1,22 @@
 ---
 title: Why Istalang
 description: A library can make code durable, but it leaves you rules to remember. A language can keep them for you. Eight reasons, each with its limit, and when not to use it.
+references:
+  - docs/spec/01-overview/00-overview.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/18-testing/00-testing.md
+  - website/programs/expense/form.ista
+  - website/src/content/docs/how-to/limit-code.md
+  - website/src/content/docs/how-to/node-host.md
+  - website/src/content/docs/how-to/idempotent-calls.md
+  - website/src/content/docs/concepts/versions.md
+  - docs/spec/19-standard-library/02-standard-modules.md
 ---
 
 You could stay in the language you know and add a workflow library. Many teams do, and it works. What they carry afterwards is a list of rules: don't read the clock here, don't change the order of these calls, don't keep that object, remember to cancel this timer. The compiler of a general-purpose language can't check any of them.

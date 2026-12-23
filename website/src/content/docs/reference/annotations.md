@@ -1,6 +1,13 @@
 ---
 title: Annotations
 description: An annotation attaches a value to a declaration, for the compiler, a library or a tool to read.
+references:
+  - docs/spec/05-declarations/05-annotations.md
+  - docs/spec/05-declarations/01-top-level-declarations.md
+  - docs/spec/11-control-flow-and-patterns/02-field-loops.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/18-testing/00-testing.md
 ---
 
 ```ista

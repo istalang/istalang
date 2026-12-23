@@ -1,6 +1,19 @@
 ---
 title: Coming from Python
 description: The shape is Python's. Types are checked before anything runs, values don't alias, and errors are returned.
+references:
+  - docs/spec/00-cheat-sheet/00-cheat-sheet.md
+  - docs/spec/03-literals-and-values/04-numbers.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/07-variables-and-references/03-references.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/14-persistence/00-persistence.md
 ---
 
 You can read most Istalang already. Here is a small function, with what a Python reader would ask about it:

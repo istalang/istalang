@@ -1,6 +1,13 @@
 ---
 title: Run work in parallel
 description: Start every call first, then wait for them together. futures.all gives all the values, or the first error.
+references:
+  - src/stdlib/futures/futures.ista
+  - docs/spec/15-concurrency/02-futures-and-resolvers.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - website/src/content/docs/reference/awaiting.md
 ---
 
 ```ista

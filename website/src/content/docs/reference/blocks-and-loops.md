@@ -1,6 +1,12 @@
 ---
 title: Blocks, conditionals and loops
 description: if and match give values, a block gives its last line, and for runs over anything with items.
+references:
+  - docs/spec/02-lexical-structure/01-source-text.md
+  - docs/spec/10-expressions-and-operators/01-blocks.md
+  - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
+  - docs/spec/08-generics-and-traits/04-built-in-traits.md
+  - docs/spec/19-standard-library/03-built-in-types.md
 ---
 
 ```ista

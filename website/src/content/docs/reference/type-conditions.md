@@ -1,6 +1,11 @@
 ---
 title: Type conditions and shapes
 description: What you can ask of a type parameter - functions, stored fields, or lying within another type.
+references:
+  - docs/spec/08-generics-and-traits/05-type-conditions.md
+  - docs/spec/08-generics-and-traits/06-shapes.md
+  - docs/spec/08-generics-and-traits/01-generics.md
+  - docs/spec/08-generics-and-traits/03-trait-objects.md
 ---
 
 ```ista

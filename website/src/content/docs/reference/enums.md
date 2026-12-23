@@ -1,6 +1,11 @@
 ---
 title: Enums
 description: An enum is exactly one of several named variants, each with fields of its own. A match over one must handle them all.
+references:
+  - docs/spec/05-declarations/03-enums.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/11-control-flow-and-patterns/03-patterns.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
 ---
 
 ```ista

@@ -1,6 +1,9 @@
 ---
 title: Read and write JSON
 description: json.parse gives your own type or an error that says what doesn't fit. json.stringify writes any plain data.
+references:
+  - src/stdlib/json/json.ista
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
 ---
 
 ```ista

@@ -1,6 +1,10 @@
 ---
 title: Calculate with money
 description: Use Decimal. Write amounts as plain numbers, multiply exactly, and round once, where a rule says so.
+references:
+  - src/stdlib/decimal/decimal.ista
+  - src/stdlib/math/math.ista
+  - docs/spec/03-literals-and-values/04-numbers.md
 ---
 
 ```ista

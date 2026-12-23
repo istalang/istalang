@@ -1,6 +1,14 @@
 ---
 title: Shared structs
 description: A shared struct has an identity. Every copy of it leads to the same fields, so a change through one is seen through all.
+references:
+  - docs/spec/05-declarations/04-shared-structs.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/08-generics-and-traits/06-shapes.md
 ---
 
 ```ista

@@ -1,6 +1,12 @@
 ---
 title: Unions, optionals and literal types
 description: A union holds a value of one of several types. An optional is a union with none, and a literal is a type of its own.
+references:
+  - docs/spec/04-types/02-unions.md
+  - docs/spec/04-types/03-literal-types.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/11-control-flow-and-patterns/03-patterns.md
 ---
 
 ```ista

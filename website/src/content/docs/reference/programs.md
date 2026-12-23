@@ -1,6 +1,15 @@
 ---
 title: Programs and instances
 description: A program starts at a live main. Durable work runs in instances, which are saved, have names, and can be called again.
+references:
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/13-modules-and-packages/02-packages.md
+  - src/stdlib/runtime/runtime.ista
+  - website/src/content/docs/concepts/versions.md
 ---
 
 ```ista

@@ -1,6 +1,22 @@
 ---
 title: Coming from TypeScript
 description: Types that go by shape, unions and async you know. But the types are real at run time, values don't alias, and there is no null, no any and no exception.
+references:
+  - docs/spec/00-cheat-sheet/00-cheat-sheet.md
+  - docs/spec/10-expressions-and-operators/01-blocks.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/05-declarations/04-shared-structs.md
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
 ---
 
 You will feel at home with the types. Here is a small program, with what a TypeScript reader would ask about it:

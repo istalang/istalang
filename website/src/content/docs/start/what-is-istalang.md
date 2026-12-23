@@ -1,6 +1,15 @@
 ---
 title: What Istalang is
 description: A typed language for programs that wait. A function can pause for days and carry on after a crash, because the language saves it at every await.
+references:
+  - docs/spec/01-overview/00-overview.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - website/src/content/docs/start/why-istalang.md
+  - website/src/content/docs/how-to/deliver-events.md
 ---
 
 Some work takes seconds to do and weeks to finish. An expense waits for a manager. A payment waits for a bank. An AI agent waits for someone to read its draft.

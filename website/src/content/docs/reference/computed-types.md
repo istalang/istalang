@@ -1,6 +1,16 @@
 ---
 title: Computed types and field loops
 description: Build a type from another one's fields, choose a type with a match, and write code that runs once per field.
+references:
+  - docs/spec/04-types/06-type-aliases.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/08-generics-and-traits/01-generics.md
+  - docs/spec/08-generics-and-traits/05-type-conditions.md
+  - docs/spec/08-generics-and-traits/06-shapes.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/10-expressions-and-operators/05-comprehensions.md
+  - docs/spec/11-control-flow-and-patterns/02-field-loops.md
+  - docs/spec/19-standard-library/01-prelude.md
 ---
 
 ```ista

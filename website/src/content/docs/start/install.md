@@ -1,6 +1,11 @@
 ---
 title: Install
 description: Istalang is one npm package. It brings the compiler, the test runner, the formatter and the language server.
+references:
+  - package.json
+  - website/src/content/docs/tools/cli.md
+  - website/src/content/docs/tools/editors.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
 ---
 
 You need Node.js 22.18 or later. Add the package to a project:

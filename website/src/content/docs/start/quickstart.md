@@ -1,6 +1,16 @@
 ---
 title: Quickstart
 description: Write a program that counts slowly, kill it halfway, and start it again. It carries on from the step it had reached.
+references:
+  - website/programs/greeting/main.ista
+  - website/programs/greeting/main.test.ista
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/14-persistence/00-persistence.md
+  - src/cli/log-lines.ts
+  - docs/spec/18-testing/00-testing.md
+  - website/src/content/docs/concepts/versions.md
 ---
 
 This takes five minutes. You need the package you made in [Install](/start/install/): a folder with a `package.ista`, where `npx ista run` works.

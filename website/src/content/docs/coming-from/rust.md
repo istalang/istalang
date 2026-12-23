@@ -1,6 +1,19 @@
 ---
 title: Coming from Rust
 description: Enums, match, traits, Result and ? work as you expect, and values are dropped at the end of their block. There is no borrow checker, no lifetimes to write and no impl.
+references:
+  - docs/spec/00-cheat-sheet/00-cheat-sheet.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/07-variables-and-references/03-references.md
+  - docs/spec/05-declarations/04-shared-structs.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/14-persistence/00-persistence.md
 ---
 
 You will recognize the ideas, in Python's clothes. Here is a small program, with what a Rust reader would ask about it:

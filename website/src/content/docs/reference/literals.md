@@ -1,6 +1,15 @@
 ---
 title: Literals and numbers
 description: How to write text, numbers, durations, arrays, maps, ranges and tuples, and how whole and fractional numbers behave.
+references:
+  - docs/spec/03-literals-and-values/01-literals.md
+  - docs/spec/03-literals-and-values/03-brackets.md
+  - docs/spec/03-literals-and-values/04-numbers.md
+  - docs/spec/02-lexical-structure/03-docstrings.md
+  - docs/spec/04-types/05-tuples.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/08-generics-and-traits/04-built-in-traits.md
+  - docs/spec/19-standard-library/03-built-in-types.md
 ---
 
 ```ista statements

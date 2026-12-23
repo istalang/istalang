@@ -1,6 +1,22 @@
 ---
 title: "JavaScript API: running programs"
 description: The modules a host uses. istalang/runtime runs instances over your store, and istalang/live starts a built program directly.
+references:
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - src/runtime/host/index.ts
+  - src/runtime/host/binding.ts
+  - src/runtime/host/entries/activation.ts
+  - src/runtime/host/entries/programs.ts
+  - src/runtime/host/entries/instance-calls.ts
+  - src/runtime/host/boundary/host-natives.ts
+  - src/runtime/instance-state.ts
+  - src/runtime/refusal.ts
+  - src/runtime/store.ts
+  - src/runtime/clock.ts
+  - src/live/program.ts
+  - src/definition/formats/codec.ts
+  - website/src/content/docs/how-to/own-store.md
 ---
 
 | Module | For |

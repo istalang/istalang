@@ -1,6 +1,10 @@
 ---
 title: Patterns and exhaustiveness
 description: A pattern tests a value and takes it apart, in a match that must cover every value, or in a single test with the is operator.
+references:
+  - docs/spec/11-control-flow-and-patterns/03-patterns.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/04-types/02-unions.md
 ---
 
 ```ista

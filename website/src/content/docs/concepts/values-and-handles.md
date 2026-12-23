@@ -1,6 +1,16 @@
 ---
 title: Values and handles
 description: Numbers, structs, arrays and maps are values, so everyone has their own. Shared structs, inboxes and futures are handles, so everyone has the same one.
+references:
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/07-variables-and-references/03-references.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/05-declarations/04-shared-structs.md
+  - website/src/content/docs/reference/closures.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
 ---
 
 In most languages, giving a list to a function means it may change your list. Here it can't. An array is a value, like a number:

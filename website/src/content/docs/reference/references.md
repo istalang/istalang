@@ -1,6 +1,11 @@
 ---
 title: References
 description: A parameter of type &T refers to the caller's own variable, so the function can change it.
+references:
+  - docs/spec/07-variables-and-references/03-references.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/06-functions/01-function-declarations.md
+  - docs/spec/06-functions/02-methods-and-static-functions.md
 ---
 
 ```ista

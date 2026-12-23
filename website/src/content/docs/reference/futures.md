@@ -1,6 +1,12 @@
 ---
 title: Futures and resolvers
 description: A future is a value that arrives later. Await it, race it, keep it, or let it go to cancel it.
+references:
+  - docs/spec/15-concurrency/02-futures-and-resolvers.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/19-standard-library/01-prelude.md
+  - src/stdlib/futures/futures.ista
 ---
 
 ```ista

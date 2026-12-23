@@ -1,6 +1,21 @@
 ---
 title: A tour of the language
 description: Everyday Istalang on one page, from variables to waiting for days. Enough to read any program in these docs.
+references:
+  - docs/spec/00-cheat-sheet/00-cheat-sheet.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
 ---
 
 If you know Python, TypeScript or Kotlin, most of this will look familiar. Each section ends with a link to the exact rules.

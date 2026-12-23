@@ -1,6 +1,15 @@
 ---
 title: Deploy a new version
 description: Build the new version beside the old one and load both. New work runs the new code, and running work finishes on the code it started with.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - website/src/content/docs/concepts/versions.md
+  - website/programs/shop/host.mjs
+  - website/programs/shop/server.mjs
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - website/src/content/docs/tools/runtime-api.md
+  - website/src/content/docs/how-to/node-host.md
 ---
 
 This page uses the shop from [Write a host in Node.js](/how-to/node-host/), whose server loads every file in `builds`.

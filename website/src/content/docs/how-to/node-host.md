@@ -1,6 +1,17 @@
 ---
 title: Write a host in Node.js
 description: Build your program to a JavaScript module, give it a store and your functions, and wake its instances when their time comes. Here is a whole host, ready to run.
+references:
+  - website/programs/shop/orders.ista
+  - website/programs/shop/store.mjs
+  - website/programs/shop/shop.mjs
+  - website/programs/shop/host.mjs
+  - website/programs/shop/server.mjs
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - src/runtime/store.ts
+  - website/src/content/docs/tools/runtime-api.md
 ---
 
 `ista run` is a host for development. In production your own application runs the programs: it takes requests, provides the outside calls, and keeps instances in your database. This page builds one for a small shop. It takes about twenty minutes, and the result is a host you can reuse.

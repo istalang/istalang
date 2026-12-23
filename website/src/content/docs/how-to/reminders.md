@@ -1,6 +1,11 @@
 ---
 title: Send reminders
 description: Write the reminders as a loop of their own and keep it beside the wait. It stops when the wait is over.
+references:
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - src/stdlib/time/time.ista
 ---
 
 ```ista

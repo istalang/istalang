@@ -1,6 +1,14 @@
 ---
 title: Limit what code can do
 description: A program reaches only the functions you give it. Set a budget for the work of each step and the size of what it saves, and cap memory with a worker.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - src/runtime/host/binding.ts
+  - src/runtime/run/executions/fuel.ts
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
 ---
 
 You may run code that a customer wrote, or a model. Three questions matter: what can it reach, how long can it run, and how large can it get?

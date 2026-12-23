@@ -1,6 +1,13 @@
 ---
 title: Operators
 description: What each operator does, how tightly it binds, and how to give your own types operators.
+references:
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/10-expressions-and-operators/03-precedence.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/03-literals-and-values/04-numbers.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
 ---
 
 ```ista

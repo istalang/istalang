@@ -1,6 +1,12 @@
 ---
 title: Test a workflow that takes days
 description: Give the test withClock, start the workflow with spawn, and move the clock. Two weeks pass at once.
+references:
+  - website/programs/shop/orders.ista
+  - website/programs/shop/orders.test.ista
+  - docs/spec/18-testing/00-testing.md
+  - src/stdlib/testing/testing.ista
+  - src/stdlib/time/time.ista
 ---
 
 This order is cancelled when it isn't paid within two weeks:

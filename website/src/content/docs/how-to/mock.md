@@ -1,6 +1,12 @@
 ---
 title: Replace an external call in a test
 description: mock(charge, fn(…) …) replaces a function by name for as long as you keep the result, and records every call.
+references:
+  - docs/spec/18-testing/00-testing.md
+  - src/stdlib/testing/testing.ista
+  - website/programs/shop/orders.test.ista
+  - website/programs/shop/orders.ista
+  - docs/spec/15-concurrency/01-slots.md
 ---
 
 ```ista title="pay.test.ista"
@@ -48,7 +54,7 @@ ista fn rates() -> Array<Test>: [
 That is why each `extern live` function here has a small `ista` function of its own.
 
 :::caution[Watch out]
-If you replace `fetchRate` instead, the test waits for a job that never runs, and fails after five seconds.
+If you replace `fetchRate` instead, the test waits for a job that never runs. It fails at once, and the message says to replace the `ista` function that asks for the job.
 :::
 
 ## Different answers over time

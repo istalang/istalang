@@ -1,6 +1,14 @@
 ---
 title: Built-in traits
 description: The traits behind for loops, operators, text, JSON and conversions, and what to declare so your own types join in.
+references:
+  - docs/spec/08-generics-and-traits/04-built-in-traits.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - docs/spec/15-concurrency/02-futures-and-resolvers.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
 ---
 
 ```ista

@@ -1,6 +1,11 @@
 ---
 title: select
 description: Wait for several things at once. The first to happen decides which case runs, and the others are called off.
+references:
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/15-concurrency/02-futures-and-resolvers.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
 ---
 
 ```ista

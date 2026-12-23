@@ -1,6 +1,12 @@
 ---
 title: Reactive state
 description: A state is a value a screen can change. A computed is worked out from states and keeps up by itself. You read both by calling them.
+references:
+  - src/stdlib/reactives/reactives.ista
+  - docs/spec/14-persistence/00-persistence.md
+  - website/programs/expense/form.ista
+  - skills/istalang/references/apps.md
+  - website/src/content/docs/reference/context-parameters.md
 ---
 
 A screen shows values that change, and other values that follow from them: a total, an error message, whether a button is there. If you update those by hand, sooner or later you forget one. With `/std/reactives` you say how each value follows from the others, once:

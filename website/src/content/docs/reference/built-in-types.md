@@ -1,6 +1,16 @@
 ---
 title: Built-in types and conversions
 description: The types every file can use, how text, arrays, maps and ranges behave, and when a value changes type by itself.
+references:
+  - docs/spec/04-types/01-built-in-types-and-conversions.md
+  - docs/spec/19-standard-library/03-built-in-types.md
+  - docs/spec/10-expressions-and-operators/02-operators.md
+  - docs/spec/08-generics-and-traits/01-generics.md
+  - docs/spec/08-generics-and-traits/04-built-in-traits.md
+  - docs/spec/04-types/05-tuples.md
+  - docs/spec/03-literals-and-values/04-numbers.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/06-functions/04-function-types-and-closures.md
 ---
 
 ```ista

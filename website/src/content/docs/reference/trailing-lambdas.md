@@ -1,6 +1,11 @@
 ---
 title: Trailing lambdas
 description: A function's last argument, when it is a function, can stand after the call, as a block, a short lambda, or a single call to make later.
+references:
+  - docs/spec/06-functions/05-trailing-lambdas.md
+  - docs/spec/06-functions/04-function-types-and-closures.md
+  - docs/spec/06-functions/02-methods-and-static-functions.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
 ---
 
 ```ista

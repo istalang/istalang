@@ -1,6 +1,18 @@
 ---
 title: An approval workflow
 description: Build a leave request that waits days for a manager, reminds them every morning, and gives up after five days.
+references:
+  - website/programs/approval/leave.ista
+  - website/programs/approval/leave.test.ista
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/18-testing/00-testing.md
+  - website/src/content/docs/how-to/deliver-events.md
 ---
 
 You will write one function that does the work of a state table, a reminder job and a timeout checker. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/).

@@ -1,6 +1,20 @@
 ---
 title: An AI agent that waits for people
 description: Build an agent that drafts with a model, searches with a slow tool, and waits for a person's verdict. Kill it while it waits, and it doesn't pay the model twice.
+references:
+  - website/programs/agent/research.ista
+  - website/programs/agent/main.ista
+  - website/programs/agent/host.mjs
+  - website/programs/agent/research.test.ista
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/18-testing/00-testing.md
+  - website/src/content/docs/tools/runtime-api.md
+  - website/src/content/docs/how-to/deliver-events.md
 ---
 
 An agent's work is mostly waiting: seconds for a model, minutes for a tool, days for the person who must approve. You will write that as one loop. It takes about fifteen minutes, and it assumes you have [installed `ista`](/start/install/). It needs no model: a stand-in answers, and you put yours in its place at the end.

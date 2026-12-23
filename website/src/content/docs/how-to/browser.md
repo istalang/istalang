@@ -1,6 +1,16 @@
 ---
 title: Run a program in the browser
 description: Build the program to a module and import it in your page. The page is the host. It shows what the program says and tells it of clicks.
+references:
+  - website/programs/timer/timer.ista
+  - website/programs/timer/page.html
+  - website/programs/timer/page.mjs
+  - src/live/program.ts
+  - src/runtime/host/boundary/host-natives.ts
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/15-concurrency/04-select.md
+  - src/runtime/store.ts
+  - website/src/content/docs/concepts/durable-and-live.md
 ---
 
 A built program is plain JavaScript, so it runs in a page like any other module. This tea timer counts down, and can be stopped:

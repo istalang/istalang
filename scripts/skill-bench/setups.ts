@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import process from 'node:process';
 import { benchRoot, type Files } from './tasks.ts';
 
 export interface Setup {
@@ -19,7 +20,8 @@ export interface Setup {
 
 // biome-ignore lint/security/noSecrets: a commit's hash.
 const guideCommit = 'f3d4b37d80d912e17a1d5db875e844c5a5cf5a0e';
-const skill = join(benchRoot, '../../skills/istalang');
+/** The skill measured: the one we ship, or a draft of it in the folder `SKILL_BENCH_SKILL` names. */
+const skill = process.env['SKILL_BENCH_SKILL'] ?? join(benchRoot, '../../skills/istalang');
 const noReferences: Files = new Map();
 
 const setups = {

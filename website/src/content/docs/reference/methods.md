@@ -1,6 +1,12 @@
 ---
 title: Methods and static functions
 description: A function whose first parameter is called self can be called with a dot, on any type.
+references:
+  - docs/spec/06-functions/02-methods-and-static-functions.md
+  - docs/spec/05-declarations/02-structs.md
+  - docs/spec/06-functions/04-function-types-and-closures.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/13-modules-and-packages/01-modules.md
 ---
 
 ```ista

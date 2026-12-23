@@ -1,6 +1,14 @@
 ---
 title: Set up your coding agent
 description: Give your agent the Istalang skill, which ships with the package. It teaches the language in one short file, and tells the agent to check what it writes.
+references:
+  - package.json
+  - website/src/pages/skill.md.ts
+  - website/src/pages/references/[name].md.ts
+  - website/src/docs/markdown-twins.ts
+  - src/cli/commands/check.ts
+  - website/src/content/docs/tools/compiler-errors.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
 ---
 
 Models have seen little Istalang, so without help they write Python or TypeScript and guess. The skill corrects that. It is one file for daily work, with a few more that the agent opens when it needs them.

@@ -1,6 +1,12 @@
 ---
 title: Editors
 description: ista lsp is a language server, so any editor that speaks the Language Server Protocol can use it. For VS Code there is an extension.
+references:
+  - src/editor/lsp/server.ts
+  - src/cli/commands/lsp.ts
+  - .vscode/extensions/ista/package.json
+  - src/editor/vscode-client/server-command.ts
+  - src/editor/vscode-client/extension.ts
 ---
 
 With the language server your editor shows errors as you type, completes names, shows a function's types and docs, goes to a definition, finds uses, renames, formats, and offers fixes for some errors.

@@ -1,6 +1,10 @@
 ---
 title: Packages
 description: A package is a folder with a package.ista. Dependencies come straight from Git, are pinned, and are kept in your repository.
+references:
+  - docs/spec/13-modules-and-packages/02-packages.md
+  - docs/spec/13-modules-and-packages/01-modules.md
+  - src/stdlib/package/package.ista
 ---
 
 ```ista title="package.ista"

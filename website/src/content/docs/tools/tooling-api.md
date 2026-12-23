@@ -1,6 +1,14 @@
 ---
 title: "JavaScript API: building tools"
 description: istalang/formatter formats code. istalang/documentation checks the examples in your docs, colors code as the compiler reads it, and describes modules.
+references:
+  - src/documentation/index.ts
+  - src/documentation/examples.ts
+  - src/documentation/checking.ts
+  - src/documentation/declarations.ts
+  - src/documentation/summaries.ts
+  - src/formatter/format.ts
+  - src/editor/language-service/semantic-tokens/semantic-tokens.ts
 ---
 
 Both need Node.js. They are for editors, documentation sites and scripts.

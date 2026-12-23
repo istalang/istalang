@@ -1,6 +1,20 @@
 ---
 title: Coming from a workflow engine
 description: You know durable execution from Temporal, Restate or Step Functions. Here the language saves the program itself, so there is no replay, no list of forbidden calls and no server to run.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/19-standard-library/02-standard-modules.md
+  - src/stdlib/futures/futures.ista
+  - website/src/content/docs/concepts/versions.md
+  - website/src/content/docs/how-to/deploy.md
+  - website/src/content/docs/how-to/idempotent-calls.md
+  - website/src/content/docs/how-to/node-host.md
 ---
 
 You already know why this is worth having. This page says how the same ideas look here, and what you can stop doing.

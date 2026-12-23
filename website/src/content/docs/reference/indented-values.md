@@ -1,6 +1,10 @@
 ---
 title: Indented values
 description: Write a struct, a map or an array as an indented block, one entry per line, with no brackets.
+references:
+  - docs/spec/03-literals-and-values/02-indented-values.md
+  - docs/spec/02-lexical-structure/01-source-text.md
+  - docs/spec/05-declarations/02-structs.md
 ---
 
 ```ista

@@ -1,6 +1,12 @@
 ---
 title: Log, and see where an instance waits
 description: Write records with std log. Name the places where your workflow waits, and your host can tell you which one an instance is at.
+references:
+  - src/stdlib/log/log.ista
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/14-persistence/00-persistence.md
+  - src/runtime/instance-state.ts
+  - src/cli/log-lines.ts
 ---
 
 ```ista

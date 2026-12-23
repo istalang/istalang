@@ -1,6 +1,15 @@
 ---
 title: Deliver an event to a running workflow
 description: Give the workflow an inbox and a small function that puts the event in it. Your host calls that function in the instance, by name.
+references:
+  - website/programs/shop/orders.ista
+  - website/programs/shop/host.mjs
+  - website/programs/shop/server.mjs
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - website/src/content/docs/how-to/node-host.md
 ---
 
 A payment arrives, a manager clicks "approve", a sensor reports. The workflow that waits for it is one of thousands. This page uses the shop from [Write a host in Node.js](/how-to/node-host/). Build that first if you want to follow along.

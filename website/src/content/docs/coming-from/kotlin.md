@@ -1,6 +1,19 @@
 ---
 title: Coming from Kotlin
 description: Null safety, data classes, trailing lambdas and structured concurrency carry over. Classes, inheritance and exceptions don't exist, and a suspended function can outlive the process.
+references:
+  - docs/spec/00-cheat-sheet/00-cheat-sheet.md
+  - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
+  - docs/spec/08-generics-and-traits/02-traits.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/05-declarations/04-shared-structs.md
+  - docs/spec/15-concurrency/04-select.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/14-persistence/00-persistence.md
+  - website/src/content/docs/reference/context-parameters.md
 ---
 
 Much of this will look familiar with other punctuation. Here is a small program, with what a Kotlin reader would ask about it:

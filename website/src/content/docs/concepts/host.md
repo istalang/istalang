@@ -1,6 +1,16 @@
 ---
 title: The host
 description: A program has no network, files or database. It declares what it needs with extern, and your application, its host, provides it as JavaScript functions.
+references:
+  - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
+  - docs/spec/14-persistence/00-persistence.md
+  - website/src/content/docs/how-to/node-host.md
+  - website/src/content/docs/how-to/idempotent-calls.md
+  - website/src/content/docs/how-to/limit-code.md
+  - src/cli/host-module.ts
+  - docs/spec/18-testing/00-testing.md
 ---
 
 An Istalang program can compute and wait. Everything else, such as sending an email, reading a table or asking a person, is done by the application it runs in. That application is its **host**.

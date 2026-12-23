@@ -1,6 +1,12 @@
 ---
 title: Context parameters
 description: A function lists with using what it needs from around it. Callers provide it once, and every call inside gets it by name.
+references:
+  - docs/spec/06-functions/01-function-declarations.md
+  - docs/spec/06-functions/04-function-types-and-closures.md
+  - docs/spec/06-functions/03-overloading.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - src/stdlib/_contexts/_contexts.ista
 ---
 
 ```ista

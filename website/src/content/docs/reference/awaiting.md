@@ -1,6 +1,15 @@
 ---
 title: Awaiting and jobs
 description: What await saves, how to do outside work with a job, what stays the same when code runs again, and the limits.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/06-functions/01-function-declarations.md
+  - docs/spec/15-concurrency/02-futures-and-resolvers.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
+  - website/src/content/docs/concepts/awaits-and-commits.md
+  - src/stdlib/runtime/runtime.ista
 ---
 
 ```ista

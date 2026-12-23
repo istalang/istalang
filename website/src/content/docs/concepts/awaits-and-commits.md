@@ -1,6 +1,12 @@
 ---
 title: Awaits and commits
 description: Durable code is saved at every await. What runs between two awaits is saved together, or runs again.
+references:
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/09-marks/01-marks-and-the-data-rule.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
+  - docs/spec/19-standard-library/02-standard-modules.md
+  - website/src/content/docs/how-to/idempotent-calls.md
 ---
 
 An `ista async fn` runs in memory until it reaches an `await`. There the runtime saves the whole program: its variables, where it stands, and what it waits for. That is a **commit**. The process can then stop, for a second or for a month, and the program carries on from that line.

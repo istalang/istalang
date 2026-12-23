@@ -1,6 +1,17 @@
 ---
 title: A payment that undoes itself
 description: Build an order that reserves stock, charges a card and books a courier. If a later step fails, the finished ones are undone, newest first.
+references:
+  - website/programs/payment/order.ista
+  - website/programs/payment/order.test.ista
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - website/src/content/docs/reference/closures.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/15-concurrency/03-inboxes.md
+  - docs/spec/07-variables-and-references/01-variables.md
+  - docs/spec/18-testing/00-testing.md
+  - website/src/content/docs/how-to/idempotent-calls.md
 ---
 
 When the courier can't come, the customer must get their money back and the lamp must go back on the shelf. You will write each undo beside the step it undoes, once. It takes about ten minutes, and it assumes you have [installed `ista`](/start/install/).

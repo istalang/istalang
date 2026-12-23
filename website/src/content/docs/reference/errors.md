@@ -1,6 +1,12 @@
 ---
 title: Result, ? and panic
 description: A function that can fail returns a Result. ? passes a failure on, try and catch handle it in place, and panic is for bugs.
+references:
+  - docs/spec/12-errors-and-panics/00-errors-and-panics.md
+  - docs/spec/10-expressions-and-operators/04-optionals.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/17-programs-and-the-host/01-program-structure.md
+  - docs/spec/17-programs-and-the-host/03-host-interface.md
 ---
 
 ```ista

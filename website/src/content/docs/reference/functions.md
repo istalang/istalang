@@ -1,6 +1,13 @@
 ---
 title: Functions and parameters
 description: A function gives its last value. Parameters can have defaults, be named at the call, and collect the rest.
+references:
+  - docs/spec/06-functions/01-function-declarations.md
+  - docs/spec/14-persistence/00-persistence.md
+  - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
+  - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
+  - docs/spec/05-declarations/05-annotations.md
+  - docs/spec/06-functions/05-trailing-lambdas.md
 ---
 
 ```ista

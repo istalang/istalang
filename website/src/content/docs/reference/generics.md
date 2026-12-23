@@ -1,6 +1,11 @@
 ---
 title: Generics
 description: Functions and types can take types as parameters. Calls work them out from the arguments.
+references:
+  - docs/spec/08-generics-and-traits/01-generics.md
+  - docs/spec/08-generics-and-traits/05-type-conditions.md
+  - docs/spec/04-types/02-unions.md
+  - docs/spec/04-types/03-literal-types.md
 ---
 
 ```ista
