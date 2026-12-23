@@ -15,7 +15,7 @@
  */
 
 /** Pages of a section under a heading of their own. */
-export interface PageGroup {
+interface PageGroup {
   readonly label: string;
   readonly pages: readonly string[];
 }
