@@ -73,6 +73,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
 - run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files (`<sweep>-<n>.test.ts` in the quick tier) → `sliceOf` (`test/slices.ts`)
+- end a test that hangs without yielding → done for every test, past its own limit (`test/hang-watch.ts`): give a test the limit it needs, no watch of its own
 - save by day what a night's run spends (`npm run test:nightly`) → `isNightly` (`test/nightly.ts`); a property's random cases are shared already: state its whole `numRuns`, and a day's run draws one in five (`test/random-runs.ts`), so never assert on how many cases ran
 - give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `longTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - hold a whole vitest run to a time limit → `runLimitsPlugin`, `runLimit` (`test/run-limits.ts`, `test/timeouts.ts`); past it the run and all it started are killed, exit code 124
