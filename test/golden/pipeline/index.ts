@@ -14,6 +14,7 @@
 
 import { join } from 'node:path';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
+import { overCheckedStd } from '../../../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
@@ -77,10 +78,28 @@ interface CompileChoices {
   readonly starts?: readonly string[];
 }
 
+/** The module `text` at `path` in `directory` and the program it loads into, over the checked std. */
+export function loadedAt(directory: string, path: string, text: string) {
+  return overCheckedStd(testSideRunner, (std) => loadedApart(directory, path, text, std));
+}
+
+/** What `loadedAt` gives, its checker taking over nothing. */
+export function loadedApart(directory: string, path: string, text: string, previous?: Program) {
+  const id = moduleIdIn(join(directory, path), directory);
+  const { program } = loadProject(directory, [], {
+    buffers: [{ id, label: path, read: () => text }],
+    sideRunner: testSideRunner,
+    previous,
+  });
+  return { program, id };
+}
+
 /**
  * The module `text` at `path` in `directory` compiled as `choices` say; or the first error it
  * reports. The project is loaded as `ista` loads one from disk (`loadProject`), its other modules,
- * host module and layout read there; in-memory cases load through `batchOf` instead.
+ * host module and layout read there; in-memory cases load through `batchOf` instead. A program to
+ * prepare starts from no checked std: what is done to it comes before anything was asked of the std,
+ * as numbering its identities before every std one (../../sweep/checks/numbering.ts).
  */
 export function compiledAt(
   directory: string,
@@ -88,11 +107,8 @@ export function compiledAt(
   text: string,
   { prepare, starts }: CompileChoices = {},
 ): Compiled | { readonly problem: string } {
-  const id = moduleIdIn(join(directory, path), directory);
-  const { program } = loadProject(directory, [], {
-    buffers: [{ id, label: path, read: () => text }],
-    sideRunner: testSideRunner,
-  });
+  const { program, id } =
+    prepare === undefined ? loadedAt(directory, path, text) : loadedApart(directory, path, text);
   prepare?.(program, id);
   const compilation = compileProgram(program, id, { starts });
   if (compilation.kind === 'compiled') {

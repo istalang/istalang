@@ -14,6 +14,7 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compileTests } from '../../compiler/compile.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
@@ -135,15 +136,17 @@ function reportOf({ title, outcome }: TestReport): string {
 
 /**
  * The program of the test modules `paths` name in `cwd`, the package's own without any, as `ista
- * test` loads it, and what it couldn't load, a path naming nothing among them.
+ * test` loads it, and what it couldn't load, a path naming nothing among them. Only tests give a
+ * `previous`, whose unchanged trees it reuses (`ProjectOptions.previous`): the std's.
  */
 export function testProgramOf(
   cwd: string,
   paths: readonly string[],
   sideRunner: SideProgramRunner,
+  previous?: Program,
 ) {
   const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
-  const { program, unloadable } = loadProject(cwd, found.modules, { sideRunner });
+  const { program, unloadable } = loadProject(cwd, found.modules, { sideRunner, previous });
   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
   return { program, unloadable: [...missing, ...unloadable] };
 }

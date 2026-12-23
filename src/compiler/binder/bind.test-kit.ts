@@ -54,12 +54,13 @@ export function stdProgramOf(
   roots?: readonly string[],
   sideRunner?: SideProgramRunner,
 ): Program {
-  const program = stdProgramApart(files, previous, roots, sideRunner);
   const isShared = sideRunner === undefined || sideRunner === testSideRunner;
-  if (previous === undefined && isShared) {
-    startFrom(program, () => checkedStd(sideRunner));
+  if (previous !== undefined || !isShared) {
+    return stdProgramApart(files, previous, roots, sideRunner);
   }
-  return program;
+  return overCheckedStd(sideRunner, (std) => ({
+    program: stdProgramApart(files, std, roots, sideRunner),
+  })).program;
 }
 
 /** `stdProgramOf`, its checker taking over nothing. */
@@ -99,6 +100,19 @@ function checkedStd(sideRunner: SideProgramRunner | undefined): Program {
     diagnose(program);
     return program;
   });
+}
+
+/**
+ * What `load` makes given the std's trees, its program taking over what is checked already of the
+ * std for `sideRunner`, once it is checked: how `stdProgramOf` and a test loading a project share it.
+ */
+export function overCheckedStd<Loaded extends { readonly program: Program }>(
+  sideRunner: SideProgramRunner | undefined,
+  load: (std: Program) => Loaded,
+): Loaded {
+  const loaded = load(reusedBase('std-only', stdEnvironment()));
+  startFrom(loaded.program, () => checkedStd(sideRunner));
+  return loaded;
 }
 
 const bases = new Map<string, Program>();
