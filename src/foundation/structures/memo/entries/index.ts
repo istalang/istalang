@@ -138,8 +138,8 @@ export class Entries<Note> {
       revision: previous,
       unchanged: new UnchangedEntries(this.#tables, (read) => {
         const input = named(this.#inputs, read.input);
-        // Read apart from `#inputReads`: keeping each of a program's tens of thousands of reads there
-        // cost an edit a fifth more than reading again the few its entries then ask for.
+        // Read apart from `#inputReads`: keeping a program's tens of thousands of reads there cost
+        // an edit a fifth more than reading again the few its entries then ask for.
         return input.equal(read.answer, input.read(...read.args));
       }),
     };

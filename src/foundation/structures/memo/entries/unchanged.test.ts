@@ -89,6 +89,37 @@ describe('unchanged entries', () => {
     expect(read).toBe(3);
   });
 
+  it('compare an input once in each of two revisions made from one and asked by turns', () => {
+    const inputs = [0, 1, 2, 3, 4];
+    let compared = 0;
+    const revision = (previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const input = entries.input({
+        name: 'input',
+        read: (at: number) => at,
+        equal: (first, second) => {
+          compared += 1;
+          return first === second;
+        },
+      });
+      const shared = entries.table<'shared', number>({
+        name: 'shared',
+        compute: () => inputs.reduce((sum, at) => sum + input(at), 0),
+      });
+      const readers = entries.table<number, number>({
+        name: 'readers',
+        compute: (key) => shared.get('shared') + key,
+      });
+      return { entries, readers };
+    };
+    const base = revision();
+    const answers = keys.map((key) => base.readers.get(key));
+    const revisions = [revision(base.entries), revision(base.entries)];
+    const byTurns = keys.map((key) => revisions.map(({ readers }) => readers.get(key)));
+    expect(byTurns).toEqual(answers.map((answer) => [answer, answer]));
+    expect(compared).toBe(revisions.length * inputs.length);
+  });
+
   it('read no input past one that changed', () => {
     const revision = (names: readonly string[], previous?: Entries<string>) => {
       const read: string[] = [];

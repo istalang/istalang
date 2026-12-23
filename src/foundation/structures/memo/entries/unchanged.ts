@@ -5,8 +5,9 @@
  * of modules cost a second an edit, nearly all of it on what no edit touched.
  *
  * - An input's answer is compared once with each answer an earlier revision logged, and an entry is
- *   judged once, however many read them. One a later revision judged since is judged again where an
- *   earlier one asks, which answers the same.
+ *   judged once, however many read them. Where revisions made from one are asked by turns, each
+ *   stamps over what the other judged, so an entry a revision holds stands without its stamp, and
+ *   only what didn't stand is judged again.
  * - Reads are judged in the order made, up to the first that changed, as replay does: what an entry
  *   read after it may no longer be there to read (a node of a tree since edited).
  * - A cycle's member never stands, nor does what read one: a stand-in's own input reads are in no
@@ -52,13 +53,14 @@ export class UnchangedEntries<Note> {
     if (entry.judgedBy !== this.#number) {
       // Notes are those of the entries read, which stand where the reads before them do.
       entry.isAlike =
-        isTakeable(entry) &&
-        entry.log.every(
-          (read) =>
-            read.kind === 'notes' ||
-            (read.kind === 'input' ? this.answersAlike(read) : this.stands(read.entry)),
-        ) &&
-        this.#holds(entry);
+        this.#entriesOf(entry).get(entry.key) === entry ||
+        (isTakeable(entry) &&
+          entry.log.every(
+            (read) =>
+              read.kind === 'notes' ||
+              (read.kind === 'input' ? this.answersAlike(read) : this.stands(read.entry)),
+          ) &&
+          this.#holds(entry));
       entry.judgedBy = this.#number;
     }
     return entry.isAlike;
@@ -70,11 +72,16 @@ export class UnchangedEntries<Note> {
    * whose notes would then be read twice.
    */
   #holds(entry: Entry<Note>): boolean {
-    const { entries } = named(this.#tables, entry.table);
+    const entries = this.#entriesOf(entry);
     const held = entries.get(entry.key);
     if (held === undefined) {
       entries.set(entry.key, entry);
     }
     return held === undefined || held === entry;
+  }
+
+  /** The entries this revision holds in the table of `entry`. */
+  #entriesOf(entry: Entry<Note>): Map<unknown, Entry<Note>> {
+    return named(this.#tables, entry.table).entries;
   }
 }
