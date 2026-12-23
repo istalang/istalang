@@ -2,7 +2,7 @@
  * `ista test [paths…]` (§18): compile the test modules under the given files and directories, or
  * under the project root without any, into one program, and run each test of every `@Suite`
  * function in a fresh instance on a fresh runtime (runtime/testing/). Nothing runs unless the
- * whole program checks clean; diagnostics go to the error stream as `check` renders them.
+ * test modules and the code they use check clean; diagnostics go to the error stream as `check` renders them.
  *
  * The output is one line per test, its mark and full title, a failure followed by its message,
  * trace and the log records its instances committed, then a count. A test waiting on a timer waits
@@ -13,7 +13,7 @@
 
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { compileTests, diagnose } from '../../compiler/compile.ts';
+import { compileTests } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
@@ -82,8 +82,8 @@ async function testModules(
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
-  reportDiagnostics(diagnose(program), environment.writeError);
   const compiled = compileTests(program);
+  reportDiagnostics(compiled.diagnostics, environment.writeError);
   if (compiled.kind !== 'compiled') {
     if (compiled.kind === 'noTests') {
       environment.writeError('ista: no test found.\n');

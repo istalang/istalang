@@ -64,7 +64,7 @@ export function describeProgram(
   options: LoweringOptions = {},
 ): DescribedProgram {
   const lowered = lowerProgram(checker, roots, options, (pass) => {
-    const exported = exportedConstants(pass, roots.constants);
+    const exported = exportedConstants(pass, roots.constants, options.used);
     const starts = exported.functions.flatMap((target) => {
       const startable = startableOf(pass, target);
       return startable === undefined ? [] : [startable];

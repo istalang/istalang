@@ -40,6 +40,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import { lambdaRunBy } from '../../../../checker/surface/declared/constants/constant-form.ts';
 import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
+import { mentionsError } from '../../../../checker/types/parts/type-parts.ts';
 import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-marks.ts';
 import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
@@ -147,6 +148,9 @@ function functionStartable(lowering: Lowering, target: InstanceEntry): Startable
   const substitution = substitutionOf(target.instance);
   const instantiated = (type: Type) => substitute(type, substitution, checker.typeRules);
   const written = tables.declared.writtenSignatureOf(declaration);
+  if (hasMistakenSignature(written.parameters, written.result)) {
+    return undefined;
+  }
   const parameters = written.parameters.map((parameter) => ({
     ...parameter,
     type: instantiated(parameter.type),
@@ -171,11 +175,25 @@ function functionStartable(lowering: Lowering, target: InstanceEntry): Startable
   });
 }
 
+/**
+ * Whether a function of this signature holds a mistake there, which hides whether it is a start and
+ * its key (unread-starts.ts).
+ */
+export function hasMistakenSignature(
+  parameters: readonly { readonly type: Type }[],
+  result: Type,
+): boolean {
+  return [result, ...parameters.map(({ type }) => type)].some(mentionsError);
+}
+
 /** A lambda a constant holds, started as the function type its place gives it. */
 function lambdaStartable(lowering: Lowering, held: HeldLambda): Startable | undefined {
   const { checker } = lowering;
   // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
   const signature = held.type;
+  if (hasMistakenSignature(signature.parameters, signature.result)) {
+    return undefined;
+  }
   const code = codeOf(checker, signature.mark, signature.result);
   const declared = {
     hasBody: true,

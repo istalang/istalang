@@ -73,13 +73,17 @@ export function optimize(definition: Definition): Definition {
  */
 export function optimizedEntry(code: CodeFunction, types: readonly RunType[]): CodeFunction {
   let current = code;
+  // Each transformation is pure, so one run on an entry no other has changed since does nothing: the
+  // entry is settled once as many in a row as there are left it alone.
+  let settled = 0;
   for (let round = 0; round < roundLimit; round += 1) {
-    const before = current;
     for (const transform of transformations) {
-      current = transform(current, entryFacts(current, types));
-    }
-    if (current === before) {
-      return withCompactRegisters(current);
+      const next = transform(current, entryFacts(current, types));
+      settled = next === current ? settled + 1 : 0;
+      current = next;
+      if (settled === transformations.length) {
+        return withCompactRegisters(current);
+      }
     }
   }
   return unreachable(`Optimizing ${code.name} didn't settle in ${String(roundLimit)} rounds.`);

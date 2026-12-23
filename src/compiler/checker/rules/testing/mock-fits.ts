@@ -23,7 +23,7 @@ import { stdModuleId } from '../../../program/module-ids.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
@@ -66,12 +66,12 @@ export class MockFits {
     });
   }
 
-  /** Reports the replacements in `module`'s functions that do more than their targets. */
-  check(module: ModuleId): void {
+  /** Reports the replacements in the functions of `items`, of `module`, that do more than their targets. */
+  check(module: ModuleId, items: ModuleItems): void {
     if (this.#mocks().length === 0) {
       return;
     }
-    for (const declaration of functionsOf({ items: this.#checker.inputs.itemsOf(module) })) {
+    for (const declaration of functionsOf({ items })) {
       this.#reports.get(declaration, module);
     }
   }

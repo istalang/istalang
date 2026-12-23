@@ -17,7 +17,7 @@ import { batchOf } from '../../../test/conformance/harness/batch.ts';
 import { sampleOf } from '../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import type { ModuleDiagnostics } from '../compile.ts';
+import type { ModuleDiagnostics } from '../module-diagnostics.ts';
 import { parseText } from '../parser/parse.test-kit.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';

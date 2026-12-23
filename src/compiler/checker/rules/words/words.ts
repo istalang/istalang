@@ -38,7 +38,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { ParameterWords } from '../../../syntax/types/signatures.ts';
 import type { NestedParameter } from '../../check.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import { referenceParameters } from '../../surface/flow/flow-graph.ts';
@@ -93,9 +93,9 @@ export class Words {
     });
   }
 
-  /** Reports what the rule finds in `module`'s functions. */
-  check(module: ModuleId): void {
-    for (const declaration of functionsOf({ items: this.#checker.inputs.itemsOf(module) })) {
+  /** Reports what the rule finds in the functions of `items`, of `module`. */
+  check(module: ModuleId, items: ModuleItems): void {
+    for (const declaration of functionsOf({ items })) {
       this.#reports.get(declaration, module);
     }
   }

@@ -4,8 +4,9 @@
  * Lowering starts from `main`, or from a test program's suites (§18), and compiles every entry it
  * reaches, through a worklist (tables/tables.ts), each by its kind's row of the kind table
  * (entry-kinds.ts), and the runtime's loop serving jobs once it reaches `delegate` (§14), as the
- * program's job server. Lowering runs only on a program the checker accepted, so it reports
- * nothing; anything it can't lower is a bug in an earlier phase and throws.
+ * program's job server. Lowering reads only code the checker accepted, checked beforehand or as
+ * lowering names it (checked-reading.ts), so it reports nothing; anything else it can't lower is a
+ * bug in an earlier phase and throws.
  *
  * An entry only the std decides is taken over from a program over the same std lowered before
  * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
@@ -21,16 +22,16 @@ import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { CheckedConstant, Checker } from '../checker/check.ts';
+import type { Checker } from '../checker/check.ts';
 import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
-import type { ModuleId } from '../program/module-ids.ts';
+import type { UsedCode } from '../checker/surface/used-code.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
+import { cleanCodeOnly, unlessMistaken, usedCodeOnly } from './checked-reading.ts';
 import type { Lowering } from './context.ts';
-import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
+import { LoweredMistake } from './declared-types.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import {
   type StartClash,
@@ -44,9 +45,9 @@ import {
   startableOf,
   startables,
 } from './synthesized/boundary/starts/starts.ts';
+import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
-import { ownerInstance, ownerModule, rootInstance } from './tables/instances/index.ts';
+import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
@@ -66,6 +67,13 @@ export interface LoweringOptions {
    * checked clean, never meets one.
    */
   readonly checkedClean?: CheckedClean | undefined;
+  /**
+   * Where given, the code this lowering uses, each declaration checked as it is first named
+   * (`usedCodeOnly`), as a build lowers one. An entry holding a mistake is left unwritten and the
+   * rest lowered, so one build finds every mistake in what it uses; the lowering then stops
+   * (`LoweredMistake`) before its tables are finished.
+   */
+  readonly used?: UsedCode | undefined;
 }
 
 /**
@@ -75,7 +83,7 @@ export interface LoweringOptions {
 export function tablesOf(
   checker: Checker,
   rebindable: boolean,
-  { std = stdLoweringOf(checker.program), order, fold = true, checkedClean }: LoweringOptions,
+  { std = stdLoweringOf(checker.program), order, fold = true, checkedClean, used }: LoweringOptions,
 ): DefinitionTables {
   const kept = std.of({ rebindable });
   return new DefinitionTables(checker, {
@@ -85,56 +93,8 @@ export function tablesOf(
     fold,
     ...(order === undefined ? {} : { order }),
     ...(checkedClean === undefined ? {} : cleanCodeOnly(checker, checkedClean)),
+    ...(used === undefined ? {} : usedCodeOnly(checker, used)),
   });
-}
-
-/**
- * What a lowering reads of `checker` and names entries by, giving a declaration's key and a body only
- * once `checkedClean` says everything checked holds no error, and a constant only with its value,
- * else stopping lowering there (`LoweredMistake`), before any of the body reading it is written: a
- * constant with none failed, its own call's failure reported.
- *
- * A key is asked for first, before any body: a call's argument may hold a lambda of a constant
- * declared twice (4005), whose two declarations no key tells apart.
- */
-function cleanCodeOnly(
-  checker: Checker,
-  checkedClean: CheckedClean,
-): { readonly declared: DeclaredTypes; readonly keys: EntryKeys } {
-  const declared = declaredTypesOf(checker);
-  const keys = entryKeysOf(checker);
-  const cleanModules = new Map<ModuleId, boolean>();
-  const valued = (constant: CheckedConstant | undefined) => {
-    if (constant !== undefined && constant.form === undefined) {
-      throw new LoweredMistake('A constant lowered code reads has no value.');
-    }
-    return constant;
-  };
-  return {
-    declared: {
-      ...declared,
-      bodyOf: (owner) => {
-        const body = declared.bodyOf(owner);
-        if (!checkedClean(ownerModule(checker, owner), ownerInstance(owner)?.declaration)) {
-          throw new LoweredMistake('A body lowered holds a mistake checking reported.');
-        }
-        return body;
-      },
-      constantOf: (declaration) => valued(declared.constantOf(declaration)),
-      constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
-      writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)),
-    },
-    keys: {
-      ...keys,
-      declaration: (declaration) => {
-        const module = checker.moduleOf(declaration);
-        if (!memo(cleanModules, module, () => checkedClean(module))) {
-          throw new LoweredMistake('A declaration named stands in a module holding a mistake.');
-        }
-        return keys.declaration(declaration);
-      },
-    },
-  };
 }
 
 /**
@@ -187,13 +147,19 @@ export function lowerProgram<Prepared>(
   options: LoweringOptions,
   prepare: Preparing<Prepared>,
 ): LoweredProgram<Prepared> {
+  const { used } = options;
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
+  if (main !== undefined && names === undefined) {
+    used?.use(main);
+  }
   const mainStart =
     main === undefined
       ? undefined
       : startableOf(lowering, { kind: 'instance', instance: rootInstance(checker, main) });
-  if (main !== undefined && mainStart === undefined) {
+  const unread = used === undefined ? new Set() : unreadStarts(checker, names, used);
+  const isMistaken = used !== undefined && (names !== undefined || used.holdsMistake());
+  if (main !== undefined && mainStart === undefined && !isMistaken && !unread.has(main)) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
   const every = startables(lowering);
@@ -210,10 +176,14 @@ export function lowerProgram<Prepared>(
     mainStart !== undefined && wanted.some(({ key }) => key === mainStart.key)
       ? mainStart.key
       : undefined;
-  lowerFromStarts(lowering, wanted);
-  const jobServer = lowerReached(checker, tables, (lowerEntry) =>
-    tables.lowerFieldDefaults(lowerEntry),
-  );
+  lowerFromStarts(lowering, wanted, used);
+  const jobServer = lowerReached(checker, tables, {
+    reach: (lowerEntry) => tables.lowerFieldDefaults(lowerEntry),
+    used,
+  });
+  if (unread.size > 0) {
+    throw new LoweredMistake("A mistake hides whether something is a start, or a start's key.");
+  }
   const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
@@ -296,7 +266,12 @@ export function lowerTests(
     run: indexOf(runner(testingFunctions.run)),
     suites: suites.map(({ title, declaration }) => ({ title, function: indexOf(declaration) })),
   } as const;
-  lowerFromStarts(lowering, startables(lowering));
+  const { used } = options;
+  const unread = used === undefined ? new Set() : unreadStarts(checker, undefined, used);
+  lowerFromStarts(lowering, startables(lowering), used);
+  if (unread.size > 0) {
+    throw new LoweredMistake("A mistake hides whether something is a start, or a start's key.");
+  }
   return tables.finish(purpose);
 }
 
@@ -307,11 +282,12 @@ export function lowerTests(
 function lowerFromStarts(
   lowering: { readonly checker: Checker; readonly tables: DefinitionTables },
   starts: readonly Startable[],
+  used: UsedCode | undefined,
 ): void {
   for (const startable of starts) {
     listStart(lowering, startable);
   }
-  lowerReached(lowering.checker, lowering.tables);
+  lowerReached(lowering.checker, lowering.tables, { used });
 }
 
 /**
@@ -322,7 +298,13 @@ function lowerFromStarts(
 export function lowerReached(
   checker: Checker,
   tables: DefinitionTables,
-  reach: DefinitionTables['lowerReached'] = (lowerEntry) => tables.lowerReached(lowerEntry),
+  {
+    reach = (lowerEntry) => tables.lowerReached(lowerEntry),
+    used,
+  }: {
+    readonly reach?: DefinitionTables['lowerReached'];
+    readonly used?: UsedCode | undefined;
+  } = {},
 ): FunctionId | undefined {
   const runtime = runtimeFunctionsOf(checker);
   const server =
@@ -334,7 +316,12 @@ export function lowerReached(
     if (delegates && server !== undefined) {
       tables.index(server);
     }
-    return loweredEntry({ checker, tables }, entry);
+    return used === undefined
+      ? loweredEntry({ checker, tables }, entry)
+      : unlessMistaken(used, () => loweredEntry({ checker, tables }, entry));
   });
+  if (used?.holdsMistake() === true) {
+    throw new LoweredMistake('Code a build uses holds a mistake.');
+  }
   return server === undefined ? undefined : tables.numbered(server);
 }

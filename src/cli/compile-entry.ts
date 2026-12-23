@@ -1,6 +1,6 @@
 /**
  * The program a command runs or builds (§17.1, proposal 18): the one rooted at the entry module,
- * compiled once it checks clean, of every start, which needs a `live async fn main()` there, or
+ * compiled once the code it uses checks clean, of every start, which needs a `live async fn main()` there, or
  * only those named (`ista build --start`), its interface described when asked
  * (`ista build --interface`). An entry is
  * named as a program of the package the toolchain runs in (its manifest's `programs`, `main` by
@@ -21,7 +21,6 @@ import {
   compileProgram,
   type DescribedBuild,
   diagnose,
-  diagnoseForRelease,
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
@@ -71,24 +70,25 @@ export function compiledEntry(
       readonly path: string;
     }
   | Stopped {
-  const loaded = loadedEntry(environment, entry, { release: build.release === true, sideRunner });
+  const loaded = loadedEntry(environment, entry, sideRunner);
   if ('exit' in loaded) {
     return loaded;
   }
   const compilation = compileProgram(loaded.program, loaded.root, build);
+  reportDiagnostics(compilation.diagnostics, environment.writeError);
   return compilation.kind === 'compiled'
     ? { ...compilation, path: loaded.path }
     : stoppedBy(environment, loaded.path, compilation);
 }
 
 /**
- * The program rooted at the module `entry` names, its constants' calls run on `sideRunner`, its
- * diagnostics reported, as a release build counts them when `release` says; or why it has none.
+ * The program rooted at the module `entry` names, its constants' calls run on `sideRunner`; or why it
+ * has none.
  */
 function loadedEntry(
   environment: CliEnvironment,
   entry: string | undefined,
-  { release, sideRunner }: { readonly release: boolean; readonly sideRunner: SideProgramRunner },
+  sideRunner: SideProgramRunner,
 ): { readonly program: Program; readonly root: ModuleId; readonly path: string } | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
@@ -103,8 +103,6 @@ function loadedEntry(
     reportUnloadable(unloadable, environment.writeError);
     return { exit: exitCodes.couldNotRun };
   }
-  const diagnosed = release ? diagnoseForRelease(program) : diagnose(program);
-  reportDiagnostics(diagnosed, environment.writeError);
   return { program, root, path: located.path };
 }
 

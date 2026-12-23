@@ -17,7 +17,7 @@
  *   by cutting work off (tracker P49).
  * - **Lazy:** a module's check reads the summaries of what its functions call, transitively, and
  *   nothing else.
- * - **Reported per module:** `check` reports each finding where it stands, through the
+ * - **Reported where it stands:** `check` reports each finding of the items asked for, through the
  *   `lifetime reports` entry (findings/reports.ts).
  * - **Two grains** (type-facts/reach.ts, grain-run.ts): cycles are found and reported at the
  *   `handles` grain, where an array is transparent; the facts copies are stated over are summed up
@@ -35,7 +35,7 @@ import type {
   ConstantDeclaration,
   ContextConstantDeclaration,
 } from '../../../syntax/declarations/index.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -173,16 +173,11 @@ export class Lifetimes {
       : [];
   }
 
-  /** Reports what the rule finds in `module`, each where the cycle closes (design.md §7). */
-  check(module: ModuleId): void {
-    for (const declaration of this.#declarationsOf(module)) {
+  /** Reports what the rule finds in `items`, of `module`, each where the cycle closes (design.md §7). */
+  check(module: ModuleId, items: ModuleItems): void {
+    for (const declaration of [...functionsOf({ items }), ...constantsOf(items)]) {
       this.#reports.get(declaration, module);
     }
-  }
-
-  #declarationsOf(module: ModuleId): readonly FindingDeclaration[] {
-    const items = this.#checker.inputs.itemsOf(module);
-    return [...functionsOf({ items }), ...constantsOf(items)];
   }
 
   /** What `declaration` violates and is reported: in its body, and where it stands. */
@@ -231,7 +226,7 @@ export class Lifetimes {
 
 /** The constants of a module's `items`: its context constants and its top-level ones. */
 function constantsOf(
-  items: ReturnType<CheckerContext['inputs']['itemsOf']>,
+  items: ModuleItems,
 ): readonly (ContextConstantDeclaration | ConstantDeclaration)[] {
   return items.filter(
     (item): item is ContextConstantDeclaration | ConstantDeclaration =>

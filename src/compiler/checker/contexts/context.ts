@@ -117,6 +117,9 @@ export type CheckerNote =
     }
   | CheckNote;
 
+/** Top-level items of one module, in source order: all of them, or those a rule is asked of. */
+export type ModuleItems = SyntaxTree['root']['items'];
+
 /** A noted check to run once `module` is checked. */
 export interface CheckNote {
   readonly kind: 'check';
@@ -137,7 +140,7 @@ export interface ProgramInputs {
   readonly packageOf: (module: ModuleId) => PackageIdentity | undefined;
   readonly stdLiterals: () => StdLiterals;
   /** `module`'s top-level items, as its tree holds them. */
-  readonly itemsOf: (module: ModuleId) => SyntaxTree['root']['items'];
+  readonly itemsOf: (module: ModuleId) => ModuleItems;
   /** The modules `module`'s imports name. */
   readonly importedBy: (module: ModuleId) => readonly ModuleId[];
   /** Every module of the program, in one order. */

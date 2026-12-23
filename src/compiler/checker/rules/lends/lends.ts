@@ -12,7 +12,7 @@ import type { EntryTable } from '../../../../foundation/structures/memo/entries/
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { codeFlowsOf, hasBody, nestedFlowsOf } from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
@@ -44,9 +44,8 @@ export class Lends {
     });
   }
 
-  /** Reports what the rule finds in `module`'s functions. */
-  check(module: ModuleId): void {
-    const items = this.#checker.inputs.itemsOf(module);
+  /** Reports what the rule finds in the functions of `items`, of `module`. */
+  check(module: ModuleId, items: ModuleItems): void {
     for (const declaration of functionsOf({ items }).filter(hasBody)) {
       this.#reports.get(declaration, module);
     }

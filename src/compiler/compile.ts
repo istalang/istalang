@@ -13,28 +13,23 @@
 
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
-import {
-  compareDiagnostics,
-  type Diagnostic,
-  isError,
-} from '../foundation/diagnostics/diagnostic.ts';
+import { compareDiagnostics } from '../foundation/diagnostics/diagnostic.ts';
 import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import type { SourceText } from '../foundation/text/source-text.ts';
-import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import type { Checker } from './checker/check.ts';
-import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
 import type { ConstantEvaluatorOf } from './checker/surface/declared/constants/constant-evaluator.ts';
+import type { UsedCode } from './checker/surface/used-code.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import {
   type CheckProgramOptions,
   checkProgram,
 } from './checker/wiring/program/program-checking.ts';
+import { compiledByUse } from './compiled-by-use.ts';
 import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
   type DescribedModule,
@@ -46,6 +41,7 @@ import type {
   UnnamedStart,
 } from './lowering/synthesized/boundary/starts/start-names.ts';
 import { constantEvaluatorOf } from './lowering/synthesized/side-programs/constant-evaluator.ts';
+import type { ModuleDiagnostics, ProgramDiagnostics } from './module-diagnostics.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -80,12 +76,6 @@ export function checkerOf(
   });
 }
 
-export interface ModuleDiagnostics {
-  readonly source: SourceText;
-  /** Sorted by position; a related location may stand in another module. */
-  readonly diagnostics: readonly Diagnostic<Span, ModuleId>[];
-}
-
 const diagnosed = new WeakMap<Program, ReadonlyMap<ModuleId, ModuleDiagnostics>>();
 const diagnosedModules = new WeakMap<Program, Map<ModuleId, ModuleDiagnostics>>();
 
@@ -103,25 +93,6 @@ export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnost
   );
 }
 
-/**
- * Every module's diagnostics as a release build reports them (§17.3): the warning at each use of a
- * function marked `@BlocksRelease` an error, so nothing is built; the checker's own stay the same in
- * every mode.
- */
-export function diagnoseForRelease(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
-  return new Map(
-    [...diagnose(program)].map(([id, { source, diagnostics }]) => [
-      id,
-      { source, diagnostics: diagnostics.map(refusedInRelease) },
-    ]),
-  );
-}
-
-function refusedInRelease(diagnostic: Diagnostic<Span, ModuleId>): Diagnostic<Span, ModuleId> {
-  const [, , blocksRelease] = checkerDiagnostics.warnedFunction.argumentsOf(diagnostic) ?? [];
-  return blocksRelease === true ? { ...diagnostic, severity: 'error' } : diagnostic;
-}
-
 /** One module's diagnostics from every phase, in their order (`compareDiagnostics`); an editor asks per document. */
 export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostics {
   const modules = memo(diagnosedModules, program, () => new Map<ModuleId, ModuleDiagnostics>());
@@ -135,9 +106,7 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
         ...checkedDiagnosticsOf(program, id),
-        ...program.constantChecks.flatMap((check) =>
-          check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
-        ),
+        ...constantCheckDiagnostics(program, id),
       ].sort(compareDiagnostics),
     };
   });
@@ -181,8 +150,13 @@ export function formattingOf(program: Program, id: ModuleId) {
   };
 }
 
-/** A program compiled for running, or why it couldn't be. */
-type Compilation =
+/**
+ * A program compiled for running, or why it couldn't be, with the diagnostics of the code it uses,
+ * by module: what a compile reports, and all it checks.
+ */
+type Compilation = { readonly diagnostics: ProgramDiagnostics } & Compiled;
+
+type Compiled =
   | {
       readonly kind: 'compiled';
       readonly definition: Definition;
@@ -191,7 +165,7 @@ type Compilation =
       /** Its interface, when asked to describe it (`ista build --interface`). */
       readonly described?: DescribedBuild;
     }
-  /** Some module has errors; `diagnose` lists them. */
+  /** Code it uses has errors. */
   | { readonly kind: 'failed' }
   /** Each of `names` names no function a host may start (§17.3). */
   | { readonly kind: 'unstartable'; readonly names: readonly UnnamedStart[] }
@@ -225,8 +199,9 @@ export interface BuildRequest {
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
- * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1), as a release
- * build counts them when `build` says (`diagnoseForRelease`); with `starts`, of only the starts
+ * The Definition that runs `entry`'s `main`, when the code it uses has no errors (§17.1), as a
+ * release build counts them when `build` says (`asInRelease`): code no start reaches, whoever
+ * wrote it, is `ista check`'s and the editor's to report (checker/surface/used-code.ts); with `starts`, of only the starts
  * those name, so a program a host only starts by name needs no `main`; with `describe`, its
  * interface described too, each function its exported constants hold kept as a start.
  */
@@ -243,18 +218,47 @@ export function compileProgram(
 }
 
 function compile(program: Program, entry: ModuleId, build: BuildRequest): Compilation {
-  const { starts, describe, release = false } = build;
-  if (hasErrors(release ? diagnoseForRelease(program) : diagnose(program))) {
-    return { kind: 'failed' };
-  }
+  return byUse(program, build.release === true, (used) =>
+    compiledUsing(program, entry, build, used),
+  );
+}
+
+/** What `lower` makes of `program`, given the code it uses (compiled-by-use.ts). */
+function byUse<Made extends { readonly kind: string }>(
+  program: Program,
+  release: boolean,
+  lower: (used: UsedCode) => Made,
+) {
+  const used = checkerOf(program).usedCode();
+  const constantDiagnosticsOf = (id: ModuleId) => constantCheckDiagnostics(program, id);
+  return compiledByUse(program, { used, release, constantDiagnosticsOf }, () => lower(used));
+}
+
+/** What the app's checks of module `id`'s constants report. */
+function constantCheckDiagnostics(program: Program, id: ModuleId) {
+  return program.constantChecks.flatMap((check) =>
+    check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
+  );
+}
+
+function compiledUsing(
+  program: Program,
+  entry: ModuleId,
+  { starts, describe }: BuildRequest,
+  used: UsedCode,
+): Compiled {
   // A build needs no `main`: a host starts it by key, and only `ista run` starts `main` (§17.3).
   const main = mainOf(program, entry);
   const hasMain = main !== undefined;
   const names = starts === undefined ? undefined : { entry, written: starts };
   if (describe !== undefined) {
-    return compiledDescribed(program, { main, names, constants: describe.constants }, hasMain);
+    const roots = { main, names, constants: describe.constants };
+    return compiledDescribed(program, roots, hasMain, used);
   }
-  const { definition, unnamed, clashes } = lowerStarts(checkerOf(program), main, { names });
+  const { definition, unnamed, clashes } = lowerStarts(checkerOf(program), main, {
+    names,
+    used,
+  });
   return (
     refusedStarts({ unnamed, clashes }) ?? {
       kind: 'compiled',
@@ -268,7 +272,7 @@ function compile(program: Program, entry: ModuleId, build: BuildRequest): Compil
 function refusedStarts({
   unnamed,
   clashes,
-}: Pick<ReturnType<typeof lowerStarts>, 'unnamed' | 'clashes'>): Compilation | undefined {
+}: Pick<ReturnType<typeof lowerStarts>, 'unnamed' | 'clashes'>): Compiled | undefined {
   if (unnamed.length > 0) {
     return { kind: 'unstartable', names: unnamed };
   }
@@ -276,8 +280,13 @@ function refusedStarts({
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
-function compiledDescribed(program: Program, roots: DescribedRoots, hasMain: boolean): Compilation {
-  const lowered = describeProgram(checkerOf(program), roots);
+function compiledDescribed(
+  program: Program,
+  roots: DescribedRoots,
+  hasMain: boolean,
+  used: UsedCode,
+): Compiled {
+  const lowered = describeProgram(checkerOf(program), roots, { used });
   const refused = refusedStarts(lowered);
   if (refused !== undefined) {
     return refused;
@@ -302,27 +311,43 @@ function compiledDescribed(program: Program, roots: DescribedRoots, hasMain: boo
 }
 
 /** A program's tests compiled for running (§18), or why they couldn't be. */
-type TestCompilation =
+type TestCompilation = { readonly diagnostics: ProgramDiagnostics } & CompiledTests;
+
+type CompiledTests =
   | { readonly kind: 'compiled'; readonly definition: Definition }
-  /** Some module has errors; `diagnose` lists them. */
+  /** Code they use has errors. */
   | { readonly kind: 'failed' }
   /** No module of the program's own declares a `@Suite` function. */
   | { readonly kind: 'noTests' };
 
 const compiledTests = new WeakMap<Program, TestCompilation>();
 
-/** The Definition that runs every `@Suite` function of `program`'s own modules (§18). */
+/**
+ * The Definition that runs every `@Suite` function of `program`'s own modules (§18). A test module
+ * is used whole: it holds nothing but its tests, and a mistake in one may hide that it is a suite.
+ */
 export function compileTests(program: Program): TestCompilation {
-  return memo(compiledTests, program, () => {
-    if (hasErrors(diagnose(program))) {
-      return { kind: 'failed' };
+  return memo(compiledTests, program, () =>
+    byUse(program, false, (used): CompiledTests => {
+      useTestModules(program, used);
+      const checker = checkerOf(program);
+      const suites = suitesOf(program, checker);
+      return suites.length === 0
+        ? { kind: 'noTests' }
+        : { kind: 'compiled', definition: optimize(lowerTests(checker, suites, { used })) };
+    }),
+  );
+}
+
+function useTestModules(program: Program, used: UsedCode): void {
+  const items = [...program.modules.values()].flatMap(({ tree, isTest }) =>
+    isTest === true ? tree.root.items : [],
+  );
+  for (const item of items) {
+    if (item.kind !== 'Invalid') {
+      used.use(item);
     }
-    const checker = checkerOf(program);
-    const suites = suitesOf(program, checker);
-    return suites.length === 0
-      ? { kind: 'noTests' }
-      : { kind: 'compiled', definition: optimize(lowerTests(checker, suites)) };
-  });
+  }
 }
 
 /** Every `@Suite` function of `program`'s own modules (§18), with its title. */
@@ -370,11 +395,6 @@ export function constantReadingOf(
   const spanOf = (path: DataPath) =>
     spanIn(tree, writtenPart(declared.declaration.initializer, path).span);
   return { value: { kind: 'computed', data: dataOf(form, checker), spanOf }, imports, start };
-}
-
-/** Whether any of `modules` has an error. */
-function hasErrors(modules: ReadonlyMap<ModuleId, ModuleDiagnostics>): boolean {
-  return [...modules.values()].some(({ diagnostics }) => diagnostics.some(isError));
 }
 
 /** The `live async fn main()` that `entry` declares (§17.1). */

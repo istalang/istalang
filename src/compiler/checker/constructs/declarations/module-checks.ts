@@ -18,23 +18,17 @@
  * That entry keeps the diagnostics the check reached in every module, by module, not only its own:
  * whoever checks some modules no further than others use them, as a compile does the std's, asks
  * what the checks of those others reached there (`diagnosticsReachedIn`).
+ *
+ * A build checks no module whole, but the items it uses (used-code.ts), by the same rules.
  */
 
-import {
-  compareDiagnostics,
-  type Diagnostic,
-} from '../../../../foundation/diagnostics/diagnostic.ts';
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
-import {
-  type AnchoredSpan,
-  diagnosticIn,
-  type SegmentBases,
-} from '../../../syntax/tree/positions.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { Hints } from '../../rules/annotations/hints/index.ts';
 import type { Copies } from '../../rules/copies/copies.ts';
@@ -47,6 +41,8 @@ import type { Expansion } from './expansion/functions.ts';
 import { checkClashes } from './functions/clashes.ts';
 import { WitnessOverlaps } from './functions/witness-overlaps.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
+import { placedDiagnostics } from './placed-diagnostics.ts';
+import { UsedCode } from './used-code.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
 export interface ModuleRules {
@@ -88,6 +84,7 @@ export class ModuleChecks {
   readonly #mockFits: EntryTable<CheckerNote, ModuleId, void>;
   readonly #copies: EntryTable<CheckerNote, ModuleId, void>;
   readonly #diagnostics: EntryTable<CheckerNote, ModuleId, ReachedDiagnostics>;
+  readonly #usedCode: () => UsedCode;
 
   constructor(checker: CheckerContext & { readonly program: Program }, rules: ModuleRules) {
     this.#program = checker.program;
@@ -124,27 +121,18 @@ export class ModuleChecks {
       name: 'expansions',
       compute: (module) => rules.expansion.check(module),
     });
-    this.#lifetimes = checker.entries.table({
-      name: 'lifetimes',
-      compute: (module) => rules.lifetimes.check(module),
-    });
-    this.#lends = checker.entries.table({
-      name: 'lends',
-      compute: (module) => rules.lends.check(module),
-    });
-    this.#words = checker.entries.table({
-      name: 'words',
-      compute: (module) => rules.words.check(module),
-    });
-    this.#mockFits = checker.entries.table({
-      name: 'mock fits',
-      compute: (module) => rules.mockFits.check(module),
-    });
-    this.#copies = checker.entries.table({
-      name: 'copies',
-      compute: (module) => rules.copies.check(module),
-    });
+    this.#lifetimes = moduleRule(checker, 'lifetimes', rules.lifetimes);
+    this.#lends = moduleRule(checker, 'lends', rules.lends);
+    this.#words = moduleRule(checker, 'words', rules.words);
+    this.#mockFits = moduleRule(checker, 'mock fits', rules.mockFits);
+    this.#copies = moduleRule(checker, 'copies', rules.copies);
     const hints = new Hints(checker);
+    this.#usedCode = usedCodeOf(checker, {
+      rules,
+      hints,
+      checkItem: (module, item) => this.checkItem(module, item),
+      amongFunctions: [this.#clashes, this.#witnessOverlaps],
+    });
     this.#diagnostics = checker.entries.table({
       name: 'module diagnostics',
       compute: (module) => {
@@ -181,7 +169,12 @@ export class ModuleChecks {
     module: ModuleId,
     diagnostics: readonly Diagnostic<AnchoredSpan, ModuleId>[],
   ): readonly Diagnostic<Span, ModuleId>[] {
-    return diagnosticsIn(module, (id) => programModule(this.#program, id).tree, diagnostics);
+    return placedDiagnostics(this.#program, module, diagnostics);
+  }
+
+  /** The program checked by what it uses, nothing used yet (used-code.ts). */
+  usedCode(): UsedCode {
+    return this.#usedCode();
   }
 
   /** Checks the top-level item `item` of `module` whole, once. */
@@ -196,21 +189,50 @@ function reachedDiagnostics(checker: CheckerContext, hints: Hints): ReachedDiagn
   return new Map([...reached].map(([at, notes]) => [at, hints.diagnosticsIn(at, notes)]));
 }
 
-/**
- * `module`'s `diagnostics`, at text positions, by position, then code and message; one made again
- * at the same place, as each pass of a field loop checks its body's text again (§11.2), once.
- */
-function diagnosticsIn(
-  module: ModuleId,
-  treeOf: (module: ModuleId) => SegmentBases,
-  diagnostics: readonly Diagnostic<AnchoredSpan, ModuleId>[],
-): readonly Diagnostic<Span, ModuleId>[] {
-  const tree = treeOf(module);
-  return diagnostics
-    .map((diagnostic) => diagnosticIn(tree, diagnostic, treeOf))
-    .sort(compareDiagnostics)
-    .filter((diagnostic, index, sorted) => {
-      const before = sorted[index - 1];
-      return before === undefined || compareDiagnostics(before, diagnostic) !== 0;
+/** `rule`'s run over all of a module's items, an entry of its own. */
+function moduleRule(
+  checker: CheckerContext,
+  name: string,
+  rule: ModuleRules['lifetimes'],
+): EntryTable<CheckerNote, ModuleId, void> {
+  return checker.entries.table({
+    name,
+    compute: (module: ModuleId) => rule.check(module, checker.inputs.itemsOf(module)),
+  });
+}
+
+/** Makes the program checked by what it uses, each item by its check and every rule over it. */
+function usedCodeOf(
+  checker: CheckerContext & { readonly program: Program },
+  {
+    rules,
+    hints,
+    checkItem,
+    amongFunctions,
+  }: {
+    readonly rules: ModuleRules;
+    readonly hints: Hints;
+    readonly checkItem: (module: ModuleId, item: Declaration) => void;
+    readonly amongFunctions: readonly EntryTable<CheckerNote, ModuleId, void>[];
+  },
+): () => UsedCode {
+  const { notedChecks, expansion, lifetimes, lends, words, mockFits, copies } = rules;
+  const items = checker.entries.table({
+    name: 'used items',
+    compute: (item: Declaration, module: ModuleId) => {
+      checkItem(module, item);
+      for (const rule of [lifetimes, lends, words, mockFits, copies]) {
+        rule.check(module, [item]);
+      }
+    },
+  });
+  return () =>
+    new UsedCode(checker.program, {
+      checker,
+      items,
+      amongFunctions,
+      expansion,
+      notedChecks,
+      hints,
     });
 }

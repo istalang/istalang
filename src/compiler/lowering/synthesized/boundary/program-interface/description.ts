@@ -29,6 +29,7 @@ import { lambdaRunBy } from '../../../../checker/surface/declared/constants/cons
 import { isHostExtern } from '../../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
 import { namesDeclaration, qualifiedNameOf } from '../../../../checker/surface/qualified-names.ts';
+import type { UsedCode } from '../../../../checker/surface/used-code.ts';
 import { awaitedOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { ownItems } from '../../../../program/modules.ts';
@@ -36,6 +37,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import { writtenPart } from '../../../../syntax/expressions/literals/written-parts.ts';
 import type { Lowering } from '../../../context.ts';
+import { LoweredMistake } from '../../../declared-types.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
 import type { SideAnchor } from '../../side-programs/side-calls.ts';
@@ -109,7 +111,11 @@ export interface DescribedInterface {
  * The top-level constants of the program's own modules `names` names, as a person names one, by
  * its qualified name or its name alone, each walked for its JSON with its annotations.
  */
-export function exportedConstants(lowering: Lowering, names: readonly string[]): ExportedConstants {
+export function exportedConstants(
+  lowering: Lowering,
+  names: readonly string[],
+  used?: UsedCode,
+): ExportedConstants {
   const { checker } = lowering;
   const named = (name: string) => (item: ConstantDeclaration) =>
     namesDeclaration(checker, name, item);
@@ -117,6 +123,12 @@ export function exportedConstants(lowering: Lowering, names: readonly string[]):
     item.kind === 'VariableDeclaration' ? [item] : [],
   );
   const found = declared.filter((item) => names.some((name) => named(name)(item)));
+  for (const declaration of found) {
+    used?.use(declaration);
+    if (used?.isMistaken(declaration) === true) {
+      throw new LoweredMistake('An exported constant holds a mistake.');
+    }
+  }
   const walked = found.map((declaration) => exportedConstant(lowering, declaration));
   return {
     constants: walked.map(({ constant }) => constant),
