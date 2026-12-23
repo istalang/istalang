@@ -78,14 +78,11 @@ describe('a call checking without an expected type', () => {
   }
 
   it('checks to the same instantiation with its own result expected', () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...calls), (call) => {
-        const inferred = callFactsOf(call);
-        expect(inferred.callType).toBeDefined();
-        expect(callFactsOf(call, inferred.callType)).toEqual(inferred);
-      }),
-      { numRuns: calls.length * 2 },
-    );
+    for (const call of calls) {
+      const inferred = callFactsOf(call);
+      expect(inferred.callType, call).toBeDefined();
+      expect(callFactsOf(call, inferred.callType), call).toEqual(inferred);
+    }
   });
 });
 

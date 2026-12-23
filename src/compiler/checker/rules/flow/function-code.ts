@@ -7,7 +7,8 @@
  *
  * A flow is an entry (`programFlows`): what a rule finds in one names its values, operations and
  * closures by the flow's own objects, so an analysis a later checker takes over must find the flow
- * it was made of there, and one made of a flow built again must be made again.
+ * it was made of there, and one made of a flow built again must be made again. A constant's flow is
+ * none (`constantFlow`, rules/lifetimes/declared.ts): its analysis keeps nodes, no flow's objects.
  */
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';

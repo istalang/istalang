@@ -55,15 +55,24 @@ it('kills the worker of a test that never yields past its own limit, naming the 
     `export default { test: { globals: true, isolate: false, maxWorkers: 1, testTimeout: 1000, setupFiles: [${JSON.stringify(resolve('test/teardowns-setup.ts'))}] } };`,
   );
   writeFileSync(join(root, 'a.test.ts'), `it('never ends', () => { for (;;) {} });`);
-  writeFileSync(join(root, 'b.test.ts'), `it('runs', () => {});`);
+  writeFileSync(
+    join(root, 'b.test.ts'),
+    `beforeEach(() => new Promise((done) => setTimeout(done, 6500)), 20_000);
+     it('waits for a hook past its own limit', () => {});
+     it('has no limit', () => new Promise((done) => setTimeout(done, 6500)), 0);`,
+  );
   const run = started([vitest, 'run', '--root', root]);
   let errors = '';
   run.stderr?.on('data', (text) => {
     errors += text;
   });
-  run.stdout?.resume();
+  let output = '';
+  run.stdout?.on('data', (text) => {
+    output += text;
+  });
   const [code] = await once(run, 'close');
   expect(errors).toContain('a.test.ts > never ends never yielded and passed its limit of 1 s');
+  expect(output).toContain('2 passed');
   expect(code).toBe(1);
 });
 

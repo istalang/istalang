@@ -9,11 +9,16 @@
  * A hook takes the limit of the tests it sets up: its work is theirs, shared.
  */
 
+import { dailyOneIn, isNightly } from './nightly.ts';
+
+/** How much longer a night's test may take, which draws every case a day's draws a share of. */
+const nightly = isNightly ? dailyOneIn : 1;
+
 /** The share of its limit a test may take under load. */
 export const nearLimitShare = 1 / 3;
 
 /** Every test's limit (vitest.config.ts). */
-export const testTimeout = 20_000;
+export const testTimeout = 20_000 * nightly;
 
 /**
  * The limit of a test whose work is a whole toolchain's over many programs: compiling, checking or
@@ -21,7 +26,7 @@ export const testTimeout = 20_000;
  * the corpus, the package manager over Git repositories, or bundling the live entry; and of a child
  * process a test waits on, a whole toolchain started afresh. The longest took 44 s under that load.
  */
-export const longTestTimeout = 120_000;
+export const longTestTimeout = 120_000 * nightly;
 
 /** A whole run's limit, its build included, past which it is killed (test/run-limits.ts). */
 export const runLimit = 600_000;

@@ -5,9 +5,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { sampledByChapter } from '../../test/conformance/harness/sample.ts';
-import { runPrograms } from '../../test/conformance/harness/tree.ts';
+import { invalidPrograms, runPrograms } from '../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { encodeDefinition } from '../definition/definition.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { stdProgramApart, stdProgramOf } from './binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from './compile.ts';
 import { idOf } from './program/program.test-kit.ts';
@@ -23,16 +24,23 @@ function resultsOf(program: Program) {
 }
 
 describe('a program taking over the checked std', () => {
-  const programs = sampledByChapter(runPrograms);
+  // The mistaken ones are those whose diagnostics tests assert.
+  const alone = [...runPrograms, ...invalidPrograms].filter(
+    ({ text }) => !text.includes("from '."),
+  );
+  const programs = [undefined, testSideRunner].flatMap((runner) =>
+    sampledByChapter(alone).map(({ name, text }) => ({ name, text, runner })),
+  );
 
   it.each(programs)(
     'reports and compiles as one checked from nothing: $name',
     {
       timeout: longTestTimeout,
     },
-    ({ text }) => {
+    ({ text, runner }) => {
       const files = { main: text };
-      expect(resultsOf(stdProgramOf(files))).toEqual(resultsOf(stdProgramApart(files)));
+      const given = [files, undefined, undefined, runner] as const;
+      expect(resultsOf(stdProgramOf(...given))).toEqual(resultsOf(stdProgramApart(...given)));
     },
   );
 });

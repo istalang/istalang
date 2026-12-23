@@ -1,6 +1,7 @@
 /**
  * `fast-check` as every test imports it (test/random-runs.ts): `assert` makes the run's share of a
- * property's cases. A replay is whole: a failure's `path` names a case by its place among them.
+ * property's cases, beside every example it gives. A replay is whole, a failure's `path` naming a
+ * case by its place among them, and so is a property of a fixed `seed` (random-runs.ts).
  */
 
 import fc from 'fast-check';
@@ -14,10 +15,13 @@ const assert = (<Ts>(
   property: Parameters<typeof fc.assert<Ts>>[0],
   parameters: fc.Parameters<Ts> = {},
 ) => {
-  const { numRuns = defaultRuns, path } = parameters;
+  const { numRuns = defaultRuns, path, seed, examples = [] } = parameters;
+  const isWhole = path !== undefined || seed !== undefined;
+  // fast-check counts the examples among the runs.
+  const share = Math.min(numRuns, Math.max(runsOf(numRuns), examples.length + 1));
   return fc.assert(property, {
     ...parameters,
-    numRuns: path === undefined ? runsOf(numRuns) : numRuns,
+    numRuns: isWhole ? numRuns : share,
   });
 }) as typeof fc.assert;
 

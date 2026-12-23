@@ -62,14 +62,11 @@ describe('normalizedCode', () => {
     const plain = codesOf(wide).join('\n');
     const words = [...wide.matchAll(/\b[a-z]\w*\b|\d+/gu)];
     expect(words.length).toBeGreaterThan(50);
-    fc.assert(
-      fc.property(fc.constantFrom(...words), ({ 0: word, index }) => {
-        const swapped = numeric.test(word) ? '7' : `${word}z`;
-        const edited = wide.slice(0, index) + swapped + wide.slice(index + word.length);
-        expect(codesOf(edited).join('\n')).not.toBe(plain);
-      }),
-      { numRuns: words.length },
-    );
+    for (const { 0: word, index } of words) {
+      const swapped = numeric.test(word) ? '7' : `${word}z`;
+      const edited = wide.slice(0, index) + swapped + wide.slice(index + word.length);
+      expect(codesOf(edited).join('\n'), word).not.toBe(plain);
+    }
   });
 
   it('drops comments, blank lines and the lines entries were written on', () => {

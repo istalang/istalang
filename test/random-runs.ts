@@ -6,14 +6,15 @@
  * resolves to in a test. Rejected: a helper around each `numRuns`, which a new test forgets and
  * which misses the properties giving none; `configureGlobal`, which a property's own `numRuns`
  * overrides.
+ *
+ * Only random effort is shared out: a property of a fixed seed draws the same cases every day, so
+ * its share would leave the rest out for good, and one meant to go over a list is a loop, not a
+ * property.
  */
 
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vitest/config';
-import { isNightly } from './nightly.ts';
-
-/** One in how many of a property's cases a day's run draws. */
-const dailyOneIn = 5;
+import { dailyOneIn, isNightly } from './nightly.ts';
 
 /** How many of a property's `whole` runs this run makes, one at least. */
 export function runsOf(whole: number, nightly = isNightly): number {

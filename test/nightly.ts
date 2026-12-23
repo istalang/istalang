@@ -5,4 +5,7 @@
 
 import process from 'node:process';
 
+/** One in how many of a property's random cases a day's run draws. */
+export const dailyOneIn = 5;
+
 export const isNightly = process.env.ISTA_NIGHTLY === '1';

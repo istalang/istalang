@@ -4,13 +4,14 @@
  * file before every test file, even unisolated, so its hooks join each file's.
  */
 
-import { afterAll, afterEach, beforeEach } from 'vitest';
-import { unwatch, watch } from './hang-watch.ts';
+import { afterAll, afterEach, beforeEach, expect } from 'vitest';
+import { watchFile, watchTest } from './hang-watch.ts';
 import { fileDone, testDone } from './teardowns.ts';
 
-beforeEach(({ task }) => {
-  watch(`${task.file.name} > ${task.name}`, task.timeout);
-});
+// biome-ignore lint/suspicious/noMisplacedAssertion: it asserts nothing, but asks which file runs.
+watchFile(expect.getState().testPath ?? 'A test file');
+beforeEach(({ task }) => watchTest(`${task.file.name} > ${task.name}`, task.timeout));
+// Registered first, so run last: the kits' cleanups are the test's own.
+afterEach(({ task }) => watchFile(task.file.name));
 afterEach(testDone);
-afterEach(unwatch);
 afterAll(fileDone);
