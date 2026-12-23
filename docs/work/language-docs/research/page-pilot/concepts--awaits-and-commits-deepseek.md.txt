@@ -1,0 +1,123 @@
+A customer signs up on Monday. Your program creates their account and sends a welcome email, and then it has to wait three days before sending a few tips. On Wednesday the computer running it restarts. When Thursday comes, you want the tips to go out and Monday's steps not to happen again.
+
+Istalang lets a program survive a restart like that by saving itself at points you can see in the code. Knowing where it saves, what a save holds, and what a save cannot cover is what tells you what a restart leaves behind.
+
+## A save at every await
+
+An `ista async fn` is a function that may wait. `ista` marks code whose progress survives a restart, and `async` says the function can pause in the middle, so only an `async` function may contain an `await`. The function runs in memory like any other. When it reaches an `await`, the runtime, the software that runs your program, saves everything about the function and only then starts the wait. That save is called a **commit**. A commit holds the values of the variables, which function called which, the line the program stands on, and what it is waiting for. Because all of that is in it, the process can stop for a second or for a month, and the program carries on from that line.
+
+The outside calls on this page reach the world off the machine: creating an account and sending mail are jobs another application does, and in Istalang they are written as `extern` declarations, as in `extern fn createAccount(user: String)`. Your **host**, the application around your program that runs it and supplies what it cannot do alone, provides each one. The three standard modules the page uses are imported at the top of the file, before anything else, with a line such as `from '/std/time' import * as time`.
+
+Here is Monday's function.
+
+```ista
+ista async fn onboard(user: String):
+  createAccount(user)
+  sendWelcome(user)
+  await time.delay(3d)      # commit: everything above is done
+  sendTips(user)
+```
+
+`onboard` takes the customer's name as `user`. `time.delay(3d)` gives a timer, a value that becomes ready after three days; `3d` is a duration. `await` waits until the timer is ready, and the program commits on its way into that wait.
+
+The commit happens at the moment the program reaches the `await`, not when the wait ends, and it happens whether or not the thing being awaited is already ready. No save happens at the other lines: the function runs in memory until its next `await`. A timer whose time passed while the program was not running is ready when the program runs again, so the wait ends then and the tips go out late rather than never.
+
+## A segment is saved whole or not at all
+
+The code between two `await`s is a **segment**. In `onboard`, the first segment is the two calls and the timer, and the second is the `sendTips` line. A commit ends a segment, and the next segment begins where the program resumes. A segment need not be a whole function: a plain function called inside one runs as part of it, with no save of its own.
+
+If the process dies inside a segment, nothing of that segment was saved. The program goes back to its last commit and runs the segment again from its first line. Values the program keeps, such as variables and timers, are as they were at the commit, so a segment can never end up half done: either the whole of it is kept, or the program starts it over. You never write a check such as "did I already do this step?" for the program's own state.
+
+There is one exception when a segment calls another `ista async fn`. The first `await` inside the called function does not commit: it hands control back to the caller, and the caller's next `await` commits both. The two calls have to share one save because only the called function's line has been reached so far; the caller has not yet reached a point of its own where it could be saved.
+
+```mermaid
+sequenceDiagram
+  participant C as Caller
+  participant F as Called function
+  C->>F: call, the timer starts
+  F->>C: first await, hands back
+  Note over C: next await commits both
+```
+
+The arrow back is the exception: the called function asks to wait, and the caller is the one that saves both of them at its own next `await`.
+
+Because a segment is never cut in the middle, a running program can only be stopped at an `await`. A panic, the language's way of stopping a program that has hit a bug, behaves like a crash here: it discards the segment the code was in and freezes the program at its last commit, until you fix the cause and retry. [Errors and panics](/concepts/errors-and-panics/) explains panics, and [Look at a frozen instance](/how-to/fix-frozen/) how to retry one.
+
+## Outside calls are the exception
+
+A commit covers what the program keeps. It cannot take back an email that has already been sent. Say the process dies right after `sendWelcome` has sent its email and before the program reaches the `await`. Nothing from the first segment was saved, so the program runs that segment again, and the two calls go out a second time.
+
+Here is that death in order.
+
+```mermaid
+sequenceDiagram
+  participant P as Program
+  participant H as Host
+  P->>H: createAccount
+  P->>H: sendWelcome
+  Note over P: crash before the save
+  P->>H: createAccount again
+  P->>H: sendWelcome again
+  Note over P: await time.delay(3d): saved
+  P->>H: sendTips, three days later
+```
+
+The two calls appear on both sides of the crash, and the save comes only after the second round. A timer the program made is not like this: it is part of what the program keeps, so the commit holds it and a discarded segment leaves it as it was.
+
+:::caution[Watch out]
+Any `extern` call may run more than once. Make each one safe to repeat, so the service on the other side can tell a repeat from a new request. [Make an external call safe to repeat](/how-to/idempotent-calls/) shows how.
+:::
+
+Most payment and messaging services accept a key with each request and treat a request whose key they have seen before as the first one. When durable code calls an `extern fn` directly, the runtime gives your host such a key for every call, and the key is the same whenever that segment runs again. Your host passes it on to the service, which then answers the repeat as it did the first time.
+
+Work you hand to the host with `runtime.delegate` is a **job**, written `await runtime.delegate charge(...)` after an `extern live async fn`. A job is queued only when its segment commits, so a discarded segment starts none. Once a job has started, though, it runs again after a restart until its answer is saved, and for a job the host gets no key at all. So a job carries an id you made yourself:
+
+```ista
+ista async fn pay(order: String, euros: Int) -> Result<String>:
+  await runtime.delegate charge(`${order}-payment`, euros)
+```
+
+`pay` hands `charge` to the host as a job, with the order number and the word payment joined into one string, `order-7-payment` for order 7. Every run of that job sends the same id, so the service can recognise the repeat. Leave the id out and a payment can go through twice.
+
+## End a segment between two calls
+
+When two outside calls must not repeat together, end the segment between them. `runtime.commit()` gives a value that is ready at once, so awaiting it does not wait; it is the reaching of the `await` that saves, as at every other `await`.
+
+```ista
+ista async fn settle(order: String):
+  chargeCard(order)
+  await runtime.commit()    # the charge is never repeated from here on
+  bookCourier(order)
+```
+
+`settle` charges the card, commits at `await runtime.commit()`, and then books the courier, so the charge is in the first segment and the booking in the second. If the process dies during the booking, the program resumes at the booking line, because the commit sits right above it. `chargeCard` does not run again; only `bookCourier` repeats. A death before the commit line is different: nothing above it is saved yet, so the charge repeats with the rest of the segment, which is why `chargeCard` needs to be safe to repeat like any other outside call.
+
+## Time and randomness repeat with the segment
+
+A segment that runs again is the same stretch of code doing the same work, so it has to take the same path as the first time. For that reason `time.now()` gives the moment the segment started, and `random` gives the same draws for that segment each time it runs.
+
+```ista
+ista async fn greet() -> String:
+  const started = time.now()
+  const lucky = random.integer(1..=6)
+  await time.delay(1h)
+  `Started at ${started}, drew ${lucky}.`
+```
+
+`-> String` says what the function gives back, and its last line is that result. `const started = time.now()` binds the moment this segment began to a name that cannot change; `time.now()` gives a `Time`. `random.integer(1..=6)` draws a whole number from 1 to 6, where `1..=6` is a range that includes both ends. The last line is a template string in backticks, and `${...}` puts a value into the text.
+
+`started` and `lucky` are ordinary values, saved at the `await` with everything else, so the text after the wait uses the same two. If the process dies before the `await` and runs the segment again, the clock and the draw give the same values as the first time. A line after the `await` belongs to the next segment, so a call to `time.now()` or `random` there would read a new time and draw new numbers. You can use the clock and the random numbers freely in durable code, with no rule to remember.
+
+## Live code waits without saving
+
+A `live async fn` can also wait, but it waits in memory. Nothing is saved at its `await`, and if the process stops, the work stops with it. Use live code for something that belongs to the running process, such as a connection that is open now or a screen someone is looking at. Durable code and live code cannot call each other: the compiler keeps the two apart, so a wait that should survive a restart cannot end up in a live function, where a restart would lose it.
+
+Live code takes its time and random values fresh, and its outside calls carry no key, because nothing in it is ever run again. [Durable and live code](/concepts/durable-and-live/) helps you choose between the two.
+
+## Where to go next
+
+- [Durable and live code](/concepts/durable-and-live/) for choosing between the two marks and what `live` is for.
+- [Make an external call safe to repeat](/how-to/idempotent-calls/) for keys and ids in more detail.
+- [Awaiting and jobs](/reference/awaiting/) for the rules of `await` and `runtime.delegate`.
+- [The host](/concepts/host/) for `extern` declarations and what your application provides.
+- [Test that a crash changes nothing](/how-to/test-crashes/) and [Test a workflow that takes days](/how-to/test-time/) for checking all this in tests.

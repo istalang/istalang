@@ -12,7 +12,6 @@
 import preact from '@astrojs/preact';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import { drawnDiagrams } from './src/docs/diagrams.ts';
 import { sidebar } from './src/docs/sections.ts';
 import { stdPages } from './src/docs/std/std-pages.ts';
 import { site } from './src/site.ts';
@@ -22,7 +21,6 @@ const components = './src/docs/components';
 export default defineConfig({
   site: site.url,
   trailingSlash: 'always',
-  markdown: { remarkPlugins: [drawnDiagrams] },
   vite: { ssr: { external: ['istalang'] } },
   integrations: [
     preact(),

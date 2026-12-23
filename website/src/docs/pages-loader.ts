@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { parseFrontmatter } from 'astro/markdown';
 import { setupPathOf } from 'istalang/documentation';
+import { withDiagramsDrawn } from './diagrams.ts';
 import { writtenSections } from './page-list.ts';
 import { quotesProgram, readerText } from './page-text.ts';
 import { slugsOf } from './sections.ts';
@@ -106,8 +107,10 @@ interface LoadedPage {
 
 /** Renders a page as the file at `path`, which places it in the docs for Starlight's own plugins. */
 async function store({ slug, data, body }: LoadedPage, path: string, context: LoaderContext) {
-  // biome-ignore lint/style/useNamingConvention: Astro's own option.
-  const rendered = await context.renderMarkdown(body, { fileURL: pathToFileURL(path) });
+  const rendered = await context.renderMarkdown(withDiagramsDrawn(body), {
+    // biome-ignore lint/style/useNamingConvention: Astro's own option.
+    fileURL: pathToFileURL(path),
+  });
   context.store.set({
     id: slug,
     data: await context.parseData({ id: slug, data }),

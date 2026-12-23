@@ -1,0 +1,65 @@
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { parse } from '/Users/arash/Projects/istalang/.work/language-docs/node_modules/yaml/dist/index.js';
+import { claude } from '/Users/arash/Projects/istalang/.work/language-docs/scripts/skill-bench/models/claude.ts';
+import { readerText } from '/Users/arash/Projects/istalang/.work/language-docs/website/src/docs/page-text.ts';
+import { withDiagramsDrawn } from '/Users/arash/Projects/istalang/.work/language-docs/website/src/docs/diagrams.ts';
+import { ask, ledger } from './lib.ts';
+const root = '/Users/arash/Projects/istalang/.work/language-docs';
+const [slug, who] = process.argv.slice(2) as [string, 'claude' | 'deepseek'];
+const pages = `${root}/website/src/content/docs`;
+const out = `${import.meta.dirname}/pages/${slug.replace('/', '--')}-${who}`; mkdirSync(out, { recursive: true });
+const rd = (p: string) => readFileSync(p, 'utf8');
+const split = (t: string) => { const [, fm = '', ...rest] = t.split(/^---\n/m); return { fm, meta: parse(fm), body: rest.join('---\n') }; };
+const page = split(rd(`${pages}/${slug}.md`));
+const setupPath = `${pages}/${slug}.setup.ista`; const setup = existsSync(setupPath) ? rd(setupPath) : '';
+const file = (p: string, t = rd(`${root}/${p}`)) => `<file path="${p}">\n${t}\n</file>`;
+const slugs = globSync('**/*.md', { cwd: pages }).map((p) => p.slice(0, -3)).sort();
+const list = slugs.map((s) => { const { meta } = split(rd(`${pages}/${s}.md`)); return `- /${s}/ ${meta.title}: ${meta.description}`; }).join('\n');
+const std = ['collections','crypto','decimal','fanout','futures','inbox','json','lifetimes','log','math','package','prelude','random','reactives','regex','rpc','runtime','strings','testing','time'];
+const guide = split(rd(`${root}/website/WRITING.md`)).body;
+const system = `You are a technical writer who has taught programming for years. You write the documentation of Istalang, a new programming language, for people. You care that a reader who knows nothing of it understands, and you never state what your sources don't say.\n\n${guide}`;
+const material = `# The language, in short (written for coding agents: a source of facts, not a model of style)\n\n${rd(`${root}/skills/istalang/SKILL.md`)}\n\n# The references of this page\n\n${page.meta.references.map((p: string) => file(p)).join('\n\n')}\n\n# The pages you may link to\n\n${list}\n${std.map((m) => `- /std/${m}/ the std module /std/${m}`).join('\n')}\n\n# The page as it is\n\nIt is at /${slug}/. Readers find it terse: mostly code, too little explanation and teaching.\nTitle: ${page.meta.title}\nDescription: ${page.meta.description}\n\n<page>\n${page.body}\n</page>\n\n<setup>\n${setup}\n</setup>`;
+const messages: { role: 'user' | 'assistant'; content: string }[] = [];
+let calls = 0;
+async function step(name: string, content: string): Promise<string> {
+  messages.push({ role: 'user', content });
+  const p = `${out}/${name}.md`;
+  const text = existsSync(p) ? rd(p) : who === 'claude'
+    ? (await claude.reply({ system, messages: messages.map(({ role, content: text }) => ({ role, text })) })).text
+    : await ask([{ role: 'system', content: system }, ...messages], { max: 60_000 });
+  writeFileSync(p, text); messages.push({ role: 'assistant', content: text }); calls++;
+  return text;
+}
+const format = `Answer with the whole page's text, without title and front matter, between a line <<<PAGE and a line >>>PAGE, and, only if it must change, the whole setup file between <<<SETUP and >>>SETUP. Nothing else.`;
+let state = { body: page.body, setup };
+function problemsOf(answer: string): string[] {
+  const body = /^<<<PAGE\n([\s\S]*?)\n>>>PAGE/m.exec(answer)?.[1];
+  if (body === undefined) return ['There is no page between <<<PAGE and >>>PAGE.'];
+  const s = /^<<<SETUP\n([\s\S]*?)\n?>>>SETUP/m.exec(answer)?.[1];
+  state = { body, setup: s === undefined ? state.setup : `${s.replace(/^```\w*\n|\n```$/g, '')}\n` };
+  const problems: string[] = [];
+  try { readerText(body, { page: 'page', setup: state.setup, readProgram: (f) => rd(`${root}/website/programs/${f}`) }); } catch (e) { problems.push((e as Error).message); }
+  for (const [, to] of body.matchAll(/\]\((\/[^)#\s]*)(?:#[^)]*)?\)/g)) if (!slugs.includes(to!.replace(/^\/|\/$/g, '')) && !to!.startsWith('/std/')) problems.push(`There is no page ${to}.`); else if (!to!.endsWith('/')) problems.push(`${to} lacks its last slash.`);
+  const prose = body.replace(/^```[\s\S]*?^```$/gm, '');
+  if (/§|docs\/spec|examples\/|SKILL\.md/.test(prose)) problems.push('The text names a specification section or a file of the repository.');
+  if (/^# /m.test(prose)) problems.push('Headings start at ##.');
+  if (/(^```\n|^::program\{.*\}\n)\n*(```\w|::program)/m.test(body.replace(/^```.+\n[\s\S]*?^```$/gm, '```x\n```').replace(/```x\n```/g, '::program{x}'))) problems.push('Two code blocks follow each other with no text between them.');
+  for (const [, d] of body.matchAll(/^```mermaid.*\n([\s\S]*?)^```$/gm)) try { if (/%%\{|classDef|^\s*style |subgraph/m.test(d!)) throw new Error('no styles or subgraphs'); withDiagramsDrawn('```mermaid\n' + d + '```\n'); } catch (e) { problems.push(`A diagram can't be drawn: ${(e as Error).message}\n${d}`); }
+  return problems;
+}
+async function checked(name: string, answer: string) {
+  for (let n = 0; ; n++) {
+    const problems = problemsOf(answer);
+    console.error(`${slug} ${who} ${name}.${n}: ${problems.length} problems ${problems.join(' | ').slice(0, 300)}`);
+    if (!problems.length) return;
+    if (n === 5) throw new Error('Still wrong after five corrections.');
+    answer = await step(`${name}-fix${n}`, `The checks say:\n\n${problems.join('\n\n')}\n\nCorrect these and keep everything else. ${format}`);
+  }
+}
+await step('1-plan', `${material}\n\n# First, plan\n\nDon't write the page yet. Answer briefly:\n1. Who opens this page, with what question, and what do they already believe that is wrong or missing?\n2. What should they be able to predict or do afterwards?\n3. The problem to open with, and the one story to carry through.\n4. The sections in order: for each, the idea, why it comes there, its reason ("why is it so?"), its example, and the misunderstanding it prevents.\n5. The facts, warnings and links of the current page that must survive.\n6. The diagrams, if any: what each shows, and why a picture says it better.`);
+await checked('2-draft', await step('2-draft', `Now write the page. ${format}`));
+await step('3-review', `Now read your page as the reader it is for: a beginner who has written small programs and nothing more, reading it once. Don't defend it. List, with quotes:\n- where they are lost, or meet a word or a piece of syntax nobody explained;\n- where code comes before they know why they want it, or isn't walked through after;\n- where a rule has no reason;\n- where the text is clipped, a list that should be prose, padded, or repeats itself;\n- what they would still ask or get wrong;\n- where a diagram would show at a glance what the text struggles to say, or where one adds nothing;\n- each claim you can't point to in the references or the current page.`);
+await checked('4-final', await step('4-final', `Rewrite the page so that none of that is true any more. ${format}`));
+writeFileSync(`${out}/page.md`, state.body); writeFileSync(`${out}/setup.ista`, state.setup);
+const words = state.body.replace(/^```[\s\S]*?^```$/gm, '').split(/\s+/).length;
+console.log(`DONE ${slug} ${who}: ${words} words, ${calls} calls, spent ${ledger.total().toFixed(4)}`);

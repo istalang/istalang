@@ -1,46 +1,43 @@
 /**
  * Draws the docs' diagrams: a `mermaid` fence becomes an SVG as the site is built, in the site's own
- * colours, so a reader loads no script and the Markdown twin keeps the diagram as text.
+ * colours, so a reader loads no script. The page's text keeps the fence, for its Markdown twin.
  *
  * Rejected: Mermaid itself, which draws only in a browser, the reader's or one the build would need.
  */
 
 import { renderMermaidSVG } from 'beautiful-mermaid';
 
-/** The piece of a Markdown tree read here: a node, its fence's language and text, what it holds. */
-interface MarkdownNode {
-  type: string;
-  lang?: string | null;
-  value?: string;
-  children?: MarkdownNode[];
-}
-
+/** The text's width, and a little more, which shrinks a diagram's words by a tenth. */
+const widest = 800;
+const widthOf = / width="(?<width>[\d.]+)"/u;
+const fence = /^```mermaid\n(?<diagram>[\s\S]*?)^```$/gmu;
 /** The font the drawing asks another site for, which ours loads itself. */
 const fontImport = /@import url\([^)]*\);/gu;
+/** Blank lines would end the HTML block the drawing stands in. */
+const blankLines = /\n\s*\n/gu;
 
-/** A Markdown plugin replacing each `mermaid` fence by its drawing. */
-export function drawnDiagrams(): (tree: MarkdownNode) => void {
-  return drawIn;
-}
-
-function drawIn(node: MarkdownNode): void {
-  node.children = node.children?.map((child) => {
-    drawIn(child);
-    return child.type === 'code' && child.lang === 'mermaid'
-      ? { type: 'html', value: drawingOf(child.value ?? '') }
-      : child;
-  });
+/** `text` with each `mermaid` fence replaced by its drawing; a diagram that can't be drawn throws. */
+export function withDiagramsDrawn(text: string): string {
+  return text.replaceAll(fence, (_, diagram: string) => drawingOf(diagram));
 }
 
 function drawingOf(diagram: string): string {
   const svg = renderMermaidSVG(diagram, {
-    bg: 'var(--sl-color-bg)',
-    fg: 'var(--sl-color-text)',
-    accent: 'var(--sl-color-text-accent)',
+    bg: 'var(--ground)',
+    fg: 'var(--ink)',
+    line: 'var(--muted)',
+    border: 'var(--muted)',
+    muted: 'var(--soft)',
+    accent: 'var(--ice)',
     font: 'inherit',
     transparent: true,
   });
-  // Blank lines would end the HTML block it stands in.
-  const drawn = svg.replaceAll(fontImport, '').replaceAll(/\n\s*\n/gu, '\n');
+  const width = Number(widthOf.exec(svg)?.groups?.width);
+  if (width > widest) {
+    throw new Error(
+      `A diagram is ${Math.round(width)} pixels wide, and shrunk to the text's ${widest} its words can't be read: draw it downwards ('flowchart TD'), or with fewer or shorter words.\n${diagram}`,
+    );
+  }
+  const drawn = svg.replaceAll(fontImport, '').replaceAll(blankLines, '\n');
   return `<figure class="diagram">${drawn}</figure>`;
 }
