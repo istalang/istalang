@@ -58,7 +58,7 @@ export default {
 
 - **The secret stays here.** The program never sees `WEATHER_KEY`.
 - **The request has a time limit.** Without one, a service that never answers would keep the job waiting.
-- **What can fail comes back as an `Err`,** which the program can handle. It never hears of a promise that rejects: `ista run` stops with a panic, and in a host of your own the step fails and isn't saved.
+- **What can fail comes back as an `Err`,** which the program can handle. It never hears of a promise that rejects: `ista run` stops with a panic, and a host of your own makes the request again [the next time it runs the instance](/reference/externs/).
 - **The value has the fields that `Weather` names.** An answer that doesn't fit the type is refused when it arrives.
 
 ## Try it

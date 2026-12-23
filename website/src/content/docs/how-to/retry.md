@@ -58,7 +58,7 @@ ista async fn settle(id: String, total: Int) -> String:
 
 `Declined` arrives inside an `Ok`, which ends the retries.
 
-In the host, catch exceptions and return an `Err`. The program never hears of a promise that rejects, so `retry` can't act on it: `ista run` stops with a panic, and in a host of your own the step fails and isn't saved.
+In the host, catch exceptions and return an `Err`. The program never hears of a promise that rejects, so `retry` can't act on it: `ista run` stops with a panic, and a host of your own makes the call again [the next time it runs the instance](/reference/externs/), without the pauses you chose.
 
 ## For days
 

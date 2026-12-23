@@ -28,10 +28,9 @@ The misspelled `"totl"` compiles and does nothing. And the two lines for sorting
 `keyof(Order)` is the [union](/reference/literal-types/) of the field names, `"id" | "items" | "total"`. A name that isn't one is refused, and a field added to `Order` joins by itself:
 
 ```ista error 5001
-fn heading(column: keyof(Order)) -> String: column.toUpperCase()
+fn heading(column: keyof(Order)) -> String: `Sorted by ${column}`
 
-const first = "total"
-fn right() -> String: heading(first)
+fn right() -> String: heading("total")
 fn wrong() -> String: heading("totl")
 ```
 
@@ -87,18 +86,18 @@ A `-` takes names away. `keyof(Order) - "items"` is `"id" | "total"`, the column
 ```ista
 type Column = keyof(Order) - "items"
 
-fn sortedBy<K in Column>(orders: Array<Order>, key: K) -> Array<Order>:
+fn sortedBy<K in Column>(orders: Array<Order>) -> Array<Order>:
   let result = clone(orders)
-  result.sort(fn(a, b): if a[key] < b[key]: -1 else: 1)
+  result.sort(fn(a, b): if a[K] < b[K]: -1 else: 1)
   result
 
 fn chosen(orders: Array<Order>, column: Column) -> Array<Order>:
   match column:
-    case "id" as key: sortedBy(orders, key)
-    case "total" as key: sortedBy(orders, key)
+    case "id": sortedBy<"id">(orders)
+    case "total": sortedBy<"total">(orders)
 ```
 
-The sorting is written once. `K` is one key, so `a[key]` and `b[key]` have the same type and can be compared. `chosen` is for a column that is only known when the program runs, and a sortable field added later is an error there until it has its case.
+The sorting is written once. `K` is one key, whose name is also its value, so `a[K]` and `b[K]` have the same type and can be compared. `chosen` is for a column that is known only when the program runs. A field added to `Order` later makes its `match` incomplete, and the compiler says so.
 
 ## The type of a value
 

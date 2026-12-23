@@ -1,0 +1,18 @@
+from '/std/decimal' import Decimal
+from '/std/inbox' import Inbox
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern live async fn charge(id: String, total: Int) -> Result<String>
+ista async fn askCard(id: String, total: Int) -> Result<String>: await runtime.delegate charge(id, total)
+ista async fn payWithRetry(id: String, total: Int) -> String:
+  if await askCard(id, total) is Ok(_): return "paid"
+  await time.delay(1m)
+  if await askCard(id, total) is Ok(_): "paid" else: "not paid"
+
+ista const answers = Inbox.create<Bool>()
+ista async fn answerFrom(person: String) -> Bool: await answers.receive()
+ista async fn ask(person: String) -> String:
+  await select:
+    case answerFrom(person) as approved: if approved: "approved" else: "rejected"
+    case time.delay(5d): "expired"
