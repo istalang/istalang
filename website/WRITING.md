@@ -12,13 +12,29 @@ tags: [website, docs, writing]
 
 Short, and to the point. A page answers, in this order:
 
-1. **What it is.** The first sentence says it in plain words. No story, no scene, no build-up before it.
-2. **What problem it solves.** One short paragraph: what goes wrong, or what you would have to write, without it.
+1. **What it is, and when it is used.** This is the description, the line under the title (below).
+2. **What problem it solves.** The text opens with it, in one short paragraph: what goes wrong, or what you would have to write, without it. No story, no scene, and no repeating of the description.
 3. **How it works.** The few rules that let the reader predict what a program will do, each with its reason in a clause: "because …", "so …".
 4. **An example, explained.** One believable program, then what its important lines do and what happens when it runs.
 5. **Gotchas.** What surprises people, what goes wrong, and what to do about it.
 
 Then links to what comes next. Every sentence tells the reader something they need and don't have yet; cut any that doesn't.
+
+## The description
+
+One or two sentences under the title, also shown in search results and in lists of pages, where it stands alone. It tells the reader what the thing is and when they would want it. It describes; it never gives an order.
+
+- Begin with the subject and a verb that says what it is or does: "`select` is an expression that …", "A commit is …", "An inbox is …". Never with a command such as "Wait for", "Build", "Use", "Set", "Learn".
+- Then say what it is for: "It is for …", "It fits when …", "A workflow needs it to …".
+- For a how-to or a tutorial, say what the page covers and what comes out of it: "How a workflow stops waiting after a fixed time, using a timer beside the thing it waits for.", "A leave request that waits days for its manager, built and tested step by step."
+- Plain text, at most 200 characters, no Markdown.
+
+| Instead of | Write |
+| --- | --- |
+| Wait for several things at once. The first to happen decides which case runs. | An expression that waits for several things at once and runs the code of the first to happen. It is for deadlines, reminders and any wait that something else may end. |
+| Give each piece of work a time limit. | How a workflow gives a piece of work a time limit, and what happens to the work when the time is up. |
+
+The same holds for the text: describe what things are and do. An instruction belongs only where the reader has a step to carry out, or in a gotcha that says what to do.
 
 ## The reader
 
@@ -59,9 +75,9 @@ Draw one where the idea is about time, order, or who talks to whom, and the pict
 Word counts leave out code. They are limits, not targets: shorter is better when nothing needed is missing.
 
 - **Concept** (`concepts/`, at most 600 words): the five parts above.
-- **Reference** (`reference/`, at most 700 words): the five parts, the first two in two or three sentences. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
-- **Tutorial** (`tutorials/`, at most 1,000 words): open with what we build and what it shows, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
-- **How-to** (`how-to/`, at most 500 words): the task and the short answer first, then the code, what to change for your case, and what goes wrong.
+- **Reference** (`reference/`, at most 700 words): the five parts, the problem in two or three sentences. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
+- **Tutorial** (`tutorials/`, at most 1,000 words): open with what the program does and what building it teaches, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
+- **How-to** (`how-to/`, at most 500 words): when this comes up and the short answer first, then the code, what to change for your case, and what goes wrong.
 - **Coming from** (`coming-from/`, at most 800 words): what changes in how you think, in a few sentences. Then the differences, each with what you wrote there, what you write here, and why. Then what looks the same and isn't.
 
 ## True
@@ -75,7 +91,7 @@ Word counts leave out code. They are limits, not targets: shorter is better when
 
 ## The format
 
-- Markdown. No HTML and no components. The title stands above the text already, and so does the description, so don't repeat either. Headings start at `##`.
+- Markdown. No HTML and no components. The title and the description stand above the text already, so don't repeat either. Headings start at `##`.
 - Link to other pages by path with the last slash, `/how-to/reminders/`, from words that say what is there. Link only to pages in the list you are given.
 - A note is for something that hurts if missed, one or two at most: a line `:::caution[Watch out]`, the text, a line `:::`. `:::note` is for an aside.
 - A fence says what its code is, and each is compiled:
