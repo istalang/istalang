@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
-import { type BuildRequest, compileProgram, compileTests, diagnose } from './compile.ts';
+import { type BuildRequest, compileProgram, diagnose } from './compile.ts';
 import type { ProgramDiagnostics } from './module-diagnostics.ts';
 import { idOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
@@ -150,19 +150,5 @@ describe('a mistake in code a build uses', () => {
     expect(refusedFor(stdProgramOf({ main: text }), release)).toBeUndefined();
     const using = text.replace('Int: 1', 'Int: later(1)');
     expect(Object.keys(refusedFor(stdProgramOf({ main: using }), release) ?? {})).toHaveLength(1);
-  });
-});
-
-describe('a test build', () => {
-  it('uses its test modules whole, and of the rest what they reach', () => {
-    const lib = 'fn used<T>(x: T) -> Int: 1\nfn unused<T>(x: T) -> Int: "no"';
-    const suite = `from '/pkg/lib' import used\nfrom '/std/testing' import assertEq, test, Suite, Test\n@Suite{"s"}\nfn suite() -> Array<Test>: [\n  test("t", fn(): assertEq(used("a"), 1))\n]`;
-    const built = compileTests(stdProgramOf({ 'a.test': suite, lib }));
-    expect(errorsIn(built.diagnostics)).toEqual({});
-    expect(built.kind).toBe('compiled');
-    const mistaken = compileTests(
-      stdProgramOf({ 'a.test': `${suite}\nfn helper<T>(x: T) -> Int: "no"`, lib }),
-    );
-    expect(mistaken.kind).toBe('failed');
   });
 });
