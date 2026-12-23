@@ -1,0 +1,6 @@
+from '/std/inbox' import Inbox
+
+extern fn sendEmail(to: String, text: String)
+extern fn bookCourier(id: String)
+
+ista async fn askCard(id: String, total: Int) -> Result<String>: Ok(`${id}-${total}`)

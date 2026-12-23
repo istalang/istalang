@@ -57,10 +57,11 @@ A panic discards what the instance did since its last save, so nothing is left h
 
 ```mermaid
 stateDiagram-v2
-  Waiting --> Finished: its work is done
+  [*] --> Waiting
   Waiting --> Frozen: a panic
   Frozen --> Waiting: retry
   Frozen --> Ended: end it
+  Waiting --> Finished: its work is done
 ```
 
 No cleanup runs while it is frozen, and it still holds everything it held. So a person can look at it and choose:

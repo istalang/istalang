@@ -28,14 +28,14 @@ Both calls share the instance's memory and are saved together. A call lives as l
 
 ## On its own, with `spawn`
 
-`spawn` starts a call as a new instance:
+`spawn` starts a call as a new instance. Here each order is prepared in one of its own:
 
 ```ista
-ista async fn placeAll(orders: Array<Order>):
-  for order in orders: spawn place(order)
+ista async fn prepareAll(ids: Array<String>):
+  for id in ids: spawn prepare(id)
 ```
 
-Each order now goes its own way, also after `placeAll` has returned. The new instance shares no memory with the one that started it, so it gets a copy of `order`.
+They go on after `prepareAll` has returned. A new instance shares no memory with the one that started it, so what you give it, here `id`, is copied.
 
 | | A call you hold | `spawn` |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Each order now goes its own way, also after `placeAll` has returned. The new ins
 
 A frozen instance stands still at its last save, until a person looks at it. [Failures and bugs](/concepts/errors-and-panics/) explains why.
 
-A call fits a part of the work, such as packing one order. `spawn` fits another piece of work, such as the next order.
+So a call fits a part of the work, such as packing one order, and `spawn` fits another piece of work, such as the next order.
 
 ## Found by its name
 
@@ -77,11 +77,9 @@ sequenceDiagram
   participant H as Host
   participant P as paid
   participant W as place
-  Note over P,W: both in order-17
   S->>H: 40 euros for order 17
   H->>P: call it in order-17
   P->>W: 40, through the inbox
-  W->>W: goes on
 ```
 
 [Deliver an event to running work](/how-to/deliver-events/) shows the host's side.

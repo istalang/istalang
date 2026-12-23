@@ -58,10 +58,12 @@ Types that can never be equal are refused, because such a test is a mistake: `co
 
 ```ista
 fn known(id: String, ids: Array<String>, prices: Map<String, Int>) -> Bool:
-  id in ids                       # an item of a list
-    or id in prices               # a key of a map
-    or "test" in id               # a piece of a text
-    or id.length() in 1..=8       # a number of a range
+  (
+    id in ids                     # an item of a list
+      or id in prices             # a key of a map
+      or "test" in id             # a piece of a text
+      or id.length() in 1..=8     # a number of a range
+  )
 ```
 
 The opposites read as words: `id not in ids`, `email is not None`.

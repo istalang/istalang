@@ -1,0 +1,12 @@
+from '/std/inbox' import Inbox
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+const lamp = Order{id: "17", items: [Item{name: "Lamp", price: 40}], total: 40}
+
+ista const payments = Inbox.create<Int>()
+ista fn paid(euros: Int): payments.send(euros)
+ista async fn place(order: Order) -> String:
+  const euros = await payments.receive()
+  if euros < order.total: "paid in part" else: "paid"

@@ -8,7 +8,7 @@ next:
   - reference/patterns
 ---
 
-Choosing a value often takes a variable that is declared empty and filled in each branch. In Ista the `if` is the value itself, so the result can be a `const` and no branch can forget it.
+In many languages, choosing a value takes a variable that each branch fills. In Ista the `if` is the value itself, so the result can be a `const`, and no branch can forget to give one.
 
 ```ista
 fn shipping(kilos: Int, express: Bool) -> Int:
@@ -48,11 +48,12 @@ fn trimmed(names: Array<String>, full: Bool) -> Array<String>:
 
 ## A block's last line is its value
 
-This holds for every block: a function's body, a branch, and a block in braces inside an expression. The variables of a block stay inside it:
+This holds for every block: a function's body, a branch, and a block in braces inside an expression. The variables of a block stay inside it, as `base` does here:
 
 ```ista
 fn total(price: Int, count: Int) -> Int:
-  { const base = price * count; base + shipping(count, false) }
+  const taxed = { const base = price * count; base + div(base, 10) }
+  if taxed > 100: taxed - 5 else: taxed
 ```
 
 A block that ends in a statement, such as an assignment, gives [`Unit`](/reference/built-in-types/), which means nothing.
@@ -78,4 +79,4 @@ After that line `name` is no longer optional, so `trim` can be called. [Optional
 
 ## Tests the compiler already knows
 
-A condition whose answer the types settle, such as `count is Int` for an `Int`, gets a warning, since it tests nothing. The types in the branch that can't run aren't checked.
+A condition whose answer the types settle, such as `count is Int` for an `Int`, gets a warning, since it tests nothing. The branch that can't run isn't checked for types.

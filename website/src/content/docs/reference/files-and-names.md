@@ -31,7 +31,7 @@ fn amount(order: Order) -> String: `${order.total} euros`
 
 ## A file holds declarations
 
-A file may hold imports, structs, enums, traits, type aliases, functions, constants and `extern` declarations. Their order means nothing, because the compiler reads the whole file before it checks any of it.
+It may hold imports, structs, enums, traits, type aliases, functions, constants and `extern` declarations. Their order means nothing, because the compiler reads the whole file before it checks any of it.
 
 No statement runs by itself, and there is no top-level `let`. Code runs only when a function is called, so importing a file never does anything.
 
@@ -39,7 +39,7 @@ No statement runs by itself, and there is no top-level `let`. Code runs only whe
 
 The lines of a block are indented equally, with spaces. A tab is an error. Any width works, and `ista fmt` writes two.
 
-A line's end ends its statement. A `;` puts two on one line: `sent = 0; paid = 0`. Nothing at a line's end or start continues it, so a long expression goes in parentheses. So does a chain of calls, each line beginning with its dot:
+A line's end ends its statement. A `;` puts two on one line: `sent = 0; paid = 0`. An operator at the end or the start of a line doesn't continue it, so a long expression goes in parentheses. So does a chain of calls, each line beginning with its dot:
 
 ```ista
 fn cost(price: Int, count: Int, shipping: Int) -> Int:

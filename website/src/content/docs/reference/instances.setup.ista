@@ -1,0 +1,6 @@
+from '/std/inbox' import Inbox
+from '/std/log' import * as log
+
+extern fn salesOf(shop: String) -> Int
+
+ista async fn sales(shop: String) -> Int: salesOf(shop)

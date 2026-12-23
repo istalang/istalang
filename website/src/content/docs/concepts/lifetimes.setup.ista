@@ -1,0 +1,11 @@
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+extern fn sendEmail(to: String, text: String)
+extern fn reserveShelf(id: String)
+extern fn freeShelf(id: String)
+
+ista const payments = Inbox.create<Int>()
+
+ista async fn allPaid(ids: Array<String>): for _ in ids: _ = await payments.receive()
+ista async fn pickedUp(id: String): await time.delay(1d)
