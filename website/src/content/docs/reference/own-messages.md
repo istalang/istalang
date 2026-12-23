@@ -70,14 +70,16 @@ Someone who means it writes `_ = draft(…)`. The language's own `Result` is mar
 fn roughPrice(cents: Int) -> Int: div(cents * 121, 100)
 ```
 
+A line that calls it then gets:
+
+```text
+invoice.ista:4:36: warning 5915: It rounds down. Use 'priceWithTax'.
+```
+
 A second annotation beside it, `@BlocksRelease`, goes further. `ista build --release` then refuses a program that uses the function, while `ista run` and `ista test` go on with a warning. It fits helpers that are for development only.
 
 ## Code not written yet
 
-`todo()` stands for a body you haven't written. It fits a function of any result type, so the rest of the program can be checked and tested before this part exists:
+`todo()` stands for a body you haven't written. It fits a function of any result type, as in `fn shippingCost(order: Order) -> Int: todo()`. So the rest of the program can be checked and tested before this part exists.
 
-```ista
-fn shippingCost(order: Order) -> Int: todo()
-```
-
-Each `todo()` gives the warning "not implemented yet", and running one panics. It is itself marked with `@Warn` and `@BlocksRelease`, so a release build refuses a program that still has one.
+Each `todo()` is a warning, and running one panics. It is itself marked with `@Warn` and `@BlocksRelease`, so a release build refuses a program that still has one.

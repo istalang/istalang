@@ -90,7 +90,7 @@ The arguments after `area` must be what `area` takes. A missing or wrong one is 
 | `A` | the parameters, as a tuple | `(Int, String)` |
 | `R` | the result | `Bool` |
 | `M` | the mark: `Ista`, `Live`, or `Never` for none | `Live` |
-| `S` | what keeps the function from [leaving its instance](/reference/sendable-values/) | the default: it may hold anything |
+| `S` | what keeps the function from [leaving its instance](/reference/sendable-values/) | `Captures`: it may hold anything |
 
 So `fn(Int, String) -> Bool` is short for `Fn<(Int, String), Bool>`. You need the long form only to name one of the last two parts. Here `M` stands for any mark:
 
@@ -115,4 +115,4 @@ Inside the function, nothing is known about the types in a pack, not even how ma
 - `args.0` is refused. To look at an argument, give it a parameter of its own before the pack.
 - A pack takes no [condition](/reference/type-conditions/), so you can't ask that all arguments can be printed.
 - It can be spread only into a call that takes the same pack.
-- A function has one pack, collected by its last parameter. A struct, an enum, a trait or an alias can't have any.
+- Only a function's last parameter can collect a pack, and a struct, an enum, a trait or an alias can't have one.
