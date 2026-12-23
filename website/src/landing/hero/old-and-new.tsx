@@ -1,9 +1,9 @@
 /** The same process twice: the services it usually takes, and the one function it is here. */
 
 import { useState } from 'preact/hooks';
-import { Choice } from '../code/choice.tsx';
 import { CodeLines } from '../code/code-lines.tsx';
 import { type Lines, marksIn } from '../code/lines.ts';
+import { Choice } from './choice.tsx';
 
 /** The parts such a process is usually spread over, placed in percent of the panel. */
 const parts = [
