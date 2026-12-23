@@ -14,6 +14,8 @@ fn total(amounts: Array<Int>) -> Int:
   sum
 ```
 
+A top-level `const` is worked out while your program compiles. It may call an ordinary function, as in `const users = tableOf<User>("users")`, but nothing that reads the clock, makes random values, logs or calls the host.
+
 ## `const` is deep
 
 A `const` can't be reassigned, and nothing inside it can change either:

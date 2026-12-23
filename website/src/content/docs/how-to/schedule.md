@@ -78,7 +78,7 @@ live async fn main():
 
 ## Or let your host do it
 
-An instance keeps [the version of the code it started with](/concepts/versions/), so a loop that never ends never gets your fixes. For work that runs for years, let something outside start each run, such as your host's timer or a cron job that calls it. Each run is then short and always on the current version. Give it a name with the date in it, such as `report-2026-12-22`, and starting it twice does no harm.
+An instance stays on [the version of the code it started with](/concepts/versions/), so a loop that never ends doesn't get your fixes. For work that runs for years, let something outside start each run, such as your host's timer or a cron job that calls it. Each run is then short and always on the current version. Give it a name with the date in it, such as `report-2026-12-22`, and starting it twice does no harm.
 
 ## See also
 

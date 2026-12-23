@@ -28,7 +28,7 @@ After each change run `npx ista check`, and fix what it reports.
 Before you finish, run `npx ista fmt` and `npx ista test`.
 ```
 
-An agent without access to your files can read the skill at `https://istalang.com/skill.md`.
+An agent without access to your files can read the skill at `https://istalang.com/skill.md`. The files it names under `references/` are there too, such as `https://istalang.com/references/durability.md`.
 
 ## The docs, as plain text
 

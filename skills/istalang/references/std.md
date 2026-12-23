@@ -111,6 +111,9 @@ ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
 shared struct Shared<T> { value: T }
 # Another name for `T?`: a `T` or `none`.
 type Optional<T> = T?
+# `Pick` is the struct type with only the fields `K` names; `Omit` the one without them.
+type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }
+type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }
 # A success, `Ok(value)`, or a failure, `Err(error)`: what a function gives when it can fail, as there are no exceptions.
 enum Result<T, E = Error>:
   Ok(value: T)
@@ -1121,25 +1124,35 @@ struct Computed<T: Inert>:
   # … private
 # What a function needs to read states and computeds: `using ReactiveRunner`.
 shape ReactiveRunner { view: _Tracking }
+# What a computed evaluates, or a view stores to read later: a closure whose reads are recorded.
+type Thunk<T> = inert fn() using ReactiveRunner -> T
+# Calls a stored closure that reads states and computeds, and gives its value.
+fn eval<T>(self: Thunk<T>) using ReactiveRunner -> T
+# Calls a stored closure of one argument that reads states and computeds, and gives its value.
+fn eval<A, T>(
+  self: inert fn(A) using ReactiveRunner -> T
+  at: A
+) using ReactiveRunner -> T
 # Runs `body`, letting it read the graph's values.
-fn tracked<T>(self: Graph, body: inert fn() using ReactiveRunner -> T) -> T
+fn tracked<T>(self: Graph, body: fn() using ReactiveRunner -> T) -> T
 # Runs `body`, letting it read states and computeds without anything being drawn again when they change.
-fn untracked<T>(body: inert fn() using ReactiveRunner -> T) -> T
+fn untracked<T>(body: fn() using ReactiveRunner -> T) -> T
 # As `untracked`, for code that waits.
 ista async fn untrackedTask(
-  body: inert ista async fn() using ReactiveRunner -> Unit
+  body: ista async fn() using ReactiveRunner -> Unit
 ) -> Unit
 # A new source in this graph, holding `value`.
 fn source<T: Inert>(self: Graph, value: T) -> Source<T>
 # A new computed in this graph.
+fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>) -> Computed<T>
+# A new computed in this graph that may read itself: its first evaluation reads `initial`, a later one the value before.
 fn computed<T: Inert>(
   self: Graph
-  esc eval: inert fn() using ReactiveRunner -> T
+  esc eval: Thunk<T>
+  initial: T
 ) -> Computed<T>
 # Makes a value computed from states: `computed { count() * 2 }`.
-fn computed<T: Inert>(
-  esc eval: inert fn() using ReactiveRunner -> T
-) using ReactiveSetup -> Computed<T>
+fn computed<T: Inert>(esc eval: Thunk<T>) using ReactiveSetup -> Computed<T>
 # Sets the value.
 fn set<T: Inert>(self: Source<T>, esc value: T) -> Unit
 # Changes the state.
@@ -1153,17 +1166,17 @@ fn read<T: Inert>(self: Computed<T>) using ReactiveRunner -> T
 # What an edit changes: a whole state, or one field of a struct state.
 enum EditTarget { Whole, At(field: String) }
 # The states one mounted component made, for a component library to keep between mounts.
-shared struct Scope:
+shared struct ReactiveScope:
   graph: Graph
   # The states of the mount before, by key: each taken on by the state its setup makes again.
   kept: Map<String, _Held>
   states: Map<String, _Held> = [:]
 # What a function needs to make states and computeds: `using ReactiveSetup`.
-shape ReactiveSetup { view: Scope }
+shape ReactiveSetup { view: ReactiveScope }
 # The scope of a component mounted for the first time.
-fn scope() -> Scope
+fn scope() -> ReactiveScope
 # The scope for mounting the same component again.
-fn next(self: Scope) -> Scope
+fn next(self: ReactiveScope) -> ReactiveScope
 # A value that a component shows and changes.
 struct State<T: Inert>:
   key: String
@@ -1183,7 +1196,12 @@ fn field<S: Inert & Encodable & { [_]: Inert & Decodable }, K in keyof(S)>(
   field: K
 ) -> Field<S[K]>
 # Changes a state, or one field of it, from JSON.
-fn edit(self: Scope, key: String, target: EditTarget, value: Json) -> Bool
+fn edit(
+  self: ReactiveScope
+  key: String
+  target: EditTarget
+  value: Json
+) -> Bool
 # What an input edits: a state, or one field of one.
 type Editable<T: Inert> = State<T> | Field<T>
 # What a component takes for something that may change: a plain value, a computed, a state or a field.

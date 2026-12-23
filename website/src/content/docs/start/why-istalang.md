@@ -119,7 +119,7 @@ When one case is ready, the timer is cancelled and the other question is withdra
 
 **Elsewhere,** a new version meets processes that started on the old one, so you branch on version numbers or wait for everything to finish.
 
-**Here** each instance keeps the version it started with:
+**Here** each instance stays on the version it started with, while you keep that build beside the new one:
 
 ```ista
 ista fn accept(contract: String, signers: Array<String>):
@@ -128,7 +128,7 @@ ista fn accept(contract: String, signers: Array<String>):
 
 If a program has a bug, the instance that meets it freezes at its last save instead of failing halfway. You can look at it, retry it or end it. [Versions and deploys](/concepts/versions/) has the details.
 
-**The limit:** an instance doesn't move to a new version. Work that runs for years needs [a plan for it](/how-to/deploy/).
+**The limit:** a fix doesn't reach the work that is already running. Work that runs for years needs [a plan for it](/how-to/deploy/).
 
 ## It lives in your stack
 

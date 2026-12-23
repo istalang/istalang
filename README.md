@@ -53,7 +53,7 @@ You can add a workflow library to the language you know. It leaves you rules to 
 - **Mistakes show before anything runs.** A forgotten case, an ignored failure and a value that can't be saved are compile errors. For a coding agent, that is a fast loop.
 - **Weeks are tested in moments.** Tests move a fake clock, replace outside calls, and can crash at every `await`.
 - **What waits is cleaned up.** A timer or a request that loses a race is withdrawn by itself.
-- **Deploys don't break running work.** An instance finishes on the version it started with. One that meets a bug freezes at its last save, to be retried or ended.
+- **Deploys don't break running work.** An instance stays on the version it started with, beside the new one. One that meets a bug freezes at its last save, to be retried or ended.
 - **It lives in your stack.** It compiles to JavaScript, runs in Node.js or a browser, and saves to a store you choose.
 
 Each has a limit. [Why Istalang](https://istalang.com/start/why-istalang/) gives them, and says when not to use it: when nothing waits, for heavy computation, or if you can't take on a young language.
@@ -80,12 +80,14 @@ Istalang has no hosted service and no dashboard, and its workflows are written i
 
 ## For coding agents
 
-Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,000 tokens. We measure it on 14 tasks, from small functions to apps with screens, each asked three times. An answer passes when its hidden tests do, after at most three rounds of corrections:
+Models have seen little Istalang. [The skill](skills/istalang/SKILL.md) ships in the package and teaches it in about 5,000 tokens. We measure it on 14 tasks, from small functions to apps with screens, each asked three times. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
 
 | Answers that passed | With nothing | With the skill's main file |
 | --- | --- | --- |
-| Claude Opus 5.6 | 10 % | 95 % |
-| DeepSeek V4.1 Flash | 2 % | 38 % |
+| Claude Opus 5.6, the 10 tasks | 4 of 30 | 30 of 30 |
+| Claude Opus 5.6, the 4 kept aside | 0 of 12 | 10 of 12 |
+| DeepSeek V4.1 Flash, the 10 tasks | 1 of 30 | 15 of 30 |
+| DeepSeek V4.1 Flash, the 4 kept aside | 0 of 12 | 1 of 12 |
 
 [Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md).
 

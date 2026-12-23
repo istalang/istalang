@@ -46,7 +46,7 @@ The runtime has these functions:
 
 | | |
 | --- | --- |
-| `deploy(program.compiled)` | makes a built program known, and gives a [deployed program](#a-deployed-program). Deploy every version that still has instances |
+| `deploy(program.compiled)` | makes a built program known, and gives a [deployed program](#a-deployed-program). Deploy every version that still has instances, the newest last |
 | `programOf(name)` | the deployed program an instance runs |
 | `inspect(name)` | where an instance stands. Runs nothing |
 | `retry(name, { externs })` | runs the step again that froze an instance |
@@ -195,7 +195,7 @@ It gives `{ kind: 'finished', outcome, text, logs }`, `{ kind: 'panicked', messa
 
 ## istalang/store
 
-A store is an object with `readSnapshot`, `writeSnapshots`, `instances`, `readDefinition` and `writeDefinition`. [Keep instances in your own database](/how-to/own-store/) says what each does.
+A store is an object with `readSnapshot`, `writeSnapshots`, `instances`, `readDefinition`, `writeDefinition`, `readLegend` and `writeLegend`. [Keep instances in your own database](/how-to/own-store/) says what each does.
 
 `memoryStore()` gives one in memory, which also has `remove(name)`.
 
@@ -220,7 +220,8 @@ When a request can't be done, the promise rejects with a `Refusal`. Nothing has 
 | `reservedName` | `externs` has a key of the standard library |
 | `unknownInstance` | the store has no such instance |
 | `otherProgram` | the instance runs another version. Use `programOf(name)` |
-| `unknownDefinition` | the instance's version isn't deployed |
+| `unknownDefinition` | the instance's version isn't deployed, and the store has no legend of it |
+| `untranslatable` | the instance's version isn't deployed, and [the newer one can't take it over](/concepts/versions/#when-the-old-code-is-gone). The message names what is missing |
 | `notStartable` | there is no such function to start, or it can't be started this way |
 | `unfitJson`, `noJsonForm` | a value doesn't fit its type, or can't be written as JSON |
 | `notPanicked` | only a frozen instance can be retried or ended |

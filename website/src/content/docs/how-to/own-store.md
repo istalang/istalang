@@ -1,6 +1,6 @@
 ---
 title: Keep instances in your own database
-description: A store has five functions that read and write text by name. Write them over your database, and save each batch in one transaction.
+description: A store is seven small functions that read and write by name. Write them over your database, and save each batch in one transaction.
 ---
 
 The runtime keeps nothing itself. You give it a store, an object with these functions:
@@ -11,6 +11,7 @@ The runtime keeps nothing itself. You give it a store, an object with these func
 | `writeSnapshots(changed)` | writes each text of a `Map` under its name, over the old one |
 | `instances()` | the names of all of them |
 | `readDefinition(hash)`, `writeDefinition(hash, bytes)` | a program's bytes by their hash. Only used for programs that weren't built to a module |
+| `readLegend(hash)`, `writeLegend(hash, text)` | what a program's saved instances mean, by the program's hash. A newer program needs it to [take over an instance](/concepts/versions/#when-the-old-code-is-gone) whose own program is gone |
 
 It never looks inside your database, and you never need to look inside the text.
 
@@ -34,6 +35,8 @@ The functions above answer at once, without a promise. A database across a netwo
 ::program{file="shop/remote.mjs" part="remote"}
 
 The program may ask about an instance that wasn't read yet, such as one it started last week. Then that one is read, and the activation runs again from the start. Nothing of the first try was saved, so this is like a crash: calls to the outside can repeat, [which they must allow anyway](/how-to/idempotent-calls/).
+
+This store keeps no legends, so an instance whose build is gone is refused with `unknownDefinition`. Put the build back, and it goes on.
 
 A new runtime for each activation is cheap, since the program is already compiled. Nothing stays in memory, so this also suits a serverless function.
 
@@ -83,7 +86,7 @@ Every second or so, each server looks for names whose `wake` has passed, and cal
 
 ## Delete what is done
 
-The runtime never deletes. An instance that is called by name stays, since somebody may call it again. When your work is over, delete its row: nothing refers to it but instances that wait for its end.
+The runtime never deletes. An instance that is called by name stays, since somebody may call it again. When your work is over, delete its row: nothing refers to it but instances that wait for its end. Keep the legends: they are small, one for each program you deployed.
 
 `inspect` tells you what is over: the state is `finished` or `terminated`, or nothing is left in `waitingAt`.
 

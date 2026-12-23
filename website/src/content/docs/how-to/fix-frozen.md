@@ -96,7 +96,7 @@ An ended instance can't be retried. It doesn't tell the customer or give the mon
 
 ## When the bug is in the program
 
-An instance [keeps the version it started with](/concepts/versions/). If that version has the bug, a retry meets it again. So:
+An instance [stays on the version it started with](/concepts/versions/). If that version has the bug, a retry meets it again. So:
 
 1. Fix the program and [deploy it](/how-to/deploy/). New instances are fine.
 2. End the frozen one.

@@ -82,7 +82,7 @@ describeModule('/pkg/prices', '/path/to/your/package');
 describeStd();
 ```
 
-Each module is `{ path, doc, declarations }`: its docstring, and its public functions, types and constants. A declaration has its `name`, its `head` as code, its `doc`, and the type it `belongsTo`.
+Each module is `{ path, doc, declarations }`: its docstring, and its public functions, types and constants. A declaration has its `name`, its `head` as code, its `doc`, and the type it `belongsTo`. Both also have the docstring in two parts: its first sentence as `summary`, and the rest as `details`.
 
 `describeModules(paths, directory)` does several at once, faster than one by one.
 

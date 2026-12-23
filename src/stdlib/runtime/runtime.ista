@@ -68,8 +68,8 @@ extern fn id() -> String
 
 extern fn version() -> String
   """
-  A hash of the program this instance runs. An instance keeps the version it started with, even
-  after a new one is deployed.
+  A hash of the program this instance runs. An instance stays on the version it started with after a
+  new one is deployed, for as long as the host has the old one.
   """
 
 fn keyOf<F>(f: F) -> String?:

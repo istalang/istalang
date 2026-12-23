@@ -16,7 +16,7 @@
  * What a caller got wrong, a fence's unknown word or a path naming no module, throws.
  */
 
-import { checkProgram } from '../compiler/checker/check.ts';
+import { checkerOf } from '../compiler/compile.ts';
 import { parseSource } from '../compiler/parser/parse.ts';
 import { importedModuleId, unnamedModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
@@ -151,7 +151,7 @@ export function describeModules(
   const program =
     directory === undefined
       ? buildProgram({ roots: [importer], ...stdEnvironment() })
-      : loadProject(directory, [], { buffers: [importer] }).program;
+      : loadProject(directory, [], { buffers: [importer], sideRunner: undefined }).program;
   return paths.map((path) => describedAt(program, path));
 }
 
@@ -176,5 +176,5 @@ function describedAt(program: Program, path: string): DescribedModule {
   if (module === undefined || !program.modules.has(module)) {
     throw new Error(`No module's path is '${path}'.`);
   }
-  return describedModule(checkProgram(program), module);
+  return describedModule(checkerOf(program), module);
 }

@@ -93,7 +93,7 @@ For work that should end with your function, don't spawn. Start an async call an
 
 ## The code an instance runs
 
-An instance runs the version of the program it started with until it ends, however many you deploy after it. Instances started later use the new one. [Versions and deploys](/concepts/versions/) says how to plan for that.
+An instance runs the version of the program it started with, however many you deploy after it, for as long as the host has that version. Instances started later use the new one. [Versions and deploys](/concepts/versions/) says what happens once the old one is gone, and how to plan for it.
 
 ## Several programs in one package
 

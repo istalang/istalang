@@ -81,7 +81,7 @@ Runs a program's `live async fn main()` and prints what it returns, as JSON. Wit
 
 What the program logs goes to the error stream, one line of JSON each, so the output holds only the outcome. The command ends with 1 if `main` panics, or an instance does and nobody waited for its end. It also ends with 1 when `main` waits for something that can't come any more: no timer is left, and no promise of your host's. Then it says where the instances wait.
 
-With `--store`, the run prints its own name, which is what `runtime.id()` gives in `main`. Each saved instance goes on with [the version it started with](/concepts/versions/), also after you changed the program.
+With `--store`, the run prints its own name, which is what `runtime.id()` gives in `main`. Each saved instance goes on with [the version it started with](/concepts/versions/), also after you changed the program: the store keeps each program.
 
 It is meant for development. For production, [write a host](/how-to/node-host/).
 
@@ -102,6 +102,7 @@ Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/nod
 | `--release` | leave out names and lines. Smaller, but a panic's trace is empty. Refuses code with a `todo()` |
 | `--interface <file>` | also write what the program offers and asks for, as JSON |
 | `--const <name>` | also write this constant's value to the interface. Repeat it for more |
+| `--constant-fuel <units>` | how much work a top-level `const` may spend on calling a function. 50,000,000 by default. `run`, `check`, `test` and `lsp` take it too |
 
 `--start` takes a name, `render`, a static function, `Order.parse`, or a key, `'/pkg/orders.place(/pkg/orders.Order)'`. A generic function needs its types: `'wrap<Int>'`. A function whose key your code takes with [`runtime.keyOf`](/std/runtime/#keyof) is kept as well.
 

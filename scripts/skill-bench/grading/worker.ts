@@ -4,16 +4,16 @@
  *
  * - **It stays up between answers.** The app base links the example app's whole kit, whose check takes
  *   most of a minute; an answer changes only the package's own few modules, so each program takes the
- *   kit's results from the base's (`checkProgram`'s `previous`, as an editor does), in about a second.
+ *   kit's results from the base's (`checkerOf`'s `previous`, as an editor does), in about a second.
  * - **It is the tests' host for the one constant the kit reads,** the installation's time zone, UTC here: a
  *   test mocks a host's functions, but nothing replaces a host's constant (§18).
  * - **It is a process of its own** because an answer may never end, and only a process can be stopped.
  */
 
 import process, { exit } from 'node:process';
+import { loadedSideRunner } from '../../../src/cli/compile-entry.ts';
 import { reportDiagnostics } from '../../../src/cli/report.ts';
-import { checkProgram } from '../../../src/compiler/checker/check.ts';
-import { compileTests, diagnose } from '../../../src/compiler/compile.ts';
+import { checkerOf, compileTests, diagnose } from '../../../src/compiler/compile.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
@@ -31,7 +31,8 @@ const testLimit = 60_000n;
 const natives = withHost(stdNatives, { '/lib/contract/app.zone': () => 'UTC' });
 
 const [baseFolder = ''] = process.argv.slice(2);
-const base = loadProject(baseFolder, findProjectSources(baseFolder)).program;
+const sideRunner = await loadedSideRunner();
+const base = loadProject(baseFolder, findProjectSources(baseFolder), { sideRunner }).program;
 const baseChecked = checked(base);
 if (baseChecked.errors.length > 0) {
   process.stderr.write(baseChecked.output);
@@ -55,8 +56,8 @@ async function answered(request: Request): Promise<Response> {
 
 /** The program of `modules` of the package in `folder`, or of every one, checked over the base's. */
 function programOf(folder: string, modules = findProjectSources(folder)): Program {
-  const { program } = loadProject(folder, modules, { previous: base });
-  checkProgram(program, { previous: base });
+  const { program } = loadProject(folder, modules, { previous: base, sideRunner });
+  checkerOf(program, { previous: base });
   return program;
 }
 

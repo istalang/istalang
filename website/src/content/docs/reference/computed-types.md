@@ -42,6 +42,28 @@ fn get<S: {}, K in keyof(S)>(settings: S, key: K) -> S[K]: settings[key]
 fn example(settings: Settings) -> Int: get(settings, "retries")
 ```
 
+## Some of the fields
+
+`Pick` keeps the fields you name, and `Omit` drops them, as in TypeScript. Both need no import:
+
+```ista
+struct User { id: String, name: String, email: String }
+
+type Contact = Pick<User, "name" | "email">    # { name: String, email: String }
+type NewUser = Omit<User, "id">                # the same two here
+
+const ada: Contact = struct{name: "Ada", email: "ada@example.com"}
+```
+
+To take several names as arguments, write `K: keyof(S)` for "some of the names", where `K in keyof(S)` is exactly one:
+
+```ista
+fn pick<S: {}, K: keyof(S)>(row: S, ...names: Array<K>) -> Pick<S, K>:
+  struct{for Name in keyof(Pick<S, K>): [Name]: row[Name]}
+
+fn contact(user: User) -> Pick<User, "name" | "email">: pick(user, "name", "email")
+```
+
 ## Spreading a struct type into a struct
 
 `...S` gives a struct all the fields of another, beside its own:

@@ -24,7 +24,7 @@ Istalang saves the program's memory at every `await`, and loads it again. The co
 | --- | --- |
 | No clock, random number or map order in workflow code, except through the engine | Use them anywhere |
 | Long histories are slow or limited, so you cut a workflow up | A loop can go round for as long as you like. What counts is how much the program holds |
-| Changed code can break running workflows, unless you version it or keep the old deployment | Each instance keeps the code it started with |
+| Changed code can break running workflows, unless you version it or keep the old deployment | Each instance stays on the code it started with, while you keep that build |
 | A linter or a replay test finds mistakes | The compiler does |
 
 One stretch of code can still run twice: the one after the last save, when the process died in it. In that stretch `time.now()` and `random` give the same values again.
@@ -40,7 +40,7 @@ One stretch of code can still run twice: the one after the last save, when the p
 | Timer | `ctx.sleep` | Wait | `time.delay` |
 | Child workflow | Service call | Nested execution | `spawn` |
 | Continue-As-New | – | New execution | not needed for history |
-| Patching, worker versioning | Deployments | Versions and aliases | [nothing to do](/concepts/versions/) |
+| Patching, worker versioning | Deployments | Versions and aliases | [keep the old build beside the new one](/concepts/versions/) |
 | Worker and server | Restate server | AWS | your own process, and a store |
 
 ## What will trip you
@@ -64,9 +64,9 @@ As with activities, a job can run again when the process dies before its result 
 
 There is no engine to run, and none to rely on: no dashboard, no cluster, no queue of tasks. Your process runs the instances, and your store keeps them. You decide which process wakes which instance, and that no two run the same one at a time. `ista run` does it for development, and [Write a host in Node.js](/how-to/node-host/) is where a real one begins.
 
-### Changing a running instance isn't possible
+### You can't patch a running instance
 
-There is no patch and no migration. A fix reaches instances that start after it. Plan long work so that it ends and starts again. [Versions and deploys](/concepts/versions/) says how.
+A fix reaches instances that start after it. A running one moves to a newer version only when its own build is gone, and only if the function it waits in is unchanged. Plan long work so that it ends and starts again. [Versions and deploys](/concepts/versions/) says how.
 
 ### You write in one language
 

@@ -60,7 +60,7 @@ Values from outside can differ, so don't assume a second run takes the same path
 ## What is saved
 
 - Everything the program can still reach: variables, where each call stands, timers, messages, shared values. Nothing else is kept.
-- Each instance keeps the code it started with, for its whole life. See [Versions and deploys](/concepts/versions/).
+- Each instance stays on the code it started with while the host has it. See [Versions and deploys](/concepts/versions/).
 
 ## Limits
 

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-18
+last_updated: 2026-12-23
 tags: [language, spec]
 ---
 
@@ -29,4 +29,4 @@ ista async fn remindLater(role: String):
     notifications(role).send(Notice{text: "Reminder"})
 ```
 
-**Versioning.** An instance's code is fixed for its whole lifetime: the definition is snapshotted when the instance is created and persisted with it. Nothing that refers to an instance's memory is sendable (§7.4), and what refers to code, a sendable function value, goes only to an instance of the same program, through `spawn`, so nothing crosses between versions. When a new version is deployed, its host starts its `main`, if it has one. Everything else about the transition, such as keeping an old version's services running, is up to the program, and how what the host provides deals with versions is up to the host.
+**Versioning.** An instance runs the program that created it for as long as its host can run that program, whatever is deployed later. Once it can't, the program the host runs it with takes it over, its functions, types and fields matched by name: each function it waits in must be unchanged, but for its layout, its comments and the bodies of what it calls; a field no longer declared is let go of; and an added one takes its default, or `none` where its type admits it. Where anything it holds has no counterpart there, the host is refused, told everything that is missing, and the instance stays as it was last committed. Nothing that refers to an instance's memory is sendable (§7.4), and what refers to code, a sendable function value, goes only to an instance of the same program, through `spawn`, so no message or function value crosses between versions. When a new version is deployed, its host starts its `main`, if it has one. Everything else about the transition, such as keeping an old version's services running, is up to the program, and how what the host provides deals with versions is up to the host.

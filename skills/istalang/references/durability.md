@@ -9,7 +9,9 @@
   repeat, by a key you pass: `charge(key, amount)`, the key made with `random.uuid()` before the call.
 - `await runtime.commit()` saves without waiting: put it after a call that must not be repeated by what follows.
 - A `panic` freezes the workflow at its last save, for an operator to retry or end. Use it for bugs alone.
-- A running workflow keeps the code it started with, whatever is deployed later.
+- A running workflow stays on the code it started with while its host keeps that build. Once it is gone, a newer build takes the
+  workflow over only if the functions it waits in are unchanged and each field added to what it holds has a default or is
+  optional.
 
 ## Calling `live` code
 

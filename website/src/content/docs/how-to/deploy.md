@@ -18,7 +18,7 @@ Restart the server. It now has both:
 - **New orders** run the newest build, the last one by name.
 - **Orders that were waiting** go on with the build they started with. Each saved instance names its program, and the host picks it with `runtime.programOf(name)`.
 
-There is nothing to migrate, and you don't have to wait until the old orders are done.
+There is nothing to migrate, and you don't have to wait until the old orders are done. Orders stay on their build only while its file is there, so leave it.
 
 :::caution[Watch out]
 Names sort as text, so `10.mjs` comes before `2.mjs`. Use dates, such as `2026-12-22.mjs`, once there are more than a few.
@@ -46,11 +46,17 @@ curl localhost:3000/versions
 {"3b59f0e2…":2,"a81c44d0…":15}
 ```
 
-Each key is a build's hash, which the module has as `program.compiled.hash`. When an old hash is gone from the list, delete its file. Remove it too early, and the server doesn't start: `The store holds no Definition 3b59f0e2….` Put the file back, and it goes on.
+Each key is a build's hash, which the module has as `program.compiled.hash`. When an old hash is gone from the list, delete its file.
+
+If you delete it too early, the newest build takes over the orders that still needed it, wherever [it can](/concepts/versions/#when-the-old-code-is-gone). An order it can't take over stops the server from starting. The error names the order, and what the new build lacks:
+
+@@OUT@@
+
+Put the file back, and it goes on.
 
 ## A bug in the old version
 
-New code doesn't reach running instances. For those that are waiting on the old version, you can:
+New code doesn't reach running instances while their build is there. For those that are waiting on the old version, you can:
 
 - **leave them,** if the bug won't touch them,
 - **let them freeze,** then [end them](/how-to/fix-frozen/) and start the work again,
@@ -58,7 +64,7 @@ New code doesn't reach running instances. For those that are waiting on the old 
 
 ## Work that never ends
 
-An instance that runs for years keeps its first version for years. So give long work an end. Let each instance do one month or one case, and have your host start the next, which then runs the newest build:
+An instance that runs for years needs its first version for years. So give long work an end. Let each instance do one month or one case, and have your host start the next, which then runs the newest build:
 
 ```ista
 ista async fn month(account: String, first: time.Time):

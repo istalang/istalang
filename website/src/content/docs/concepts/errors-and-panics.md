@@ -72,7 +72,7 @@ It stops the instance, and only that one. Say it had waited three days, and then
 Nothing is lost and nothing is half done, so somebody can look at it and choose. **Retry** runs the last stretch again, which is right when the cause was outside, such as a host that gave a wrong answer. **End** it, and it cleans up what it holds. [Look at a frozen instance](/how-to/fix-frozen/) shows both.
 
 :::caution[Watch out]
-An instance [keeps the version of the code it started with](/concepts/versions/). If the bug is in that code, a retry meets it again. Fix the code for new instances, and end this one.
+An instance [stays on the version of the code it started with](/concepts/versions/). If the bug is in that code, a retry meets it again. Fix the code for new instances, and end this one.
 :::
 
 ## Keep a panic in its place

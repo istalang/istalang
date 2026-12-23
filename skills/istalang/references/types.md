@@ -92,6 +92,7 @@ struct Form { title: String, count: Int }
 
 type Patch<S: {}> = { [F in keyof(S)]: S[F]? }        # a struct with each field optional
 type Name = keyof(Form)                               # "title" | "count"
+type Titled = Pick<Form, "title">                      # only these fields; `Omit<Form, "title">`: all but these
 type Inner<T> = match T:
   case Array<infer U>: U
   case _: T
