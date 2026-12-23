@@ -138,7 +138,9 @@ export class Entries<Note> {
       revision: previous,
       unchanged: new UnchangedEntries(this.#tables, (read) => {
         const input = named(this.#inputs, read.input);
-        return input.equal(read.answer, this.#inputRead(read.input, input, read.args).answer);
+        // Read apart from `#inputReads`: keeping each of a program's tens of thousands of reads there
+        // cost an edit a fifth more than reading again the few its entries then ask for.
+        return input.equal(read.answer, input.read(...read.args));
       }),
     };
     this.#observe = observe;
@@ -261,6 +263,8 @@ export class Entries<Note> {
       input: name,
       args,
       answer: input.read(...args),
+      judgedBy: 0,
+      isAlike: false,
     }));
   }
 
@@ -321,6 +325,8 @@ export class Entries<Note> {
       reachedRunning: false,
       member: false,
       walk: 0,
+      judgedBy: 0,
+      isAlike: false,
     };
     this.#started += 1;
     this.#running.at(-1)?.reads.add(entry);

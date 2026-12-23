@@ -39,8 +39,19 @@ export interface Input {
   readonly equal: Equality<unknown>;
 }
 
+/**
+ * What a revision last found of an entry or an input read: whether it answers there as it did
+ * (unchanged.ts). It is stamped here with the revision's number, not kept in a map: an edit judges
+ * hundreds of thousands, and a map of them cost more than judging.
+ */
+interface Judged {
+  /** The number of the revision that judged it last; 0 before any. */
+  judgedBy: number;
+  isAlike: boolean;
+}
+
 /** An input's answer to some arguments: one object a revision, logged by every entry it computes. */
-export interface InputRead {
+export interface InputRead extends Judged {
   readonly kind: 'input';
   readonly input: string;
   readonly args: readonly unknown[];
@@ -52,7 +63,7 @@ export type Read<Note> =
   | InputRead
   | { readonly kind: 'notes'; readonly notes: readonly Note[] };
 
-export interface Entry<Note> {
+export interface Entry<Note> extends Judged {
   /** Its table's name: every later revision an entry stands in has a table of its own by it. */
   readonly table: string;
   readonly key: unknown;

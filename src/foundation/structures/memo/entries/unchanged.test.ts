@@ -1,7 +1,7 @@
 /**
  * What standing entries cost and keep, beyond answering as entries computed afresh
- * (entries.test.ts): an input is read and compared once a revision, one no longer there to read isn't read,
- * and a key's notes are read once whichever revision made the entries under it.
+ * (entries.test.ts): an input is compared once a revision, one no longer there to
+ * read isn't read, and a key's notes are read once whichever revision made the entries under it.
  */
 
 import fc from 'fast-check';
@@ -59,7 +59,7 @@ function graphRevision(graph: readonly Node[], previous?: Entries<string>) {
 }
 
 describe('unchanged entries', () => {
-  it('read and compare an input once a revision, however many entries read it', () => {
+  it('compare an input once a revision, and read it once more to compute, however many read it', () => {
     let compared = 0;
     let read = 0;
     const revision = (previous?: Entries<string>, asked = keys) => {
@@ -85,7 +85,8 @@ describe('unchanged entries', () => {
     const second = revision(first.entries, [...keys, 4]);
     expect(second.answers.slice(0, keys.length)).toEqual(first.answers);
     expect(compared).toBe(1);
-    expect(read).toBe(2);
+    // For the first revision, to compare, and to compute the key the first wasn't asked for.
+    expect(read).toBe(3);
   });
 
   it('read no input past one that changed', () => {
