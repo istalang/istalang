@@ -1,24 +1,17 @@
 /**
  * The constraint scope (docs/work/done/variance-inference/i2-scope.md): whatever path a call or literal
  * takes, every member of its scope settles, so a call that can't be made reports its arguments as
- * they settled and leaves their own checks in place, and no record keeps a variable.
+ * they settled and leaves their own checks in place. That no record keeps a variable is a sweep
+ * (records.sweep.test.ts).
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  invalidPrograms,
-  runPrograms,
-} from '../../../../../../../test/conformance/harness/tree.ts';
-import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../../../program/modules.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../../syntax/declarations/field-defaults.ts';
-import type { Expression } from '../../../../../syntax/expressions/index.ts';
-import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import { diagnosedMain } from '../../../../check.test-kit.ts';
-import { expressionHandlers } from '../../../../constructs/expressions/expressions.ts';
 import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
 import { checkProgram } from '../../../program/program-checking.ts';
 
@@ -134,30 +127,5 @@ describe('settling', () => {
     expect(messagesOf('id(empty())[0]')).toEqual([
       "Can't infer 'U' for 'empty'; give the type arguments explicitly.",
     ]);
-  });
-});
-
-describe('records', () => {
-  /** Whether `node` is an expression, whose type a body records. */
-  const isExpression = (node: SyntaxNode): node is Expression =>
-    Object.hasOwn(expressionHandlers, node.kind);
-
-  it('never keep a variable, over the corpus', { timeout: longTestTimeout }, () => {
-    for (const { text } of [...runPrograms, ...invalidPrograms]) {
-      const program = stdProgramOf({ 'main.ista': text });
-      const checker = checkProgram(program);
-      const { tree } = programModule(program, idOf('main.ista'));
-      for (const declaration of functionsOf(tree.root)) {
-        const body = checker.bodyOf(declaration);
-        const open = nodesUnder(tree, declaration)
-          .filter(isExpression)
-          .filter((node) =>
-            [body?.typeOf(node), body?.expectedOf(node)].some(
-              (type) => type !== undefined && mentionsAnyVariable(type),
-            ),
-          );
-        expect(open.map((node) => node.kind)).toEqual([]);
-      }
-    }
   });
 });
