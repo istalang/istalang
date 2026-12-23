@@ -117,7 +117,8 @@ function reachedCalls(
   // One held type, however many nodes make it, is one entry: reached at the first node making it,
   // a call instantiating it before a value typed by it.
   const first = new Map<string, MadeType>();
-  for (const { site, type } of made) {
+  // A type naming none of the parameters holds none that does, so it is never walked.
+  for (const { site, type } of made.filter((each) => mentionsAnyOf(each.type, own))) {
     for (const held of heldTypes(checker, type)) {
       const key = checker.typeKeys.typeKey(held);
       if (!first.has(key) && mentionsAnyOf(held, own)) {
