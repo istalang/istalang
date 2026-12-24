@@ -1,0 +1,69 @@
+from '/std/json' import Decodable, Encodable
+struct Expr<T> { sql: String, type Data = T }
+struct Each<T> { sql: String }
+# A source's columns: each field's SQL
+struct Cols<R: {}> { of: Map<String, String> }
+struct MaybeCols<R: {}> { of: Map<String, String> }
+struct EachCols<R: {}> { of: Map<String, String> }
+fn op_index<R: {}, K in keyof(R)>(self: Cols<R>, key: K) -> Expr<R[K]>: Expr{sql: self.of[key]}
+fn op_index<R: {}, K in keyof(R)>(self: MaybeCols<R>, key: K) -> Expr<R[K]?>: Expr{sql: self.of[key]}
+fn op_index<R: {}, K in keyof(R)>(self: EachCols<R>, key: K) -> Each<R[K]>: Each{sql: self.of[key]}
+struct Table<R: {}> { name: String }
+struct Query<R: {}> { sql: String, fields: Array<String> }
+struct Joined<R: {}> { sql: String, of: Map<String, String> }
+struct Origin<R: {}> { sql: String, of: Map<String, String> }
+trait Source<R: {}> { fn source(self: Self) -> Origin<R> }
+fn source<R: {}>(self: Table<R>) -> Origin<R>:
+  let of: Map<String, String> = [:]
+  for K in keyof(R): of[K] = `${self.name}.${K}`
+  Origin{sql: self.name, of}
+fn source<R: {}>(self: Query<R>) -> Origin<R>:
+  let of: Map<String, String> = [:]
+  for f in self.fields: of[f] = `q.${f}`
+  Origin{sql: `(${self.sql}) as q`, of}
+fn source<R: {}>(self: Joined<R>) -> Origin<R>: Origin{sql: self.sql, of: self.of}
+trait Selected:
+  type Data: Decodable
+  fn part(self: Self) -> String
+fn part<T: Decodable>(self: Expr<T>) -> String: self.sql
+type Shape<P: { [_]: Selected }> = { [F in keyof(P)]: P[F].Data }
+fn _parts<P: { [_]: Selected }>(p: P) -> Map<String, String>:
+  let of: Map<String, String> = [:]
+  for k, v in ...p: of[k] = v.part()
+  of
+fn join<A: {}, B: {}, P: { [_]: Selected }>(left: any(Source<A> & Inert), right: any(Source<B> & Inert), on: inert fn(Cols<A>, Cols<B>) -> Expr<Bool>, columns: inert fn(Cols<A>, Cols<B>) -> P) -> Joined<Shape<P>>:
+  const l = left.source()
+  const r = right.source()
+  Joined{sql: `${l.sql} join ${r.sql} on ${on(Cols{of: l.of}, Cols{of: r.of}).sql}`, of: _parts(columns(Cols{of: l.of}, Cols{of: r.of}))}
+fn leftJoin<A: {}, B: {}, P: { [_]: Selected }>(left: any(Source<A> & Inert), right: any(Source<B> & Inert), on: inert fn(Cols<A>, Cols<B>) -> Expr<Bool>, columns: inert fn(Cols<A>, MaybeCols<B>) -> P) -> Joined<Shape<P>>:
+  const l = left.source()
+  const r = right.source()
+  Joined{sql: `${l.sql} left join ${r.sql} on ${on(Cols{of: l.of}, Cols{of: r.of}).sql}`, of: _parts(columns(Cols{of: l.of}, MaybeCols{of: r.of}))}
+fn eq<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} = ?`}
+fn eq<T>(self: Expr<T>, other: Expr<T?>) -> Expr<Bool>: Expr{sql: `${self.sql} = ${other.sql}`}
+fn gt<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} > ?`}
+fn count() -> Expr<Int>: Expr{sql: "count(*)"}
+fn greatest<T>(e: Each<T>) -> Expr<T?>: Expr{sql: `max(${e.sql})`}
+fn _all<R: {}>(s: Cols<R>) -> Expr<Bool>: Expr{sql: "true"}
+fn _select(of: Map<String, String>, f: String, cond: String, tail: String) -> String:
+  `select ${[for (k, v) in of: `${v} as ${k}`].join(", ")} from ${f} where ${cond}${tail}`
+fn query<R: {}>(from: any(Source<R> & Inert), where: inert fn(Cols<R>) -> Expr<Bool> = _all<R>) -> Query<R>:
+  const f = from.source()
+  Query{sql: _select(f.of, f.sql, where(Cols{of: f.of}).sql, ""), fields: f.of.keys()}
+fn query<R: {}, P: { [_]: Selected }>(columns: inert fn(Cols<R>) -> P, from: any(Source<R> & Inert), where: inert fn(Cols<R>) -> Expr<Bool> = _all<R>) -> Query<Shape<P>>:
+  const f = from.source()
+  const of = _parts(columns(Cols{of: f.of}))
+  Query{sql: _select(of, f.sql, where(Cols{of: f.of}).sql, ""), fields: of.keys()}
+fn query<R: {}, G: {}, P: { [_]: Selected }>(columns: inert fn(G, EachCols<R>) -> P, from: any(Source<R> & Inert), groupBy: inert fn(Cols<R>) -> G, where: inert fn(Cols<R>) -> Expr<Bool> = _all<R>) -> Query<Shape<P>>:
+  const f = from.source()
+  const of = _parts(columns(groupBy(Cols{of: f.of}), EachCols{of: f.of}))
+  Query{sql: _select(of, f.sql, where(Cols{of: f.of}).sql, " group by .."), fields: of.keys()}
+struct User { id: Int, name: String, age: Int?, teamId: Int }
+struct Account { id: Int, plan: String }
+struct Team { id: Int, title: String }
+const users = Table<User>{name: "users"}
+const accounts = Table<Account>{name: "accounts"}
+const teams = Table<Team>{name: "teams"}
+fn lt<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} < ?`}
+fn both(a: Expr<Bool>, b: Expr<Bool>) -> Expr<Bool>: Expr{sql: `(${a.sql} and ${b.sql})`}
+fn either(a: Expr<Bool>, b: Expr<Bool>) -> Expr<Bool>: Expr{sql: `(${a.sql} or ${b.sql})`}

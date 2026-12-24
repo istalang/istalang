@@ -1,4 +1,4 @@
-from './syntax' import Arg, Code
+from './syntax' import Arg, Code, eval, Syntax
 from './n' import *
 
 struct Token { text: String, at: Int }
@@ -110,10 +110,12 @@ fn code(e: Sql, first: String) -> Code:
         case _: "either"
       call(name, code(left, first), code(right, first))
 
-fn sql(parts: Array<String>) -> Code:
+fn sql(parts: Array<String>, ...holes: Array<Int>) -> Syntax<Select>:
   let text = parts[0]
-  for i in 1..parts.length(): text = text + `$${i - 1} ` + parts[i]
-  const s = parse(text)
+  for i in 1..parts.length(): text = text + `$${holes[i - 1]} ` + parts[i]
+  Syntax{tree: parse(text)}
+
+fn expand(s: Select) -> Code:
   const first = s.from.alias
   let args = [
     Arg{name: "columns", value: Code.Fn([first], Code.Fields([for i in s.items: Arg{name: i.name, value: code(i.value, first)}]))}
@@ -121,3 +123,5 @@ fn sql(parts: Array<String>) -> Code:
   ]
   if s.where is Sql as w: args.push(Arg{name: "where", value: Code.Fn([first], code(w, first))})
   Code.Call(Code.Own("query"), args)
+
+fn ask(ast: fn() -> Syntax<Select>): eval(expand(ast().tree))

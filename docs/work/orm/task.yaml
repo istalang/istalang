@@ -1,15 +1,6 @@
 phases:
   - id: p1
-    title: Compiler fixes
-    worktree: own
+    title: Embedded languages
   - id: p2
-    title: Schema and statements
-    worktree: own
-  - id: p3
-    title: Running
-    needs: [p1, p2]
-    worktree: own
-  - id: p4
-    title: Migrations
-    needs: [p1, p2]
-    worktree: own
+    title: Embedded languages in the editor
+    needs: [p1]

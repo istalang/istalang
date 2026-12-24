@@ -12,3 +12,7 @@ enum Code:
   Hole(index: Int)
 
 struct Arg { name: String, value: Code }
+
+struct Syntax<T> { tree: T }
+
+fn eval(code: Code) -> Code: code

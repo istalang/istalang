@@ -1,13 +1,31 @@
+diff --git a/src/compiler/checker/constructs/desugaring/index.ts b/src/compiler/checker/constructs/desugaring/index.ts
+index d63d161e55..a1b6e46d9d 100644
+--- a/src/compiler/checker/constructs/desugaring/index.ts
++++ b/src/compiler/checker/constructs/desugaring/index.ts
+@@ -111,6 +111,10 @@ export class Desugarings implements Sugars {
+     return type;
+   }
+ 
++  keepCore(node: NodeOf<string>, core: CoreExpression): void {
++    this.#cores.set(node, core);
++  }
++
+   coreOf(node: NodeOf<string>, pass?: Pass): CoreExpression | undefined {
+     return this.#cores.get(node, pass);
+   }
 diff --git a/src/compiler/checker/constructs/desugaring/macros.ts b/src/compiler/checker/constructs/desugaring/macros.ts
 new file mode 100644
-index 0000000000..f05b0eaf9c
+index 0000000000..d68d2285a9
 --- /dev/null
 +++ b/src/compiler/checker/constructs/desugaring/macros.ts
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,254 @@
 +/** SPIKE: a tag whose function gives a `Code` runs now, and the code it gives is the template's core. */
 +import type { Entity } from '../../../binder/entities/index.ts';
 +import { synthesizedVariable } from '../../../binder/entities/variables.ts';
 +import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
++import type { Call } from '../../../syntax/expressions/calls/index.ts';
++import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
++import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 +import type { Expression } from '../../../syntax/expressions/index.ts';
 +import type { TemplateLiteral } from '../../../syntax/expressions/literals/templates.ts';
 +import { unqualified } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -20,49 +38,72 @@ index 0000000000..f05b0eaf9c
 +import { stringType } from '../../types/type/primitives.ts';
 +import type { CoreExpression } from '../../surface/body/sugars.ts';
 +
-+export function macroOf(
-+  context: BodyContext,
-+  node: TemplateLiteral,
-+): FunctionDeclaration | undefined {
-+  const { tag } = node;
-+  const entity =
-+    tag?.kind === 'Identifier'
-+      ? context.checker.bindings.entityOf(context.module, tag)
-+      : undefined;
-+  const declaration = entity?.kind === 'functions' ? entity.overloads[0] : undefined;
-+  const returned = declaration?.returnType;
-+  return returned?.kind === 'NamedType' && returned.path.at(-1)?.text === 'Code'
-+    ? declaration
-+    : undefined;
-+}
++/** Templates whose values are handed on as their places, not computed. */
++export const quoted = new WeakSet<object>();
++const computing = new WeakSet<object>();
++export const buildLambdas = new WeakMap<object, number>();
++const constants = new WeakMap<object, VariableDeclaration>();
++let count = 0;
 +
-+export function expanded(
-+  context: BodyContext,
-+  node: TemplateLiteral,
-+  macro: FunctionDeclaration,
-+): CoreExpression | undefined {
-+  const texts: ConstantForm = {
-+    kind: 'array',
-+    elements: node.texts.map(({ value }) => ({ kind: 'primitive', value })),
-+  };
-+  const started = performance.now();
-+  const evaluation = context.checker.constantEvaluator?.evaluate(
-+    { declaration: macro, typeArguments: [], witnesses: [] },
-+    [texts],
-+    { named: () => true, read: () => true },
-+  );
-+  if (process.env['SPIKE_TIME'] !== undefined) {
-+    console.error(`expanded in ${(performance.now() - started).toFixed(1)} ms`);
-+  }
-+  if (evaluation === undefined || !('form' in evaluation)) {
-+    if (evaluation !== undefined && 'failure' in evaluation) {
-+      const { failure } = evaluation;
-+      const why = failure.kind === 'panicked' ? failure.message : failure.kind;
-+      context.report(checkerDiagnostics.constantCallPanicked(node.span, why, ''));
-+    }
++/** The code `call` stands for, where what it calls is one `eval(...)`; undefined for any other. */
++export function evaluatedCall(context: BodyContext, call: Call): CoreExpression | undefined {
++  const { checker, module } = context;
++  if (computing.has(call) || call.callee.kind !== 'Identifier') {
 +    return undefined;
 +  }
-+  return new Builder(context, node, macro).build(evaluation.form, new Map()) as CoreExpression;
++  const entity = checker.bindings.entityOf(module, call.callee);
++  const declaration = entity?.kind === 'functions' ? entity.overloads[0] : undefined;
++  if (declaration === undefined || !isOneEval(context, declaration)) {
++    return undefined;
++  }
++  const template = nodesUnder(checker.inputs.treeOf(module), call).find(
++    (node): node is TemplateLiteral => node.kind === 'TemplateLiteral',
++  );
++  if (template === undefined) {
++    return undefined;
++  }
++  quoted.add(template);
++  const { span } = call;
++  if (call.trailing !== undefined && !buildLambdas.has(call.trailing)) {
++    buildLambdas.set(call.trailing, buildCount());
++  }
++  const apart = { ...call };
++  computing.add(apart);
++  const name = { kind: 'Identifier', span, text: `evaluated${buildCount()}` } as const;
++  const constant = constants.get(call) ?? ({
++    kind: 'VariableDeclaration',
++    span,
++    isTransient: false,
++    isMutable: false,
++    targets: [{ kind: 'NamePattern', span, path: [name], typeArguments: [] }],
++    type: undefined,
++    initializer: apart,
++  } as const as unknown as VariableDeclaration);
++  constants.set(call, constant);
++  const form = (
++    checker as never as {
++      spikeCompute(m: unknown, d: VariableDeclaration): ConstantForm | undefined;
++    }
++  ).spikeCompute(module, constant);
++  return form === undefined
++    ? undefined
++    : (new Builder(context, template, declaration).build(form, new Map()) as CoreExpression);
++}
++
++function buildCount(): number {
++  count += 1;
++  return count;
++}
++
++function isOneEval({ checker }: BodyContext, declaration: FunctionDeclaration): boolean {
++  const body = checker.inputs.bodyOf(checker.moduleOf(declaration), declaration);
++  const only = body?.statements.length === 1 ? body.statements[0] : undefined;
++  return (
++    only?.kind === 'ExpressionStatement' &&
++    only.expression.kind === 'Call' &&
++    only.expression.callee.kind === 'Identifier' &&
++    only.expression.callee.text === 'eval'
++  );
 +}
 +
 +type Locals = ReadonlyMap<string, Entity>;
@@ -233,33 +274,39 @@ index 0000000000..f05b0eaf9c
 +
 +export const spikeText = stringType;
 diff --git a/src/compiler/checker/constructs/desugaring/templates.ts b/src/compiler/checker/constructs/desugaring/templates.ts
-index 4b8b7a19db..a88730900a 100644
+index 4b8b7a19db..52e4c420ca 100644
 --- a/src/compiler/checker/constructs/desugaring/templates.ts
 +++ b/src/compiler/checker/constructs/desugaring/templates.ts
 @@ -26,6 +26,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
  import { typeText } from '../../types/text/type-text.ts';
  import { stringType } from '../../types/type/primitives.ts';
  import { callOf, preludeName, stringOf } from './core-nodes.ts';
-+import { expanded, macroOf } from "./macros.ts";
++import { quoted } from "./macros.ts";
  import type { Desugar, Reword } from './index.ts';
  
  /** How a value's text is worded when no `toString` writes it. */
-@@ -39,6 +40,10 @@ const notWritten: Reword<TemplateLiteral> = (context, diagnostic, { sugar, role
- export const templates: Desugar<TemplateLiteral> = {
-   core: (context, node) => {
-     const { tag, span } = node;
-+    const macro = macroOf(context, node);
-+    if (macro !== undefined) {
-+      return expanded(context, node, macro);
-+    }
-     if (tag !== undefined) {
-       const origin = { sugar: node, role: 'tagged' };
-       const texts = node.texts.map((each) =>
+@@ -49,7 +50,7 @@ export const templates: Desugar<TemplateLiteral> = {
+         span: spanAcross(endOf(tag.span), span),
+         elements: texts,
+       } as const;
+-      return callOf(origin, span, tag, [synthesized(origin, array), ...node.values]);
++      return callOf(origin, span, tag, [synthesized(origin, array), ...(quoted.has(node) ? node.values.map((_, at) => synthesized(origin, { kind: 'IntegerLiteral', span, value: BigInt(at) } as const)) : node.values)]);
+     }
+     const text = constantTextOf(node);
+     return text === undefined
 diff --git a/src/compiler/checker/rules/durable-keys/index.ts b/src/compiler/checker/rules/durable-keys/index.ts
-index 2872aade06..709f499a60 100644
+index 2872aade06..ffa9f1835a 100644
 --- a/src/compiler/checker/rules/durable-keys/index.ts
 +++ b/src/compiler/checker/rules/durable-keys/index.ts
-@@ -105,6 +105,7 @@ export class DurableKeys implements DurableKeyQueries {
+@@ -34,6 +34,7 @@
+  * test/golden/caller-keys.test.ts holds how callers' keys are spelled.
+  */
+ 
++import { buildLambdas } from '../../constructs/desugaring/macros.ts';
+ import { normalizedCode } from '../../../../formatter/normalized-code.ts';
+ import { memo } from '../../../../foundation/structures/memo/index.ts';
+ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+@@ -105,6 +106,7 @@ export class DurableKeys implements DurableKeyQueries {
    readonly #annotations = new WeakMap<SyntaxNode, readonly Annotation[]>();
    readonly #fieldLoops = new WeakMap<SyntaxNode, readonly FieldLoopHeader[]>();
    readonly #tableKeys = new Map<string, string>();
@@ -267,10 +314,14 @@ index 2872aade06..709f499a60 100644
    readonly identities: IdentitySpelling;
  
    readonly written = writtenFor;
-@@ -165,6 +166,12 @@ export class DurableKeys implements DurableKeyQueries {
+@@ -165,6 +167,16 @@ export class DurableKeys implements DurableKeyQueries {
  
    #keyOf(module: ModuleId, node: Parent, ties: Ties): string | undefined {
      return memo(this.#keys[ties], node, () => {
++      const atBuild = buildLambdas.get(node);
++      if (atBuild !== undefined) {
++        return `build${atBuild}`;
++      }
 +      const origin = originOf(node);
 +      if (node.kind === 'Lambda' && origin !== undefined) {
 +        const holder = this.#callerOf(module, origin.sugar);
@@ -280,6 +331,81 @@ index 2872aade06..709f499a60 100644
        if (node.kind === 'Annotation') {
          return this.#annotationKey(module, node, ties);
        }
+diff --git a/src/compiler/checker/surface/body/sugars.ts b/src/compiler/checker/surface/body/sugars.ts
+index 9531eac4a6..b758f11e82 100644
+--- a/src/compiler/checker/surface/body/sugars.ts
++++ b/src/compiler/checker/surface/body/sugars.ts
+@@ -27,8 +27,10 @@ export type Sugar = Extract<Expression, { readonly kind: SugarKind }>;
+ /** An expression of the core language: any but a sugar, which only checking reads. */
+ export type CoreExpression = Exclude<Expression, Sugar>;
+ 
++export const replaced = new WeakSet<object>();
++
+ export function isSugar(node: Expression): node is Sugar {
+-  return (sugarKinds as readonly string[]).includes(node.kind);
++  return replaced.has(node) || (sugarKinds as readonly string[]).includes(node.kind);
+ }
+ 
+ /** The children of `node` as checked: a sugar's, the core tree it was checked as (`coreOf`). */
+diff --git a/src/compiler/checker/wiring/body/body-checker/index.ts b/src/compiler/checker/wiring/body/body-checker/index.ts
+index adec51de7c..80a4332f1a 100644
+--- a/src/compiler/checker/wiring/body/body-checker/index.ts
++++ b/src/compiler/checker/wiring/body/body-checker/index.ts
+@@ -24,6 +24,8 @@
+  *   name used in it is captured where it is used (`useEntity`).
+  */
+ 
++import { evaluatedCall } from '../../../constructs/desugaring/macros.ts';
++import { replaced } from '../../../surface/body/sugars.ts';
+ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+ import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+ import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+@@ -215,6 +217,12 @@ export class BodyChecker implements BodyContext {
+ 
+   expression(node: Expression, given?: Type): Type {
+     return this.sugars.checking(node, () => {
++      const core = node.kind === 'Call' ? evaluatedCall(this, node) : undefined;
++      if (core !== undefined) {
++        replaced.add(node);
++        (this.sugars as never as { keepCore(a: unknown, b: unknown): void }).keepCore(node, core);
++        return this.expression(core, given);
++      }
+       if (isSugar(node)) {
+         return this.sugars.check(this, node, given);
+       }
+diff --git a/src/compiler/checker/wiring/program/program-checker.ts b/src/compiler/checker/wiring/program/program-checker.ts
+index be5e0a588b..17ddb51453 100644
+--- a/src/compiler/checker/wiring/program/program-checker.ts
++++ b/src/compiler/checker/wiring/program/program-checker.ts
+@@ -123,6 +123,11 @@ export interface CheckerOptions {
+ 
+ export class ProgramChecker implements CheckerContext {
+   readonly program: Program;
++  readonly spikeModules = new WeakMap<object, ModuleId>();
++  spikeCompute(module: ModuleId, declaration: VariableDeclaration) {
++    this.spikeModules.set(declaration, module);
++    return this.#constants.constantOf(declaration)?.form;
++  }
+   readonly typeKeys = typeKeys;
+   readonly entries: Entries<CheckerNote>;
+   readonly typeRules: TypeRules;
+@@ -134,6 +139,7 @@ export class ProgramChecker implements CheckerContext {
+   readonly producerOf: CheckerContext['producerOf'];
+   readonly inputs: ProgramInputs;
+   readonly moduleOf = (declaration: Declaration | VariableDeclaration | TypeBinder): ModuleId =>
++    this.spikeModules.get(declaration) ??
+     this.bindings.declarationModuleOf(declaration) ??
+     unreachable(`No module holds the ${declaration.kind} at ${declaration.span.from}.`);
+   readonly literalKey: CheckerContext['literalKey'] = (module, source, name) =>
+@@ -272,7 +278,7 @@ export class ProgramChecker implements CheckerContext {
+       }),
+       constants: new ConstantChecks({
+         checker: this,
+-        moduleOfItem: (node) => this.bindings.itemModuleOf(node),
++        moduleOfItem: (node) => this.spikeModules.get(node) ?? this.bindings.itemModuleOf(node),
+         checkConstant: (...read) => this.#bodyChecks.checkConstant(...read),
+         checkValue: (module, value) => this.#bodyChecks.checkValue(module, value),
+       }),
 diff --git a/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts b/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts
 index 0290db12af..45698d1067 100644
 --- a/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts
@@ -304,3 +430,26 @@ index 0290db12af..45698d1067 100644
        return evaluation(end, (value) =>
          resultForm(
            lowering,
+diff --git a/src/compiler/parser/grammar/expressions/trailing-lambdas.ts b/src/compiler/parser/grammar/expressions/trailing-lambdas.ts
+index 580c8434b9..152dd07b31 100644
+--- a/src/compiler/parser/grammar/expressions/trailing-lambdas.ts
++++ b/src/compiler/parser/grammar/expressions/trailing-lambdas.ts
+@@ -146,7 +146,7 @@ function parseShortOperand(parser: Parser): Expression | undefined {
+   const [refused] =
+     operand.kind === 'Call'
+       ? [operand.callee, ...operand.arguments].flatMap(computedNow)
+-      : [operand];
++      : operand.kind === 'TemplateLiteral' ? operand.values.flatMap(computedNow) : [operand];
+   if (refused !== undefined) {
+     parser.report(parserDiagnostics.shortFormOneCall(parser.textSpanOf(refused.span)));
+   }
+@@ -158,6 +158,9 @@ function parseShortOperand(parser: Parser): Expression | undefined {
+  * names, members, indexes and struct literals ends in one.
+  */
+ function startsWithCall(operand: Expression): boolean {
++  if (operand.kind === 'TemplateLiteral' && operand.tag !== undefined) {
++    return isCamelHead(operand.tag);
++  }
+   const call = leftmostCall(operand);
+   return call !== undefined && isCamelHead(call.callee);
+ }

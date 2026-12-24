@@ -53,3 +53,13 @@ template's place. `Code` is a plain Ista enum: name, field, call, lambda, struct
 ## Side finding
 
 Main since took two of design.md §8's fixes: a key of a key set (e2d2f06d89) and `make().typed<Int>()` (cb0bef2a8e).
+
+## Second spike: the tag apart from `eval`
+
+`macro-spike/` holds this version. `sql` gives a `Syntax<Select>`; ``ask sql`…` `` is parsed as the short form, and
+`ask`'s body is one `eval(...)`. Same results as the first: the query ran, and the same seven mistakes were reported.
+
+- The call is computed as an unnamed top-level constant, reusing all of constants' machinery.
+- The lambda's durable key asked for the body still being checked, a cycle; the spike gives it a counter.
+- `${than}` reached the tag as its position, an `Int`; `Code` isn't built for it.
+- Only one template a call, and no colours yet.

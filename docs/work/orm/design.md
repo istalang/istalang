@@ -8,6 +8,9 @@ tags: [orm, sql, durable, examples]
 
 # orm: design
 
+> On hold: queries become SQL templates ([macros.md](macros.md)); rewritten once that is merged (plan.md).
+
+
 A typed ORM written in Istalang, for durable workflows, over SQLite and Postgres. It lives in
 `examples/orm` for now (D1), so nothing in the toolchain or another example depends on it.
 What today's language does and refuses, with the prototypes: `research/language-probes.md`.
