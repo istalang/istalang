@@ -38,6 +38,7 @@ export type ElementStep = Index | MemberAccess;
 
 /** An element an assignment ends at, and what its `op_setIndex` functions take. */
 export interface EndElement {
+  readonly step: ElementStep;
   readonly written: WrittenElement;
   readonly taken: TakenElement;
 }
@@ -84,7 +85,7 @@ export function endElement(
   }
   const written = writtenAt(context, last);
   const taken = elementTaken(context, written);
-  return taken === undefined ? undefined : { written, taken };
+  return taken === undefined ? undefined : { step: last, written, taken };
 }
 
 /**
@@ -121,8 +122,8 @@ export function isSlot(context: BodyContext, element: ElementStep): boolean {
  * Whether the value written to `end` must choose its `op_setIndex`: several take it, each its own
  * type of value. One a compound assignment reads is written as it reads.
  */
-export function isUndecided(context: BodyContext, { written, taken }: EndElement): boolean {
-  return taken.types.length > 1 && context.calls.of(written.node as ElementStep) === undefined;
+export function isUndecided(context: BodyContext, { step, taken }: EndElement): boolean {
+  return taken.types.length > 1 && context.calls.of(step) === undefined;
 }
 
 /** Makes the `op_setIndex` writing back the element `step` reads, changed; false after a report. */

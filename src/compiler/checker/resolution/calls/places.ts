@@ -59,7 +59,6 @@ import { keyName } from '../../types/type/literals.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { WrittenElement } from './collection-functions.ts';
 import {
-  type ElementStep,
   type EndElement,
   elementsOf,
   endElement,
@@ -132,15 +131,12 @@ function changePlace(
   end?: EndElement,
 ): boolean {
   const { root, steps } = placePath(node);
-  const last = steps.at(-1);
   if (end !== undefined && !end.taken.byReference) {
-    return isUndecided(context, end) || writesElement(context, last as ElementStep);
+    return isUndecided(context, end) || writesElement(context, end.step);
   }
   const read = steps.find(
     (step) =>
-      step.kind === 'MemberAccess' &&
-      context.calls.of(step) !== undefined &&
-      !(end !== undefined && step === last),
+      step.kind === 'MemberAccess' && context.calls.of(step) !== undefined && step !== end?.step,
   );
   if (read?.kind === 'MemberAccess') {
     const { span, text } = read.member;

@@ -204,9 +204,9 @@ function memberDenotations(site: NameSite, access: MemberAccess): readonly Denot
   if (read.length > 0) {
     return read;
   }
-  const getter = calledAt(site, access, undefined);
-  if (getter !== undefined) {
-    return getter;
+  const called = calledAt(site, access, undefined) ?? writtenThrough(site, access);
+  if (called !== undefined) {
+    return called;
   }
   const [, holder] = site.holders;
   const call = callOfCallee(access, site.holders.slice(1));
@@ -371,6 +371,17 @@ function writtenTypeName(
 /** What the type written at `node` resolved to where `site` stands, each pass's in a loop's body. */
 function writtenTypeAt(site: NameSite, node: TypeNode): Type | undefined {
   return site.body?.writtenTypeOf(node) ?? site.checker.resolvedTypeOf(node);
+}
+
+/** The `op_setIndex` an assignment writes `access`, a keyed member (§10.2), through; else undefined. */
+function writtenThrough(
+  { body }: NameSite,
+  access: MemberAccess,
+): readonly Denotation[] | undefined {
+  const made = body
+    ?.madeCalls()
+    .find((each) => each.kind === 'call' && each.role === 'write' && each.site === access);
+  return made && [functionDenotation(made.call.function, undefined, made.call.origins)];
 }
 
 /** What a tagged template's tag denotes: the function the call it was checked as resolved to. */
