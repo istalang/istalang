@@ -23,7 +23,13 @@ exporting a table.
 - `once<R>`: a sendable live block delegated with a key drawn from `random` (checked, not run).
 - 60 tables of 16 columns with a query each: 4.2 s to check, against 1.1 s for a one-line module.
 
-## Refused
+## Rechecked on main at 0e09d76b74
+Closed since: `pick: ["id"]` for `Array<K>`, by position and by name, in a constant; keys of `keyof(Pick<R, K>)` and
+`keyof(Omit<R, K>)` given for `K in keyof(R)`; `make().typed<Int>()`, and after a template. Contexts in constants are no
+longer needed (design.md § 4, Aliases). Still refused: `K` inferred from a partial struct for `Pick<R, K>`. `["id", "emial"]` is an error
+over the whole call, not at `"emial"`.
+
+## Refused, on da6c657b8
 - `select` is a reserved word, as a parameter's or an argument's name too.
 - `pick: ["id"]` for `Array<K>`, `K: keyof(R)`: 5134, "String doesn't meet keyof(User)"; a rest
   parameter works. (P1)

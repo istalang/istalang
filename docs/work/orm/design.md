@@ -12,7 +12,7 @@ tags: [orm, sql, durable, examples]
 A typed ORM written in Istalang, for durable workflows, over SQLite and Postgres. It lives in
 `examples/orm` for now (D1), so nothing in the toolchain or another example depends on it.
 What today's language does and refuses, with the prototypes: `research/language-probes.md`; the
-operators' prototype: `research/operators.md`.
+operators' prototype: `research/operators.md`; the signatures below, compiled: `research/contracts.ista.txt`.
 
 ## 1. Layout
 
@@ -143,8 +143,8 @@ delete(from: users, where: expr { it.id == 3 })
   | | Rule |
   | --- | --- |
   | none | `a == none` is `is null`; `a == b` is plain `=`, null-safe only where both may be null; an ordering with a null is false; `not x` is `x is not true`; a condition chosen as a column is `x is true` |
-  | text | ordered by code point: a Postgres text column is made `collate "C"`, SQLite's order as it is; `startsWith` and `contains` match exactly, by `instr`/`strpos` and the like, never by `like` |
-  | `Int` | 64 bits in a column: one past them is a `DbError`, sent or computed, never a rounded number; SQLite's tables are `strict` |
+  | text | ordered by code point: a Postgres text column is made `collate "C"`, SQLite's order as it is; `startsWith` and `contains` match exactly, by `instr`/`strpos` and the like, never by `like`; one holding U+0000 or a lone surrogate, which a database refuses or changes, is refused when sent |
+  | `Int` | 64 bits in a column: one past them is an error when sent or stored (SQLite's tables are `strict`). In arithmetic inside a statement Postgres refuses it and SQLite goes on as a float: said in the README, not guarded |
   | `Float` | NaN and infinities are refused when sent |
   | `Decimal` | exact text in SQLite, where ordering, arithmetic and aggregates over it are an error when rendered |
   | JSON | compared only with `none`; else an error when rendered |
@@ -157,12 +157,18 @@ delete(from: users, where: expr { it.id == 3 })
   parameters; `.typed<T>()` makes it an `Expr<T>`, unchecked.
 - **A fragment** is a list of parts: text, a parameter (JSON and its column type) or a table alias. No
   value ever becomes text, and names are quoted.
-- **Aliases** are numbered from the inside out, never named by the user. A fragment knows the highest level of
-  alias declared in it. `query` calls its callbacks once to learn that level and again with one above it, so a
-  row read from outside is always above everything inside, wherever the inner query was built. A second
-  number is the source's place among its query's. A callback `n` queries deep runs `2^n` times; it is `inert`
-  and only builds text. Rejected: numbering from the outside by a context (`using{ depth }`), which a
-  function passed as a value or a wrapper loses with no error, reading the wrong table.
+- **Aliases** are numbered from the inside out, never named by the user. An alias is a level and a place among its
+  statement's sources, and a fragment knows the highest level declared in it.
+  - **One function** numbers every callback of every statement: it calls it once to learn the highest level inside, then
+    again with one above it (or above its source's, if higher). A row read from outside is then always above everything
+    inside, wherever the inner query was built.
+  - **Each call starts anew:** `update`'s `set` gets a new `Patch` each time, so nothing is recorded twice.
+  - **Flattening a join** makes its sources one statement's: every alias its two sides declare at their own levels is
+    lifted to the join's, the right side's places following the left's, and what refers to them with it. So a constant
+    join given twice declares each alias once.
+  - A callback `n` queries deep runs `2^n` times; it is `inert` and only builds text.
+  - Rejected: numbering from the outside by a context (`using{ depth }`), which a function passed as a value or a
+    wrapper loses with no error, reading the wrong table.
 - **Dialects:** `SQLite` and `Postgres`, one table in `sql/`, in Ista, of all that differs: quoting, column type
   names, identity, crossing forms, what `alter table` can do. Rendering and migrations read it; a driver
   reads none of it. Equal parameters share a placeholder, so a grouped expression repeated in `columns` is one
@@ -170,11 +176,13 @@ delete(from: users, where: expr { it.id == 3 })
 - **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
 
   ```ista
-  type Cell = None | Bool | Int | Float | String
-  struct Statement { text: String, parameters: Array<Cell>, columns: Array<Column> }
+  struct Statement { text: String, parameters: Array<Json>, columns: Array<Column> }
   struct Column { name: String, type: ColumnType, optional: Bool }
-  enum ColumnType { Bool, Int, Float, Decimal, Text, Time, Json, Row(columns: Array<Column>), Rows(columns: Array<Column>) }
+  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<Column>), Rows(columns: Array<Column>) }
   ```
+
+  A value crosses as the std's `Json`, a union of its own having no JSON form. A whole number comes back as an `Int`,
+  so a `Real` column takes one.
 
   | Type | SQLite | Postgres | Inside a nested row |
   | --- | --- | --- | --- |
@@ -210,18 +218,25 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
 - **In a transaction,** `Tx` has the same functions, live. `Tx.open(db)` gives live code one;
   `commit()` ends it, and releasing one not committed rolls it back, a panic or a cancelled job
   included. An `Err` from the block rolls back.
+- **A failed statement fails its transaction,** in both dialects: every later call and `commit` give its error, and it
+  rolls back, even if the block ignored it. SQLite alone would keep the rest, and Postgres drop it all and call that
+  a commit. A conflict one expects is `onConflict: Skip`. Rejected: a savepoint per statement.
 - **Once only.** A job runs at least once, so every write from ista code goes through one path:
   1. a key is drawn from `random` in the segment, so it is the same whenever the job runs again;
   2. the transaction first inserts the key into `_orm_done`. If it is there, the saved result is the
      answer and the work doesn't run. A second run at the same time waits on that insert;
      It is a table of the library's own `Schema`, written with its own `insert` and `onConflict: Skip`; where
-     it is missing, the error says to run `migrate apply`;
+     it is missing, the error says to run `migrate apply`. The saved result is read by a fragment;
   3. the work runs, its result is saved beside the key, and both commit together.
-- **A connection lost while committing** hides whether it happened, so the job tries again with the same key,
-  waiting longer each time, until it knows. A program wanting a limit races it in a `select`. A
-  serialization failure is tried again the same way. A connection never made, or lost earlier, changed
-  nothing and is the caller's `Unavailable`, as other errors are.
-- **Live code** has no key to try again with: `Tx.commit()` gives `Uncertain` there.
+- **A write from ista code never gives up on the database.** Whatever leaves it unknown or unreachable (`Unavailable`,
+  `Busy`, `Uncertain`, a serialization failure) is tried again with the same key, waiting longer each time and
+  logging each failure. An error there would be wrong: an earlier run of the job may have committed, and the caller,
+  told it failed, would write again under a new key. To limit the wait, race it in a `select`; the write may then
+  still have happened. Other errors are the caller's.
+- **At start** the host connects once and looks for `_orm_done`, so a wrong address or a missing migration stops the
+  program rather than a write waiting on it.
+- **Reads, and live code,** get those errors at once. Live code has no key to try again with: `Tx.commit()` gives
+  `Uncertain` where the connection is lost during it.
 - **`DbError`:** `Constraint(kind, name)`, `Invalid(message)` (the database refused the statement),
   `Unsupported(message)` (the dialect can't say it), `Busy` (another
   process held SQLite past the driver's timeout), `Unavailable(message)`, `Uncertain(message)`, `Shape(message)` (a row that doesn't decode).
@@ -249,14 +264,14 @@ interface Connection {
 }
 ```
 
-- **A `Cell`** is null, a boolean, a bigint, a number or a string (§4). A driver converts nothing.
+- **A `Cell`** is null, a boolean, a bigint, a number or a string: a scalar `Json` (§4). A driver converts nothing.
 - **A driver throws a `DriverError`** of one kind: `constraint`, `invalid`, `busy`, `unavailable` (no connection,
   or one lost before `commit`), `uncertain` (lost during `commit`) or `serialization`. The externs make a
   `DbError` of it, or try again (§5).
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
   processes. Reads outside a transaction use a second connection, in WAL mode.
-- **Postgres** is `pg`, a pool of connections.
+- **Postgres** is `pg`, a pool of connections. Its driver takes a `COMMIT` answered `ROLLBACK` as an error.
 
 ## 7. Migrations
 
@@ -338,10 +353,7 @@ couldn't read `team` as present
   needs no `let`. By `&`, it is as today.
 - `x.k += v` is `x.k = x.k + v`, as today.
 
-### 8.3 Key lists
-
-An array literal given for an `Array<K>`, `K: keyof(R)`, gives `K` its literals, as a rest parameter's
-arguments do. `pick`, `Replace(on:)` and `Index` over keys use it.
+Key lists (`pick: ["id", "name"]`) and constants need nothing more: main infers them (`research/language-probes.md`).
 
 ## Decisions (human, 2026-12-24)
 
@@ -358,6 +370,7 @@ arguments do. `pick`, `Replace(on:)` and `Index` over keys use it.
 - **D6** Writes follow the same style as queries.
 - **D7** `==` and its kind can't return a `Bool`; no annotation marks a type that records.
 - **D8** `flag or condition` stops at `flag`, so optional filters read as ordinary code (§8.1).
+- **D9** A durable write keeps trying while the database is down, rather than return an error that may hide a commit (§5).
 
 Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and
 Postgres both in v1; the meaning of each type in SQL, no `/`, the alias numbering and the once-only protocol

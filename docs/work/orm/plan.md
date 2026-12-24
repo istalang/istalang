@@ -14,17 +14,21 @@ state: [design.md](design.md). What was tried: [research/](research/). Embedded 
 
 ## Process
 
-Seven phases. Three start at once: P1a and P1b change the compiler (P1a owns operators and assignments, P1b
-inference), and P2a builds the riskiest part, a write that happens once, which needs neither. P2b then adds conditions and
-queries. P4 and P5 need only P2a, P3 needs P2b. Each owns its folders: P2b and then P3 `expressions/` and `statements/`; P4 `running/`,
-`host/postgres/`, `host/sqlite/` and `shop/`; P5 `migrations/` and `host/migrate/`. The seam of `design.md` §6, the
-dialect table and the crossing forms (§4) are P2a's; a change to any goes through the lead, who tells the others.
+Seven phases. Two start at once: P1 changes the compiler, and P2a builds the riskiest part, a write that happens once,
+which doesn't need it. P2b then adds conditions and queries, after both, while P4a adds Postgres.
+P3, P4b and P5 then run together.
+
+Folders: P2b and then P3 own `expressions/` and `statements/`; P4a `host/postgres/`; P4b
+`running/`, both drivers and `shop/`; P5 `migrations/` and `host/migrate/`. The seam of `design.md` §6, the dialect table and the crossing forms (§4)
+are P2a's, and so is the one function of `Tx` that runs a `Statement` and reads its rows, over which every other is a
+line or two: P2b adds a query's in a file of its own, `running/queries.ista`. A change to any goes through the lead,
+who tells the others.
 
 Every phase gets a cold reviewer, then QA: P1 changes the language, P2b and P3's mistakes are wrong answers, P2a, P4 and P5 can lose
 data. A merge review at the end, since phases run in parallel. Each phase writes its section of
 `examples/orm/README.md`.
 
-## P1a · Operators that record
+## P1 · Operators that record
 
 `design.md` §8.1–8.2, from what `research/operators.md` shows, not its patch. Spec §10.2, §6.3 and §13.1 where they
 change, the skill, the site's page on operators, `docs/reuse`.
@@ -32,23 +36,15 @@ change, the skill, the site's page on operators, `docs/reuse`.
 - **Acceptance**, each a conformance case:
   - each function of §8.1, `!=`, `in`, `not in`, a chain and `x.k += v` records, a comparison with the recording value on
     either side; operands are computed once, left first;
-  - `flag and c`, `flag or c`, `c and flag`, `(flag or c) and d` and `not (flag or c)` give what §8.1 says for each value of
+  - `flag and c`, `flag or c`, `c and flag`, `(flag or c) and d`, `c and (flag or d)` and `not (flag or c)` give what §8.1 says for each value of
     `flag`, `c` not computed where `flag` decides; in `x == none or c`, `c` reads `x` as present, and in `(x == none or c) and d`, `d` doesn't;
   - each is an error where written: a result a `Bool` fits; one declared for another module's type, or for a `T`;
     an operator the type doesn't declare, or not for that operand; a recorded value, or a `Bool | Expr<Bool>`, as an `if`'s condition;
   - a keyed write serves its keys only, naming them in the error; a value of another type is an error at the value;
+  - `["id", "nme"]` given for an `Array<K>`, `K: keyof(R)`, is an error at `"nme"`, not over the call;
   - a type declaring none of them behaves as before: no existing test's expectation changes;
   - no operand is checked twice for its operator's sake; checking the std and the examples takes no measurably longer;
   - go to definition on a recorded operator reaches its function, as on `+`.
-
-## P1b · Key lists
-
-`design.md` §8.3, with §8.1 of the spec where it says otherwise.
-
-- **Acceptance**, each a conformance case:
-  - `f(users, ["id", "name"])` for `xs: Array<K>`, `K: keyof(R)`, gives `K` the `"id" | "name"`, in any
-    argument order and by name; `["id", "nme"]` is an error at `"nme"`;
-  - an array of any other type is inferred as before.
 
 ## P2a · A write that happens once
 
@@ -58,9 +54,11 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
 - **Acceptance:**
   - with a crash forced at every await (`startToEnd(…, { crashEveryAwait: true })` over `recordingStore`,
     `src/runtime/runtime.test-kit.ts`), on a real SQLite file, an insert happens once and the workflow gets its result;
+  - committed, crashed before the result is known, run again while the database is unreachable, which then comes back: one
+    row, and the workflow gets its result; a wrong address or a missing `_orm_done` stops the program at start;
   - two runs of one job at once insert once, and two unrelated transactions of one process both succeed;
   - every column type, inserted and returned, reads back equal: the ints at both ends of 64 bits, decimals, times, optionals,
-    enums, structs, hostile strings; an `Int` past 64 bits and a NaN are the errors of §4;
+    enums, structs, hostile strings; an `Int` past 64 bits, a NaN, U+0000 and a lone surrogate are the errors of §4;
   - each refusal of §2 is an error at the constant; an insert missing a field or giving a generated one doesn't compile;
   - no parameter's value ever appears in a statement's text (property, hostile strings).
 
@@ -72,8 +70,7 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
   - `design.md` §3's first query and §4's optional filter run from ista code on SQLite;
   - every operator and every row of §4's table of meanings has its SQL and parameters tested in both dialects;
   - over generated rows and conditions of every column type, nulls, mixed case, `%` and `_` included, a query gives the rows that the same
-    condition computed by Ista keeps, whichever side the column stands on, in the same order when sorted: on SQLite here, on Postgres
-    from the same property once P4's driver is there;
+    condition computed by Ista keeps, whichever side the column stands on, in the same order when sorted: on SQLite here, on Postgres in P4b;
   - a query three deep reading the outermost row, one built by a function passed to `map`, and a constant used twice
     each read the table they name;
   - these don't compile, each a test: an unknown column, a value of the wrong type, `none` for a column never null, a
@@ -81,7 +78,7 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
 
 ## P3 · Statements
 
-The rest of `design.md` §3–4: joins, grouping, nested rows, `update`, `delete`, the escape hatch.
+The rest of `design.md` §3–4: joins, grouping, nested rows, `update`, `delete`, the escape hatch, and `forgetDone`.
 
 - **Acceptance:**
   - every statement form has its SQL and parameters tested in both dialects, and runs on SQLite;
@@ -94,26 +91,32 @@ The rest of `design.md` §3–4: joins, grouping, nested rows, `update`, `delete
   - checking a module of 60 tables of 15 columns with a query each takes under five times a one-line module (the
     prototype: 4.2 s to 1.1 s).
 
-## P4 · Running
+## P4a · Postgres
 
-The rest of `design.md` §5–6: `transaction`, `Tx`, errors, the Postgres driver, `forgetDone`, and `shop/`, an app with one
-durable workflow.
+The Postgres driver, and the test tier it needs: `embedded-postgres`, so an install is enough, in `*.nightly.test.ts` files that
+`vitest.config.ts` includes only where `isNightly` (`test/nightly.ts`), so `verify` runs none. P4b, P5 and their QA run them by hand.
 
-- **Acceptance**, on SQLite and on a real Postgres server alike:
-  - P2a's criteria hold on Postgres;
+- **Acceptance:** P2a's criteria hold on Postgres; `npm run verify` starts no Postgres, and `test:nightly` does.
+
+## P4b · Running
+
+The rest of `design.md` §5–6: `transaction`, `Tx`, errors, and `shop/`, an app with one durable workflow.
+
+- **Acceptance**, on SQLite and on Postgres alike:
   - with a crash forced at every await, and at each step between beginning a write's job and its result
     committing into the instance, each transaction happens exactly once and the workflow gets its result, in one process and in two;
-  - a connection lost during commit, both before and after the database committed, ends with one write; one lost earlier, or
-    never made, is `Unavailable` and not tried again;
+  - a connection lost during commit, both before and after the database committed, and a database down for a while at any
+    step, end with one write and its result; a read then gives `Unavailable` at once;
+  - a block ignoring a failed statement's error, and going on, leaves the database unchanged and gets that error;
   - an `Err`, a panic and a cancelled job each leave the database unchanged and the connection free;
-  - once P2b is merged: its property holds on Postgres, and the shop's workflow runs under `ista run --host` on SQLite, by a
-    command in the README.
+  - P2b's property against Ista's own conditions holds on Postgres;
+  - the shop's workflow runs under `ista run --host` on SQLite, by a command in the README.
 
 ## P5 · Migrations
 
-`design.md` §7. On SQLite; on Postgres once P4's driver is merged, before this phase is done.
+`design.md` §7.
 
-- **Acceptance**, on both:
+- **Acceptance**, on SQLite and on Postgres alike:
   - for generated pairs of schemas, migrating A to B gives the database that creating B does, as the
     database describes itself, and rows keep every column both have;
   - rebuilding a table others refer to, with rows, `on delete cascade` included, keeps every row of both;
@@ -124,8 +127,6 @@ durable workflow.
 ## Risks
 
 - **`(flag or c) and d`**, a left side that may be either, is proven only as code written by hand, not in the checker. If it costs
-  much, P1a brings it back.
-- **Once-only writes** can lose or repeat data: P2a's and P4's reviews go deepest there.
+  much, P1 brings it back.
+- **Once-only writes** can lose or repeat data: P2a's and P4b's reviews go deepest there.
 - **Conditions' meanings** differ from plain SQL on purpose; the property against Ista's own conditions holds them.
-- **Postgres in tests** is `embedded-postgres`, so an install is enough, and runs nightly and in P4's and P5's QA, not in
-  `verify`.

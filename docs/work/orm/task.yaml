@@ -1,26 +1,27 @@
 phases:
-  - id: p1a
+  - id: p1
     title: Operators that record
-    worktree: own
-  - id: p1b
-    title: Key lists
     worktree: own
   - id: p2a
     title: A write that happens once
     worktree: own
   - id: p2b
     title: Conditions and queries
-    needs: [p1a, p1b, p2a]
+    needs: [p1, p2a]
     worktree: own
   - id: p3
     title: Statements
     needs: [p2b]
     worktree: own
-  - id: p4
-    title: Running
+  - id: p4a
+    title: Postgres
     needs: [p2a]
+    worktree: own
+  - id: p4b
+    title: Running
+    needs: [p2b, p4a]
     worktree: own
   - id: p5
     title: Migrations
-    needs: [p2a]
+    needs: [p4a]
     worktree: own

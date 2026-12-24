@@ -1,0 +1,79 @@
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
+from '/std/time' import Time
+
+# --- schema
+struct Target { table: String, column: String }
+enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<Column>), Rows(columns: Array<Column>) }
+struct Column { name: String, type: ColumnType, optional: Bool }
+struct Info { name: String, columns: Array<Column> }
+struct Schema { tables: Array<Info> }
+struct Table<R: {}, G: keyof(R) = Never> { info: Info, generated: Array<G> }
+enum Dialect { SQLite, Postgres }
+
+# --- sql
+enum Part { Text(text: String), Parameter(value: Json, type: ColumnType), Alias(level: Int, index: Int) }
+struct Sql { parts: Array<Part>, level: Int }
+struct Statement { text: String, parameters: Array<Json>, columns: Array<Column> }
+@MustUse{"This condition is lost."}
+struct Expr<T> { sql: Sql }
+struct Cols<R: {}> { level: Int, index: Int }
+
+# --- statements
+struct Query<R> { sql: Sql, columns: Array<Column> }
+struct Write<R> { sql: Sql, columns: Array<Column> }
+enum Conflict<K: String> { Fail, Skip, Replace(on: Array<K>) }
+fn insert<R: { [_]: Encodable }, G: keyof(R), K: keyof(R) = Never>(into: Table<R, G>, row: Omit<R, G>, onConflict: Conflict<K> = Conflict.Fail) -> Write<R>: panic("")
+fn pick<R: {}, G: keyof(R), K: keyof(R)>(pick: Array<K>, from: Table<R, G>) -> Query<Pick<R, K>>: panic("")
+
+# --- host
+enum DbError {
+  Constraint(kind: String, name: String), Invalid(message: String), Unsupported(message: String), Shape(message: String)
+  Busy, Unavailable(message: String), Uncertain(message: String)
+}
+struct Database { name: String, dialect: Dialect }
+struct Answer { rows: Array<Array<Json>>, changed: Int }
+extern live struct Session
+extern live async fn begin(db: Database) -> Result<Session, DbError>
+extern live async fn execute(session: Session, text: String, parameters: Array<Json>) -> Result<Answer, DbError>
+extern live async fn commit(session: Session) -> Result<Unit, DbError>
+extern live fn dispose(self: Session)
+extern db: Database
+struct Tx { session: Session, dialect: Dialect }
+live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
+  Ok(Tx{session: (await begin(db))?, dialect: db.dialect})
+live async fn run<R>(self: Tx, write: Write<R>) -> Result<Int, DbError>: Ok(((await execute(self.session, "", []))?).changed)
+live async fn all<R: Decodable>(self: Tx, query: Query<R> | Write<R>) -> Result<Array<R>, DbError>: Ok([])
+live async fn first<R: Decodable>(self: Tx, query: Query<R> | Write<R>) -> Result<R?, DbError>: Ok(none)
+live async fn commit(self: Tx) -> Result<Unit, DbError>: await commit(self.session)
+
+live async fn _once<R: Encodable & Decodable>(db: Database, key: String, work: sendable live async fn(Tx) -> Result<R, DbError>) -> Result<R, DbError>:
+  const tx = (await Tx.open(db))?
+  const value = (await work(tx))?
+  (await tx.commit())?
+  Ok(value)
+ista async fn transaction<R: Encodable & Decodable>(self: Database, esc work: sendable live async fn(Tx) -> Result<R, DbError>) -> Result<R, DbError>:
+  const key = random.uuid()
+  await runtime.delegate _once(self, key, work)
+ista async fn run<R: Encodable & Decodable>(self: Database, esc write: Write<R>) -> Result<Int, DbError>: await self.transaction { await it.run(write) }
+ista async fn first<R: Encodable & Decodable>(self: Database, esc write: Write<R>) -> Result<R?, DbError>: await self.transaction { await it.first(write) }
+
+# --- migrations
+enum Change { CreateTable(table: Info), DropTable(name: String), AddColumn(table: String, column: Column), Rebuild(from: Info, to: Info) }
+fn changes(from: Schema, to: Schema) -> Array<Change>: []
+fn sqlOf(changes: Array<Change>, dialect: Dialect) -> Array<String>: []
+fn createTable(info: Info, dialect: Dialect) -> String: ""
+
+# --- a use
+struct User { id: Int, email: String, age: Int?, teamId: Int }
+const users = Table<User, "id">{info: Info{name: "users", columns: []}, generated: ["id"]}
+ista async fn signUp(email: String) -> Result<User?, DbError>:
+  await db.first(insert(into: users, row: struct{email, age: none, teamId: 1}, onConflict: Conflict.Replace(["email"])))
+ista async fn two() -> Result<Unit, DbError>:
+  await db.transaction {
+    (await it.run(insert(into: users, row: struct{email: "a", age: none, teamId: 1}, onConflict: Conflict.Skip)))?
+    (await it.run(insert(into: users, row: struct{email: "b", age: none, teamId: 1})))?
+    Ok(())
+  }
+fn some() -> Query<{ id: Int, email: String }>: pick(["id", "email"], from: users)
