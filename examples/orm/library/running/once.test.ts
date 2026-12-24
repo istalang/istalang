@@ -3,6 +3,7 @@
  * result, however its job, its workflow or its database is interrupted.
  */
 
+import { chmodSync, existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ManualClock } from '../../../../src/runtime/clock.ts';
 import { recordingStore, testRuntime } from '../../../../src/runtime/runtime.test-kit.ts';
@@ -110,12 +111,15 @@ live async fn letGo() -> Result<Unit, DbError>:
   Ok(())
 `);
 
+const readOnly = 0o444;
+const writable = 0o644;
 const ada = { id: 1, email: 'ada@x' };
 const ok = (value: unknown) => ({ _type: 'Ok', value });
 const err = (error: unknown) => ({ _type: 'Err', error });
 const settled = (result: unknown) => ({ _type: 'Settled', result });
 
 /** What a test runs against: a database holding the tables, and the runtime over it. */
+let path: string;
 let driver: Unreliable;
 let test: ReturnType<typeof testRuntime>;
 
@@ -129,7 +133,8 @@ const testOver = (store = recordingStore()) =>
   testRuntime({ store, clock: new ManualClock(), externs: databaseExterns({ main: driver }) });
 
 beforeEach(async () => {
-  driver = unreliable(sqliteDriver(databasePath()));
+  path = databasePath();
+  driver = unreliable(sqliteDriver(path));
   test = testOver();
   await gives(test, program, 'create');
 });
@@ -165,6 +170,34 @@ describe('a write from ista code', () => {
     const next = testOver(store);
     expect(await gives(next, program, 'signedUp', { instance: 'next' })).toEqual(ok(ada));
     expect(driver.refuse).toBe(0);
+    expect(await stored()).toEqual(['ada@x']);
+  });
+
+  it('committed as its process died, goes on past a file gone read-only', async () => {
+    const store = recordingStore();
+    driver.dies = true;
+    const committed = driver.asked;
+    gives(testOver(store), program, 'signedUp').catch(() => undefined);
+    await expect.poll(() => driver.asked > committed && !driver.dies).toBe(true);
+    const files = [path, `${path}-wal`, `${path}-shm`].filter((file) => existsSync(file));
+    const allow = (mode: number) => {
+      for (const file of files) {
+        chmodSync(file, mode);
+      }
+    };
+    allow(readOnly);
+    const refusals = 3;
+    const last = driver.asked + refusals;
+    // The clock never waits, so the file is made writable where it is asked for.
+    driver.hears = (asked) => {
+      if (asked > last) {
+        allow(writable);
+      }
+    };
+    expect(await gives(testOver(store), program, 'signedUp', { instance: 'next' })).toEqual(
+      ok(ada),
+    );
+    expect(driver.asked).toBeGreaterThan(last);
     expect(await stored()).toEqual(['ada@x']);
   });
 

@@ -12,6 +12,8 @@ enum Part:
   Alias(level: Int, index: Int)
   # What `of` computes, a value of `type`, chosen as a result: a dialect may have to say it otherwise for it to cross.
   Chosen(of: Array<Part>, type: ColumnType)
+  # What the database itself would fill a generated column of `type` with.
+  Generated(type: ColumnType)
   # What no dialect can say, found as the statement was built, where nothing can fail yet.
   Refused(message: String)
 

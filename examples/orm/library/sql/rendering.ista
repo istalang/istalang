@@ -2,6 +2,7 @@
 
 from '/std/json' import * as json, Json
 from '../schema/kept' import unsendable
+from '../schema/shapes' import ColumnType
 from './dialects' import Dialect, DialectForms, formsOf
 from './errors' import DbError
 from './fragments' import Part, Sql
@@ -42,6 +43,9 @@ fn _textOf(parts: Array<Part>, forms: DialectForms, sent: &_Sent) -> Result<Stri
       case Alias(level, index): `t${level}_${index}`
       case Chosen(of, type):
         forms.column(type).chosen(_textOf(clone(of), forms, &sent)?)
+      case Generated(type):
+        if type == ColumnType.Time: forms.now
+        else: forms.nextCounted
       case Refused(message):
         return Err(DbError.Unsupported(message))
   Ok(text)

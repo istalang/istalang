@@ -2,7 +2,7 @@
 
 from '/std/json' import * as json, Encodable
 from '../schema/table' import column, TableInfo, TableOf
-from '../sql/fragments' import joined, parameter, refused, Sql, sqlName, sqlText
+from '../sql/fragments' import joined, parameter, Part, refused, Sql, sqlName, sqlText
 from './writes' import Write, writeOf
 
 enum Conflict<K: String = Never>:
@@ -48,22 +48,30 @@ fn _inserted<R, K: String>(
   onConflict: Conflict<K>
 ) -> Write<R>:
   const table = sqlName(info.shape.name)
-  const names = fields.map { info.columnOf[it] }
   const all = info.columnOf.values()
   const given = if rows.length() == 0:
-    sqlText(" (") + _named(all) + sqlText(") select ") + _named(all) + sqlText(" from ") + table + sqlText(" where false")
+    _named(all) + sqlText(" select ") + _listed(all) + sqlText(" from ") + table + sqlText(" where false")
   elif fields.length() == 0:
-    if rows.length() == 1: sqlText(" default values")
-    else:
-      refused("Several rows can't be inserted at once in a table that fills every column itself.")
-  else:
-    sqlText(" (") + _named(names) + sqlText(") values ") + joined(rows.map { sqlText("(") + joined(it, ", ") + sqlText(")") }, ", ")
+    # A table that fills every column: one is said, since SQLite takes neither several rows nor a conflict without any.
+    const first = info.shape.columns[0].column
+    _named([first.name]) + _valued(rows.map(fn _: [Sql{parts: [Part.Generated(first.type)]}]))
+  else: _named(fields.map { info.columnOf[it] }) + _valued(rows)
   writeOf(
     info
-    sqlText("insert into ") + table + given + _conflict(onConflict, names, info.columnOf)
+    sqlText("insert into ") +
+      table +
+      sqlText(" ") +
+      given +
+      _conflict(onConflict, fields.map { info.columnOf[it] }, info.columnOf)
   )
 
+fn _valued(rows: Array<Array<Sql>>) -> Sql:
+  sqlText(" values ") + joined(rows.map { sqlText("(") + joined(it, ", ") + sqlText(")") }, ", ")
+
 fn _named(names: Array<String>) -> Sql:
+  sqlText("(") + _listed(names) + sqlText(")")
+
+fn _listed(names: Array<String>) -> Sql:
   joined(names.map(sqlName), ", ")
 
 fn _conflict<K: String>(
@@ -82,4 +90,4 @@ fn _conflict<K: String>(
       # With nothing else to give, the row there is written as it was, so that it is given back all the same.
       const written = if others.length() == 0: keys else: others
       const each = written.map { sqlName(it) + sqlText(" = excluded.") + sqlName(it) }
-      sqlText(" on conflict (") + _named(keys) + sqlText(") do update set ") + joined(each, ", ")
+      sqlText(" on conflict ") + _named(keys) + sqlText(" do update set ") + joined(each, ", ")

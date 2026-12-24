@@ -50,14 +50,12 @@ fn defaultOf<R: { [_]: Encodable & Decodable }, K in keyof(R)>() -> Result<Json,
       match json.decode<R[K]>(written):
         case Ok(...) if column.type == ColumnType.Json or _isOf<R[K]>(value):
           Ok(written)
-        case Err(
-          error
-        ) if column.type == ColumnType.Json or _typeOf(value) == _spelled(column.type):
+        case Err(error) if column.type == ColumnType.Json or _typeOf(value) == column.type:
           Err(error.message)
         case _:
           const takes = _spelled(column.type)
           Err(
-            `it takes ${takes}, and is given ${json.stringify(written)}, ${_typeOf(value)}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
+            `it takes ${takes}, and is given ${json.stringify(written)}, ${_spelled(_typeOf(value))}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
           )
 
 fn _isOf<T>(value: any(Encodable)) -> Bool:
@@ -65,15 +63,15 @@ fn _isOf<T>(value: any(Encodable)) -> Bool:
     case T: true
     case _: false
 
-fn _typeOf(value: any(Encodable)) -> String:
+fn _typeOf(value: any(Encodable)) -> ColumnType:
   match value:
-    case Bool: _spelled(ColumnType.Boolean)
-    case Int: _spelled(ColumnType.Integer)
-    case Float: _spelled(ColumnType.Real)
-    case Decimal: _spelled(ColumnType.Decimal)
-    case String: _spelled(ColumnType.Text)
-    case Time: _spelled(ColumnType.Time)
-    case _: _spelled(ColumnType.Json)
+    case Bool: ColumnType.Boolean
+    case Int: ColumnType.Integer
+    case Float: ColumnType.Real
+    case Decimal: ColumnType.Decimal
+    case String: ColumnType.Text
+    case Time: ColumnType.Time
+    case _: ColumnType.Json
 
 fn _spelled(type: ColumnType) -> String:
   match type:

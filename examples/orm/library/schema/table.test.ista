@@ -372,6 +372,13 @@ struct Twice:
   @Unique
   name: String
 
+struct Boss:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Boss, "id">()}
+  bossId: Int
+
 struct Left:
   @PrimaryKey
   id: Int
@@ -409,6 +416,11 @@ ista async fn schemaRefusals():
   assertRefused(
     await expectPanic(fn(): Schema.of([tableOf<Left>(), tableOf<Right>()]))
     "none of left, right can be created first"
+  )
+  assertEq(Schema.of([tableOf<Boss>()]).tables.length(), 1)
+  assertRefused(
+    await expectPanic(fn(): Schema.of([tableOf<Boss>().generated("id")]))
+    "so no first row could go in"
   )
 
 fn assertRefused(message: String, why: String):

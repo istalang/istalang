@@ -124,17 +124,16 @@ struct Ticket:
 const tickets = tableOf<Ticket>().generated("id")
 
 fn filled():
+  const ids = "insert into \"ticket\" (\"id\") "
   assertEq(
     _said(insert(into: tickets, rows: []).sql).text
-    "insert into \"ticket\" (\"id\") select \"id\" from \"ticket\" where false"
+    ids + "select \"id\" from \"ticket\" where false"
   )
+  assertEq(_said(insert(into: tickets, row: struct{}).sql).text, ids + "values (null)")
+  const several = insert(into: tickets, rows: [struct{}, struct{}], onConflict: Conflict.Skip)
   assertEq(
-    _said(insert(into: tickets, row: struct{}).sql).text
-    "insert into \"ticket\" default values"
-  )
-  assertEq(
-    _said(insert(into: tickets, rows: [struct{}, struct{}]).sql).text
-    "Several rows can't be inserted at once in a table that fills every column itself."
+    _said(several.sql, Dialect.Postgres).text
+    ids + "values (default), (default) on conflict do nothing"
   )
 
 struct Alike:

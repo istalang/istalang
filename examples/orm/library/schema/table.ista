@@ -130,6 +130,12 @@ fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Arra
     case found:
       if found.columnNamed(to.column) is TableColumn as target and target.column.type != from.column.type:
         _refuse(table, `${spelled}, which holds another type`)
+      # Its first row would have to name its own number before the database gives it.
+      if to.table == table and not from.column.optional and found.columnNamed(to.column)?.generated == true:
+        _refuse(
+          table
+          `${spelled}, which the database fills, so no first row could go in; make it optional`
+        )
       const keys = [found.primaryKey, ...found.indexes.filter { it.unique }.map { it.columns }]
       if [to.column] not in keys:
         _refuse(table, `${spelled}, which is neither a primary key nor @Unique`)

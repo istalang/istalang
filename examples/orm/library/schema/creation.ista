@@ -1,60 +1,124 @@
-# The order tables are created in: one after those it refers to. Where they refer to each other, one is created without the
-# optional columns closing the circle, which are added once every table is there. A circle of required columns can't be
-# created so, nor could a first row go in, so it is refused. A table referring to itself waits for nothing.
+# The order tables are created in. A reference needs the very column it names, already unique, so a table comes after those
+# its references name. Where they refer to each other, one is created without the optional columns closing the circle,
+# each added as soon as the column it names is there. A circle of columns never none can't be created so, nor could a first
+# row go in, so it is refused. A table may refer to itself: that waits only for a column of its own that is added later.
 
-from './shapes' import Reference, TableColumn, TableShape
+from './shapes' import IndexInfo, Reference, TableColumn, TableShape
 
-struct AddedColumn { table: String, column: TableColumn }
+enum CreationStep:
+  """One step of creating tables, each making the indexes it is the first to have every column of."""
+  # `table` holds the columns and the indexes it is created with.
+  Create(table: TableShape)
+  Add(table: String, column: TableColumn, indexes: Array<IndexInfo>)
 
-struct Creation:
-  """Tables in the order they can be created, and the columns to add to them after, each with the table's name."""
+struct _Added { table: TableShape, column: TableColumn }
+
+# What isn't there yet: whole tables, and columns of tables that are.
+struct _Waiting:
   tables: Array<TableShape>
-  added: Array<AddedColumn>
+  columns: Array<_Added> = []
 
-fn creationOf(tables: Array<TableShape>) -> Result<Creation, String>:
+fn creationOf(tables: Array<TableShape>) -> Result<Array<CreationStep>, String>:
   """How to create `tables`; a table one refers to that isn't among them is taken to be there already."""
-  let waiting = clone(tables)
-  let creation = Creation{tables: [], added: []}
-  while waiting.length() > 0:
-    let awaited: Map<String, Array<TableColumn>> = [:]
-    for table in waiting:
-      awaited[table.name] = _awaited(table, waiting)
-    const next = waiting.find(fn table: awaited[table.name].length() == 0) ?? waiting.find(fn table: awaited[table.name].every { it.column.optional } and _reaches(table.name, table.name, awaited, []))
-    match next:
-      case None:
-        return Err(
-          `none of ${waiting.map { it.name }.join(", ")} can be created first, each requiring another of them; make a column that refers to one optional`
+  let waiting = _Waiting{tables: clone(tables)}
+  let steps: Array<CreationStep> = []
+  while true:
+    match waiting.columns.find(fn each: waiting._reachable(each.column)):
+      case None: ()
+      case _Added{table, column}:
+        const name = column.column.name
+        waiting.columns = waiting.columns.filter(
+          fn each: each.table.name != table.name or each.column.column.name != name
         )
+        const there = waiting._there(table)
+        const indexes = table.indexes.filter(
+          fn each: name in each.columns and each.columns.every { it in there }
+        )
+        steps.push(CreationStep.Add(table.name, column, indexes))
+        continue
+    if waiting.tables.length() == 0 and waiting.columns.length() == 0:
+      return Ok(steps)
+    match waiting._next():
+      case None: return Err(waiting._stuck())
       case table:
-        const closing = awaited[table.name]
-        creation.tables.push(
-          TableShape{
-            ...table
-            columns: table.columns.filter(fn each: each not in closing)
-          }
-        )
-        for column in closing:
-          creation.added.push(
-            AddedColumn{table: table.name, column}
+        for column in waiting._awaited(table):
+          waiting.columns.push(_Added{table, column})
+        waiting.tables = waiting.tables.filter(fn each: each.name != table.name)
+        const there = waiting._there(table)
+        const columns = table.columns.filter(fn each: each.column.name in there)
+        const indexes = table.indexes.filter(fn each: each.columns.every { it in there })
+        steps.push(
+          CreationStep.Create(
+            TableShape{...table, columns, indexes}
           )
-        waiting = waiting.filter(fn each: each.name != table.name)
-  Ok(creation)
+        )
 
-# The columns of `table` that refer to another of `waiting`.
-fn _awaited(table: TableShape, waiting: Array<TableShape>) -> Array<TableColumn>:
-  const others = [for each in waiting if each.name != table.name: each.name]
-  [for each in table.columns if each.references is Reference as to and to.table in others: each]
+# The table to create now: one that waits for nothing, else one in a circle that can do without what it waits for.
+fn _next(self: _Waiting) -> TableShape?:
+  for table in self.tables:
+    if self._awaited(table).length() == 0: return table
+  for table in self.tables:
+    const canWait = self._awaited(table).every(
+      fn each: each.column.optional and each.column.name not in table.primaryKey
+    )
+    if canWait and self._leads(table.name, table.name, []):
+      return table
+  none
 
-# Whether the table `from` leads to `to` by what each awaits, passing none of `passed`.
-fn _reaches(
-  from: String
-  to: String
-  awaited: Map<String, Array<TableColumn>>
-  passed: Array<String>
-) -> Bool:
-  for each in awaited[from]:
-    if each.references?.table is String as next:
-      if next == to: return true
-      if next not in passed and _reaches(next, to, awaited, [...passed, next]):
-        return true
+# The names of `table`'s columns that are there once it is created.
+fn _there(self: _Waiting, table: TableShape) -> Array<String>:
+  const later = [for each in self.columns if each.table.name == table.name: each.column.column.name]
+  [for each in table.columns if each.column.name not in later: each.column.name]
+
+# Whether the column `each` refers to is there; so is one of a table never waited for.
+fn _reachable(self: _Waiting, each: TableColumn) -> Bool:
+  match each.references:
+    case None: true
+    case to:
+      const isWaiting = self.tables.some { it.name == to.table }
+      not isWaiting and not self.columns.some { it.table.name == to.table and it.column.column.name == to.column }
+
+# The columns of `table`, itself waiting, that can't be created with it.
+fn _awaited(self: _Waiting, table: TableShape) -> Array<TableColumn>:
+  let awaited = [
+    for each in table.columns if each.references?.table !=
+      table.name and
+      not self._reachable(each): each
+  ]
+  # One that refers to a column of its own table that comes later comes later too.
+  let found = true
+  while found:
+    found = false
+    for each in table.columns:
+      if each not in awaited and each.references is Reference as to and to.table == table.name and awaited.some { it.column.name == to.column }:
+        awaited.push(each)
+        found = true
+  awaited
+
+# Whether the waiting table `from` leads to `to` by what each waits for, passing none of `passed`.
+fn _leads(self: _Waiting, from: String, to: String, passed: Array<String>) -> Bool:
+  for table in self.tables:
+    if table.name == from:
+      for each in self._awaited(table):
+        if each.references?.table != from and self._behind(each) is String as next:
+          if next == to or (next not in passed and self._leads(next, to, [...passed, next])):
+            return true
   false
+
+# The waiting table that the column `each` waits for, past columns added later that wait in turn.
+fn _behind(self: _Waiting, each: TableColumn) -> String?:
+  let at = each.references
+  for _ in 0..=self.columns.length():
+    if at is Reference as to:
+      if self.tables.some { it.name == to.table }: return to.table
+      at = self.columns.find(
+        fn added: added.table.name == to.table and added.column.column.name == to.column
+      )?.column.references
+  none
+
+fn _stuck(self: _Waiting) -> String:
+  const names = [
+    ...self.tables.map { it.name }
+    ...self.columns.map { `${it.table.name}.${it.column.column.name}` }
+  ]
+  `none of ${names.join(", ")} can be created first, each requiring another of them; make a column that refers to one optional`

@@ -173,14 +173,20 @@ const isSqliteError = (error: unknown): error is SqliteError =>
 /** How many extended result codes each primary one has room for (sqlite.org/rescode.html). */
 const extendedCodes = 256;
 
-/** What a primary result code comes to; any other is a statement refused. */
-const kindOfCode: Readonly<Record<number, 'constraint' | 'busy' | 'lost'>> = {
+/**
+ * What a primary result code comes to. Any other says that the file, not the statement, is the
+ * trouble (it is read-only, full, locked away or damaged), and is taken as a connection lost: a
+ * write that may have happened is then tried again, where calling it refused would have its caller
+ * write again.
+ */
+const kindOfCode: Readonly<Record<number, 'constraint' | 'busy' | 'invalid'>> = {
+  1: 'invalid', // SQL it can't read, or naming what isn't there
   5: 'busy', // busy
   6: 'busy', // locked
-  10: 'lost', // an I/O error
-  13: 'lost', // the disk is full
-  14: 'lost', // it can't be opened
+  18: 'invalid', // a value too big
   19: 'constraint',
+  20: 'invalid', // a value of another type
+  25: 'invalid', // a parameter that isn't there
 };
 
 /** The constraint an extended result code names. */
@@ -204,9 +210,9 @@ function failureOf({ errcode, message }: SqliteError, lost: 'unavailable' | 'unc
       };
     case 'busy':
       return { kind: 'busy' };
-    case 'lost':
-      return { kind: lost, message };
-    default:
+    case 'invalid':
       return { kind: 'invalid', message };
+    default:
+      return { kind: lost, message };
   }
 }
