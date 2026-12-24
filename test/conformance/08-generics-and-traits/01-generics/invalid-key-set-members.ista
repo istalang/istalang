@@ -1,0 +1,24 @@
+#@ spec: §11.2
+# A key set may be several keys, so it fills no member parameter itself (§8.1), and a member of one
+# fills only a parameter whose union holds every key the set may have, as that literal: not one
+# holding some of them, another struct's keys, nor `String`, of which a literal is no member.
+
+struct Row { id: Int, name: String }
+
+fn named<R: {}, K in keyof(R)>() -> String: K
+fn either<T in Int | String>(values: Array<T>) -> Int: values.length()
+
+fn itself<R: {}, K: keyof(R)>(row: R, ...keys: Array<K>) -> String: named<R, K>()
+#~^ 5131 `named<R, K>()`
+
+fn beyond<K: "id" | "other">(...keys: Array<K>) -> Array<String>:
+  [for F in keyof({ [G in K]: Int }): named<Row, F>()]
+  #~^ 5131 `named<Row, F>()`
+
+fn another<R: {}, S: {}, K: keyof(R)>(row: R, other: S, ...keys: Array<K>) -> Array<String>:
+  [for F in keyof(Pick<R, K>): named<S, F>()]
+  #~^ 5131 `named<S, F>()`
+
+fn base<R: {}, K: keyof(R)>(row: R, ...keys: Array<K>) -> Array<Int>:
+  [for F in keyof(Pick<R, K>): either<F>([])]
+  #~^ 5131 `either<F>([])`

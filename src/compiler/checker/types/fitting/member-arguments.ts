@@ -1,7 +1,8 @@
 /**
  * Whether a type may stand for a member parameter (§8.1): `S in U` stands for exactly one member of
  * `U`, so its argument, to a call or to a type, written or inferred, must be one: a member, or a
- * member parameter whose own union's members all are, which each instantiation makes one of them.
+ * member parameter whose own union's members all are, which each instantiation makes one of them,
+ * a key set among those (`K: keyof(R)`) giving it only keys `U` holds.
  * Never several, nor a type outside `U`, nor a type parameter that could be any type. Inference
  * fills one only so (types/inference/infer.ts `#filling`), and an argument is checked here; both
  * read the rule `isOneMember` states. Which parameters stand for one member (`standsForOneMember`)
@@ -23,9 +24,10 @@ import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { unionOf } from '../algebra/index.ts';
 import { isWithin } from '../conditions/implication.ts';
 import { memberUnionOf } from '../conditions/reading/guarantees.ts';
-import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
+import { isLiteralEach, unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { hasMember } from '../identity/identity.ts';
 import { holdsOnlyKinds } from '../marks/marks.ts';
 import { unaliased } from '../parts/spellings.ts';
@@ -37,16 +39,26 @@ import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
-export function isOneMember(
-  union: Type,
-  type: Type,
-  rules: Pick<TypeRules, 'openBoundOf'>,
-): boolean {
+export function isOneMember(union: Type, type: Type, rules: TypeRules): boolean {
   if (hasMember(union, type)) {
     return true;
   }
   const own = unionStoodFor(type, rules);
-  return own !== undefined && membersOf(own).every((member) => isOneMember(union, member, rules));
+  return (
+    own !== undefined &&
+    membersOf(own).every(
+      (member) => isOneMember(union, member, rules) || givesLiteralsOf(union, member, rules),
+    )
+  );
+}
+
+/**
+ * Whether each literal `some` may be, one or several (`keyof(R)`, `K: keyof(R)`), is a member of
+ * `union`: within its literals, never its other members, as `"a"` is within `String` and no member.
+ */
+function givesLiteralsOf(union: Type, some: Type, rules: TypeRules): boolean {
+  const literals = membersOf(union).filter((member) => isLiteralEach(member, rules));
+  return isLiteralEach(some, rules) && isWithin(some, unionOf(literals, rules), rules);
 }
 
 /**
