@@ -1,12 +1,15 @@
 ---
 description: design of embedded languages (tags giving a Syntax, eval), the compiler feature the ORM waits for; read before building or examining P1 or P2
-status: active
+status: draft
 applies_to: compiler, editor, std
 last_updated: 2026-12-24
 tags: [design, macros, orm]
 ---
 
 # Embedded languages
+
+> **Draft, not planned.** The ORM records operators instead ([../../design.md](../../design.md)): less in the language, and typed by
+> ordinary functions. Its review found what this still lacks: [research/reviews/macros-plan.md](../../research/reviews/macros-plan.md).
 
 A library can give a language of its own to a tagged template: parsed and checked as the program is,
 coloured in every editor, with no plugin to edit. SQL is the first user; the compiler knows nothing of it.
@@ -86,4 +89,4 @@ typed cases (`case Binary(op, left, right)`) rather than on node names in string
   being checked; its code is kept as that call's core tree, which flow, lowering and tools read as a sugar's.
 - Generated lambdas take durable keys from the written call and their order in its code, so a saved run survives a
   rebuild as it does with a written lambda.
-- Proven by a spike: [research/macros.md](research/macros.md).
+- Proven by a spike: [research/macros.md](../../research/macros.md).

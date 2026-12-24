@@ -16,6 +16,10 @@ SQL text was read; no database ran.
   `fn expr<...A, B>(esc body: inert fn(...A) -> B) -> inert fn(...A) -> B: body`. It only returns its
   lambda, so `where: fn u: u.id == 3` works too.
 - `it.age` is a keyed `op_index`, typed per column.
+- `expr` must name the context its callback reads, `using{ depth: Int }`, on its parameter and its result.
+  Without it nothing is reported, and a nested query's alias is its outer one's: `t0.id = t0.bossId`
+  (`context.test.ista.txt`). So it can't be a std function for every library.
+- `where` giving `Expr<Bool> | Bool` takes `expr { true }` and `expr { admin }`.
 - A pack takes no `&` parameter, so `expr` can't hand over a `&Patch<R>`: 5001, 5645.
 
 ## What the spike added
@@ -48,3 +52,8 @@ SQL text was read; no database ran.
 It would also redefine `Int`'s `==` there, so ordinary code in the lambda changes meaning:
 `it.id in ids.filter(fn x: x > 1)` would get SQL where `filter` needs a `Bool`, and `min > 5` would be
 sent to the database rather than computed. Moving such code to a function would change it again.
+
+## Without rules on who may declare one (tried)
+- An `op_equal` for another module's type changes `==` in the files importing it, unreported.
+- A type with no `op_equal` is compared by its fields, unreported.
+- Two conditions on two lines keep the last, unreported.

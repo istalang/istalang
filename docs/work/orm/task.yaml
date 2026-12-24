@@ -1,6 +1,23 @@
 phases:
-  - id: p1
-    title: Embedded languages
+  - id: p1a
+    title: Operators that record
+    worktree: own
+  - id: p1b
+    title: Key lists and contexts in constants
+    worktree: own
   - id: p2
-    title: Embedded languages in the editor
-    needs: [p1]
+    title: One slice, end to end
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3
+    title: Statements
+    needs: [p2]
+    worktree: own
+  - id: p4
+    title: Running
+    needs: [p2]
+    worktree: own
+  - id: p5
+    title: Migrations
+    needs: [p2]
+    worktree: own

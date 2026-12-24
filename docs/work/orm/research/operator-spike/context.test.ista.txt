@@ -1,0 +1,32 @@
+from '/std/testing' import assertEq, Suite, Test, test
+struct Expr<T> { sql: String }
+struct Cols<R: {}> { alias: String }
+fn op_index<R: {}, K in keyof(R)>(self: Cols<R>, key: K) -> Expr<R[K]>: Expr{sql: `${self.alias}.${key}`}
+fn op_equal<T>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} = ?`}
+fn op_equal<T>(self: Expr<T>, other: Expr<T?>) -> Expr<Bool>: Expr{sql: `${self.sql} = ${other.sql}`}
+struct Table<R: {}> { name: String }
+struct Query<R: {}> { sql: String }
+fn _here() using{ depth: Int? } -> Int: (depth ?? -1) + 1
+fn _cond(c: Expr<Bool> | Bool) -> String:
+  match c:
+    case Bool: if c: "true" else: "false"
+    case _: c.sql
+fn query<R: {}>(from: Table<R>, where: inert fn(Cols<R>) using{ depth: Int } -> Expr<Bool> | Bool) -> Query<R>:
+  const d = _here()
+  const c = Using{depth: d} { where(Cols{alias: `t${d}`}) }
+  Query{sql: `select * from ${from.name} t${d} where ${_cond(c)}`}
+fn exists<R: {}>(q: Query<R>) -> Expr<Bool>: Expr{sql: `exists(${q.sql})`}
+fn includes<T, R: { value: T }>(self: Query<R>, x: Expr<T>) -> Expr<Bool>: Expr{sql: `${x.sql} in (${self.sql})`}
+fn expr<...A, B>(esc body: inert fn(...A) using{ depth: Int } -> B) -> inert fn(...A) using{ depth: Int } -> B: body
+struct User { id: Int, bossId: Int? }
+struct Ids { value: Int }
+const users = Table<User>{name: "users"}
+const ids = Table<Ids>{name: "ids"}
+fn a() -> Query<User>: query(from: users, where: expr fn u: exists(query(from: users, where: expr { it.id == u.bossId })))
+fn b(admin: Bool) -> Query<User>: query(from: users, where: expr { admin })
+fn c() -> Query<User>: query(from: users, where: expr { true })
+fn d() -> Query<User>: query(from: users, where: expr { it.id in query(from: ids, where: fn i: i.value == 3) })
+fn e() -> Query<User>: query(from: users, where: expr { it.id == 3 })
+@Suite{"n"}
+fn s() -> Array<Test>: [test("sql", go)]
+fn go(): assertEq([a().sql, b(true).sql, c().sql, d().sql, e().sql], [])
