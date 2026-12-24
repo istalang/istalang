@@ -4,10 +4,9 @@
  * its top stops growing, and nowhere past a `return` or a stop. Blocks no path reaches are never
  * run.
  *
- * - **Blocks run in passes over their reverse postorder,** each pass running those reached anew, so
- *   paths meeting have joined before what follows them runs, and a loop's top runs again only once
- *   its whole body has. Run as they came to wait, a loop of many branches ran its body again for
- *   each branch closing it.
+ * - **Blocks run in passes over their reverse postorder** (structures/graphs/settling.ts), each pass
+ *   running those reached anew, so paths meeting have joined before what follows them runs, and a
+ *   loop's top runs again only once its whole body has.
  * - **A flow with no loop settles on its one pass,** each block run once after all that lead to it, so
  *   a rule finding things on its settled states finds them on that pass; one that loops runs once
  *   more over them (`runRecorded`). Whether it loops is read off that order, never off the blocks'
@@ -15,6 +14,7 @@
  */
 
 import { reversePostorder } from '../../../../foundation/structures/graphs/dominators.ts';
+import { visitUntilSettled } from '../../../../foundation/structures/graphs/settling.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { successorsOf } from '../../surface/flow/flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction, Operation } from '../../surface/flow/flow-ir.ts';
@@ -117,20 +117,15 @@ function runToSettled<State>(
 ): readonly (State | undefined)[] {
   const reaching: (State | undefined)[] = flow.blocks.map(() => undefined);
   reaching[0] = entry;
-  const waiting = new Set<BlockId>([0]);
-  while (waiting.size > 0) {
-    for (const block of order) {
-      if (waiting.delete(block)) {
-        const ran = blockAt(flow, block);
-        const state = run(ran, reaching[block] as State);
-        for (const next of successorsOf(ran.exit)) {
-          if (reachesAnew(rule, reaching, next, state)) {
-            waiting.add(next);
-          }
-        }
+  visitUntilSettled(order, [0], (block, wait) => {
+    const ran = blockAt(flow, block);
+    const state = run(ran, reaching[block] as State);
+    for (const next of successorsOf(ran.exit)) {
+      if (reachesAnew(rule, reaching, next, state)) {
+        wait(next);
       }
     }
-  }
+  });
   return reaching;
 }
 

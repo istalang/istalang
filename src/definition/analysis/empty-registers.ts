@@ -21,21 +21,21 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf } from '../instructions/effects.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, ownsParameters } from '../tables/functions.ts';
-import { mayFlagged } from './forward.ts';
+import { mayFlagged, type RegisterSet } from './forward.ts';
 
-const statesOf = new WeakMap<CodeFunction, readonly (readonly boolean[] | undefined)[]>();
+const statesOf = new WeakMap<CodeFunction, readonly (RegisterSet | undefined)[]>();
 
 /**
- * Whether each register may own its value where each instruction of `code` runs, by position: on
+ * The registers that may own their value where each instruction of `code` runs, by position: on
  * some path reaching it, written and not since let go of, moved out of or ended; none for an
  * instruction no path reaches.
  */
-export function mayOwning(code: CodeFunction): readonly (readonly boolean[] | undefined)[] {
+export function mayOwning(code: CodeFunction): readonly (RegisterSet | undefined)[] {
   return memo(statesOf, code, () => {
     const handedOver = ownsParameters(code);
     return mayFlagged(
       code,
-      code.registers.map((_, register) => handedOver[register] === true),
+      handedOver.flatMap((owns, register) => (owns ? [register] : [])),
       (subject) => {
         const { moved, letGo, owned, taken } = effectOf(code, subject);
         return {
@@ -61,6 +61,6 @@ export function emptyBefore(
   const states = mayOwning(code);
   return (at, register) => {
     const state = states[at];
-    return state !== undefined && state[register] !== true && owning(register);
+    return state !== undefined && !state.has(register) && owning(register);
   };
 }

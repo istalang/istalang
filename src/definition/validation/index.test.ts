@@ -121,6 +121,12 @@ describe('the starts', () => {
 });
 
 describe('a code entry', () => {
+  it('refuses an entry with no instruction to run', () => {
+    expect(validationIssues(programOf([codeEntry([], [])]))).toContainEqual(
+      expect.stringContaining('it has no instruction to run.'),
+    );
+  });
+
   it('refuses spans of other instructions than its own', () => {
     const entry = codeEntry([], [{ kind: 'unreachable' }]);
     const issues = validationIssues(programOf([{ ...entry, spans: [] }]));

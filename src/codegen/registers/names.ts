@@ -22,11 +22,7 @@
  *   IR's registers in it.
  */
 
-import {
-  liveAtWritesOf,
-  type RegisterFacts,
-  registerFactsOf,
-} from '../../definition/analysis/register-facts.ts';
+import { type RegisterFacts, registerFactsOf } from '../../definition/analysis/register-facts.ts';
 import type { Register } from '../../definition/operands.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -122,6 +118,21 @@ function interferenceOf(facts: RegisterFacts): readonly ReadonlySet<Register>[] 
     }
   }
   return neighbours;
+}
+
+/**
+ * The registers some write of `written` finds live after it: what one register written while
+ * another is live must keep apart from it, as sharing a name would lose the other's value.
+ */
+function liveAtWritesOf(facts: RegisterFacts, written: Register): ReadonlySet<Register> {
+  const found = new Set<Register>();
+  for (const at of facts.writers(written)) {
+    for (const other of facts.liveAfter(at)) {
+      found.add(other);
+    }
+  }
+  found.delete(written);
+  return found;
 }
 
 /** The name a debug build gives register `index`: its index. */

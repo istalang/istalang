@@ -24,7 +24,7 @@ export function assignmentIssues(code: CodeFunction): readonly string[] {
   const given = code.parameters.length + code.captures.length;
   return mayFlagged(
     code,
-    code.registers.map((_, register) => register < given),
+    Array.from({ length: given }, (_, register) => register),
     (subject, before) => {
       const { read, written } = operandsOf(subject);
       const { letGo, kept, taken } = effectOf(code, subject);
@@ -34,7 +34,7 @@ export function assignmentIssues(code: CodeFunction): readonly string[] {
         found: read
           .filter(
             (register) =>
-              !(letGo.includes(register) || kept.includes(register) || before[register] === true),
+              !(letGo.includes(register) || kept.includes(register) || before.has(register)),
           )
           .map((register) => `reads register ${String(register)}, written on no path.`),
       };

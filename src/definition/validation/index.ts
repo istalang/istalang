@@ -117,7 +117,9 @@ function codeIssues(
   });
   issues.push(...partIssues(scope, (pc, instruction) => atInstruction(where, pc, instruction)));
   const last = instructions.at(-1);
-  if (last !== undefined && !endsBlock(last)) {
+  if (last === undefined) {
+    issues.push(`${where}: it has no instruction to run.`);
+  } else if (!endsBlock(last)) {
     issues.push(`${where}: its last instruction, ${last.kind}, runs off the end.`);
   }
   if (entry.spans.length !== instructions.length) {
