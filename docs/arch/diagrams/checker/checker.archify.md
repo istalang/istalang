@@ -87,7 +87,7 @@ The checker's folders are layers too. Each layer imports only the layers listed 
 | pc | coord | sorted diagnostics | return |
 
 @steps id=check-steps
-| ck-ask | diagnosticsOf | `compile.ts` asks per module and skips std modules; they are checked by their own tests, and lowering still checks what a program uses of them. | check-flow | coord |
+| ck-ask | diagnosticsOf | `compile.ts` asks per module, whole for the package's own; of a dependency or the std, only what those use, as their own check or tests check them whole. | check-flow | coord |
 | ck-entry | module check | `ModuleChecks` asks one entry per module, which asks one entry per item, then clashes, expansion and one entry per check noted for the module, keyed by what it checks, so an edit elsewhere takes the check over.[](source:modulechecks) | check-flow | ent |
 | ck-body | bodies | A body is an entry of `FunctionChecks`. A function without a declared result reaches its body through `resultOf`, so a recursion cycle meets the result first.[](source:functions) | check-flow | decl |
 | ck-handler | handlerOf | `expression(node, given)` stores the expected type, dispatches through `expressionHandlers`, and records the node's type in the current pass.[](source:handlers) | check-flow | body |

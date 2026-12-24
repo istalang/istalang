@@ -23,7 +23,7 @@ A dependency is imported by its mount: `from '/lib/forms/input' import Input`. N
 | Command | Does |
 | --- | --- |
 | `ista init` | makes this folder a package |
-| `ista check [files]` | reports problems, in what the files import too |
+| `ista check [files]` | reports problems, in what the files import too; of other packages, only in the code used |
 | `ista fmt [files]` | rewrites files in the one format |
 | `ista test [paths] [--filter text]` | runs the tests |
 | `ista run [entry] [--store dir] [--host module.js]` | runs `live async fn main()`; on the same store, unfinished work carries on |

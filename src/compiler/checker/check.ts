@@ -108,14 +108,6 @@ export interface Checker {
   readonly typeKeys: TypeKeys;
   /** Every diagnostic of checking `module`, which checks all of its declarations. */
   readonly diagnosticsOf: (module: ModuleId) => readonly Diagnostic<Span, ModuleId>[];
-  /**
-   * The diagnostics in `module` that checking each module of `from` whole reached: what those
-   * modules use of it, checked no further than that use.
-   */
-  readonly diagnosticsReachedIn: (
-    module: ModuleId,
-    from: readonly ModuleId[],
-  ) => readonly Diagnostic<Span, ModuleId>[];
   /** The program checked by what it uses, as a build checks one, nothing used yet. */
   readonly usedCode: () => UsedCode;
   /** The module declaring `declaration`: whose item it is, or whose tree holds a local one. */

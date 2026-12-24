@@ -288,8 +288,6 @@ export class ProgramChecker implements CheckerContext {
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
   readonly diagnosticsOf = (module: ModuleId) => this.#moduleChecks.diagnosticsOf(module);
-  readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
-    this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {

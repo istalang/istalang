@@ -15,12 +15,8 @@
  * code and message for the same reason. They leave the checker through an entry of their own,
  * which reads the hints worded for them (rules/annotations/hints/) once the check is done.
  *
- * That entry keeps the diagnostics the check reached in every module, by module, not only its own:
- * whoever checks some modules no further than others use them, as a compile does the std's, asks
- * what the checks of those others reached there (`diagnosticsReachedIn`).
- *
  * A build checks no module whole, but the items it uses (used-code/index.ts), by the same
- * rules.
+ * rules; `ista check` checks dependencies and the std so, and only the program's own modules whole.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -59,9 +55,6 @@ export interface ModuleRules {
 /** The rules run over any of a module's items, in order: a module's check and a build's run each. */
 const rulesOverItems = ['lifetimes', 'lends', 'words', 'mockFits', 'copies'] as const;
 
-/** The diagnostics a module's check reached, by the module they stand in (the banner). */
-type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
-
 /**
  * Each item's check. One reached again while it runs, through a constant's call reaching the item
  * from its own annotation (§5.1), adds nothing: the check running finishes it, and the annotation
@@ -84,7 +77,11 @@ export class ModuleChecks {
   readonly #expansions: EntryTable<CheckerNote, ModuleId, void>;
   /** The runs over all of a module's items of the rules asked item by item (`rulesOverItems`). */
   readonly #overItems: readonly EntryTable<CheckerNote, ModuleId, void>[];
-  readonly #diagnostics: EntryTable<CheckerNote, ModuleId, ReachedDiagnostics>;
+  readonly #diagnostics: EntryTable<
+    CheckerNote,
+    ModuleId,
+    readonly Diagnostic<AnchoredSpan, ModuleId>[]
+  >;
   readonly #usedCode: () => UsedCode;
 
   constructor(checker: CheckerContext & { readonly program: Program }, rules: ModuleRules) {
@@ -132,7 +129,8 @@ export class ModuleChecks {
       name: 'module diagnostics',
       compute: (module) => {
         this.#modules.get(module);
-        return reachedDiagnostics(checker, hints);
+        const reached = checker.entries.notesReached().filter((note) => note.module === module);
+        return hints.diagnosticsIn(module, reached);
       },
     });
   }
@@ -143,28 +141,7 @@ export class ModuleChecks {
    * (syntax/tree/positions.ts), and they leave the checker here.
    */
   diagnosticsOf(module: ModuleId): readonly Diagnostic<Span, ModuleId>[] {
-    return this.#atTextPositions(module, this.#diagnostics.get(module).get(module) ?? []);
-  }
-
-  /**
-   * The diagnostics in `module` that checking each module of `from` whole reached, at text
-   * positions as `diagnosticsOf` gives them.
-   */
-  diagnosticsReachedIn(
-    module: ModuleId,
-    from: readonly ModuleId[],
-  ): readonly Diagnostic<Span, ModuleId>[] {
-    return this.#atTextPositions(
-      module,
-      from.flatMap((reacher) => this.#diagnostics.get(reacher).get(module) ?? []),
-    );
-  }
-
-  #atTextPositions(
-    module: ModuleId,
-    diagnostics: readonly Diagnostic<AnchoredSpan, ModuleId>[],
-  ): readonly Diagnostic<Span, ModuleId>[] {
-    return placedDiagnostics(this.#program, module, diagnostics);
+    return placedDiagnostics(this.#program, module, this.#diagnostics.get(module));
   }
 
   /** The program checked by what it uses, nothing used yet (used-code/index.ts). */
@@ -176,12 +153,6 @@ export class ModuleChecks {
   checkItem(module: ModuleId, item: Declaration): void {
     this.#items.get(item, module);
   }
-}
-
-/** The diagnostics among the notes a module's check reached, by the module each stands in. */
-function reachedDiagnostics(checker: CheckerContext, hints: Hints): ReachedDiagnostics {
-  const reached = Map.groupBy(checker.entries.notesReached(), (note) => note.module);
-  return new Map([...reached].map(([at, notes]) => [at, hints.diagnosticsIn(at, notes)]));
 }
 
 /** `rule`'s run over all of a module's items, an entry of its own. */

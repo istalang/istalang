@@ -56,7 +56,7 @@ ista check
 ista check orders.ista
 ```
 
-Reports every problem in all `.ista` files of the package, or in the files you name and what they import. Nothing runs. Warnings alone still end with 0. [Reading compiler errors](/tools/compiler-errors/) explains what it prints.
+Reports every problem in all `.ista` files of the package, or in the files you name and what they import. In the packages you use, it checks only the code that your package uses. Nothing runs. Warnings alone still end with 0. [Reading compiler errors](/tools/compiler-errors/) explains what it prints.
 
 ## fmt
 
@@ -128,7 +128,7 @@ ista build --out app.mjs --start render --start save --release
 
 Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/node-host/) or [a page in the browser](/how-to/browser/). It takes a program's name or a file, as `run` does. No `main` is needed, because a host starts functions by their keys.
 
-`run` and `build` check only the code that the program uses. A mistake elsewhere doesn't stop them, so run `ista check` too: it checks every file.
+`run` and `build` check only the code that the program uses. A mistake elsewhere doesn't stop them, so run `ista check` too: it checks every file of your package.
 
 | Option | Does |
 | --- | --- |

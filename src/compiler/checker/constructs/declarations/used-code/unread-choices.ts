@@ -67,11 +67,18 @@ export class UnreadChoices {
       : [];
   }
 
+  /** The functions a trait may call on a type `isUsed` holds, given what declares it, if anything. */
+  witnessesOver(isUsed: (declaration: SyntaxNode | undefined) => boolean): readonly NamedWitness[] {
+    return this.#witnesses().filter(({ item, module }) => this.#isOver(module, item, isUsed));
+  }
+
   /** The witnesses of the types `isUsed` holds that a mistake in their signature passes over. */
   passedOver(isUsed: (node: SyntaxNode) => boolean): readonly NamedWitness[] {
     return this.#witnesses().filter(
       ({ item, module }) =>
-        !isUsed(item) && this.#isOver(module, item, isUsed) && this.#hasMistakenHead(module, item),
+        !isUsed(item) &&
+        this.#isOver(module, item, (node) => node !== undefined && isUsed(node)) &&
+        this.#hasMistakenHead(module, item),
     );
   }
 
@@ -121,7 +128,7 @@ export class UnreadChoices {
   #isOver(
     module: ModuleId,
     item: FunctionDeclaration,
-    isUsed: (node: SyntaxNode) => boolean,
+    isUsed: (declaration: SyntaxNode | undefined) => boolean,
   ): boolean {
     const owner =
       item.owner === undefined ? undefined : this.#checker.bindings.entityOf(module, item.owner);
@@ -132,7 +139,8 @@ export class UnreadChoices {
     const over = self === undefined ? [] : membersOf(self.type);
     return over.some(
       (type) =>
-        type.kind === 'parameter' || (type.kind === 'nominal' && isUsed(type.entity.declaration)),
+        type.kind === 'parameter' ||
+        isUsed(type.kind === 'nominal' ? type.entity.declaration : undefined),
     );
   }
 

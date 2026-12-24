@@ -17,6 +17,11 @@ export interface UsedCode {
    */
   readonly use: (...declarations: readonly (KeyedDeclaration | Declaration)[]) => void;
   /**
+   * Uses each of `declarations`, items of their modules, and all a build of them could: what a
+   * check uses, which lowers nothing.
+   */
+  readonly useReachable: (...declarations: readonly Declaration[]) => void;
+  /**
    * Whether lowering the code of `declaration` could meet a mistake: one in its own item, or in any
    * type used, whose layout or instances might never end.
    */
