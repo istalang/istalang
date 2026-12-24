@@ -9,35 +9,25 @@
  * there (5156).
  *
  * - A function's entries are the conversions its code records into a type holding an `any` type
- *   (`CheckedBody.madeFits`), from a type naming its own type parameters, and those of the generic
- *   functions it calls, its witnesses' and waits' among them, read through each call's type
- *   arguments where they name its own. Any other entry is the same in every instantiation and was
- *   fitted where it is written.
- * - A cycle of calls is closed together, as every set a generic function leaves its instantiation
- *   is (foundation/structures/graphs/closed-sets.ts).
+ *   (`CheckedBody.madeFits`), from a type naming its own type parameters, closed over the calls it
+ *   makes (closed-over-calls.ts).
  * - Only `any` entries are fitted again: they are what a union meeting a trait through its own
  *   function breaks, which the body's check can't see.
  */
 
-import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext, CheckerNote, Instantiable } from '../../../contexts/context.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
-import {
-  instantiatedThrough,
-  ownParametersOf,
-  passingCallsOf,
-} from '../../../rules/reach/index.ts';
 import {
   type InstantiatedConversion,
   instantiatedPairs,
 } from '../../../surface/body/instantiated-conversions.ts';
-import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
-import type { Type } from '../../../types/type/index.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
+import { closedOverCalls } from './closed-over-calls.ts';
 
 /**
  * A conversion into an `any` type that no longer fits at an instantiation: the function
@@ -55,27 +45,16 @@ export class AnyEntries {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#entries = closedSets<
-      CheckerNote,
-      FunctionDeclaration,
-      FunctionCall,
-      InstantiatedConversion
-    >(checker.entries, {
+    this.#entries = closedOverCalls<InstantiatedConversion>(checker, {
       name: 'any entries',
-      own: (declaration) => ownEntries(checker, declaration),
-      identityOf: checker.typeKeys.identityOf,
-      edgesOf: (declaration) => passingCallsOf(checker, declaration),
-      targetOf: (call) => call.function,
-      through: (caller, call, entries) => {
-        const own = ownParametersOf(caller);
-        return entries
-          .map((entry) => instantiatedEntry(checker, call, entry))
-          .filter(({ from }) => mentionsAnyOf(from, own));
-      },
-      keyOf: ({ from, to, member }) =>
-        [from, to, ...(member === undefined ? [] : [member])]
-          .map((type) => checker.typeKeys.typeKey(type))
-          .join(' '),
+      own: (declaration, own) => ownEntries(checker, declaration, own),
+      typeOf: ({ from }) => from,
+      mapped: ({ from, to, member }, { type: mapped }) => ({
+        from: mapped(from),
+        to: mapped(to),
+        member: member === undefined ? undefined : mapped(member),
+      }),
+      keyedBy: ({ from, to, member }) => [from, to, ...(member === undefined ? [] : [member])],
     });
   }
 
@@ -83,10 +62,7 @@ export class AnyEntries {
    * The first entry into an `any` type `declaration`, instantiated by `typeArguments`, reaches that
    * no longer fits there (the banner); undefined for none.
    */
-  misfit(declaration: Instantiable, typeArguments: Substitution): AnyMisfit | undefined {
-    if (declaration.kind !== 'FunctionDeclaration' || ownParametersOf(declaration).size === 0) {
-      return undefined;
-    }
+  misfit(declaration: FunctionDeclaration, typeArguments: Substitution): AnyMisfit | undefined {
     const { typeRules, fitOf } = this.#checker;
     const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
     const unfitting = this.#entries(declaration)
@@ -103,24 +79,10 @@ export class AnyEntries {
 function ownEntries(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
+  own: ReadonlySet<OpenKey>,
 ): readonly InstantiatedConversion[] {
-  const own = ownParametersOf(declaration);
   return codeBodiesOf(checker, declaration)
     .flatMap((body) => body.madeFits().map(({ step }) => step))
     .filter(({ from, to }) => anyTypesIn(to).length > 0 && mentionsAnyOf(from, own))
     .map(({ from, to, fit }) => ({ from, to, member: fit.into?.member }));
-}
-
-/** `entry`, a callee's, as `call` instantiates it. */
-function instantiatedEntry(
-  checker: CheckerContext,
-  call: FunctionCall,
-  { from, to, member }: InstantiatedConversion,
-): InstantiatedConversion {
-  const instantiated = instantiatedThrough(checker, call);
-  return {
-    from: instantiated(from),
-    to: instantiated(to),
-    member: member === undefined ? undefined : instantiated(member),
-  };
 }

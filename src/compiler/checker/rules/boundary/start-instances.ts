@@ -60,14 +60,8 @@ type TypeArgumentsFailure = Parameters<typeof typeArgumentsReport>[2];
 /** A report a site makes at its span. */
 type Report = Parameters<UseSite['report']>[0];
 
-/**
- * The instance each start name closes to (the banner), running the checks noted for a module, as
- * its check does, through `checkNoted`.
- */
-export function startInstancesOf(
-  checker: CheckerContext,
-  checkNoted: (module: ModuleId) => void,
-): (name: StartName) => StartInstance {
+/** The instance each start name closes to (the banner). */
+export function startInstancesOf(checker: CheckerContext): (name: StartName) => StartInstance {
   const instances: EntryTable<CheckerNote, StartName, FunctionInstance | undefined> =
     checker.entries.table({
       name: 'start instances',
@@ -75,7 +69,7 @@ export function startInstancesOf(
         const instance = closedInstance(checker, name);
         const own = checker.bindings.itemModuleOf(name.declaration);
         for (const module of new Set([name.module, ...(own === undefined ? [] : [own])])) {
-          checkNoted(module);
+          checker.checkNoted(module);
         }
         return instance;
       },

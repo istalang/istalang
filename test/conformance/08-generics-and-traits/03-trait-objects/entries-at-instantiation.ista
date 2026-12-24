@@ -44,3 +44,8 @@ fn pong2<T: Describe>(x: T, n: Int) -> any(Describe):
 fn use6(v: Int?) -> Unit:
   _ = pong2(v, 1)
   #~^ 5156 `pong2(v, 1)`
+
+# refuses it in a constant's call, which runs nothing
+fn said<T: Describe>(x: T) -> String: wrap(x).describe()
+const c = said<Int?>(none)
+#~^ 5156 `said<Int?>(none)`

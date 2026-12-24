@@ -1,0 +1,53 @@
+# what a test leaves of a type parameter, at an instantiation
+
+from '/std/json' import * as json, Encodable, Json
+
+trait Describe { fn describe(self: Self) -> String }
+fn describe<T>(self: T?) -> String: "maybe"
+fn describe(self: Bool) -> String: "bool"
+
+fn said<T: Describe>(x: T) -> String: x.describe()
+fn passes<T: Describe>(x: T?) -> String:
+  match x:
+    case None: ""
+    case known: said(known)
+fn outer<U: Describe>(x: U?) -> String: passes(x)
+
+# refuses a union meeting the trait only whole, through a generic callee too
+fn use1(v: Int?) -> Unit:
+  _ = passes<Int?>(v)
+  #~^ 5157 `passes<Int?>(v)`
+  _ = outer<Int?>(v)
+  #~^ 5157 `outer<Int?>(v)`
+
+# takes a type meeting the trait whatever is left of it
+fn use2(b: Bool?) -> Unit:
+  _ = passes<Bool>(b)
+  _ = outer<Bool>(b)
+
+# takes the union where what is left is used as the 'T' it is
+fn calls<T: Describe>(x: T?) -> String:
+  match x:
+    case None: ""
+    case known: known.describe()
+fn named<T: Describe>(x: T?) -> String:
+  match x:
+    case None: ""
+    case known: said<T>(known)
+fn use3(v: Int?) -> Unit:
+  _ = calls<Int?>(v)
+  _ = named<Int?>(v)
+
+# refuses it for a derived form: Json without its none has none
+fn written<T: Encodable>(value: T?) -> String:
+  match value:
+    case None: ""
+    case known: json.stringify(known)
+fn use4() -> String: written<Json>(3)
+  #~^ 5157 `written<Json>(3)`
+
+# refuses it in a constant's call, and in what one calls, running neither
+const direct = written<Json>(3)
+  #~^ 5157 `written<Json>(3)`
+const through = use4()
+const held = written<Int?>(3)

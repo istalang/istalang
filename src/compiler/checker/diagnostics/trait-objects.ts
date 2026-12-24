@@ -1,7 +1,8 @@
 /**
  * The checker's diagnostics of trait objects, codes 5150–5159 and 5813–5815 (§8.2): `any` types,
  * the traits they take, a shape converting to none (proposal 22, Rule 1), and values converted into
- * them or matched out of them. A part of the checker's one catalog
+ * them or matched out of them; and what a test leaves of a type parameter, which may no longer meet
+ * its traits (5157). A part of the checker's one catalog
  * (index.ts).
  */
 
@@ -37,6 +38,11 @@ export const traitObjectTemplates = {
     code: 5156,
     message: (declaration: string, found: string, target: string) =>
       `'${declaration}' converts a value of ${found} into ${target} here, which some member of it can't enter: a value enters an 'any' type as the member it is, and each member must meet its traits itself, not through a function the union declares (§8.3).`,
+  },
+  narrowedUnmet: {
+    code: 5157,
+    message: (declaration: string, narrowed: string, trait: string) =>
+      `'${declaration}' needs ${trait} of what a test leaves of its type parameter, which is ${narrowed} here and doesn't meet it: a union may meet a trait only whole, through a function of its own. Where '${declaration}' gives it to a function, it can name the type parameter itself, 'f<T>(x)' (§8.2).`,
   },
   genericDowncast: {
     code: 5154,

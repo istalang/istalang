@@ -9,6 +9,8 @@
  *   computes its value, which lowering asks for itself where code reads it.
  * - The item's text and names count too (mistaken-text.ts). A mistake elsewhere in its module stops
  *   nothing.
+ * - What the code instantiates must hold there too (../noted-checks/index.ts), the constant's own
+ *   call included: a body is written as one instantiation makes it.
  * - Only what lowering or a run would break on is asked. The rules over a function's flow (its
  *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
@@ -42,6 +44,9 @@ export function checkedCleanOf(
     }
     if (isBody && node.kind === 'FunctionDeclaration') {
       checker.checkItem(declaring, item);
+      // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
+      checker.checkNoted(declaring);
+      checker.checkNoted(module);
     }
     return !(
       isMistakenText(textMistakesIn(checker, declaring), item) ||

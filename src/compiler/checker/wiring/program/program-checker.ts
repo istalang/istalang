@@ -247,7 +247,7 @@ export class ProgramChecker implements CheckerContext {
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
-    this.startInstance = startInstancesOf(this, (module) => this.#notedChecks.checkNoted(module));
+    this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(
       this,
@@ -357,6 +357,10 @@ export class ProgramChecker implements CheckerContext {
 
   noteCheck(module: ModuleId, check: NotedCheck): void {
     this.#notedChecks.noteCheck(module, check);
+  }
+
+  checkNoted(module: ModuleId): void {
+    this.#notedChecks.checkNoted(module);
   }
 
   overloadSetsIn(module: ModuleId): DeclaredOverloadSets {
