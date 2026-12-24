@@ -18,7 +18,7 @@ import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
-import { type ModuleId, projectModuleId } from './module-ids.ts';
+import { type ModuleId, projectModuleId, stdModuleId } from './module-ids.ts';
 import { modulesLoadedWith } from './modules.ts';
 import {
   type Files,
@@ -278,6 +278,18 @@ describe('rebuilding from a previous snapshot', () => {
     const before = programOf(files);
     const after = programOf({ ...files }, { previous: before });
     expect(moduleAt(after, 'a').tree).toBe(moduleAt(before, 'a').tree);
+  });
+
+  it('parses each std module once, whatever programs hold it, while its text stays', () => {
+    const std = (text: string) => {
+      const id = stdModuleId('shared-by-programs');
+      const located: LocatedModule = { id, label: 'std:shared-by-programs', read: () => text };
+      const { modules } = buildProgram({ stdLiterals, roots: [located], loaders: [] });
+      return modules.get(id)?.tree;
+    };
+    const first = std('fn a(): 1');
+    expect(std('fn a(): 1')).toBe(first);
+    expect(std('fn a(): 2')?.source.text).toBe('fn a(): 2');
   });
 
   it('drops a module nothing imports any more', () => {

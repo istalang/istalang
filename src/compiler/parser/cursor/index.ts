@@ -153,6 +153,9 @@ export class Cursor {
 
   /** The token `ahead` positions further on; a line break or the end hides all beyond it. */
   peek(ahead: number): CursorToken {
+    if (ahead === 0) {
+      return this.token;
+    }
     for (let offset = 0; offset < ahead; offset += 1) {
       const index = this.#index + offset;
       if (this.#breaksLine(index) || this.#rawAt(index).kind === 'end') {

@@ -19,7 +19,8 @@
  * - A Program is immutable. Building one with the previous snapshot reuses each tree whose text is
  *   unchanged, by identity, and parses an edited module keeping the nodes of every segment the edit
  *   left alike (parser/incremental/reuse.ts). Everything derived is memoized on those identities,
- *   so an edit re-derives only what it touched, and no cache is invalidated by hand.
+ *   so an edit re-derives only what it touched, and no cache is invalidated by hand. A std module's
+ *   tree is reused by every program of the process holding its text (`stdTrees`).
  * - Loading, meaning scanning, parsing and resolving, belongs here: discovering a module's imports
  *   needs its tree. The coordinator (compile.ts) takes over from a Program.
  */
@@ -146,6 +147,13 @@ export interface ProgramOptions {
   readonly packages?: ReadonlyMap<CopyPath, PackageIdentity>;
 }
 
+/**
+ * Each std module's tree as last built, which any program holding that text takes: a process builds
+ * several with nothing between them (a manifest's, a lockfile's, the project's own), each holding
+ * the std, whose text is the toolchain's. It holds one tree per std module.
+ */
+const stdTrees = new Map<ModuleId, SyntaxTree>();
+
 /** Loads the modules reachable from the roots, reusing what an edit left alike of `previous`. */
 export function buildProgram(options: ProgramOptions, previous?: Program): Program {
   const modules = new Map<ModuleId, ProgramModule>();
@@ -156,7 +164,13 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
     if (!modules.has(id)) {
       const source = createSourceText(label, read());
       const before = previous?.modules.get(id)?.tree;
-      const tree = reusableTree(before, source) ?? parse(source, scan(source), before);
+      const tree =
+        reusableTree(before, source) ??
+        reusableTree(stdTrees.get(id), source) ??
+        parse(source, scan(source), before);
+      if (isStdModuleId(id)) {
+        stdTrees.set(id, tree);
+      }
       const { directiveTargets, diagnostics, found } = resolveImports(tree, id, options.loaders);
       modules.set(id, {
         id,

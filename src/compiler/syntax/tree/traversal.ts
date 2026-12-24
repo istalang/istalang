@@ -47,20 +47,55 @@ export function childrenOf(tree: TreeBodies, node: SyntaxNode): readonly SyntaxN
 
 /**
  * The children `node`'s fields hold, in source order: all of them, but for a function's body.
- * An immutable node holds them for good.
+ * An immutable node holds them for good; a leaf, as most nodes are, is read again instead of kept,
+ * which costs less than its entry does each garbage collection.
  */
 export function fieldChildrenOf(node: SyntaxNode): readonly SyntaxNode[] {
-  return memo(fieldChildren, node, () => {
-    // A field holds a node, a list of them, or a list of lists (a condition's alternatives).
-    const children = Object.values(node).flatMap((value: unknown) =>
-      [value].flat(2).filter(isNode),
-    );
-    const inSegment = (child: SyntaxNode) => child.span.segment === node.span.segment;
-    return [
-      ...children.filter(inSegment).toSorted((first, second) => first.span.from - second.span.from),
-      ...children.filter((child) => !inSegment(child)),
-    ];
+  const known = fieldChildren.get(node);
+  if (known !== undefined) {
+    return known;
+  }
+  const children = orderedFieldChildren(node);
+  if (children.length > 0) {
+    fieldChildren.set(node, children);
+  }
+  return children;
+}
+
+function orderedFieldChildren(node: SyntaxNode): readonly SyntaxNode[] {
+  const inSegment: SyntaxNode[] = [];
+  const headingOthers: SyntaxNode[] = [];
+  let isSorted = true;
+  visitFieldChildren(node, (child) => {
+    if (child.span.segment !== node.span.segment) {
+      headingOthers.push(child);
+      return;
+    }
+    isSorted &&= (inSegment.at(-1)?.span.from ?? 0) <= child.span.from;
+    inSegment.push(child);
   });
+  if (!isSorted) {
+    inSegment.sort((first, second) => first.span.from - second.span.from);
+  }
+  return headingOthers.length === 0 ? inSegment : inSegment.concat(headingOthers);
+}
+
+/** Visits the children `fieldChildrenOf` gives, in the order of the fields holding them. */
+export function visitFieldChildren(node: SyntaxNode, visit: (child: SyntaxNode) => void): void {
+  for (const value of Object.values(node)) {
+    visitNodesIn(value, visit);
+  }
+}
+
+/** Visits the nodes a field holds: one, a list of them, or a list of lists (a condition's alternatives). */
+function visitNodesIn(value: unknown, visit: (child: SyntaxNode) => void): void {
+  if (Array.isArray(value)) {
+    for (const each of value) {
+      visitNodesIn(each, visit);
+    }
+  } else if (isNode(value)) {
+    visit(value);
+  }
 }
 
 const parents = new WeakMap<SyntaxTree, ReadonlyMap<SyntaxNode, SyntaxNode>>();
@@ -80,11 +115,13 @@ export function ancestorsOf(tree: SyntaxTree, node: SyntaxNode): readonly Syntax
 }
 
 function parentsIn(tree: SyntaxTree): ReadonlyMap<SyntaxNode, SyntaxNode> {
-  return new Map(
-    nodesUnder(tree, tree.root).flatMap((parent) =>
-      childrenOf(tree, parent).map((child) => [child, parent] as const),
-    ),
-  );
+  const parentOfNode = new Map<SyntaxNode, SyntaxNode>();
+  for (const parent of nodesUnder(tree, tree.root)) {
+    for (const child of childrenOf(tree, parent)) {
+      parentOfNode.set(child, parent);
+    }
+  }
+  return parentOfNode;
 }
 
 /**
@@ -96,7 +133,10 @@ export function nodesUnder(tree: TreeBodies, node: SyntaxNode): readonly SyntaxN
   const pending = [node];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     nodes.push(next);
-    pending.push(...childrenOf(tree, next).toReversed());
+    const children = childrenOf(tree, next);
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      pending.push(children[index] as SyntaxNode);
+    }
   }
   return nodes;
 }

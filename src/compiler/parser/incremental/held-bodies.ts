@@ -7,11 +7,10 @@
  * however it was let go of. Order doesn't matter here, so the walk reads fields as they are.
  */
 
-import { pushAll } from '../../../foundation/structures/collections/stack.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import { fieldChildrenOf } from '../../syntax/tree/traversal.ts';
+import { visitFieldChildren } from '../../syntax/tree/traversal.ts';
 
 /** The bodies of the functions `nodes` reach, each read from `recorded`. */
 export function bodiesHeldBy(
@@ -20,8 +19,9 @@ export function bodiesHeldBy(
 ): Map<FunctionDeclaration, Block> {
   const held = new Map<FunctionDeclaration, Block>();
   const pending = [...nodes];
+  const push = (child: SyntaxNode) => pending.push(child);
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    pushAll(pending, fieldChildrenOf(node));
+    visitFieldChildren(node, push);
     const body = node.kind === 'FunctionDeclaration' ? recorded.get(node) : undefined;
     if (node.kind === 'FunctionDeclaration' && body !== undefined) {
       held.set(node, body);
