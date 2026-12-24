@@ -37,3 +37,14 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** fixed now, in P1b. Only keys whose types hold a function in a union, or an `any` in a meet, change; 0.1 has no released data to keep.
 - **Alternatives:** leaving it, and reading keys wrongly for a linked package's hosts.
 - **Where:** `src/definition/keys/extern-key.ts`.
+
+## A default is written `@DefaultValue{fn(): 0}`
+
+- **Question:** `@DefaultValue{0}` is found only when its type is one of those `tableOf` thinks to look for, so a wrong one, `[1]` on an `Array<Float>`, was silently no default.
+- **Decided:** a function giving the value, as `@References{fn(): …}` already is. Any value is found, and a wrong one is an error.
+- **Alternatives:** keeping `@DefaultValue{0}` with a guessed list of types, which misses mistakes; a JSON value, which loses types.
+- **Where:** `design.md` §2, P2a.
+
+## Smaller changes from P2a's review
+
+- A statement no longer carries its result columns to the host, which never read them; `DbError` lives in `sql/`; each SQLite caller has its own connection. `design.md` §1, §4, §6.
