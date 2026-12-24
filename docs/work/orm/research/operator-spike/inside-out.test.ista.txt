@@ -1,0 +1,34 @@
+from '/std/testing' import assertEq, Suite, Test, test
+enum Part { Text(text: String), Alias(level: Int, index: Int) }
+# level: the highest alias level declared inside, 0 for none
+struct Sql { parts: Array<Part>, level: Int }
+struct Expr<T> { sql: Sql }
+struct Cols<R: {}> { level: Int, index: Int }
+fn op_index<R: {}, K in keyof(R)>(self: Cols<R>, key: K) -> Expr<R[K]>:
+  Expr{sql: Sql{level: 0, parts: [Part.Alias(self.level, self.index), Part.Text(`.${key}`)]}}
+fn text(self: Sql) -> String: self.parts.map(fn p: _text(p)).join("")
+fn _text(p: Part) -> String:
+  match p:
+    case Text(text): text
+    case Alias(level, index): `t${level}_${index}`
+struct Table<R: {}> { name: String }
+struct Query<R: {}> { sql: Sql }
+fn _t(text: String) -> Sql: Sql{level: 0, parts: [Part.Text(text)]}
+fn _max(a: Int, b: Int) -> Int: if a > b: a else: b
+fn op_add(left: Sql, right: Sql) -> Sql: Sql{level: _max(left.level, right.level), parts: [...left.parts, ...right.parts]}
+fn eq<T>(self: Expr<T>, other: Expr<T?>) -> Expr<Bool>: Expr{sql: self.sql + _t(" = ") + other.sql}
+fn both(a: Expr<Bool>, b: Expr<Bool>) -> Expr<Bool>: Expr{sql: a.sql + _t(" and ") + b.sql}
+fn query<R: {}>(from: Table<R>, where: inert fn(Cols<R>) -> Expr<Bool>) -> Query<R>:
+  const level = where(Cols{level: 0, index: 0}).sql.level + 1
+  const cond = where(Cols{level, index: 0}).sql
+  Query{sql: Sql{level, parts: [Part.Text(`select * from ${from.name} t${level}_0 where `), ...cond.parts]}}
+fn exists<R: {}>(q: Query<R>) -> Expr<Bool>: Expr{sql: _t("exists(") + q.sql + _t(")")}
+struct User { id: Int, bossId: Int? }
+const users = Table<User>{name: "users"}
+const top = query(from: users, where: fn u: exists(query(from: users, where: fn b: eq(b.id, u.bossId))))
+const deep = query(from: users, where: fn u: exists(query(from: users, where: fn b: both(eq(b.id, u.bossId), exists(query(from: users, where: fn c: both(eq(c.id, b.bossId), eq(c.id, u.bossId))))))))
+fn reports(u: Cols<User>) -> Query<User>: query(from: users, where: fn r: eq(r.id, u.bossId))
+const viaValue = query(from: users, where: fn u: exists([u].map(reports)[0]))
+@Suite{"n"}
+fn s() -> Array<Test>: [test("sql", go)]
+fn go(): assertEq([top.sql.text(), deep.sql.text(), viaValue.sql.text()], [])

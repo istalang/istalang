@@ -1,0 +1,37 @@
+from '/std/testing' import assertEq, Suite, Test, test
+struct Expr<T> { sql: String }
+struct Cols<R: {}> { alias: String }
+fn op_index<R: {}, K in keyof(R)>(self: Cols<R>, key: K) -> Expr<R[K]>: Expr{sql: `${self.alias}.${key}`}
+fn op_equal<T>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} = ?`}
+fn op_less<T>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} < ?`}
+fn op_greater<T>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} > ?`}
+fn _text(c: Expr<Bool> | Bool) -> String:
+  match c:
+    case Bool: if c: "true" else: "false"
+    case _: c.sql
+fn op_and(self: Expr<Bool>, other: Expr<Bool> | Bool) -> Expr<Bool>: Expr{sql: `(${self.sql} and ${_text(other)})`}
+fn op_or(self: Expr<Bool>, other: Expr<Bool> | Bool) -> Expr<Bool>: Expr{sql: `(${self.sql} or ${_text(other)})`}
+fn expr<...A, B>(esc body: inert fn(...A) -> B) -> inert fn(...A) -> B: body
+fn query<R: {}>(from: Table<R>, where: inert fn(Cols<R>) -> Expr<Bool> | Bool) -> String: _text(where(Cols{alias: "u"}))
+struct Table<R: {}> { name: String }
+struct User { id: Int, teamId: Int, visits: Int }
+const users = Table<User>{name: "users"}
+fn filter(team: Int?) -> String: query(from: users, where: expr { team == none or it.teamId == team })
+fn need(team: Int?) -> String: query(from: users, where: expr { team != none and it.teamId == team })
+fn two(team: Int?, id: Int?) -> String:
+  query(from: users, where: expr { it.visits > 3 and (team == none or it.teamId == team) and (id == none or it.id == id) })
+fn first(team: Int?) -> String:
+  query(from: users, where: expr { team == none or id(team) == 1 or it.teamId == team })
+fn id(n: Int) -> Int: n
+fn twice(min: Int) -> String: query(from: users, where: expr { min < it.visits < 65 and min < 5 })
+fn joined(team: Int?, min: Int?) -> String:
+  query(from: users, where: expr {
+    const l = team == none or it.teamId == team
+    if l is Bool and not l: false else: {
+      const r = min == none or it.visits > min
+      if l is Bool: r else: op_and(l, r)
+    }
+  })
+@Suite{"n"}
+fn s() -> Array<Test>: [test("sql", go)]
+fn go(): assertEq([filter(none), filter(4), need(none), need(4), two(none, 3), two(1, none), first(2), twice(1), joined(none, none), joined(none, 2), joined(1, none), joined(1, 2)], [])

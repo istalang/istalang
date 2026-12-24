@@ -3,21 +3,24 @@ phases:
     title: Operators that record
     worktree: own
   - id: p1b
-    title: Key lists and contexts in constants
+    title: Key lists
     worktree: own
-  - id: p2
-    title: One slice, end to end
-    needs: [p1a, p1b]
+  - id: p2a
+    title: A write that happens once
+    worktree: own
+  - id: p2b
+    title: Conditions and queries
+    needs: [p1a, p1b, p2a]
     worktree: own
   - id: p3
     title: Statements
-    needs: [p2]
+    needs: [p2b]
     worktree: own
   - id: p4
     title: Running
-    needs: [p2]
+    needs: [p2a]
     worktree: own
   - id: p5
     title: Migrations
-    needs: [p2]
+    needs: [p2a]
     worktree: own

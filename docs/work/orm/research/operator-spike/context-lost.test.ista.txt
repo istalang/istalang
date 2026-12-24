@@ -1,0 +1,11 @@
+from '/std/testing' import assertEq, Suite, Test, test
+struct Cols { depth: Int }
+fn _here() using{ depth: Int? } -> Int: (depth ?? -1) + 1
+fn query(where: inert fn(Cols) using{ depth: Int } -> String) -> String:
+  const d = _here()
+  const c = Using{depth: d} { where(Cols{depth: d}) }
+  `(users t${d} where ${c})`
+fn reports(u: Cols) -> String: query(fn r: `t${r.depth}.id = t${u.depth}.bossId`)
+@Suite{"n"}
+fn s() -> Array<Test>: [test("sql", go)]
+fn go(): assertEq([query(fn u: reports(u)), query(fn u: [u].map(reports)[0])], [])

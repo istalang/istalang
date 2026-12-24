@@ -2,7 +2,7 @@
 description: final state of the ORM example — schema structs, query/join/insert/update/delete values, SQL rendering, once-only durable writes, adapters and migrations; read before building or examining any phase of the orm task
 status: active
 applies_to: examples/orm
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 tags: [orm, sql, durable, examples]
 ---
 
@@ -105,8 +105,7 @@ delete(from: users, where: expr { it.id == 3 })
 ```
 
 - **`expr`** returns the lambda given it: it exists for `{ … }` and its `it` where an argument is named.
-  `where: fn u: u.id == 3` is the same. It is this library's, since it names the context below; one
-  function serves every number of parameters, no parameter by `&`.
+  `where: fn u: u.id == 3` is the same. One function serves every number of parameters, none by `&`.
 - **One `Source<R>`:** a table, a query and a join are each a source of rows of `R`; `from`, `join`,
   `exists`, `in`, `one`, `many` and `oneOf` take what they need of it. A row's columns are read as
   fields, `u.age` being an `Expr<Int?>`, through a keyed `op_index`.
@@ -123,9 +122,9 @@ delete(from: users, where: expr { it.id == 3 })
 - **`insert`** takes every field but the generated ones (`Omit<R, G>`), and `onConflict`: `Fail` (the
   default), `Skip`, or `Replace(on: […])`.
 - **`update`'s `set`** is given a `Patch<R>`. `it.age = v`, `v` a value or an `Expr` of the column's type,
-  records the write through a keyed `op_setIndex` (§8.2); a generated column is no key of it. Reading
-  `it.visits` is always the value before the update, whatever was written above. A column written twice
-  keeps the last. Being code, it may write in an `if`; one that wrote nothing is an error when rendered.
+  records the write through a keyed `op_setIndex` (§8.2); a generated column is no key of it. It reads as
+  code does: `it.visits` is what was written above, else the column, so `it.visits += 1` twice adds 2. Being
+  code, it may write in an `if`; one that wrote nothing is an error when rendered.
 - **`update` and `delete`** require `where`; `where: expr { true }` says all rows.
 - **Not in v1:** right and full joins, window functions, unions of queries, chained builders.
 
@@ -135,30 +134,57 @@ delete(from: users, where: expr { it.id == 3 })
   and `not` (§8.1), and by `startsWith`, `contains` and `exists`. `in` takes an array, or a query of one
   column. `Bool` columns are conditions. A column may stand on either side, and `18 < it.age < 65` chains.
   `where`, `on` and `having` also take a plain `Bool`, sent as a parameter.
-- **Only what meets a column is SQL.** `min > 5` beside one is computed in Ista, and its value sent.
+- **Only what meets a column is SQL.** `min > 5` beside one is computed in Ista. So an optional filter is
+  written as it reads, and gives no SQL when absent:
+  `where: expr { team == none or it.teamId == team }`.
 - **`Expr` is `@MustUse`,** so a condition left on a line of its own is warned of.
-- **They mean what Ista's operators mean,** whatever SQL does with null, written so an index still serves
-  the common case:
-  - `a == none` is `is null`; `a == b` is plain `=`, and null-safe only where both may be null;
-  - `a != b` is null-safe where either may be null; an ordering with a null is false;
-  - `not x` is `x is not true`, and a condition chosen as a column is `x is true`;
-  - `in` of an empty array is false.
-- **Computed values:** `+`, `-`, `*`, `/` over numbers, with a value on either side, and `+` over text.
+- **They mean what Ista's operators mean,** type by type, whatever the database does:
+
+  | | Rule |
+  | --- | --- |
+  | none | `a == none` is `is null`; `a == b` is plain `=`, null-safe only where both may be null; an ordering with a null is false; `not x` is `x is not true`; a condition chosen as a column is `x is true` |
+  | text | ordered by code point: a Postgres text column is made `collate "C"`, SQLite's order as it is; `startsWith` and `contains` match exactly, by `instr`/`strpos` and the like, never by `like` |
+  | `Int` | 64 bits in a column: one past them is a `DbError`, sent or computed, never a rounded number; SQLite's tables are `strict` |
+  | `Float` | NaN and infinities are refused when sent |
+  | `Decimal` | exact text in SQLite, where ordering, arithmetic and aggregates over it are an error when rendered |
+  | JSON | compared only with `none`; else an error when rendered |
+  | sorting | `none` first ascending, last descending, in both |
+  | `in` | false for an empty array |
+
+- **Computed values:** `+`, `-` and `*` over numbers, with a value on either side, and `+` over text. No `/`:
+  Ista's gives a `Float` and a database's an integer; the escape hatch says which is meant.
 - **Escape hatch:** `` sql`lower(${u.name}) = ${text}` `` is a fragment, its values columns or
   parameters; `.typed<T>()` makes it an `Expr<T>`, unchecked.
 - **A fragment** is a list of parts: text, a parameter (JSON and its column type) or a table alias. No
   value ever becomes text, and names are quoted.
-- **Aliases** are numbered, never named by the user: an alias is its query's depth and its place among
-  that query's sources. A query gives its callbacks its depth as a context (`using{ depth: Int }`), which
-  `expr` passes on, so one built inside a callback is one deeper; one built elsewhere starts at 0. Putting
-  a source into another shifts the aliases it declared, never those it reads from outside.
-- **Dialects:** `SQLite` and `Postgres`, one table in `sql/` of all that differs: quoting, column type
-  names, identity, how a value crosses, what `alter table` can do. Rendering, both drivers and migrations
-  read it. A statement is rendered when run, to `Statement { text, parameters, columns }`, each
-  parameter and column with its type, a nested row's inside its own. Equal parameters share a placeholder,
-  so a grouped expression repeated in `columns` is one expression to Postgres.
-- **Decimals** are text in SQLite, exact. Ordering, arithmetic and aggregates over them there are an
-  error when rendered, never a wrong answer.
+- **Aliases** are numbered from the inside out, never named by the user. A fragment knows the highest level of
+  alias declared in it. `query` calls its callbacks once to learn that level and again with one above it, so a
+  row read from outside is always above everything inside, wherever the inner query was built. A second
+  number is the source's place among its query's. A callback `n` queries deep runs `2^n` times; it is `inert`
+  and only builds text. Rejected: numbering from the outside by a context (`using{ depth }`), which a
+  function passed as a value or a wrapper loses with no error, reading the wrong table.
+- **Dialects:** `SQLite` and `Postgres`, one table in `sql/`, in Ista, of all that differs: quoting, column type
+  names, identity, crossing forms, what `alter table` can do. Rendering and migrations read it; a driver
+  reads none of it. Equal parameters share a placeholder, so a grouped expression repeated in `columns` is one
+  expression to Postgres, which is told each parameter's type (`$1::bigint`).
+- **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
+
+  ```ista
+  type Cell = None | Bool | Int | Float | String
+  struct Statement { text: String, parameters: Array<Cell>, columns: Array<Column> }
+  struct Column { name: String, type: ColumnType, optional: Bool }
+  enum ColumnType { Bool, Int, Float, Decimal, Text, Time, Json, Row(columns: Array<Column>), Rows(columns: Array<Column>) }
+  ```
+
+  | Type | SQLite | Postgres | Inside a nested row |
+  | --- | --- | --- | --- |
+  | `Bool` | `integer`, 0 or 1 | `boolean` | `true` |
+  | `Int` | `integer` | `bigint` | its digits, text |
+  | `Float` | `real` | `double precision` | number |
+  | `Decimal` | `text` | `numeric`, as text | text |
+  | `String` | `text` | `text collate "C"` | text |
+  | `Time` | `integer`, its milliseconds | `timestamptz`, as milliseconds | its digits, text |
+  | JSON, `Row`, `Rows` | `text` | `jsonb`, as text | as itself |
 
 ## 5. Running
 
@@ -188,15 +214,18 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
   1. a key is drawn from `random` in the segment, so it is the same whenever the job runs again;
   2. the transaction first inserts the key into `_orm_done`. If it is there, the saved result is the
      answer and the work doesn't run. A second run at the same time waits on that insert;
-     Migrations create it (§7); where it is missing, the error says to run `migrate apply`;
+     It is a table of the library's own `Schema`, written with its own `insert` and `onConflict: Skip`; where
+     it is missing, the error says to run `migrate apply`;
   3. the work runs, its result is saved beside the key, and both commit together.
-- **A lost connection** may hide whether a commit happened, so the job tries again with the same key,
+- **A connection lost while committing** hides whether it happened, so the job tries again with the same key,
   waiting longer each time, until it knows. A program wanting a limit races it in a `select`. A
-  serialization failure is tried again the same way. Other errors are the caller's.
+  serialization failure is tried again the same way. A connection never made, or lost earlier, changed
+  nothing and is the caller's `Unavailable`, as other errors are.
+- **Live code** has no key to try again with: `Tx.commit()` gives `Uncertain` there.
 - **`DbError`:** `Constraint(kind, name)`, `Invalid(message)` (the database refused the statement),
   `Unsupported(message)` (the dialect can't say it), `Busy` (another
-  process held SQLite past the driver's timeout), `Shape(message)` (a row that doesn't decode).
-- **`forgetDone(before)`** deletes old keys. Nothing deletes them by itself: one deleted while its job
+  process held SQLite past the driver's timeout), `Unavailable(message)`, `Uncertain(message)`, `Shape(message)` (a row that doesn't decode).
+- **`forgetDone(before)`** is a `delete` of old keys. Nothing deletes them by itself: one deleted while its job
   may still run would let the write happen twice.
 
 ## 6. Host
@@ -220,9 +249,10 @@ interface Connection {
 }
 ```
 
-- **A `Cell`** is what the dialect table says a column type crosses as; a driver converts nothing else.
-- **A driver throws a `DriverError`** of one kind: `constraint`, `invalid`, `busy`, `lost` (whether a commit
-  happened is unknown) or `serialization`. The externs make a `DbError` of it, or try again (§5).
+- **A `Cell`** is null, a boolean, a bigint, a number or a string (§4). A driver converts nothing.
+- **A driver throws a `DriverError`** of one kind: `constraint`, `invalid`, `busy`, `unavailable` (no connection,
+  or one lost before `commit`), `uncertain` (lost during `commit`) or `serialization`. The externs make a
+  `DbError` of it, or try again (§5).
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
   processes. Reads outside a transaction use a second connection, in WAL mode.
@@ -231,14 +261,14 @@ interface Connection {
 ## 7. Migrations
 
 - **`changes(from: Schema, to: Schema)`** is a pure Ista function giving a list of typed changes, and
-  `sqlOf(changes, dialect)` their SQL.
+  `sqlOf(changes, dialect)` their SQL, over the `createTable(info, dialect)` that tests use too.
 - **`migrate generate`** reads the `Schema` constant from the build (`--const`), and runs a small Ista
   program of the library, through `istalang/live`, that compares it with the saved `schema.json` and
   gives the SQL. It writes `<n>_<name>.sql` and the new `schema.json`.
 - **`migrate apply`** creates `_orm_done` and `_orm_migrations` where missing, then runs each file not yet
   in `_orm_migrations` in a transaction of its own that first takes the lock (SQLite's `begin
   immediate`, Postgres's `pg_advisory_xact_lock`) and looks again. It refuses when an applied file was
-  edited. A schema's comparison never sees an `_orm_` table.
+  edited. Both tables are annotated structs in a `Schema` of the library's; a program's own never holds them.
 - **SQLite rebuilds a table** for what `alter table` can't do. With foreign keys on, dropping the old table
   silently deletes the rows that refer to it by `on delete cascade`, and turning them off inside a
   transaction does nothing. So such a file says so at its top, and `apply` turns them off before `begin`,
@@ -257,7 +287,7 @@ condition, rather than comparing.
 
 | Operator | Function |
 | --- | --- |
-| `==`, `!=` | `op_equal`, `op_notEqual` |
+| `==`; `!=` is `not` of it | `op_equal` |
 | `<`, `<=`, `>`, `>=` | `op_less`, `op_lessOrEqual`, `op_greater`, `op_greaterOrEqual` |
 | `and`, `or`, `not` | `op_and`, `op_or`, `op_not` |
 
@@ -271,23 +301,32 @@ fn op_equal<T>(self: Expr<T>, other: Expr<T?>) -> Expr<Bool>: …
   stays `op_compare`.
 - **Declared by the type's own module.** The first parameter is a struct or an enum that module declares,
   by value, so no other file changes what `==` means for it.
-- **A recording type** is one with any of them. On it none of the nine keeps its built-in meaning: one it
+- **A recording type** is one with any of them. On it none of them keeps its built-in meaning: one it
   doesn't declare, or not for the other operand, is an error, never a comparison of fields.
-- **Either side.** Where the left operand's type records, its functions decide. Else, where the right's
-  does, the operator is flipped, as Python reflects one: `3 == c` is `c == 3`, `18 < c` is `c > 18`,
-  `flag or c` is `c or flag`. Both operands are computed, left first, always: there is nothing to
-  short-circuit on. So the right operand of a recorded `and` or `or` reads no fact its left would teach.
+- **A comparison's either side.** Where the left operand's type records, its functions decide. Else, where the
+  right's does, the operator is flipped, as Python reflects one: `3 == c` is `c == 3`, `18 < c` is `c > 18`.
+  Both operands are computed, left first.
+- **`and`, `or`** go by their left side:
+  - a `Bool` decides as it always does: `flag and c` is `false` or `c`, computing `c` only where `flag` holds, so
+    `c` reads the facts `flag` teaches. Its type is `Bool | Expr<Bool>`;
+  - a recorded value calls its function, `op_and(left, right)`, both computed, neither teaching a fact. The library
+    says what its right side may be, a `Bool` too;
+  - a value that may be either, as `(flag or c) and d` has, does as the one it is; what teaches `d` is what
+    holds in both.
+- **`not`** of a value that may be either does as the one it is, too.
 - **Chains** are their links joined by `and`, as today, so they record.
 - **`x in c`** gives what `includes(c, x)` does, a `Bool` or a recording type's value; `x not in c` is `not`
   of it.
-- **A union holding a recording type** isn't one. `==` takes it only against `none`.
+- **Any other union holding a recording type** isn't one. `==` takes it only against `none`.
 - **In generic code** `==` on a `T` compares, whatever `T` is: `xs.includes(e)` over recorded values compares
   their fields. It is in the spec, and not caught.
 - **Not overloadable still:** `is`, `??`, `=`, `.`, patterns.
 
 Rejected: an annotation on the type, which the result's type already says; operators redefined only
 inside a lambda, `Int`'s too, which changes what ordinary code there means; mirrored overloads for the
-right side, which clash, and one over `T | Expr<T>`, which can't infer `T` from two columns
+right side, which clash, and one over `T | Expr<T>`, which can't infer `T` from two columns; flipping `flag or c`
+into `c or flag`, which computes `c` where `flag` says it has no meaning, so `team == none or it.teamId == team`
+couldn't read `team` as present
 ([research/operators.md](research/operators.md)).
 
 ### 8.2 Keyed writes
@@ -299,12 +338,10 @@ right side, which clash, and one over `T | Expr<T>`, which can't infer `T` from 
   needs no `let`. By `&`, it is as today.
 - `x.k += v` is `x.k = x.k + v`, as today.
 
-### 8.3 Two gaps
+### 8.3 Key lists
 
-- **Key lists:** an array literal given for an `Array<K>`, `K: keyof(R)`, gives `K` its literals, as a
-  rest parameter's arguments do. `pick`, `Replace(on:)` and `Index` over keys use it.
-- **Contexts in constants:** a top-level `const` may call a function whose context's every field may be
-  `none`, each being `none` there. A query built as a constant needs it.
+An array literal given for an `Array<K>`, `K: keyof(R)`, gives `K` its literals, as a rest parameter's
+arguments do. `pick`, `Replace(on:)` and `Index` over keys use it.
 
 ## Decisions (human, 2026-12-24)
 
@@ -319,8 +356,9 @@ right side, which clash, and one over `T | Expr<T>`, which can't infer `T` from 
 - **D5** A join is a source given to `from`, and names its own columns. Rejected: pairs,
   `fn((u, a))`, which nest at the third table.
 - **D6** Writes follow the same style as queries.
-
 - **D7** `==` and its kind can't return a `Bool`; no annotation marks a type that records.
+- **D8** `flag or condition` stops at `flag`, so optional filters read as ordinary code (§8.1).
 
-Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and Postgres both in v1; the alias numbering, null rules
-and once-only protocol above.
+Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and
+Postgres both in v1; the meaning of each type in SQL, no `/`, the alias numbering and the once-only protocol
+above.
