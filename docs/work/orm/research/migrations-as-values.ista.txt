@@ -1,0 +1,74 @@
+# Migrations as Ista values, replayed for the old schema, SQL written per dialect. Checked and run on main at 0e09d76b74 beside contracts.ista.txt.
+
+# ==== ops.ista
+from './contract' import Tx, Database, Dialect, DbError, ColumnType, execute
+enum Op {
+  CreateTable(name: String, columns: Array<Col>)
+  AddColumn(table: String, column: Col)
+  RenameColumn(table: String, from: String, to: String)
+  DropColumn(table: String, name: String)
+  Run(forward: sendable live async fn(Tx) -> Result<Unit, DbError>)
+}
+struct Col { name: String, type: ColumnType, optional: Bool = false }
+struct Migration { name: String, after: Array<String>, ops: Array<Op> }
+type State = Map<String, Array<Col>>
+fn step(state: State, op: Op) -> State:
+  let next = clone(state)
+  match op:
+    case CreateTable(name, columns): { next[name] = columns; () }
+    case AddColumn(table, column): { next[table] = [...next[table], column]; () }
+    case RenameColumn(table, from, to): { next[table] = [for c in next[table]: if c.name == from: Col{...c, name: to} else: c]; () }
+    case DropColumn(table, name): { next[table] = [for c in next[table] if c.name != name: c]; () }
+    case Run(_): ()
+  next
+fn stateAfter(all: Array<Migration>) -> State:
+  let state: State = [:]
+  for m in all:
+    for op in m.ops: state = step(state, op)
+  state
+fn sql(op: Op, dialect: Dialect) -> String:
+  match op:
+    case AddColumn(table, column): `alter table ${table} add ${column.name} ${typeOf(column.type, dialect)}`
+    case _: "…"
+fn typeOf(t: ColumnType, d: Dialect) -> String:
+  match (t, d):
+    case (Integer, Postgres): "bigint"
+    case (Integer, SQLite): "integer"
+    case (Boolean, Postgres): "boolean"
+    case (Boolean, SQLite): "integer"
+    case _: "text"
+
+# ==== migrations/m0001_initial.ista
+from '../contract' import ColumnType
+from '../ops' import Col, Migration, Op
+const migration = Migration:
+  name: "0001_initial"
+  after: []
+  ops: [Op.CreateTable("users", [Col{name: "id", type: ColumnType.Integer}, Col{name: "email", type: ColumnType.Text}])]
+
+# ==== migrations/m0002_age.ista
+from '../contract' import ColumnType, execute
+from '../ops' import Col, Migration, Op
+const migration = Migration:
+  name: "0002_age"
+  after: ["0001_initial"]
+  ops: [
+    Op.AddColumn("users", Col{name: "active", type: ColumnType.Boolean, optional: true})
+    Op.RenameColumn("users", "email", "mail")
+    Op.Run(live async fn tx: { _ = (await execute(tx.session, "update users set active = true", []))?; Ok(()) })
+  ]
+
+# ==== migrations/all.ista
+from './m0001_initial' import migration as m0001
+from './m0002_age' import migration as m0002
+const migrations = [m0001, m0002]
+
+# ==== mig.test.ista
+from '/std/testing' import assertEq, Suite, Test, test
+from './contract' import Dialect
+from './migrations/all' import migrations
+from './ops' import stateAfter, sql
+const state = stateAfter(migrations)
+@Suite{"n"}
+fn s() -> Array<Test>: [test("n", go)]
+fn go(): assertEq([...[for c in state["users"]: c.name], sql(migrations[1].ops[0], Dialect.SQLite), sql(migrations[1].ops[0], Dialect.Postgres)], [])
