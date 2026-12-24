@@ -319,10 +319,12 @@ const migration = Migration:
   can't do, `before` saying what it has.
 - **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
   of one name are errors; so are two last ones, until merged.
-- **Order of tables:** a table is created after those it refers to, and dropped before them. Where they refer to each other
-  (`users.team_id`, `teams.owner_id`), one is created without the optional column closing the circle, which an `AddColumn` adds after; a circle of
-  required columns is refused at the `Schema`, since no first row could go in. One
-  function orders them, for `createTables`, which tests use, and for `generate`. A column's place in its table means nothing.
+- **Tables are created whole, in any order,** though they refer to each other (`users.team_id`, `teams.owner_id`). SQLite takes a
+  reference to a table not there yet. Postgres gets one inline where its target is there and unique, else by `alter table … add
+  foreign key` when the table it names is created: `sqlOf(Create(t), before)` adds the references of `before` that waited for `t`.
+  One still waiting when a list of creations or a migration ends is an error naming both tables. Dropping goes the other way:
+  Postgres drops the references `before` has to a table with it. A circle of required columns is refused at the `Schema`, since
+  no first row could go in. `createTables`, which tests use, and `generate` share this. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
   both lines stay.

@@ -60,3 +60,10 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 
 - **Decided:** fine for a key the program gives, since a row can refer to itself; refused for a generated key, as no first row could go in.
 - **Where:** `Schema.of`, P2a.
+
+## Tables that refer to each other are created whole
+
+- **Question:** for `users.team_id` and `teams.owner_id`, the plan held one optional column back and added it afterwards. It took 124 lines and got very slow with many circles.
+- **Decided:** each table is created whole, in any order. Postgres adds the reference as soon as the table it names is there; SQLite needs nothing. A migration then just says "create users, create teams".
+- **Alternatives:** keeping the ordering, with a faster walk.
+- **Where:** `design.md` §7, P2a; P5a and P5b use the same.
