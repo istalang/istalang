@@ -1,6 +1,5 @@
 # What a database gives and is given of a value, between a field's own JSON (`Json`) and a cell: a scalar `Json` a driver
-# passes on as it is. What differs by dialect is dialects.ista's; here is what doesn't: which values are sent at all, and
-# what reads a result's cells back as the JSON of a row.
+# passes on as it is. How a dialect holds each type is dialects.ista's; here a result's cells are read as the JSON of a row.
 
 from '/std/json' import * as json, Json
 from '/std/time' import Time
@@ -17,35 +16,6 @@ struct ResultColumn:
   name: String
   type: ResultType
   optional: Bool
-
-const _largest = 9_223_372_036_854_775_807
-
-fn unsendable(value: Json, type: ColumnType) -> String?:
-  """Why no database is sent `value` for a column of `type`, which it would refuse or change; `none` for one it keeps."""
-  match type:
-    case Integer:
-      match value:
-        case Int as whole if whole > _largest or whole < -_largest - 1:
-          `${whole} doesn't fit in 64 bits`
-        case _: none
-    case _: _unkept(value)
-
-# What no text or number of a database's holds, wherever it stands in `value`.
-fn _unkept(value: Json) -> String?:
-  match value:
-    case Float as number if number != number or number - number != 0.0:
-      `${number} is no number a database keeps`
-    case String as text if /[\x00\x{D800}-\x{DFFF}]/.test(text):
-      "a text holds U+0000 or half of a surrogate pair"
-    case Array<Json> as items: _firstUnkept(items)
-    case Map<String, Json> as fields:
-      _firstUnkept(fields.keys()) ?? _firstUnkept(fields.values())
-    case _: none
-
-fn _firstUnkept(items: Array<Json>) -> String?:
-  for item in items:
-    if _unkept(item) is String as why: return why
-  none
 
 fn rowOf(
   columns: Array<ResultColumn>

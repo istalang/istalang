@@ -11,7 +11,7 @@
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '../schema/shapes' import ColumnType
 from '../sql/cells' import ResultColumn, ResultType
-from '../sql/fragments' import op_add, parameter, sqlText
+from '../sql/fragments' import parameter, sqlText
 from '../statements/insert' import Conflict, insert
 from './database' import Database
 from './done' import done

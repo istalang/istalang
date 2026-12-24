@@ -2,7 +2,8 @@
 
 from '/std/json' import * as json, Json
 from '../running/errors' import DbError
-from './cells' import ResultColumn, unsendable
+from '../schema/kept' import unsendable
+from './cells' import ResultColumn
 from './dialects' import Dialect, DialectForms, formsOf
 from './fragments' import Part, Sql
 

@@ -4,7 +4,7 @@
 from '/std/json' import * as json, Decodable
 from '../sql/cells' import ResultColumn, rowOf
 from '../sql/dialects' import Dialect
-from '../sql/fragments' import op_add, Sql
+from '../sql/fragments' import Sql
 from '../sql/rendering' import rendered, Statement
 from '../statements/writes' import Write
 from './externs' import * as externs, Answer, Session

@@ -2,16 +2,13 @@
 # is a compile error at the constant, said by a panic.
 """Declares tables: `tableOf<User>()` reads a struct's fields and annotations, and `Schema.of` holds the tables together."""
 
-from '/std/json' import Decodable, Encodable, Json, JsonBigInt, JsonName, JsonSkip
-from '../sql/cells' import unsendable
-from './annotations' import DefaultValue, Index, Indexes, PrimaryKey, References, Target, Unique
+from '/std/json' import Decodable, Encodable, JsonName, JsonSkip
+from './annotations' import Index, Indexes, PrimaryKey, References, Target, Unique
 from './columns' import columnOf, defaultOf
 from './creation' import creationOf
+from './kept' import unsendable
 from './names' import columnName, tableName
-from './shapes' import (
-  ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference
-  TableColumn, TableShape
-)
+from './shapes' import ColumnInfo, columnNamed, IndexInfo, Reference, TableColumn, TableShape
 
 struct TableInfo:
   """A table without its row's type: what the database has, and the column of each field."""

@@ -1,6 +1,6 @@
 # An insert, a value that describes one: it holds only SQL and parameters, so it may be sent to a job or kept in a constant.
 
-from '/std/json' import * as json, Encodable, Json
+from '/std/json' import * as json, Encodable
 from '../schema/table' import column, TableInfo, TableOf
 from '../sql/fragments' import joined, parameter, refused, Sql, sqlName, sqlText
 from './writes' import Write, writeOf
