@@ -138,6 +138,8 @@ function codeIssues(
  * signature reads; or holding a pass's items, as many for each slot one pass counter reads.
  */
 function dictionaryIssues({ dictionaries, functions }: Definition): readonly string[] {
+  // Each entry's, read once however many instances share it.
+  const usesOf = new Map<number, readonly SlotUse[]>();
   return dictionaries.flatMap(({ function: shared, items }, at) => {
     const where = `dictionary ${String(at)}`;
     const entry = functions[shared];
@@ -152,14 +154,15 @@ function dictionaryIssues({ dictionaries, functions }: Definition): readonly str
       );
     }
     const passCounts = new Map<number, number>();
-    return entry.instructions.flatMap((each) =>
-      operandsOf(each).slots.flatMap((use) => {
-        const issue = slotIssue(items, use, passCounts);
-        return issue === undefined
-          ? []
-          : [`${where}: ${entry.name} reads slot ${String(use.slot)} ${issue}.`];
-      }),
+    const uses = memo(usesOf, shared, () =>
+      entry.instructions.flatMap((each) => operandsOf(each).slots),
     );
+    return uses.flatMap((use) => {
+      const issue = slotIssue(items, use, passCounts);
+      return issue === undefined
+        ? []
+        : [`${where}: ${entry.name} reads slot ${String(use.slot)} ${issue}.`];
+    });
   });
 }
 

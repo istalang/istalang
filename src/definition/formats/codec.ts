@@ -63,14 +63,29 @@ function written(value: unknown): string {
       if (Array.isArray(value)) {
         return `[${value.map(written).join(',')}]`;
       }
-      return `{${Object.entries(value)
-        .filter(([, item]) => item !== undefined)
-        .sort(([left], [right]) => compareOrdered(left, right))
-        .map(([key, item]) => `${JSON.stringify(key)}:${written(item)}`)
-        .join(',')}}`;
+      return writtenObject(value as Readonly<Record<string, unknown>>);
     default:
       return unreachable(`JSON holds no ${typeof value}.`);
   }
+}
+
+/** `object`'s text, built up in place: lowering compares code by it, an instruction at a time. */
+function writtenObject(object: Readonly<Record<string, unknown>>): string {
+  let text = '';
+  for (const key of sortedKeysOf(object)) {
+    const item = object[key];
+    if (item !== undefined) {
+      text += `${text === '' ? '' : ','}${JSON.stringify(key)}:${written(item)}`;
+    }
+  }
+  return `{${text}}`;
+}
+
+/** `object`'s keys by UTF-16 code unit, sorted only where they aren't built in that order. */
+function sortedKeysOf(object: object): readonly string[] {
+  const keys = Object.keys(object);
+  const ordered = keys.every((key, at) => at === 0 || (keys[at - 1] ?? '') < key);
+  return ordered ? keys : keys.sort(compareOrdered);
 }
 
 /** Raised where JSON text nests deeper than its reader allows. */

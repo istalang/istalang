@@ -11,7 +11,6 @@ import type { CodeFunction } from '../tables/functions.ts';
 /** Every way `entry`'s parks break the rules above, each a message naming the park. */
 export function keepIssues(entry: CodeFunction): readonly string[] {
   const issues: string[] = [];
-  const kept = keptAt(entry);
   const sites = new Set<string>();
   entry.instructions.forEach((each, at) => {
     if (each.kind !== 'park') {
@@ -23,7 +22,8 @@ export function keepIssues(entry: CodeFunction): readonly string[] {
     }
     sites.add(each.site);
     const keeps = each.keeps.map(({ register }) => register).toSorted((a, b) => a - b);
-    const needed = kept(at);
+    // Asked here, not ahead of the parks: most entries have none, and it analyzes the whole entry.
+    const needed = keptAt(entry)(at);
     if (keeps.join() !== needed.join()) {
       issues.push(
         `${where} keeps r[${keeps.join()}], its code goes on to need r[${needed.join()}].`,
