@@ -15,7 +15,8 @@
  *   (src/compiler/compile.test.ts); a name cut short is reported by the parser alone, over a
  *   sample of the corpus's cuts (src/compiler/checker/cut-names.sweep.test.ts).
  * - A day's run builds each chapter's sample of the programs holding a mistake
- *   (src/compiler/compiled-by-use.sweep.test.ts).
+ *   (src/compiler/compiled-by-use.sweep.test.ts), and a smaller one of them as dependencies
+ *   (src/project/packages/dependency-checks.sweep.test.ts).
  * - The combination engine's quick tier samples its context runs and equivalence sets, at the share
  *   its table states (../combinations/generators.ts).
  */
@@ -60,13 +61,17 @@ function hashOf(text: string): string {
   return bytesToHex(sha256(utf8ToBytes(text)));
 }
 
-/** Of `files`, the tree's, each chapter's sample, in their order. */
+/** Of `files`, the tree's, each chapter's sample (`sampleOf`), in their order. */
 export function sampledByChapter<File extends { readonly name: string }>(
   files: readonly File[],
+  oneIn?: number,
 ): readonly File[] {
   const sampled = new Set(
     [...Map.groupBy(files, ({ name }) => chapterOf(name)).values()].flatMap((chapterFiles) => [
-      ...sampleOf(chapterFiles.map(({ name }) => name)),
+      ...sampleOf(
+        chapterFiles.map(({ name }) => name),
+        oneIn,
+      ),
     ]),
   );
   return files.filter(({ name }) => sampled.has(name));

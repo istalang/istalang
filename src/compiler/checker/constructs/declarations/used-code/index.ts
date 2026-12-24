@@ -20,8 +20,8 @@
  * - **Endless instantiation is judged over every function run so far**, before lowering makes an
  *   instance: following one never ends (expansion/functions.ts).
  * - **A check uses a dependency's code by what may run** (`useReachable`), lowering nothing: what
- *   used items call, every function they name, any of its name where it is a member's, and every one
- *   a trait could call on a type used, as a disposal, a conversion to `any` or a codec does. What
+ *   used items call, every function they name, any over a type used that a member's name may mean, and
+ *   every one a trait could call on such a type, as a disposal, a conversion to `any` or a codec does. What
  *   it can't tell unused counts as used, a type the language or the std gives among it: it may
  *   report a mistake a build wouldn't meet, never pass one it would.
  * - **The std's items are never checked by rule**, as no compile checks the std whole; what checking
@@ -146,8 +146,10 @@ export class UsedCode implements UsedCodeQueries {
     let pending: readonly (KeyedDeclaration | Declaration)[] = declarations;
     while (pending.length > 0) {
       this.use(...pending);
-      const witnesses = this.#choices.witnessesOver(mayBeUsed).map(({ item }) => item);
-      const members = [...this.#membersNamed].flatMap(declared.functionsNamed);
+      const witnesses = this.#choices.witnessesOver(mayBeUsed);
+      const members = [...this.#membersNamed]
+        .flatMap(declared.functionsNamed)
+        .filter((each) => this.#choices.isOver(this.#itemOf(each).module, each, mayBeUsed));
       pending = [...this.#run, ...this.#functionsNamed, ...members, ...witnesses].filter(
         (each) => !this.#used.has(this.#itemOf(each).item),
       );

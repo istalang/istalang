@@ -106,24 +106,40 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
       const checked = checkerOf(program).diagnosticsOf(id);
       return moduleDiagnostics(program, id, [...checked, ...inConstants]);
     }
-    return diagnosticsUsedIn(program, id, { ...usedByOwnCode(program), inConstants });
+    const checked = memo(checkedElsewhere, program, () => checkedBeyondWhole(program));
+    return checked(id, inConstants);
   });
 }
 
-const usedByOwn = new WeakMap<Program, ReturnType<typeof ownUses>>();
+/** Reports what checking a program's whole modules finds in another, `inConstants` beside it. */
+type CheckedElsewhere = (
+  id: ModuleId,
+  inConstants: ReturnType<typeof constantCheckDiagnostics>,
+) => ModuleDiagnostics;
 
-/** The code the modules `program` checks whole use, and the checker's diagnostics there. */
-function usedByOwnCode(program: Program) {
-  return memo(usedByOwn, program, () => ownUses(program));
-}
+const checkedElsewhere = new WeakMap<Program, CheckedElsewhere>();
 
-function ownUses(program: Program) {
-  const used = checkerOf(program).usedCode();
-  const own = [...program.modules].filter(([id]) => checkedWhole(program, id));
+/**
+ * What the modules `program` checks whole use of the others. With no dependency, those are the
+ * std's, no item of which is checked by rule, so what checking the whole ones reached is all there
+ * is, found again after an edit only where the edit changed something. Rejected: following what they
+ * use there too, which walks the whole program again on every edit, a fifth of the editor sweeps.
+ */
+function checkedBeyondWhole(program: Program): CheckedElsewhere {
+  const checker = checkerOf(program);
+  const whole = [...program.modules].filter(([id]) => checkedWhole(program, id));
+  const others = [...program.modules].filter(([id]) => !checkedWhole(program, id));
+  if (others.every(([, { isStd }]) => isStd)) {
+    const from = whole.map(([id]) => id);
+    return (id, inConstants) =>
+      moduleDiagnostics(program, id, [...checker.diagnosticsReachedIn(id, from), ...inConstants]);
+  }
+  const used = checker.usedCode();
   used.useReachable(
-    ...own.flatMap(([, { tree }]) => tree.root.items.filter((item) => item.kind !== 'Invalid')),
+    ...whole.flatMap(([, { tree }]) => tree.root.items.filter((item) => item.kind !== 'Invalid')),
   );
-  return { used, checked: used.diagnostics() };
+  const checked = used.diagnostics();
+  return (id, inConstants) => diagnosticsUsedIn(program, id, { used, checked, inConstants });
 }
 
 /** Whether a check checks module `id` whole: the root package's own, and any the program names a root. */

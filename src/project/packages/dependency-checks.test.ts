@@ -4,35 +4,9 @@
  * held to the build's own answer: whatever a build refuses, a check reports.
  */
 
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compileProgram, diagnose } from '../../compiler/compile.ts';
-import type { ProgramDiagnostics } from '../../compiler/module-diagnostics.ts';
-import { isError } from '../../foundation/diagnostics/diagnostic.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
-import { loadProject } from '../project.ts';
-import { app, d, forms, project } from './packages.test-kit.ts';
-
-const errorsIn = (diagnostics: ProgramDiagnostics) =>
-  [...diagnostics].flatMap(([id, { diagnostics: each }]) =>
-    each.filter(isError).map(({ code, span }) => `${id} ${span.start} ${code}`),
-  );
-
-/** The errors a check, and a build of the start `main`, report of `main` using a dependency's `api`. */
-function reported(api: string, main: string) {
-  const root = project(app(main), [
-    { ...d, links: [], files: { 'api.ista': api } },
-    forms('/lib/forms', '1.7.0', 'b'),
-  ]);
-  const load = () => loadProject(root, [join(root, 'main.ista')], { sideRunner: testSideRunner });
-  const { program, named } = load();
-  const [entry] = named;
-  const built = compileProgram(program, entry ?? unreachable('main.ista loads.'), {
-    starts: ['main'],
-  });
-  return { checked: errorsIn(diagnose(load().program)), built: errorsIn(built.diagnostics) };
-}
+import { stdModuleSources } from '../../stdlib/std-sources.ts';
+import { checkedWithDependency, reportedWithDependency } from './dependency-checks.test-kit.ts';
 
 const calling = "from '/lib/d/api' import used\nlive async fn main() -> Int: used(1)\n";
 const bad = 'fn bad(x: Int) -> Int: "no"\n';
@@ -45,7 +19,7 @@ const area = 'trait Area:\n  fn area(self: Self) -> Int\nfn show(s: any Area) ->
 describe("a check of a dependency's code", () => {
   it("leaves a mistake the program never uses to the dependency's own check", () => {
     const unused = `${bad}struct Unused { value: Missing }\n`;
-    expect(reported(`fn used(x: Int) -> Int: x\n${unused}`, calling)).toEqual({
+    expect(reportedWithDependency(`fn used(x: Int) -> Int: x\n${unused}`, calling)).toEqual({
       checked: [],
       built: [],
     });
@@ -83,7 +57,7 @@ describe("a check of a dependency's code", () => {
       'fn keep(f: fn() -> Int) -> fn() -> Int: f\nfn used(x: Int) -> Int: keep(fn(): x)()\n',
     ],
   ])('reports a mistake a build of it meets, in %s', (_, api) => {
-    const { checked, built } = reported(api, calling);
+    const { checked, built } = reportedWithDependency(api, calling);
     expect(built).not.toEqual([]);
     expect(checked).toEqual(expect.arrayContaining(built));
   });
@@ -108,14 +82,32 @@ describe("a check of a dependency's code", () => {
   ])('reports one a build meets through %s', (_, main) => {
     const point =
       'struct Point { n: Int }\nfn Point.bad(x: Int) -> Int: "no"\nfn twice(self: Point) -> Int: "no"\n';
-    const { checked, built } = reported(`${bad}${point}`, main);
+    const { checked, built } = reportedWithDependency(`${bad}${point}`, main);
     expect(built).not.toEqual([]);
     expect(checked).toEqual(expect.arrayContaining(built));
   });
 
   it('reports a module that does not parse, whatever is used of it', () => {
-    const { checked, built } = reported('fn used(x: Int) -> Int: x\nfn (\n', calling);
+    const { checked, built } = reportedWithDependency('fn used(x: Int) -> Int: x\nfn (\n', calling);
     expect(built).not.toEqual([]);
     expect(checked).toEqual(built);
+  });
+});
+
+describe("a check of the std's code", () => {
+  it('reports the same of it whether or not the program has dependencies', () => {
+    const std = {
+      ...stdModuleSources,
+      time: `${stdModuleSources.time}\nfn broken<T>(x: T) -> Int: "no"\nfn unused<T>(x: T) -> Int: "no"\n`,
+    };
+    const calls = "from '/std/time' import broken\nfn f() -> Int: broken(1)\n";
+    const inStd = [calls, `from '/lib/d/api' import used\n${calls}fn g() -> Int: used(1)\n`].map(
+      (main) =>
+        checkedWithDependency('fn used(x: Int) -> Int: x\n', main, std).filter((each) =>
+          each.startsWith('/std/'),
+        ),
+    );
+    expect(inStd[0]).toHaveLength(1);
+    expect(inStd[1]).toEqual(inStd[0]);
   });
 });
