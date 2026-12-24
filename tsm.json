@@ -248,9 +248,6 @@
       // One reading of a named type's path (§5.2, §13.1), every reader's: what it names and the
       // associated types past it (`namedPathOf`), and whether it is a parameter's bare use.
       "src/compiler/checker/types/written/names/named-paths.ts",
-      // Whether a type records its operators (§10.2), and by which functions: read off candidates, as
-      // its neighbours read a type's members, for the declaration's rule, `==` and the operators.
-      "src/compiler/checker/resolution/choosing/members/recording-types.ts",
       // One walk over written operands (`operandsJoinedIn`) and the join sets it is read through
       // (`boundJoins`, `unionJoins`, `bareJoins`): each reader names its joins from this vocabulary,
       // so how `&`, `|`, `?` and parentheses are taken apart has one home.

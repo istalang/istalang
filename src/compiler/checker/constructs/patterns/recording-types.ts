@@ -11,13 +11,13 @@
  * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
  */
 
-import { recordingFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { RecordingFunction } from '../../../../syntax/expressions/operators/index.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { exportedFunctions } from '../argument-homes.ts';
-import type { Candidate } from '../candidates.ts';
+import { recordingFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { RecordingFunction } from '../../../syntax/expressions/operators/index.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { exportedFunctions } from '../../resolution/choosing/argument-homes.ts';
+import type { Candidate } from '../../resolution/choosing/candidates.ts';
+import type { Type } from '../../types/type/index.ts';
 
 /** The functions named `name` that `type`'s module declares for it; none for one not recording. */
 export function recordingCandidates(

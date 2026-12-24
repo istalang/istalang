@@ -28,10 +28,10 @@ import type { Binary, Unary } from '../../../../syntax/expressions/operators/nod
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
-import { recordingCandidates } from '../../../resolution/choosing/members/recording-types.ts';
 import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { recordingCandidates } from '../../patterns/recording-types.ts';
 
 /** An operator a call site applies: as it is written, and the function it calls (§10.2). */
 interface AppliedOperator {

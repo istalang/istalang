@@ -5,7 +5,7 @@
  *   calls. The right side of `and` runs where its left holds, of `or` where it fails, and each reads
  *   the facts that teaches (proposal 19, Rule 2): its outcomes are its sides' composed. A right side
  *   that records is given where it runs, so the whole is a `Bool` or that.
- * - On a recorded value (resolution/choosing/members/recording-types.ts) each calls the function
+ * - On a recorded value (constructs/patterns/recording-types.ts) each calls the function
  *   its type declares, `and` and `or` computing both sides, neither teaching a fact.
  * - A left side that may be either, `flag or c`, does as the one it is when the program runs.
  *
@@ -19,12 +19,12 @@ import type { Binary, Unary } from '../../../../syntax/expressions/operators/nod
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Facts, Outcomes } from '../../../contexts/narrowing-facts.ts';
-import { isRecording } from '../../../resolution/choosing/members/recording-types.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { boolType, errorType, isPrimitive } from '../../../types/type/primitives.ts';
 import { checkedCondition } from '../../narrowing/index.ts';
+import { isRecording } from '../../patterns/recording-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { operandType, resolveRecorded } from './operator-calls.ts';
 import { refuseUnmatchedNames } from './unmatched-names.ts';

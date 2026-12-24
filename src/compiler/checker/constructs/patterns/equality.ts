@@ -34,7 +34,6 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { isRecording } from '../../resolution/choosing/members/recording-types.ts';
 import { comparisonOf } from '../../surface/body/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue, isBelow } from '../../types/algebra/questions.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
@@ -47,6 +46,7 @@ import { baseOf, isLiteralLike, isLiteralOrNone } from '../../types/type/literal
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { isWrittenLiteralOrNone, writtenLiteral } from '../../types/written/written-literals.ts';
+import { isRecording } from './recording-types.ts';
 
 /** A side of `==`: its type, and the expression giving it, if one does. */
 export interface EqualitySide {

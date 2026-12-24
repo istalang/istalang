@@ -12,7 +12,7 @@
  * - `==` and `!=` are built in (constructs/patterns/equality.ts). The left side's type is what the
  *   right one is expected to have, so `x == none` reads naturally. One whose sides' types fix its
  *   value is decided (constructs/expressions/operators/decided-conditions.ts).
- * - A comparison with a value of a recording type (resolution/choosing/members/recording-types.ts)
+ * - A comparison with a value of a recording type (constructs/patterns/recording-types.ts)
  *   calls the function that type declares instead, whatever it gives: the left operand's type
  *   decides, else the right's, the comparison then read from there, `18 < c` as `c > 18`. `!=` and
  *   `not in` call its `op_not` on what `==` and `in` recorded. Rejected: overloads taking the
@@ -44,14 +44,11 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { implicitCall, implicitOperatorCall } from '../../../resolution/applying/implicit.ts';
-import {
-  isRecording,
-  recordingCandidates,
-} from '../../../resolution/choosing/members/recording-types.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, errorType, isPrimitive } from '../../../types/type/primitives.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { isRecording, recordingCandidates } from '../../patterns/recording-types.ts';
 import { checkNullish } from '../access/optionals.ts';
 import { literalAt } from '../literals/literal-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
