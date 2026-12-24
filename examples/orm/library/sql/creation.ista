@@ -1,6 +1,8 @@
-# The SQL that creates tables, in the order schema/creation.ista gives.
+# The SQL that creates tables, each whole and in any order. SQLite takes a reference to a table not there yet. Postgres takes
+# one only to a column that is there and unique, so there one that comes too early is added right after the table it names,
+# with its indexes: that is its rule about one constraint, and no order of tables would do for a circle. Rejected: holding
+# an optional column of a circle back and adding it later, which every migration would then do too.
 
-from '../schema/creation' import creationOf, CreationStep
 from '../schema/shapes' import ColumnType, IndexInfo, indexName, Reference, TableColumn, TableShape
 from '../schema/table' import Schema
 from './dialects' import Dialect, formsOf
@@ -8,28 +10,18 @@ from './fragments' import quotedName
 
 fn createTables(schema: Schema, dialect: Dialect) -> Array<String>:
   """The statements that create the tables of `schema` in an empty database, in order: for tests, which migrate nothing."""
-  match creationOf(schema.tables.map { it.shape }):
-    case Ok(steps):
-      steps.flatMap(fn step: _stepSql(step, dialect))
-    case Err(problem): panic(problem)
+  const tables = schema.tables.map { it.shape }
+  [for i in 0..tables.length(): tableSql(tables[i], tables[0..i], dialect)].flat()
 
-fn _stepSql(step: CreationStep, dialect: Dialect) -> Array<String>:
-  match step:
-    case Create(table): tableSql(table, dialect)
-    case Add(table, column, indexes): [
-      columnSql(table, column, dialect)
-      ...indexes.map(fn each: indexSql(table, each))
-    ]
-
-fn tableSql(table: TableShape, dialect: Dialect) -> Array<String>:
-  """The statements that create `table` with its indexes."""
+fn tableSql(table: TableShape, before: Array<TableShape>, dialect: Dialect) -> Array<String>:
+  """The statements that create `table`, its indexes, and the references of `before`, the tables there, that waited for it."""
   const forms = formsOf(dialect)
-  # Postgres takes a reference only to a column already unique, and an index makes its own so after the table.
-  const isLater = fn(each: TableColumn): forms.needsUniqueFirst and _refersToOwnUnique(each, table)
+  const there = before.map { it.name }
+  const isEarly = fn(each: TableColumn): forms.needsUniqueFirst and _isEarly(each, table, there)
   const isCounted = fn(each: TableColumn): each.generated and each.column.type == ColumnType.Integer
   const columns = [
     for each in table.columns: _defined(
-      if isLater(each): TableColumn{...each, references: none}
+      if isEarly(each): TableColumn{...each, references: none}
       else: each
       dialect
     ) +
@@ -37,21 +29,31 @@ fn tableSql(table: TableShape, dialect: Dialect) -> Array<String>:
   ]
   const parts = if table.columns.some(isCounted): columns
   else: [...columns, `primary key (${_names(table.primaryKey)})`]
+  const waited = if forms.needsUniqueFirst:
+    [...before, table].flatMap(fn each: _waitingFor(table, each))
+  else: []
   [
     `create table ${quotedName(table.name)} (${parts.join(", ")})${forms.tableEnd}`
     ...table.indexes.map(fn each: indexSql(table.name, each))
-    ...[for each in table.columns if isLater(each): _referenceSql(table.name, each)]
+    ...waited
   ]
 
-fn _refersToOwnUnique(each: TableColumn, table: TableShape) -> Bool:
-  each.references is Reference as to and to.table == table.name and [to.column] != table.primaryKey
+# Whether what `each`, a column of `table`, refers to isn't there and unique as `table` is created: its own key is.
+fn _isEarly(each: TableColumn, table: TableShape, there: Array<String>) -> Bool:
+  match each.references:
+    case None: false
+    case to:
+      if to.table == table.name: [to.column] != table.primaryKey
+      else: to.table not in there
 
-fn _referenceSql(table: String, each: TableColumn) -> String:
-  `alter table ${quotedName(table)} add foreign key (${_names([each.column.name])}) ${_refers(each.references) ?? ""}`
-
-fn columnSql(table: String, column: TableColumn, dialect: Dialect) -> String:
-  """What adds `column` to `table`."""
-  `alter table ${quotedName(table)} add column ${_defined(column, dialect)}`
+# What adds the references of `from` that waited for `table`.
+fn _waitingFor(table: TableShape, from: TableShape) -> Array<String>:
+  const waiting = from.columns.filter(
+    fn each: each.references?.table == table.name and _isEarly(each, from, [])
+  )
+  waiting.map(
+    fn each: `alter table ${quotedName(from.name)} add foreign key (${_names([each.column.name])}) ${_refers(each.references) ?? ""}`
+  )
 
 fn indexSql(table: String, index: IndexInfo) -> String:
   """What creates `index` of `table`."""

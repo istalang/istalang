@@ -4,7 +4,6 @@
 
 from '/std/json' import Decodable, Encodable, JsonName, JsonSkip
 from './columns' import columnOf, defaultOf
-from './creation' import creationOf
 from './kept' import unsendable
 from './shapes' import ColumnInfo, columnNamed, IndexInfo, Reference, TableColumn, TableShape
 from './annotations' import (
@@ -118,9 +117,30 @@ fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
     for each in shape.columns:
       if each.references is Reference as to:
         _checkReference(shape.name, each, to, shapes)
-  if creationOf(shapes) is Err(problem):
-    panic(`The schema can't be created: ${problem}.`)
+  const circle = _requiredCircle(shapes)
+  if circle.length() > 0:
+    panic(
+      `No first row could go in any of ${circle.join(", ")}, each requiring one of another; make a column that refers to one optional.`
+    )
   Schema{tables: infos}
+
+# The tables of circles of references never none, and those that require one of them.
+fn _requiredCircle(shapes: Array<TableShape>) -> Array<String>:
+  let left = shapes
+  while true:
+    const names = left.map { it.name }
+    # One that requires none of those left can have its first row, and so can those that require only it.
+    const next = left.filter(
+      fn shape: shape.columns.some(fn each: _requires(each, shape.name, names))
+    )
+    if next.length() == left.length(): return names
+    left = next
+
+fn _requires(each: TableColumn, table: String, names: Array<String>) -> Bool:
+  match each.references:
+    case None: false
+    case to:
+      not each.column.optional and to.table != table and to.table in names
 
 fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Array<TableShape>):
   const spelled = `'${from.column.name}' refers to ${to.table}.${to.column}`

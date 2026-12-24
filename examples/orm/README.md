@@ -64,7 +64,7 @@ A statement is a value: nothing runs until a database or a transaction is given 
 into `_orm_done`, so a run after a crash finds the key and gives the saved result. For that:
 
 - **It goes on trying while the database can't be reached,** logging a warning each time and waiting up to a minute between two. An
-  error would hide that the write may have happened. Race it in a `select` to stop waiting; it may still have happened.
+  error would hide that the write may have happened. A damaged or read-only file counts too, so watch for that warning. Race it in a `select` to stop waiting; it may still have happened.
 - **A statement that fails fails its transaction,** even if the block ignores the error: a conflict you expect is
   `onConflict: Skip`.
 - **The block may run more than once,** though what it writes lasts once: call nothing outside the database in it.

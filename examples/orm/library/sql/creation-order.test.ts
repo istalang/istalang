@@ -96,7 +96,7 @@ describe("createTables' order for Postgres", () => {
     expect(early(await made('toItself'))).toEqual([]);
   });
 
-  it('adds a column before the tables referring to it are created', async () => {
+  it('has a table refer to a unique column of one created after it only once that is there', async () => {
     expect(early(await made('throughAnAddedColumn'))).toEqual([]);
   });
 });

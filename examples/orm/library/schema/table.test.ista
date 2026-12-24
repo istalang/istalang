@@ -415,7 +415,7 @@ ista async fn schemaRefusals():
   )
   assertRefused(
     await expectPanic(fn(): Schema.of([tableOf<Left>(), tableOf<Right>()]))
-    "none of left, right can be created first"
+    "No first row could go in any of left, right"
   )
   assertEq(Schema.of([tableOf<Boss>()]).tables.length(), 1)
   assertRefused(
