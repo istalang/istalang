@@ -1,0 +1,35 @@
+# What the statements that change rows share: what they give back, the rows they changed.
+
+from '../schema/shapes' import ColumnInfo
+from '../schema/table' import column, TableInfo
+from '../sql/cells' import ResultColumn, ResultType
+from '../sql/fragments' import joined, Part, quotedName, Sql, sqlText
+
+struct Write<R>:
+  """A statement that changes rows of a table whose rows are `R`. Nothing runs until a `Database` or a `Tx` is given it."""
+  sql: Sql
+  # What gives the rows it changed, said only when they are asked for, and what they hold.
+  returning: Sql
+  columns: Array<ResultColumn>
+
+fn writeOf<R>(info: TableInfo, sql: Sql) -> Write<R>:
+  """The write `sql` makes to the table `info` describes, its changed rows given whole."""
+  const fields = info.columnOf.keys()
+  Write{
+    sql
+    returning: sqlText(" returning ") +
+      joined(fields.map(fn field: _chosen(info.column(field).column)), ", ")
+    columns: fields.map(fn field: _resultOf(field, info.column(field).column))
+  }
+
+fn _chosen(column: ColumnInfo) -> Sql:
+  Sql{
+    parts: [Part.Chosen([Part.Text(quotedName(column.name))], column.type)]
+  }
+
+fn _resultOf(field: String, column: ColumnInfo) -> ResultColumn:
+  ResultColumn{
+    name: field
+    type: ResultType.Value(column.type)
+    optional: column.optional
+  }

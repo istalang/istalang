@@ -1,0 +1,47 @@
+# The seam to a database (host/database.ts implements it over a driver). It knows nothing of tables: SQL text, parameters
+# and rows of cells cross it, each cell a scalar `Json`.
+
+from '/std/json' import Json
+from '../sql/dialects' import Dialect
+from './errors' import DbError
+
+struct Database:
+  """A database the host gives, by the name it knows it by: `extern db: Database`."""
+  name: String
+  dialect: Dialect
+
+# The app's database. A program reaching others declares each as an extern of its own.
+extern db: Database
+
+struct Answer:
+  """What a statement gave: its rows' cells, and how many rows it changed, or gave."""
+  rows: Array<Array<Json>>
+  changed: Int
+
+extern live struct Session
+  """
+  A connection, held by one user at a time. It remembers the first failure of its transaction, which is then all its
+  statements and its commit give, so none is lost by a caller that ignores it, whichever way it ran the statement.
+  """
+
+extern live async fn connect(db: Database) -> Result<Session, DbError>
+
+# Starts the session's transaction, which its `commit` or its release ends.
+extern live async fn begin(session: Session) -> Result<Unit, DbError>
+
+extern live async fn execute(
+  session: Session
+  text: String
+  parameters: Array<Json>
+) -> Result<Answer, DbError>
+
+# Fails the session's transaction for what the database never saw, such as a statement its dialect can't say.
+extern live fn fail(session: Session, error: DbError)
+
+# What failed the session's transaction, `none` while nothing did.
+extern live fn failureOf(session: Session) -> DbError?
+
+extern live async fn commit(session: Session) -> Result<Unit, DbError>
+
+# Rolls back what isn't committed, and lets the connection go.
+extern live fn dispose(self: Session)

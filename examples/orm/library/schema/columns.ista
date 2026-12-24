@@ -1,0 +1,64 @@
+# Which column a field's type makes, decided by the type alone, so nothing is declared for one. A union is read member by
+# member: `none` makes the column optional, literals of one base are its base, and members of several kinds, `Json`'s own,
+# are kept as JSON, as every type not named here is.
+
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/decimal' import Decimal
+from '/std/time' import Time
+from './annotations' import DefaultValue
+from './names' import columnName
+from './shapes' import ColumnInfo, ColumnType
+
+type _KindOf<T> = match T:
+  case None: "none"
+  case Bool: "boolean"
+  case Int: "integer"
+  case Float: "real"
+  case Decimal: "decimal"
+  case String: "text"
+  case Time: "time"
+  case _: "json"
+
+fn columnOf<R: {}, K in keyof(R)>() -> ColumnInfo:
+  """The column of `R`'s field `K`."""
+  const kinds = [for Kind in keyof({ [F in _KindOf<R[K]>]: Unit }): Kind as String]
+  const present = kinds.filter { it != "none" }
+  ColumnInfo{
+    name: columnName<R, K>()
+    type: if present.length() == 1: _typeNamed(present[0])
+    else: ColumnType.Json
+    optional: "none" in kinds
+  }
+
+fn _typeNamed(kind: String) -> ColumnType:
+  match kind:
+    case "boolean": ColumnType.Boolean
+    case "integer": ColumnType.Integer
+    case "real": ColumnType.Real
+    case "decimal": ColumnType.Decimal
+    case "text": ColumnType.Text
+    case "time": ColumnType.Time
+    case _: ColumnType.Json
+
+fn defaultOf<R: { [_]: Encodable & Decodable }, K in keyof(R)>() -> Result<Json, String>:
+  """What `@DefaultValue` gives `R`'s field `K`, as the field's own JSON; `none` where it has none."""
+  # An annotation is found by its exact type, so one of each base type is looked for beside the field's own: a text may
+  # stand for a union of literals, and one that doesn't fit is refused rather than read as none.
+  const given: Array<Json> = [
+    ..._written<R[K]>(annotation<DefaultValue<R[K]>, R, K>()?.value)
+    ..._written<R[K]>(annotation<DefaultValue<R[K] - None>, R, K>()?.value)
+    ..._written(annotation<DefaultValue<Bool>, R, K>()?.value)
+    ..._written(annotation<DefaultValue<Int>, R, K>()?.value)
+    ..._written(annotation<DefaultValue<Float>, R, K>()?.value)
+    ..._written(annotation<DefaultValue<Decimal>, R, K>()?.value)
+    ..._written(annotation<DefaultValue<String>, R, K>()?.value)
+    ..._written(annotation<DefaultValue<Time>, R, K>()?.value)
+  ]
+  if given.length() == 0: return Ok(none)
+  match json.decode<R[K]>(given[0]):
+    case Ok(value): Ok(json.encode(value))
+    case Err(error): Err(error.message)
+
+# As a `T?`: what is left of a `T` that isn't `none`, `Json`'s here, may have no codec of its own.
+fn _written<T: Encodable>(value: T?) -> Array<Json>:
+  if value == none: [] else: [json.encode<T?>(value)]

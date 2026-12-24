@@ -1,0 +1,170 @@
+# A table read off its struct, and the tables of a database together. Both are made as constants, so what is wrong with one
+# is a compile error at the constant, said by a panic.
+"""Declares tables: `tableOf<User>()` reads a struct's fields and annotations, and `Schema.of` holds the tables together."""
+
+from '/std/json' import Decodable, Encodable, Json, JsonBigInt, JsonName, JsonSkip
+from '../sql/cells' import unsendable
+from './annotations' import DefaultValue, Index, Indexes, PrimaryKey, References, Target, Unique
+from './columns' import columnOf, defaultOf
+from './creation' import creationOf
+from './names' import columnName, tableName
+from './shapes' import (
+  ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference
+  TableColumn, TableShape
+)
+
+struct TableInfo:
+  """A table without its row's type: what the database has, and the column of each field."""
+  shape: TableShape
+  columnOf: Map<String, String>
+
+fn column(self: TableInfo, field: String) -> TableColumn:
+  """The column of the field `field`."""
+  match self.shape.columnNamed(self.columnOf[field]):
+    case None:
+      panic(`${self.shape.name} has no field '${field}'.`)
+    case found: found
+
+struct TableOf<R: {}, G: keyof(R) = Never>:
+  """A table whose rows are `R`, the database filling the columns of `G`."""
+  info: TableInfo
+
+fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
+  """
+  The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>().generated("id")`. Kept in a
+  constant, a struct that makes no table is a compile error there.
+  """
+  const name = tableName<R>()
+  const columns = [for K in keyof(R): _column<R, K>(name)]
+  let columnOf: Map<String, String> = [:]
+  let primaryKey: Array<String> = []
+  let indexes: Array<IndexInfo> = []
+  for K in keyof(R):
+    columnOf[K] = columnName<R, K>()
+    if annotation<PrimaryKey, R, K>() != none:
+      primaryKey.push(columnOf[K])
+    if annotation<Unique, R, K>() != none:
+      indexes.push(
+        IndexInfo{columns: [columnOf[K]], unique: true}
+      )
+  if primaryKey.length() == 0:
+    _refuse(name, "it has no @PrimaryKey")
+  for index in annotation<Indexes, R>()?.indexes ?? []:
+    indexes.push(_indexed(name, index, columnOf))
+  # SQLite tells names apart by neither case, so two that only Postgres would keep apart are refused too.
+  _refuseTwice(name, "columns named", columns.map { it.column.name.toLowerCase() })
+  _refuseTwice(name, "indexes over", indexes.map { it.columns.join(", ") })
+  TableOf{
+    info: TableInfo{
+      shape: TableShape{name, columns, primaryKey, indexes}
+      columnOf
+    }
+  }
+
+fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> TableOf<R, G>:
+  """
+  Has the database fill `fields`, which an insert then leaves out: an `Int` that is the whole primary key is counted, and a
+  `Time` is the moment of the insertion.
+  """
+  const TableInfo{shape, columnOf} = self.info
+  const names = fields.map(fn field: columnOf[field])
+  for each in shape.columns.filter(fn each: each.column.name in names):
+    const ColumnInfo{name, type, optional} = each.column
+    if each.default != none:
+      _refuse(shape.name, `'${name}' is generated, so it can't have a @DefaultValue`)
+    if optional:
+      _refuse(shape.name, `'${name}' is generated, so it is never none`)
+    match type:
+      case Integer:
+        # SQLite counts only a column that is the table's whole key.
+        if shape.primaryKey != [name]:
+          _refuse(shape.name, `'${name}' can be generated only as the whole primary key`)
+      case Time: ()
+      case _:
+        _refuse(shape.name, `'${name}' can't be generated: only an Int or a Time can`)
+  const columns = shape.columns.map(
+    fn each: TableColumn{
+      ...each
+      generated: each.column.name in names
+    }
+  )
+  TableOf{
+    info: TableInfo{
+      shape: TableShape{...shape, columns}
+      columnOf
+    }
+  }
+
+trait AnyTable:
+  """A table, whatever its rows."""
+  fn get info(self: Self) -> TableInfo
+
+struct Schema:
+  """The tables of one database, by which they are created and migrated."""
+  tables: Array<TableInfo>
+
+fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
+  """A database's tables: `const schema = Schema.of([users, teams])`, each one another refers to among them."""
+  const infos = tables.map { it.info }
+  const shapes = infos.map { it.shape }
+  _refuseTwice("the schema", "tables named", shapes.map { it.name.toLowerCase() })
+  for shape in shapes:
+    for each in shape.columns:
+      if each.references is Reference as to:
+        _checkReference(shape.name, each, to, shapes)
+  if creationOf(shapes) is Err(problem): panic(problem)
+  Schema{tables: infos}
+
+fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Array<TableShape>):
+  const spelled = `'${from.column.name}' refers to ${to.table}.${to.column}`
+  match shapes.find { it.name == to.table }:
+    case None:
+      _refuse(table, `${spelled}, a table not in the schema`)
+    case found:
+      if found.columnNamed(to.column) is TableColumn as target and target.column.type != from.column.type:
+        _refuse(table, `${spelled}, which holds another type`)
+      const keys = [found.primaryKey, ...found.indexes.filter { it.unique }.map { it.columns }]
+      if [to.column] not in keys:
+        _refuse(table, `${spelled}, which is neither a primary key nor @Unique`)
+
+fn _column<R: { [_]: Encodable & Decodable }, K in keyof(R)>(table: String) -> TableColumn:
+  # Rows are read and written by field name, so a field JSON names otherwise, or leaves out, has no column.
+  if annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none:
+    _refuse(
+      table
+      `the field '${K}' has @JsonName or @JsonSkip, which a row's can't; @Column names its column`
+    )
+  const default = match defaultOf<R, K>():
+    case Ok(value): value
+    case Err(why):
+      _refuse(table, `the @DefaultValue of '${K}' isn't one of its values: ${why}`)
+  const column = columnOf<R, K>()
+  if unsendable(default, column.type) is String as why:
+    _refuse(table, `the @DefaultValue of '${K}' can't be stored: ${why}`)
+  const to = annotation<References, R, K>()?.to
+  const references = match to:
+    case None: none
+    case known:
+      const Target{table, column} = known()
+      Reference{table, column}
+  TableColumn{column, default, references}
+
+fn _indexed(table: String, index: Index, columnOf: Map<String, String>) -> IndexInfo:
+  if index.fields.length() == 0:
+    _refuse(table, "an index names no field")
+  for field in index.fields:
+    if not columnOf.has(field):
+      _refuse(table, `an index names '${field}', which is no field`)
+  _refuseTwice(table, "fields in an index named", index.fields)
+  IndexInfo{
+    columns: index.fields.map(fn field: columnOf[field])
+    unique: index.unique
+  }
+
+fn _refuseTwice(table: String, what: String, names: Array<String>):
+  for i in 0..names.length():
+    if names[i] in names[0..i]:
+      _refuse(table, `it has two ${what} '${names[i]}'`)
+
+fn _refuse(table: String, why: String) -> Never:
+  panic(`${table} can't be a table: ${why}.`)

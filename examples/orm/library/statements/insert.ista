@@ -1,0 +1,84 @@
+# An insert, a value that describes one: it holds only SQL and parameters, so it may be sent to a job or kept in a constant.
+
+from '/std/json' import * as json, Encodable, Json
+from '../schema/table' import column, TableInfo, TableOf
+from '../sql/fragments' import joined, parameter, refused, Sql, sqlName, sqlText
+from './writes' import Write, writeOf
+
+enum Conflict<K: String = Never>:
+  """What an insert does with a row the table already has, by its primary key or a `@Unique`."""
+  # Fails the transaction, with `DbError.Constraint`.
+  Fail
+  # Leaves the row there as it is; the insert gives none for it.
+  Skip
+  # Gives the row there the new one's values, where the fields `on`, a key or a `@Unique`, are what they share.
+  Replace(on: Array<K>)
+
+fn insert<R: { [_]: Encodable }, G: keyof(R), K: keyof(R) = Never>(
+  into: TableOf<R, G>
+  row: Omit<R, G>
+  onConflict: Conflict<K> = Conflict.Fail
+) -> Write<R>:
+  """Inserts a row, given every field but those the database fills: `insert(into: users, row: struct{email: "a@x"})`."""
+  _inserted(into.info, _fieldsOf<Omit<R, G>>(), [_values(into.info, row)], onConflict)
+
+fn insert<R: { [_]: Encodable }, G: keyof(R), K: keyof(R) = Never>(
+  into: TableOf<R, G>
+  rows: Array<Omit<R, G>>
+  onConflict: Conflict<K> = Conflict.Fail
+) -> Write<R>:
+  """Inserts several rows in one statement; with none, it changes nothing."""
+  _inserted(
+    into.info
+    _fieldsOf<Omit<R, G>>()
+    rows.map(fn row: _values(into.info, row))
+    onConflict
+  )
+
+fn _fieldsOf<R: {}>() -> Array<String>: [for K in keyof(R): K]
+
+fn _values<R: { [_]: Encodable }>(info: TableInfo, row: R) -> Array<Sql>: [
+  for field, value in ...row: parameter(json.encode(value), info.column(field).column.type)
+]
+
+fn _inserted<R, K: String>(
+  info: TableInfo
+  fields: Array<String>
+  rows: Array<Array<Sql>>
+  onConflict: Conflict<K>
+) -> Write<R>:
+  const table = sqlName(info.shape.name)
+  const names = fields.map { info.columnOf[it] }
+  const given = if fields.length() == 0:
+    if rows.length() == 1: sqlText(" default values")
+    else:
+      refused("Several rows can't be inserted at once in a table that fills every column itself.")
+  elif rows.length() == 0:
+    sqlText(" (") + _named(names) + sqlText(") select ") + _named(names) + sqlText(" from ") + table + sqlText(" where false")
+  else:
+    sqlText(" (") + _named(names) + sqlText(") values ") + joined(rows.map { sqlText("(") + joined(it, ", ") + sqlText(")") }, ", ")
+  writeOf(
+    info
+    sqlText("insert into ") + table + given + _conflict(onConflict, names, info.columnOf)
+  )
+
+fn _named(names: Array<String>) -> Sql:
+  joined(names.map(sqlName), ", ")
+
+fn _conflict<K: String>(
+  onConflict: Conflict<K>
+  given: Array<String>
+  columnOf: Map<String, String>
+) -> Sql:
+  match onConflict:
+    case Fail: sqlText("")
+    case Skip: sqlText(" on conflict do nothing")
+    case Replace(on):
+      if on.length() == 0:
+        return refused("Conflict.Replace names no field two rows would share.")
+      const keys = on.map(fn field: columnOf[field])
+      const others = given.filter(fn name: name not in keys)
+      # With nothing else to give, the row there is written as it was, so that it is given back all the same.
+      const written = if others.length() == 0: keys else: others
+      const each = written.map { sqlName(it) + sqlText(" = excluded.") + sqlName(it) }
+      sqlText(" on conflict (") + _named(keys) + sqlText(") do update set ") + joined(each, ", ")

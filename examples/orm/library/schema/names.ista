@@ -1,0 +1,36 @@
+# What the database calls a table and its columns: what `@Table` and `@Column` say, as written, else the type's or the
+# field's own name in snake case. A leaf, so what reads a struct and what only names one agree.
+
+struct Table:
+  """On a struct, the name of its table: `@Table{"users"}`. Without it, `OrderLine` is `order_line`."""
+  name: String
+
+struct Column:
+  """On a field, the name of its column: `@Column{"mail"}`. Without it, `teamId` is `team_id`."""
+  name: String
+
+fn tableName<R: {}>() -> String:
+  """What the database calls the table whose rows are `R`."""
+  annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
+
+fn columnName<R: {}, K in keyof(R)>() -> String:
+  """What the database calls the column of `R`'s field `K`."""
+  annotation<Column, R, K>()?.name ?? snakeCase(K)
+
+fn snakeCase(name: String) -> String:
+  """`name` in snake case: `teamId` is `team_id`, `userID` `user_id`, `HTTPServer` `http_server`, `address2` itself."""
+  const letters = [for each in name: each]
+  let words = ""
+  for i in 0..letters.length():
+    # A word starts at a capital after a small letter or a digit, and at the last capital of a run, which starts a word.
+    const starts = i > 0 and _isCapital(letters[i]) and (not _isCapital(letters[i - 1]) or (i + 1 < letters.length() and _isSmall(letters[i + 1])))
+    words += (
+      if starts and letters[i - 1] != "_": "_" else: ""
+    ) + letters[i].toLowerCase()
+  words
+
+fn _isCapital(letter: String) -> Bool:
+  letter.toLowerCase() != letter
+
+fn _isSmall(letter: String) -> Bool:
+  letter.toUpperCase() != letter

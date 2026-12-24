@@ -1,0 +1,20 @@
+# The library's own table: the writes that happened, by their keys (once.ista).
+
+from '/std/json' import Json
+from '/std/time' import Time
+from '../schema/annotations' import PrimaryKey
+from '../schema/names' import Table
+from '../schema/table' import generated, Schema, tableOf
+
+@Table{"_orm_done"}
+struct Done:
+  @PrimaryKey
+  key: String
+
+  at: Time
+  result: Json
+
+const done = tableOf<Done>().generated("at")
+
+# The tables the library itself needs, beside a program's own.
+const librarySchema = Schema.of([done])

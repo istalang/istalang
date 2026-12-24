@@ -1,0 +1,140 @@
+# A write from ista code, which happens once however often its job runs.
+#
+# - The key is drawn from `random` in the workflow, so a job run again has the same one. Its transaction first inserts the
+#   key into `_orm_done`: where it is already, an earlier run committed, and the result saved beside it is the answer. Two
+#   runs at once meet on that insert, the second waiting for the first. The result is saved, and the work done, in the
+#   same transaction.
+# - It never gives up on a database it can't reach, since an earlier run may have committed: an error would have the caller
+#   write again under a new key. What decides is the failure the transaction recorded, never what the block gave, which
+#   may be an error of its own or hide the database's.
+# - It waits in the workflow, not in the job, so a host that keeps nothing in memory while a workflow waits still can.
+
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/log' import * as log
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '../schema/shapes' import ColumnType
+from '../sql/cells' import ResultColumn, ResultType
+from '../sql/fragments' import op_add, parameter, sqlText
+from '../statements/insert' import Conflict, insert
+from '../statements/writes' import Write
+from './done' import done
+from './errors' import DbError, passes
+from './externs' import Database, failureOf
+from './transactions' import Performed, Tx
+
+ista async fn run<R: Encodable & Decodable>(
+  self: Database
+  esc write: Write<R>
+) -> Result<Int, DbError>:
+  """Runs `write` once; how many rows it changed: `await db.run(insert(into: users, row: …))`."""
+  await self.transaction { await it.run(write) }
+
+ista async fn all<R: Encodable & Decodable>(
+  self: Database
+  esc write: Write<R>
+) -> Result<Array<R>, DbError>:
+  """Runs `write` once; the rows it changed, as they now are."""
+  await self.transaction { await it.all(write) }
+
+ista async fn first<R: Encodable & Decodable>(
+  self: Database
+  esc write: Write<R>
+) -> Result<R?, DbError>:
+  """Runs `write` once; the first of the rows it changed, `none` where it changed none."""
+  await self.transaction { await it.first(write) }
+
+const _longestWait = 1m
+
+ista async fn transaction<R: Encodable & Decodable>(
+  self: Database
+  esc work: sendable live async fn(Tx) -> Result<R, DbError>
+) -> Result<R, DbError>:
+  """
+  Runs `work` once, in one transaction: all it did happens as it gives `Ok`, and nothing as it gives an `Err` or a
+  statement in it failed. While the database can't be reached it goes on trying; race it in a `select` to stop waiting,
+  though the write may then have happened.
+  """
+  const key = random.uuid()
+  let wait = 1s
+  while true:
+    match await runtime.delegate attempt(self, key, work):
+      case Settled(result): return result
+      case Unsettled(error):
+        log.warn(
+          "A write waits for its database"
+          struct{database: self.name, error, key, retryIn: wait}
+        )
+        await time.delay(wait)
+        wait = if wait * 2 < _longestWait: wait * 2
+        else: _longestWait
+
+enum Attempt<R>:
+  """What one run of a write's job came to."""
+  Settled(result: Result<R, DbError>)
+  # What kept it from the database, or from knowing whether it committed: to be run again with the same key.
+  Unsettled(error: DbError)
+
+live async fn attempt<R: Encodable & Decodable>(
+  db: Database
+  key: String
+  work: live async fn(Tx) -> Result<R, DbError>
+) -> Attempt<R>:
+  """Does `work` in one transaction unless the write `key` was done before; the job of a write."""
+  const tx = match await Tx.open(db):
+    case Err(error): return _unlessPassing(error)
+    case Ok(opened): opened
+  const inserted = match await tx.run(
+    insert(
+      into: done
+      row: struct{key, result: none}
+      onConflict: Conflict.Skip
+    )
+  ):
+    # The library's own insert is one its table takes, so the table isn't there.
+    case Err(Invalid(message)):
+      return Attempt.Settled(Err(_unmigrated(message)))
+    case Err(error): return _unlessPassing(error)
+    case Ok(inserted): inserted
+  const result = if inserted == 0: await _resultOf<R>(tx, key)
+  else: await _worked(tx, key, work)
+  # A failure the work swallowed, or answered with one of its own, is the transaction's all the same.
+  match failureOf(tx.session):
+    case None: Attempt.Settled(result)
+    case error: _unlessPassing(error)
+
+fn _unlessPassing<R>(error: DbError) -> Attempt<R>:
+  if passes(error): Attempt.Unsettled(error)
+  else: Attempt.Settled(Err(error))
+
+live async fn _worked<R: Encodable & Decodable>(
+  tx: Tx
+  key: String
+  work: live async fn(Tx) -> Result<R, DbError>
+) -> Result<R, DbError>:
+  const value = (await work(tx.lent()))?
+  const saved = struct{key, result: json.encode(value)}
+  _ = (await tx.run(insert(into: done, row: saved, onConflict: Conflict.Replace(["key"]))))?
+  (await tx.commit())?
+  Ok(value)
+
+live async fn _resultOf<R: Decodable>(tx: Tx, key: String) -> Result<R, DbError>:
+  const saved = sqlText("select \"result\" from \"_orm_done\" where \"key\" = ") + parameter(key, ColumnType.Text)
+  const columns = [
+    ResultColumn{
+      name: "result"
+      type: ResultType.Value(ColumnType.Json)
+      optional: true
+    }
+  ]
+  const Performed{rows} = (await tx.perform<{ result: R }>(saved, columns))?
+  match rows.at(0):
+    case None:
+      Err(tx.failed(DbError.Shape(`The write ${key} is done, yet its result is gone.`)))
+    case row: Ok(row.result)
+
+fn _unmigrated(message: String) -> DbError:
+  DbError.Invalid(
+    `The library's own table is missing (${message}): run its migrations, \`migrate apply\`.`
+  )

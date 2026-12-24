@@ -1,0 +1,97 @@
+# What a database gives and is given of a value, between a field's own JSON (`Json`) and a cell: a scalar `Json` a driver
+# passes on as it is. What differs by dialect is dialects.ista's; here is what doesn't: which values are sent at all, and
+# what reads a result's cells back as the JSON of a row.
+
+from '/std/json' import * as json, Json
+from '/std/time' import Time
+from '../schema/shapes' import ColumnType
+from './dialects' import Dialect, formsOf, ofJsonText, timeOf
+
+# What one column of a statement's rows holds: a value, or, as JSON in one cell, a nested row or rows.
+enum ResultType:
+  Value(type: ColumnType)
+  Row(columns: Array<ResultColumn>)
+  Rows(columns: Array<ResultColumn>)
+
+struct ResultColumn:
+  name: String
+  type: ResultType
+  optional: Bool
+
+const _largest = 9_223_372_036_854_775_807
+
+fn unsendable(value: Json, type: ColumnType) -> String?:
+  """Why no database is sent `value` for a column of `type`, which it would refuse or change; `none` for one it keeps."""
+  match type:
+    case Integer:
+      match value:
+        case Int as whole if whole > _largest or whole < -_largest - 1:
+          `${whole} doesn't fit in 64 bits`
+        case _: none
+    case _: _unkept(value)
+
+# What no text or number of a database's holds, wherever it stands in `value`.
+fn _unkept(value: Json) -> String?:
+  match value:
+    case Float as number if number != number or number - number != 0.0:
+      `${number} is no number a database keeps`
+    case String as text if /[\x00\x{D800}-\x{DFFF}]/.test(text):
+      "a text holds U+0000 or half of a surrogate pair"
+    case Array<Json> as items: _firstUnkept(items)
+    case Map<String, Json> as fields:
+      _firstUnkept(fields.keys()) ?? _firstUnkept(fields.values())
+    case _: none
+
+fn _firstUnkept(items: Array<Json>) -> String?:
+  for item in items:
+    if _unkept(item) is String as why: return why
+  none
+
+fn rowOf(
+  columns: Array<ResultColumn>
+  cells: Array<Json>
+  dialect: Dialect
+) -> Result<Json, String>:
+  """The JSON of a row, an object by its columns' names, from the cells a driver gave."""
+  let row: Map<String, Json> = [:]
+  for i in 0..columns.length():
+    const ResultColumn{name, type} = columns[i]
+    row[name] = if cells[i] == none: none
+    else: _readOf(type, cells[i], dialect)?
+  Ok(row)
+
+fn _readOf(type: ResultType, cell: Json, dialect: Dialect) -> Result<Json, String>:
+  match type:
+    case Value(type): formsOf(dialect).column(type).ofCell(cell)
+    case _: _nested(type, ofJsonText(cell)?)
+
+# A nested row's part, written by its column types: digits as text, so none is lost.
+fn _nested(type: ResultType, value: Json) -> Result<Json, String>:
+  if value == none: return Ok(none)
+  match type:
+    case Value(ColumnType.Integer): _whole(value)
+    case Value(ColumnType.Time): Ok(timeOf(_whole(value)?))
+    case Value(...): Ok(value)
+    case Row(columns):
+      match value:
+        case Map<String, Json> as fields:
+          let row: Map<String, Json> = [:]
+          for column in columns:
+            row[column.name] = _nested(column.type, fields.get(column.name))?
+          Ok(row)
+        case _:
+          Err(`${json.stringify(value as Json)} is no nested row`)
+    case Rows(columns):
+      match value:
+        case Array<Json> as items:
+          let rows: Array<Json> = []
+          for item in items:
+            rows.push(_nested(ResultType.Row(columns), item)?)
+          Ok(rows)
+        case _:
+          Err(`${json.stringify(value as Json)} is no nested rows`)
+
+fn _whole(value: Json) -> Result<Int, String>:
+  match json.decodeText<Int>(value, "$"):
+    case Ok(whole): Ok(whole)
+    case Err(error): Err(error.message)

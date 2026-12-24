@@ -1,0 +1,52 @@
+# SQL as a list of parts, joined into text only when a dialect is known (rendering.ista). A value is always a part of its
+# own, never text, so none can be read as SQL.
+
+from '/std/json' import Json
+from '../schema/shapes' import ColumnType
+
+enum Part:
+  Text(text: String)
+  # A value, as its field's JSON, and the type of the column it meets.
+  Parameter(value: Json, type: ColumnType)
+  # A source of a statement: its level, numbered from the innermost statement out, and its place among that level's.
+  Alias(level: Int, index: Int)
+  # What `of` computes, a value of `type`, chosen as a result: a dialect may have to say it otherwise for it to cross.
+  Chosen(of: Array<Part>, type: ColumnType)
+  # What no dialect can say, found as the statement was built, where nothing can fail yet.
+  Refused(message: String)
+
+struct Sql:
+  """A piece of SQL. `level` is the highest level an alias in it is declared at, 0 where it declares none."""
+  parts: Array<Part>
+  level: Int = 0
+
+fn sqlText(text: String) -> Sql: Sql{parts: [Part.Text(text)]}
+
+fn sqlName(name: String) -> Sql:
+  """A table's or a column's name, quoted, as both dialects quote one."""
+  sqlText(quotedName(name))
+
+fn quotedName(name: String) -> String:
+  `"${name.replaceAll("\"", "\"\"")}"`
+
+fn parameter(value: Json, type: ColumnType) -> Sql:
+  Sql{parts: [Part.Parameter(value, type)]}
+
+fn refused(message: String) -> Sql:
+  Sql{parts: [Part.Refused(message)]}
+
+fn op_add(left: Sql, right: Sql) -> Sql:
+  Sql{
+    parts: [...left.parts, ...right.parts]
+    level: max(left.level, right.level)
+  }
+
+fn joined(each: Array<Sql>, separator: String) -> Sql:
+  """The pieces in order, `separator` between them."""
+  let parts: Array<Part> = []
+  let level = 0
+  for piece in each:
+    if parts.length() > 0: parts.push(Part.Text(separator))
+    for part in piece.parts: parts.push(part)
+    level = max(level, piece.level)
+  Sql{parts, level}

@@ -1,0 +1,60 @@
+# The order tables are created in: one after those it refers to. Where they refer to each other, one is created without the
+# optional columns closing the circle, which are added once every table is there. A circle of required columns can't be
+# created so, nor could a first row go in, so it is refused. A table referring to itself waits for nothing.
+
+from './shapes' import Reference, TableColumn, TableShape
+
+struct AddedColumn { table: String, column: TableColumn }
+
+struct Creation:
+  """Tables in the order they can be created, and the columns to add to them after, each with the table's name."""
+  tables: Array<TableShape>
+  added: Array<AddedColumn>
+
+fn creationOf(tables: Array<TableShape>) -> Result<Creation, String>:
+  """How to create `tables`; a table one refers to that isn't among them is taken to be there already."""
+  let waiting = clone(tables)
+  let creation = Creation{tables: [], added: []}
+  while waiting.length() > 0:
+    let awaited: Map<String, Array<TableColumn>> = [:]
+    for table in waiting:
+      awaited[table.name] = _awaited(table, waiting)
+    const next = waiting.find(fn table: awaited[table.name].length() == 0) ?? waiting.find(fn table: awaited[table.name].every { it.column.optional } and _reaches(table.name, table.name, awaited, []))
+    match next:
+      case None:
+        return Err(
+          `none of ${waiting.map { it.name }.join(", ")} can be created first, each requiring another of them; make a column that refers to one optional`
+        )
+      case table:
+        const closing = awaited[table.name]
+        creation.tables.push(
+          TableShape{
+            ...table
+            columns: table.columns.filter(fn each: each not in closing)
+          }
+        )
+        for column in closing:
+          creation.added.push(
+            AddedColumn{table: table.name, column}
+          )
+        waiting = waiting.filter(fn each: each.name != table.name)
+  Ok(creation)
+
+# The columns of `table` that refer to another of `waiting`.
+fn _awaited(table: TableShape, waiting: Array<TableShape>) -> Array<TableColumn>:
+  const others = [for each in waiting if each.name != table.name: each.name]
+  [for each in table.columns if each.references is Reference as to and to.table in others: each]
+
+# Whether the table `from` leads to `to` by what each awaits, passing none of `passed`.
+fn _reaches(
+  from: String
+  to: String
+  awaited: Map<String, Array<TableColumn>>
+  passed: Array<String>
+) -> Bool:
+  for each in awaited[from]:
+    if each.references?.table is String as next:
+      if next == to: return true
+      if next not in passed and _reaches(next, to, awaited, [...passed, next]):
+        return true
+  false

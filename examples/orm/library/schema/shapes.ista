@@ -1,0 +1,41 @@
+# What a database has, by its own names, as plain data: what creates tables, what migrations replay and compare, and what
+# a `Schema` holds beside each field's column. It says what a column means, never how a dialect writes it (sql/dialects).
+"""Tables as data: their columns, keys, references and indexes, by the database's names."""
+
+from '/std/json' import Json
+
+# What a column holds. A type apart from `ResultType` (sql/fragments), so a table's column can't be a nested row.
+enum ColumnType:
+  Boolean
+  Integer
+  Real
+  Decimal
+  Text
+  Time
+  Json
+
+struct ColumnInfo:
+  name: String
+  type: ColumnType
+  optional: Bool
+
+struct Reference { table: String, column: String }
+
+# `generated`: the database fills it, an `Integer` by counting, a `Time` by the moment of the insertion.
+# `default`: what `@DefaultValue` says, as JSON; `none` where it says nothing.
+struct TableColumn:
+  column: ColumnInfo
+  generated: Bool = false
+  default: Json = none
+  references: Reference? = none
+
+struct IndexInfo { columns: Array<String>, unique: Bool = false }
+
+struct TableShape:
+  name: String
+  columns: Array<TableColumn>
+  primaryKey: Array<String>
+  indexes: Array<IndexInfo> = []
+
+fn columnNamed(self: TableShape, name: String) -> TableColumn?:
+  self.columns.find { it.column.name == name }

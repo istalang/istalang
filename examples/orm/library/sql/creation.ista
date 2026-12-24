@@ -1,0 +1,79 @@
+# The SQL that creates tables, in the order schema/creation.ista gives. An index is made with its table, since Postgres
+# takes a reference only to a column already unique, but for one over a column added later, made after it.
+
+from '../schema/creation' import AddedColumn, Creation, creationOf
+from '../schema/shapes' import ColumnType, IndexInfo, TableColumn, TableShape
+from '../schema/table' import Schema
+from './dialects' import Dialect, formsOf
+from './fragments' import quotedName
+
+fn createTables(schema: Schema, dialect: Dialect) -> Array<String>:
+  """The statements that create the tables of `schema` in an empty database, in order: for tests, which migrate nothing."""
+  const Creation{tables, added} = match creationOf(schema.tables.map { it.shape }):
+    case Ok(creation): creation
+    case Err(problem): panic(problem)
+  let statements: Array<String> = []
+  for table in tables:
+    statements.push(tableSql(table, dialect))
+    for index in table.indexes.filter(fn each: _holds(table, each)):
+      statements.push(indexSql(table.name, index))
+  for AddedColumn{table, column} in added:
+    statements.push(columnSql(table, column, dialect))
+  for table in tables:
+    for index in table.indexes.filter(fn each: not _holds(table, each)):
+      statements.push(indexSql(table.name, index))
+  statements
+
+fn _holds(table: TableShape, index: IndexInfo) -> Bool:
+  index.columns.every { table.columnNamed(it) != none }
+
+fn tableSql(table: TableShape, dialect: Dialect) -> String:
+  """What creates `table`, without its indexes."""
+  const forms = formsOf(dialect)
+  const isCounted = fn(each: TableColumn): each.generated and each.column.type == ColumnType.Integer
+  const columns = [
+    for each in table.columns: _defined(each, dialect) +
+      (if isCounted(each): ` ${forms.counted}` else: "")
+  ]
+  const parts = if table.columns.some(isCounted): columns
+  else: [...columns, `primary key (${_names(table.primaryKey)})`]
+  `create table ${quotedName(table.name)} (${parts.join(", ")})${forms.tableEnd}`
+
+fn columnSql(table: String, column: TableColumn, dialect: Dialect) -> String:
+  """What adds `column` to `table`."""
+  `alter table ${quotedName(table)} add column ${_defined(column, dialect)}`
+
+fn indexSql(table: String, index: IndexInfo) -> String:
+  """What creates `index` of `table`."""
+  `create ${if index.unique: "unique " else: ""}index ${quotedName(indexName(table, index))} on ${quotedName(table)} (${_names(index.columns)})`
+
+fn indexName(table: String, index: IndexInfo) -> String:
+  """What an index is called, by what it is over; the database never needs the program to say it."""
+  [
+    table
+    ...index.columns
+    if index.unique: "key" else: "index"
+  ].join("_")
+
+fn _defined(each: TableColumn, dialect: Dialect) -> String:
+  const TableColumn{column, generated, references} = each
+  const forms = formsOf(dialect)
+  const form = forms.column(column.type)
+  const default = if generated:
+    (if column.type == ColumnType.Time: forms.now else: none)
+  elif each.default == none: none
+  else: `default ${form.literal(each.default)}`
+  const refers = match references:
+    case None: none
+    case to:
+      `references ${quotedName(to.table)} (${_names([to.column])})`
+  [
+    quotedName(column.name)
+    form.name
+    if column.optional: none else: "not null"
+    default
+    refers
+  ].filter { it != none }.map { it ?? "" }.join(" ")
+
+fn _names(columns: Array<String>) -> String:
+  columns.map(quotedName).join(", ")
