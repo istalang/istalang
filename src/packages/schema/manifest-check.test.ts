@@ -28,7 +28,7 @@ import { packageDiagnostics } from './diagnostics.ts';
 /** A manifest's text: the schema imported, then `body` as the lines of `const package`. */
 function manifestText(...body: string[]): string {
   return [
-    "from '/std/package' import Package, Source",
+    "from '/std/package' import Package, Program, Source",
     '',
     'const package = Package:',
     ...body.map((line) => `  ${line}`),
@@ -69,8 +69,8 @@ describe('a manifest', () => {
       ...required,
       'homepage: "https://acme.example"',
       'programs:',
-      '  "main": "/pkg/main/"',
-      '  "reindex": "/pkg/tools/../tools/reindex"',
+      '  "main": Program{main: "/pkg/main/"}',
+      '  "reindex": Program{main: "/pkg/tools/../tools/reindex"}',
       'links:',
       '  "/lib/router/": Source.Git(url: "github.com/o/router", ref: "v1.4.2")',
       '  "/mono/shared": Source.Path(dir: "../shared")',
@@ -91,8 +91,8 @@ describe('a manifest', () => {
     expect(manifest?.homepage).toBe('https://acme.example');
     expect(manifest?.programs).toEqual(
       new Map([
-        ['main', '/pkg/main'],
-        ['reindex', '/pkg/tools/reindex'],
+        ['main', { main: '/pkg/main', hosts: [] }],
+        ['reindex', { main: '/pkg/tools/reindex', hosts: [] }],
       ]),
     );
     expect(manifest?.links).toEqual(
@@ -125,10 +125,10 @@ describe('a manifest', () => {
     const text = manifestText(
       ...required,
       'programs:',
-      '  "tools/reindex": "/pkg/tools/reindex"',
-      '  "main.ista": "/pkg/main"',
-      '  "seed": "tools/seed"',
-      '  "std": "/std/json"',
+      '  "tools/reindex": Program{main: "/pkg/tools/reindex"}',
+      '  "main.ista": Program{main: "/pkg/main"}',
+      '  "seed": Program{main: "tools/seed"}',
+      '  "std": Program{main: "/std/json"}',
     );
     expect(reported(text)).toEqual({
       codes: [6006, 6006, 6007, 6007],
@@ -137,7 +137,11 @@ describe('a manifest', () => {
   });
 
   it('reports, once its values are right, an entry naming no module of the package', () => {
-    const text = manifestText(...required, 'programs:', '  "gone": "/pkg/tools/gone"');
+    const text = manifestText(
+      ...required,
+      'programs:',
+      '  "gone": Program{main: "/pkg/tools/gone"}',
+    );
     expect(reported(text)).toEqual(reportedOnce(6020, '"/pkg/tools/gone"'));
   });
 
@@ -145,7 +149,7 @@ describe('a manifest', () => {
     const text = manifestText(
       ...required,
       'programs:',
-      '  "": "/pkg/main"',
+      '  "": Program{main: "/pkg/main"}',
       'links:',
       '  "/lib/a": Source.Git(url: "u", ref: "r")',
       '  "/lib/a/": Source.Git(url: "u", ref: "r")',

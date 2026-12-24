@@ -132,7 +132,7 @@ its instance is numbered by, so its native sees only JSON:
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
   its arguments spread, then the call (`HostCall`), which a host needing no resolver leaves off,
   so a runtime's externs, an `istalang/live` start's and an `ista run --host` module's
-  (`cli/host-module.ts`) are the same objects, never adapted. The call comes after the
+  (`cli/hosts/host-module.ts`) are the same objects, never adapted. The call comes after the
   arguments, so a host function with an optional or rest last parameter receives it there, and a
   wrapper of externs passes it on last (`callHostExtern`). Rejected: the arguments as one array
   before the call, which §17.3's plain functions would need adapting to, and the call as `this`,
@@ -155,6 +155,25 @@ its instance is numbered by, so its native sees only JSON:
   and an extern that gives back no promise and takes no resolver, at once. So does a resolver
   taken for no future of its call: by an extern not returning one, or once the extern returned.
 
+### A linked package's externs
+
+A package's host module keys its externs as the package sees itself (`/pkg/db.open(/lib/pool/pool.Pool)`),
+whatever its root mounts it at, and a program holds them by the root's canonical paths.
+`mountedExterns` (`runtime/host/boundary/mounted-externs.ts`, `istalang/externs`) gives the first by
+the second, for `ista run` and for any host:
+
+- **The key is read into its types and written again** (`definition/keys/key-reading.ts`), never
+  prefixed: a symlink makes a path another copy, the names in a key of several packages, and a union's
+  members sort by text, so they may trade places under other names.
+- **From the module's keys to the program's**, since two mounts of a package may be one copy at the
+  root, so the other way has several answers.
+- **Where its mounts lead** is the program's to say: `heldPackages` (`compiler/program/held-packages.ts`)
+  gives `ista run` what an interface's `packages` gives a host.
+
+Which modules `ista run` loads is the manifest's `Program.hosts` (spec §13.2): `hostFileOf`
+(`project/packages/host-files.ts`) finds each one's file, which checking a manifest reports on without
+loading any, and `cli/hosts/program-hosts.ts` alone loads them, for the program run, once it compiled.
+
 ## Starting runs
 
 A startable function (an instance of a top-level or static function with a body, every type
@@ -176,7 +195,9 @@ listed in the Definition's `starts` under its key with two entries
 A start's mark (spec §9.1) says where it runs, stored as `runs` since a plain `ista fn`'s entry is
 simple code as an unmarked one's is: live or simple code as a `run` of its own, ista code only in a
 `context` a host activates (`runtime/host/entries/activation.ts`), never started otherwise (`notStartable`).
-`main` is `live async fn main()`. A spawned instance whose outcome's type a codec
+`main` is `live async fn main()`, or one taking the program's arguments, an
+`Array<String>` read off its syntax (`syntax/declarations/function-roles.ts` `isMain`), which a host
+gives as any start's. A spawned instance whose outcome's type a codec
 writes encodes it as it finishes (its `Instance<T>` entry's `encoder`, docs/arch/runtime.md), and a
 host reads that JSON as text (`host/entries/programs.ts`, `outcomeText`); any other outcome reads as a
 primitive's text. What a host reads of a start's outcome is its encoded JSON, as JavaScript values or

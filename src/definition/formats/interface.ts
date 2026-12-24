@@ -153,10 +153,21 @@ const constant = typed.extend({
   held: z.record(z.string(), typed),
 });
 
+/**
+ * A package's name and version, and the canonical path each of its own mounts leads to, symlinks
+ * followed, by which a host binds the package's externs as its own host module keys them
+ * (runtime/host/boundary/mounted-externs.ts).
+ */
+const heldPackage = z.strictObject({
+  name: z.string(),
+  version: z.string(),
+  links: z.record(z.string(), z.string()),
+});
+
 const programInterface = z.strictObject({
   program: z.string(),
-  /** Each mount the program reads a package at (§13.2), with the package's name and version. */
-  packages: z.record(z.string(), z.strictObject({ name: z.string(), version: z.string() })),
+  /** Each package the program holds, by its canonical path (§13.2), the root's `/pkg` included. */
+  packages: z.record(z.string(), heldPackage),
   /**
    * The schema of every named type a listed type mentions, by key, in each direction a schema
    * mentions it: as read where a schema read names it, as written where one written does.

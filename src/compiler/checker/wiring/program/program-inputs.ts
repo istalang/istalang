@@ -5,7 +5,7 @@
  * changed (docs/work/done/m6-m7/incremental-checking.md §1, §4).
  *
  * - A module is read in parts (its items, the modules its imports name, a function's body, the
- *   nodes holding a node, its tree), never whole, so an entry depends only on the parts it used.
+ *   nodes holding a node, its tree, the imports naming no module), never whole, so an entry depends only on the parts it used.
  * - Every Bindings answer is an input too. Entities compare by identity, which holds across
  *   revisions for every node a revision's tree kept (binder/entities/index.ts); lists and maps
  *   compare item by item.
@@ -19,6 +19,7 @@
  *   Program.
  */
 
+import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import type { LanguageModule } from '../../../../foundation/language/well-known/index.ts';
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
@@ -56,6 +57,7 @@ export function programInputs(
 ): ProgramInputs {
   return {
     ...packageInputs(entries, program),
+    ...treeInputs(entries, program),
     stdLiterals: entries.input({ name: 'std literal operations', read: () => program.stdLiterals }),
     itemsOf: entries.input({
       name: 'items of',
@@ -76,9 +78,46 @@ export function programInputs(
       name: 'role',
       read: (role: LanguageModule) => program.roles[role],
     }),
+    variantNamed: entries.input({
+      name: 'variant named',
+      read: (
+        naming: VariantsEntity,
+        enums: readonly EnumDeclaration[],
+      ): VariantEntity | undefined =>
+        bindings.candidatesOf(naming).find((candidate) => enums.includes(candidate.enum)),
+    }),
+    variantsQualifiableIn: entries.input({
+      name: 'variants qualifiable in',
+      read: (naming: VariantsEntity): readonly VariantEntity[] =>
+        bindings.candidatesOf(naming).filter((candidate) => {
+          const named = bindings.topLevelNamed(naming.module, candidate.enum.name.text);
+          return named?.kind === 'type' && named.declaration === candidate.enum;
+        }),
+      equal: sameItems(),
+    }),
+  };
+}
+
+/** The trees of `program`'s modules, by the parts checking reads. */
+function treeInputs(
+  entries: Entries<CheckerNote>,
+  program: Program,
+): Pick<
+  ProgramInputs,
+  'treeOf' | 'unloadedImportsIn' | 'hasImplementation' | 'bodyOf' | 'holdersOf'
+> {
+  return {
     treeOf: entries.input({
       name: 'tree of',
       read: (module: ModuleId) => programModule(program, module).tree,
+    }),
+    unloadedImportsIn: entries.input({
+      name: 'unloaded imports in',
+      read: (module: ModuleId) =>
+        programModule(program, module)
+          .diagnostics.filter(isError)
+          .map(({ span }) => span.start),
+      equal: sameItems(),
     }),
     hasImplementation: entries.input({
       name: 'function implementation presence',
@@ -96,23 +135,6 @@ export function programInputs(
         const path = ancestorsOf(programModule(program, module).tree, node);
         return path.at(-1)?.kind === 'Module' ? path.slice(0, -1) : [];
       },
-      equal: sameItems(),
-    }),
-    variantNamed: entries.input({
-      name: 'variant named',
-      read: (
-        naming: VariantsEntity,
-        enums: readonly EnumDeclaration[],
-      ): VariantEntity | undefined =>
-        bindings.candidatesOf(naming).find((candidate) => enums.includes(candidate.enum)),
-    }),
-    variantsQualifiableIn: entries.input({
-      name: 'variants qualifiable in',
-      read: (naming: VariantsEntity): readonly VariantEntity[] =>
-        bindings.candidatesOf(naming).filter((candidate) => {
-          const named = bindings.topLevelNamed(naming.module, candidate.enum.name.text);
-          return named?.kind === 'type' && named.declaration === candidate.enum;
-        }),
       equal: sameItems(),
     }),
   };

@@ -69,7 +69,8 @@ const schema = Schema.of([users, teams])
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.
 - **Refused when computed:** no primary key, a generated `Int` that isn't the whole of it, which SQLite can't have, two columns of one name, an index naming no field, a
-  reference whose type differs from its target's or whose table isn't in the `Schema`, and
+  reference whose type differs from its target's or whose table isn't in the `Schema`, a required one to its own table's
+  generated key, as no first row could go in (to a key the program gives, a row refers to itself), and
   `@JsonName`/`@JsonSkip` on a row's field, since rows are read by field name.
 
 ## 3. Statements are values
@@ -280,7 +281,7 @@ interface Connection {
 
 - **A `Cell`** is null, a boolean, a bigint, a number or a string: a scalar `Json` (§4). A driver converts nothing.
 - **A driver throws a `DriverError`** of one kind: `constraint`, `invalid`, `busy`, `unavailable` (no connection,
-  or one lost before `commit`), `uncertain` (lost during `commit`) or `serialization`. The externs make a
+  or one lost before `commit`; any error of the database's library the driver doesn't know), `uncertain` (lost during `commit`, or unknown there) or `serialization`. An error of the driver's own code is none: it fails loudly. The externs make a
   `DbError` of it, or try again (§5).
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
@@ -318,10 +319,12 @@ const migration = Migration:
   can't do, `before` saying what it has.
 - **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
   of one name are errors; so are two last ones, until merged.
-- **Order of tables:** a table is created after those it refers to, and dropped before them. Where they refer to each other
-  (`users.team_id`, `teams.owner_id`), one is created without the optional column closing the circle, which an `AddColumn` adds after; a circle of
-  required columns is refused at the `Schema`, since no first row could go in. One
-  function orders them, for `createTables`, which tests use, and for `generate`. A column's place in its table means nothing.
+- **Tables are created whole, in any order,** though they refer to each other (`users.team_id`, `teams.owner_id`). SQLite takes a
+  reference to a table not there yet. Postgres gets one inline where its target is there and unique, else by `alter table … add
+  foreign key` when the table it names is created: `sqlOf(Create(t), before)` adds the references of `before` that waited for `t`.
+  One still waiting when a list of creations or a migration ends is an error naming both tables. Dropping goes the other way:
+  Postgres drops the references `before` has to a table with it. A circle of required columns is refused at the `Schema`, since
+  no first row could go in. `createTables`, which tests use, and `generate` share this. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
   both lines stay.

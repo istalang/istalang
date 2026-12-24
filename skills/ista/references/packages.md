@@ -3,7 +3,7 @@
 A package is a folder with a `package.ista`, whose modules import each other by path from it: `/pkg/orders/rules` is `orders/rules.ista`.
 
 ```ista
-from '/std/package' import Package, Source
+from '/std/package' import Package, Program, Source
 
 const package = Package:
   name: "github.com/acme/leave"
@@ -11,7 +11,8 @@ const package = Package:
   ista: "^0.1"
   license: "UNLICENSED"
   programs:
-    "main": "/pkg/main"
+    "main": Program{main: "/pkg/main", hosts: ["/pkg/host.js", "/lib/shared/host/files.js"]}   # its externs, in JavaScript
+    "seed": Program{main: "/pkg/tools/seed"}                                                  # reaches no extern
   links:
     "/lib/forms": Source.Git(url: "github.com/acme/forms", ref: "v1.2.0")
     "/lib/shared": Source.Path(dir: "../shared")
@@ -26,7 +27,7 @@ A dependency is imported by its mount: `from '/lib/forms/input' import Input`. N
 | `ista check [files]` | reports problems, in what the files import too; of other packages, only in the code used |
 | `ista fmt [files]` | rewrites files in the one format |
 | `ista test [paths] [--filter text]` | runs the tests |
-| `ista run [entry] [--store dir] [--host module.js]` | runs `live async fn main()`; on the same store, unfinished work carries on |
+| `ista run [entry] [--store dir] [--host module.js] [-- args]` | runs `live async fn main()`, or `main(args: Array<String>)`, with the program's `hosts`, or `--host` in their place; on the same store, unfinished work carries on |
 | `ista build [entry]` | compiles to a JavaScript module |
 | `ista add <mount> <url>`, `remove`, `update` | change dependencies |
 | `ista vendor`, `ista verify` | make `vendor/` match the manifest; check it |

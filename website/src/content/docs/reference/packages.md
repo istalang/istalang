@@ -13,7 +13,7 @@ Code from others changes and sometimes disappears, and a program that waits for 
 The file `package.ista` in the root folder of a package is its **manifest**. `ista init` writes a first one. This one belongs to a shop with two programs, which uses one other package:
 
 ```ista title="package.ista"
-from '/std/package' import Package, Source
+from '/std/package' import Package, Program, Source
 
 const package = Package:
   name: "github.com/acme/shop"
@@ -21,8 +21,8 @@ const package = Package:
   ista: "^0.1"
   license: "MIT"
   programs:
-    "main": "/pkg/main"
-    "reindex": "/pkg/tools/reindex"
+    "main": Program{main: "/pkg/main", hosts: ["/pkg/host.js"]}
+    "reindex": Program{main: "/pkg/tools/reindex"}
   links:
     "/lib/router": Source.Git(url: "github.com/owner/router", ref: "v1.4.2")
 ```
@@ -35,7 +35,7 @@ The compiler and your editor report a mistake in it as in any other file. It imp
 | `version` | its version, in three numbers |
 | `ista` | the versions of the language it works with. `^0.1` is any 0.1 |
 | `license` | the license's short name, such as `MIT` |
-| `programs` | names for [`ista run` and `ista build`](/tools/cli/), each with its entry file |
+| `programs` | names for [`ista run` and `ista build`](/tools/cli/), each with its entry file in `main` and the JavaScript files that provide its `extern` functions in [`hosts`](/reference/programs/#several-programs-in-one-package) |
 | `links` | the packages it uses: the path you import each under, and where it comes from |
 | `description`, `authors`, `keywords`, `homepage` | what readers may want to know. All four are optional |
 
@@ -88,5 +88,7 @@ For a newer release, change the tag in `ref` and run `ista vendor`. Downloads us
 ## What a package can't do
 
 A package is source code and nothing else. No script of it runs when you add it. It reaches the outside only through its `extern` lines, and only if your host provides them. The list that `ista add` prints is therefore all that a new package can ask for.
+
+A package in a folder of your own repository may bring the JavaScript for its `extern` lines too. It still runs only for the programs whose `hosts` name that file, as in `"/lib/shared/host/files.js"`. A package from Git can't, because only its Ista files are downloaded.
 
 `ista add` refuses a package without a manifest or without a license file, because without one you don't know what you may do with it.

@@ -163,6 +163,8 @@ export interface ProgramInputs {
   readonly isDataModule: (module: ModuleId) => boolean;
   /** `module`'s tree, which tools walk up from a node; checking reads `itemsOf`. */
   readonly treeOf: (module: ModuleId) => SyntaxTree;
+  /** Where each path `module` imports by that names no one module starts. */
+  readonly unloadedImportsIn: (module: ModuleId) => readonly number[];
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
   readonly bodyOf: (module: ModuleId, declaration: FunctionDeclaration) => Block | undefined;
   /**

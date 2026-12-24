@@ -31,12 +31,10 @@ import {
 import type { Program } from '../../../../../compiler/program/program.ts';
 import {
   fixedRootOf,
-  type ImportPath,
+  importedPlace,
   importPathOf,
   type ModulePlace,
   modulePlaceOf,
-  placeOfImport,
-  resolvedImportPath,
 } from '../../../../../foundation/language/names/import-paths.ts';
 import { type Mount, mountParts } from '../../../../../foundation/language/names/package-paths.ts';
 import { packageRoot, stdRoot } from '../../../../../foundation/language/names/path-segments.ts';
@@ -64,7 +62,7 @@ export function modulePathsAt(cursor: Cursor, written: string): readonly Candida
   if (root !== undefined && below.length === 0 && fixedRootOf(root) === undefined) {
     return mountedUnder(cursor.checker.program, cursor.module, root);
   }
-  const place = placeOf(cursor.checker.program, cursor.module, folder);
+  const place = importedPlace(folder, cursor.module, cursor.checker.program.mounts);
   return place === undefined ? [] : inFolder(place, importablePlaces(cursor));
 }
 
@@ -103,19 +101,6 @@ function mountedUnder(program: Program, importer: ModuleId, root: string): reado
     const parts = mountParts(mount);
     return parts.root === root ? [next(`${parts.name}/`, 'folder')] : [];
   });
-}
-
-/**
- * The place of `folder`, a folder an import writes in the module `importer`, through its
- * package's mounts; `undefined` for one no folder is.
- */
-function placeOf(
-  program: Program,
-  importer: ModuleId,
-  folder: ImportPath,
-): ModulePlace | undefined {
-  const target = resolvedImportPath(importer, folder);
-  return target === undefined ? undefined : placeOfImport(target, program.mounts);
 }
 
 /** What the modules at `places` go on with from `folder`, by one segment, each name once. */

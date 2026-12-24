@@ -224,13 +224,23 @@ export const noMounts: PackageMounts = new Map();
  * The place a resolved import names, through the mounts `mounts` give where it goes through one;
  * undefined where the importer's package links nothing at that mount.
  */
-export function placeOfImport(
-  target: ResolvedImport,
-  mounts: PackageMounts,
-): ModulePlace | undefined {
+function placeOfImport(target: ResolvedImport, mounts: PackageMounts): ModulePlace | undefined {
   if (target.kind === 'place') {
     return target;
   }
   const copy = mounts.get(target.from)?.get(target.mount);
   return copy === undefined ? undefined : { copy, path: target.path };
+}
+
+/**
+ * The place `path`, written in the module `importer` (its canonical path), names through the mounts
+ * `mounts` give; undefined where it names none, or goes through a mount they lack.
+ */
+export function importedPlace(
+  path: ImportPath,
+  importer: string,
+  mounts: PackageMounts,
+): ModulePlace | undefined {
+  const target = resolvedImportPath(importer, path);
+  return target === undefined ? undefined : placeOfImport(target, mounts);
 }

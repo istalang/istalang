@@ -30,7 +30,10 @@ describe('a manifest written from values', () => {
       authors: ['A', 'B'],
       keywords: ['forms'],
       homepage: 'https://example.com',
-      programs: new Map([['main', '/pkg/main']]),
+      programs: new Map([
+        ['main', { main: '/pkg/main', hosts: [] }],
+        ['migrate', { main: '/pkg/main', hosts: ['/pkg/host.ts', '/lib/forms/host/db.mjs'] }],
+      ]),
       links: new Map([
         [key('/lib/forms'), { kind: 'git', url: 'github.com/o/forms', ref: 'v1', dir: 'sub' }],
         [key('/lib/plain'), { kind: 'git', url: 'github.com/o/plain', ref: 'main', dir: '' }],

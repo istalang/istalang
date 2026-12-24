@@ -7,10 +7,10 @@
  */
 
 import { heldHostExterns } from '../../../../../definition/analysis/host-externs.ts';
+import type { ProgramInterface } from '../../../../../definition/formats/interface.ts';
 import type { SideProgram } from '../../../../../definition/run/side-programs.ts';
 import type { Definition } from '../../../../../definition/tables/index.ts';
 import type { Checker } from '../../../../checker/check.ts';
-import type { PackageIdentity } from '../../../../program/program.ts';
 import { type LoweringOptions, lowerProgram, type ProgramRoots } from '../../../lower.ts';
 import { lowerSideProgram } from '../../side-programs/side-lowering.ts';
 import type { StartClash, UnnamedStart } from '../starts/start-names.ts';
@@ -48,7 +48,7 @@ export interface DescribedModule {
   readonly leaves: { readonly program: SideProgram; readonly location: string } | undefined;
   /** The interface, given what only the build has: its packages and each leaf's JSON text. */
   readonly interfaceOf: (built: {
-    readonly packages: ReadonlyMap<string, PackageIdentity>;
+    readonly packages: ProgramInterface['packages'];
     readonly written: readonly string[] | undefined;
   }) => InterfaceOutcome;
 }

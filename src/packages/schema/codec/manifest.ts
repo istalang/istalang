@@ -21,6 +21,7 @@ import type { ConstantData, DataPath } from '../../../foundation/language/values
 import {
   isProgramName,
   type Manifest,
+  type PackageProgram,
   packageNameOf,
   type Source,
   versionOf,
@@ -106,7 +107,7 @@ export function manifestText(manifest: Manifest): string {
         'homepage',
         manifest.homepage === undefined ? undefined : writtenString(manifest.homepage),
       ),
-      ...optional('programs', map(manifest.programs, writtenString)),
+      ...optional('programs', map(manifest.programs, programValue)),
       ...optional('links', map(manifest.links, sourceValue)),
     ],
   });
@@ -130,31 +131,60 @@ function toolchainRange(fields: Fields, toolchain: string): string | undefined {
       );
 }
 
-/** The path to the entry of the program `name` in a manifest's data. */
-export function programEntryPath(name: string): DataPath {
+/** `program` as the schema writes it: a `Program`, its hosts left out where it has none. */
+function programValue({ main, hosts }: PackageProgram): WrittenValue {
+  return {
+    kind: 'struct',
+    type: 'Program',
+    fields: [
+      ['main', writtenString(main)],
+      ...(hosts.length === 0
+        ? []
+        : [['hosts', { kind: 'list', items: hosts.map(writtenString) }] as const]),
+    ],
+  };
+}
+
+/** The path to the program `name` in a manifest's data. */
+function programPath(name: string): DataPath {
   return [
     { kind: 'field', name: 'programs' },
     { kind: 'entry', key: name },
   ];
 }
 
-function programs(fields: Fields): ReadonlyMap<string, string> {
+/** The path to the entry module of the program `name` in a manifest's data. */
+export function programEntryPath(name: string): DataPath {
+  return [...programPath(name), { kind: 'field', name: 'main' }];
+}
+
+/** The path to the host of the program `name` at `index` in a manifest's data. */
+export function programHostPath(name: string, index: number): DataPath {
+  return [...programPath(name), { kind: 'field', name: 'hosts' }, { kind: 'item', index }];
+}
+
+function programs(fields: Fields): ReadonlyMap<string, PackageProgram> {
   const { decoding } = fields;
   return new Map(
     decoding
       .entries(fields.data('programs'), fields.pathOf('programs'))
-      .flatMap(({ key, value, keyPath }) => {
-        const path = programEntryPath(key);
+      .flatMap(({ key, value, path, keyPath }) => {
         if (!isProgramName(key)) {
           decoding.report(keyPath, (span) => packageDiagnostics.invalidProgramName(span, key));
           return [];
         }
-        const entry = decoding.string(value, path);
-        const module = entry === undefined ? undefined : programModuleOf(entry);
-        if (entry !== undefined && module === undefined) {
-          decoding.report(path, (span) => packageDiagnostics.invalidProgramEntry(span, entry));
+        const program = decoding.fields(value, path, 'a Program');
+        if (program === undefined) {
+          return [];
         }
-        return module === undefined ? [] : [[key, module] as const];
+        const main = checked(
+          program,
+          'main',
+          programModuleOf,
+          packageDiagnostics.invalidProgramEntry,
+        );
+        const hosts = decoding.strings(program.data('hosts'), program.pathOf('hosts'));
+        return main === undefined ? [] : [[key, { main, hosts }] as const];
       }),
   );
 }

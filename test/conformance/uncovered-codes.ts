@@ -18,6 +18,10 @@ const lockState =
 const linkGraph =
   'checks the link graph of packages on disk (src/packages/graph/, cli/commands/packages/)';
 
+/** A check of the host modules a program's manifest lists, files on disk. */
+const hostModules =
+  "checks a program's host modules on disk (cli/commands/run-program-hosts.test.ts)";
+
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
   // 03-literals-and-values
@@ -68,6 +72,11 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [6024, linkGraph],
   [6025, lockState],
   [6026, linkGraph],
+  [6027, hostModules],
+  [6028, hostModules],
+  [6029, hostModules],
+  [6030, hostModules],
+  [6031, hostModules],
   // 15-concurrency
   // 16-lifetimes-and-disposal
   // 17-programs-and-the-host

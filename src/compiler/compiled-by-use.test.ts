@@ -78,6 +78,23 @@ describe('a mistake in code a build never uses', () => {
 describe('a mistake in code a build uses', () => {
   const from = (names: string) => `from '/pkg/lib' import ${names}\n`;
 
+  it('is an import naming no module, whose names nothing says the types of', () => {
+    const missing = "from '/pkg/nowhere' import size\n";
+    const own = 'live async fn main() -> String: ';
+    for (const files of [
+      { main: `${missing}${own}size(1)` },
+      { main: `${missing}const held = size(1)\n${own}held` },
+      { main: `${from('text')}${own}text()`, lib: `${missing}fn text() -> String: size(1)` },
+      {
+        main: `${from('text')}const held = text()\n${own}held`,
+        lib: `${missing}fn text() -> String: size(1)`,
+      },
+    ]) {
+      const refused = refusedFor(programOf(files), { starts: main });
+      expect(Object.values(refused ?? {})).toEqual([["'/pkg/nowhere'"]]);
+    }
+  });
+
   it.each([
     [
       'the body of a generic function',

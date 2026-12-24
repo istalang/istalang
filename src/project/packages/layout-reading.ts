@@ -122,7 +122,11 @@ function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout 
   for (const [copy, entry] of lock) {
     if (graph.copies.has(copy)) {
       const folder = vendoredFolderOf(root, entry);
-      copies.set(copy, { folder, files: new Set(vendoredPathsIn(folder)) });
+      copies.set(copy, {
+        folder,
+        source: entry.source.kind,
+        files: new Set(vendoredPathsIn(folder)),
+      });
     }
   }
   const manifests: [CopyPath, Manifest][] = [

@@ -48,3 +48,22 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 ## Smaller changes from P2a's review
 
 - A statement no longer carries its result columns to the host, which never read them; `DbError` lives in `sql/`; each SQLite caller has its own connection. `design.md` §1, §4, §6.
+
+## An unknown database error is retried, not given up on
+
+- **Question:** what a driver makes of an error it doesn't know, such as a file gone read-only.
+- **Decided:** "unavailable" (or "uncertain" during commit), so a once-only write keeps trying, as with a database that is down. A mistake of the driver's own code fails loudly.
+- **Alternatives:** "invalid", which gives up on a write that may have been stored.
+- **Where:** P2a, then P4a.
+
+## A required column referring to its own table
+
+- **Decided:** fine for a key the program gives, since a row can refer to itself; refused for a generated key, as no first row could go in.
+- **Where:** `Schema.of`, P2a.
+
+## Tables that refer to each other are created whole
+
+- **Question:** for `users.team_id` and `teams.owner_id`, the plan held one optional column back and added it afterwards. It took 124 lines and got very slow with many circles.
+- **Decided:** each table is created whole, in any order. Postgres adds the reference as soon as the table it names is there; SQLite needs nothing. A migration then just says "create users, create teams".
+- **Alternatives:** keeping the ordering, with a faster walk.
+- **Where:** `design.md` §7, P2a; P5a and P5b use the same.
