@@ -4,7 +4,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 
 ## Commands
 
-- `npm run verify`: typecheck, lint, every test, build. The slow tier builds `dist` first, because its tests run the build. Run it only if you have made changes that might break it (Only root/lead agents may run it before merge).
+- `npm run verify`: build, typecheck, lint, every test. It builds `dist` first, because `website/` is typechecked and linted against the build (on their own, `typecheck` and `lint` need one); the slow tier builds it again, because its tests run the build. Run it only if you have made changes that might break it (Only root/lead agents may run it before merge).
 - `npm test`: the quick suite, for iterating; it stops at the first failing test (`--bail=1`; pass file paths after `--` to narrow it), builds nothing and skips the slow tier: `src/editor`'s tests, sweeps (`*.sweep.test.ts`: whole-corpus checks) and slow-tier work (`*.slow.test.ts`: the build run as users run it, Git repositories, whole example apps), each costing seconds. Name a test file by its tier (vitest.config.ts).
 - `npm run test:full`: every test, as `verify` runs them: the whole quick tier, then the slow tier only if quick passed, each run to the end so one run shows all of its failures.
 - `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`).

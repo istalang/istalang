@@ -95,7 +95,7 @@ Models have seen little Ista. [The skill](skills/ista/SKILL.md) ships in the pac
 
 ```sh
 npm install
-npm run verify   # typecheck, lint, test, build
+npm run verify   # build, typecheck, lint, test
 ```
 
 - [`docs/spec/`](docs/spec/README.md): the language's specification
