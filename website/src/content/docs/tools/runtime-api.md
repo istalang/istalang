@@ -30,6 +30,7 @@ next:
 | [`ista/clock`](#istaclock) | real time, and a clock you set |
 | [`ista/stdlib`](#createruntime) | what the standard library needs from JavaScript |
 | [`ista/json`](#istajson) | JSON with exact whole numbers |
+| [`ista/externs`](#functions-of-a-package) | using the JavaScript that a package brings for its `extern` functions |
 | [`ista/refusal`](#refusals) | the error for a request that can't be done |
 | [`ista/failure-messages`](#istalive) | the text of a failure that `ista/live` reports |
 
@@ -211,6 +212,24 @@ An `extern live async fn` can give a promise. A promise can't be told that nobod
 
 Take the resolver before your function returns. If you lose it without answering, the program panics and names the function, though maybe not at once: JavaScript has to notice first that nothing holds the resolver.
 
+### Functions of a package
+
+A [package](/reference/packages/) that declares `extern` functions may bring the JavaScript for them. In that file each key is written as the package sees itself, with `/pkg` for its own root, while your program knows the same function by the path you linked the package under. `mountedExterns` turns the one into the other:
+
+```js
+import { readFileSync } from 'node:fs';
+import { mountedExterns } from 'ista/externs';
+import files from '../shared/host/files.js';
+
+const { body } = JSON.parse(readFileSync('./builds/app.json', 'utf8'));
+const externs = {
+  ...mountedExterns(files, '/lib/shared', body.packages),
+  '/pkg/orders.currency': () => 'EUR',
+};
+```
+
+`app.json` is the interface that [`ista build --interface`](/tools/cli/#build) writes. It says where each package's own links lead, which decides the names of the types they share.
+
 ## ista/live
 
 A built program can start itself, without a runtime or a store:
@@ -277,6 +296,7 @@ A request that can't be done is refused with a `Refusal`, and nothing has run. T
 | `unfitJson`, `noJsonForm` | a value doesn't fit its type, or can't be written as JSON |
 | `notPanicked` | only a frozen instance can be retried or ended |
 | `unfitSeed`, `unfitBudget` | the option isn't valid |
+| `unknownPackage`, `unknownExtern` | `mountedExterns` got a path that links no package, or a key that means nothing in that package |
 | `snapshotMismatch` | the saved text doesn't belong to that version |
 
 `reason` lets you handle one of them, here an order that isn't there:

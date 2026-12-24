@@ -95,15 +95,18 @@ An error in a test file, or in code it uses, stops all tests. If no test was fou
 ista run
 ista run reindex
 ista run tools/reindex.ista
+ista run reindex -- lamps chairs
 ista run --store saved --host host.mjs
 ```
 
 Runs a program's `live async fn main()` and prints what it gives, as JSON. Without a name it runs the program `main`, which is `main.ista` unless `package.ista` says otherwise. A name is one from `programs` in [`package.ista`](/reference/packages/). Anything with a `/` in it, or with `.ista` at its end, is a file.
 
+What follows `--` is given to a [`main` that takes arguments](/reference/programs/#main-starts-a-program). The `extern` functions come from the files that `package.ista` lists as the program's [`hosts`](/reference/programs/#several-programs-in-one-package).
+
 | Option | Does |
 | --- | --- |
 | `--store <dir>` | keeps instances in this folder, so the next run carries on with them. Without it, they end with the process |
-| `--host <module>` | takes the `extern` functions from this JavaScript module. Its default export is an object of functions, each under its [key](/reference/externs/) |
+| `--host <module>` | takes the `extern` functions from this JavaScript module, in place of the program's `hosts`. Its default export is an object of functions, each under its [key](/reference/externs/) |
 
 The outcome goes to the standard output, and nothing else does. What the program logs goes to the error stream, one line of JSON each, and so do warnings and panics.
 
@@ -161,7 +164,7 @@ The interface describes a program to its host, so the host needs no list of its 
 | `starts` | the functions a host may start, each with its key and the JSON Schema of its parameters and its result | know what to call, and check what it passes |
 | `externs` | the functions the host must provide, described in the same way | see that none is missing |
 | `types` | every struct and enum that those mention | know the fields of a value |
-| `packages` | the packages in the program, with their versions | record what is in a build |
+| `packages` | the packages in the program, with their versions and where each one's links lead | record what is in a build, and [use a package's own JavaScript](/tools/runtime-api/#functions-of-a-package) |
 | `constants` | the constants you named with `--const`. A function in one is written as its key | take settings or a list of functions from the program |
 
 [Annotations](/reference/annotations/) stand beside what they are written on, so a host can read your own.

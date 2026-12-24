@@ -48,6 +48,7 @@ import {
 } from './module-diagnostics.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
+import { heldPackages } from './program/held-packages.ts';
 import { type ModuleId, packageOfModule } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
 import type { Program } from './program/program.ts';
@@ -173,12 +174,18 @@ export function formattingOf(program: Program, id: ModuleId) {
  */
 type Compilation = { readonly diagnostics: ProgramDiagnostics } & Compiled;
 
+/** A program's `main`, as whoever starts it needs to know it. */
+export interface ProgramMain {
+  /** Whether it takes the program's arguments, an `Array<String>`. */
+  readonly takesArguments: boolean;
+}
+
 type Compiled =
   | {
       readonly kind: 'compiled';
       readonly definition: Definition;
-      /** Whether the entry declares `live async fn main()` (§17.1), which only a run needs. */
-      readonly hasMain: boolean;
+      /** The entry's `live async fn main` (§17.1), where it declares one, which only a run needs. */
+      readonly main: ProgramMain | undefined;
       /** Its interface, when asked to describe it (`ista build --interface`). */
       readonly described?: DescribedBuild;
     }
@@ -270,11 +277,10 @@ function compiledUsing(
 ): Compiled {
   // A build needs no `main`: a host starts it by key, and only `ista run` starts `main` (§17.3).
   const main = mainOf(program, entry);
-  const hasMain = main !== undefined;
   const names = starts === undefined ? undefined : { entry, written: starts };
   if (describe !== undefined) {
     const roots = { main, names, constants: describe.constants };
-    return compiledDescribed(program, roots, hasMain, used);
+    return compiledDescribed(program, roots, used);
   }
   const { definition, unnamed, clashes } = lowerStarts(checkerOf(program), main, {
     names,
@@ -284,9 +290,13 @@ function compiledUsing(
     refusedStarts({ unnamed, clashes }) ?? {
       kind: 'compiled',
       definition: optimize(definition),
-      hasMain,
+      main: programMain(main),
     }
   );
+}
+
+function programMain(main: FunctionDeclaration | undefined): ProgramMain | undefined {
+  return main && { takesArguments: main.parameters.length > 0 };
 }
 
 /** Why a build's starts can't be listed: names naming none, then keys naming several. */
@@ -301,12 +311,7 @@ function refusedStarts({
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
-function compiledDescribed(
-  program: Program,
-  roots: DescribedRoots,
-  hasMain: boolean,
-  used: UsedCode,
-): Compiled {
+function compiledDescribed(program: Program, roots: DescribedRoots, used: UsedCode): Compiled {
   const lowered = describeProgram(checkerOf(program), roots, { used });
   const refused = refusedStarts(lowered);
   if (refused !== undefined) {
@@ -320,13 +325,13 @@ function compiledDescribed(
   return {
     kind: 'compiled',
     definition,
-    hasMain,
+    main: programMain(roots.main),
     described: {
       leaves: leaves && {
         ...leaves,
         program: { ...leaves.program, definition: optimize(leaves.program.definition) },
       },
-      interfaceOf: (written) => interfaceOf({ packages: program.packages, written }),
+      interfaceOf: (written) => interfaceOf({ packages: heldPackages(program), written }),
     },
   };
 }
@@ -418,7 +423,7 @@ export function constantReadingOf(
   return { value: { kind: 'computed', data: dataOf(form, checker), spanOf }, imports, start };
 }
 
-/** The `live async fn main()` that `entry` declares (§17.1). */
+/** The `live async fn main` that `entry` declares (§17.1). */
 export function mainOf(program: Program, entry: ModuleId): FunctionDeclaration | undefined {
   const entity = bindProgram(program).exportsOf(entry).get(entryFunction);
   const { tree } = programModule(program, entry);

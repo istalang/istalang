@@ -15,12 +15,11 @@
  */
 
 import {
+  importedPlace,
   importPathOf,
   modulePlaceOf,
   noMounts,
   type PackageMounts,
-  placeOfImport,
-  resolvedImportPath,
   spelledModulePlace,
 } from '../../foundation/language/names/import-paths.ts';
 import { type CopyPath, rootCopy } from '../../foundation/language/names/package-paths.ts';
@@ -75,8 +74,7 @@ export function importedModuleId(
   mounts: PackageMounts = noMounts,
 ): ModuleId | undefined {
   const read = importPathOf(path);
-  const target = read === undefined ? undefined : resolvedImportPath(importer, read);
-  const place = target === undefined ? undefined : placeOfImport(target, mounts);
+  const place = read === undefined ? undefined : importedPlace(read, importer, mounts);
   return place === undefined || place.path.length === 0
     ? undefined
     : moduleIdOf(spelledModulePlace(place));

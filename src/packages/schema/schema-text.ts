@@ -13,7 +13,7 @@ import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 
 /** A type `/std/package` declares. */
-type SchemaType = 'Package' | 'Source' | 'Lock' | 'Locked' | 'Pinned';
+type SchemaType = 'Package' | 'Program' | 'Source' | 'Lock' | 'Locked' | 'Pinned';
 
 /** A struct's or a variant's fields, by name, in the order they are written. */
 type WrittenFields = readonly (readonly [string, WrittenValue])[];

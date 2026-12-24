@@ -78,14 +78,24 @@ describe('ista run', () => {
     ['no main at all', 'fn helper() -> Int: 1\n'],
     ['a generic main', 'live async fn main<T>() -> T?: none\n'],
     ['a main that is not async', 'fn main() -> Int: 1\n'],
-    ['a main that takes parameters', 'live async fn main(n: Int): n\n'],
+    ['a main that takes a number', 'live async fn main(n: Int): n\n'],
+    ['a main that takes a list of numbers', 'live async fn main(ns: Array<Int>): 1\n'],
+    [
+      'a main that takes more than its arguments',
+      'live async fn main(a: Array<String>, b: Int = 1): b\n',
+    ],
+    ['a main that collects its arguments', 'live async fn main(...args: Array<String>): 1\n'],
+    [
+      'a main that takes its arguments by reference',
+      'live async fn main(args: &Array<String>): 1\n',
+    ],
     ['an ista main', 'ista async fn main() -> Int: 1\n'],
   ])('refuses an entry with %s', async (_case, text) => {
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run).toEqual({
       code: 1,
       out: '',
-      err: "ista: main.ista declares no 'live async fn main()'.\n",
+      err: "ista: main.ista declares no 'live async fn main()' or 'main(args: Array<String>)'.\n",
     });
   });
 

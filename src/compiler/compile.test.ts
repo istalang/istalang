@@ -269,13 +269,13 @@ describe('compileProgram', () => {
   it('builds a program with no main whole, saying it has none, which only a run needs', () => {
     expect(compileProgram(noMain, idOf('main'))).toMatchObject({
       kind: 'compiled',
-      hasMain: false,
+      main: undefined,
     });
   });
 
   it("takes no unmarked 'async fn main()' for main: it is generic over its mark (§9.2)", () => {
     const unmarked = stdProgramOf({ main: 'async fn main() -> Int: 1' });
-    expect(compileProgram(unmarked, idOf('main'))).toMatchObject({ hasMain: false });
+    expect(compileProgram(unmarked, idOf('main'))).toMatchObject({ main: undefined });
   });
 
   it("names an unmarked async head's implicit mark as its code's, `async` (§9.2)", () => {

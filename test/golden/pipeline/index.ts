@@ -13,7 +13,7 @@
  */
 
 import { join } from 'node:path';
-import { loadHostModule } from '../../../src/cli/host-module.ts';
+import { loadHostModule } from '../../../src/cli/hosts/host-module.ts';
 import { overCheckedStd } from '../../../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';

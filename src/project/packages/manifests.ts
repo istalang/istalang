@@ -69,12 +69,10 @@ export function readManifest(
   }
   const loader = fileLoader(place, files);
   const program = schemaProgram(manifest, loader, [
-    manifestCheck(
-      rootManifest,
-      toolchainVersion(),
-      (path) => loader(path, rootManifest) !== undefined,
+    manifestCheck(rootManifest, toolchainVersion(), {
+      isModule: (path) => loader(path, rootManifest) !== undefined,
       links,
-    ),
+    }),
   ]);
   if (diagnoseModule(program, rootManifest).diagnostics.some(isError)) {
     return { kind: 'invalid', program };

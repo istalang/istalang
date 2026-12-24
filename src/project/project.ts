@@ -21,8 +21,15 @@ import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
 import { stdBase } from '../stdlib/std-base.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';
-import { fileLoader, fileModuleOf, locateFile, type NoModule } from './file-loader.ts';
+import {
+  fileLoader,
+  fileModuleOf,
+  locateFile,
+  type NoModule,
+  type ProjectPlace,
+} from './file-loader.ts';
 import { manifestFileName, packageRootOf, rootLock, rootManifest } from './package-root.ts';
+import { hostFileOf } from './packages/host-files.ts';
 import { packageLayoutOf } from './packages/layout-reading.ts';
 import { lockfileAt } from './packages/manifests.ts';
 import type { PackageLayout } from './packages/package-layout.ts';
@@ -37,6 +44,8 @@ export interface Unloadable {
 }
 
 export interface Project {
+  /** Where its files are, its packages' copies included. */
+  readonly place: ProjectPlace;
   /** The program of the modules named, the package's manifest and lockfile beside them. */
   readonly program: Program;
   /** The modules the given paths load, in their order. */
@@ -119,12 +128,11 @@ export function loadProject(
       ],
       ...stdEnvironment([loader], stdSources),
       constantChecks: [
-        manifestCheck(
-          rootManifest,
-          toolchainVersion(),
-          (path) => loader(path, rootManifest) !== undefined,
-          packages.problems,
-        ),
+        manifestCheck(rootManifest, toolchainVersion(), {
+          isModule: (path) => loader(path, rootManifest) !== undefined,
+          noHostAt: noHostIn(place, files),
+          links: packages.problems,
+        }),
         lockCheck(rootLock),
       ],
       dataModules: [rootManifest, rootLock],
@@ -138,11 +146,26 @@ export function loadProject(
     typeof found === 'string' ? [{ path, reason: found }] : [],
   );
   return {
+    place,
     program,
     named: [
       ...new Set(roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found.id]))),
     ],
     unloadable,
+  };
+}
+
+/**
+ * Why the project at `place` has no host at a path its manifest names, if so; undefined where its
+ * packages didn't resolve, which say so themselves and hold no host to find.
+ */
+function noHostIn(place: ProjectPlace, files: ProjectFiles) {
+  if (place.packages.problems.length > 0) {
+    return;
+  }
+  return (path: string) => {
+    const host = hostFileOf(path, place, files);
+    return typeof host === 'string' ? host : undefined;
   };
 }
 

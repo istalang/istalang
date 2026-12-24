@@ -16,7 +16,7 @@ import { ista } from '../cli.test-kit.ts';
 /** A manifest for the package `name`, with `extra` lines (already indented) after its fields. */
 function manifest(name: string, ...extra: string[]): string {
   return [
-    "from '/std/package' import Package",
+    "from '/std/package' import Package, Program",
     'const package = Package:',
     `  name: "github.com/acme/${name}"`,
     '  version: "1.0.0"',
@@ -147,7 +147,7 @@ describe('ista build', () => {
 
     const wrongOut = join(outputs, 'wrong.mjs');
     const wrong = project({
-      'package.ista': manifest('outer', '  programs:', '    "a/b": "/pkg/main"'),
+      'package.ista': manifest('outer', '  programs:', '    "a/b": Program{main: "/pkg/main"}'),
       'main.ista': namesItsPackage,
     });
     const run = await ista(wrong, 'build', '--out', wrongOut);
