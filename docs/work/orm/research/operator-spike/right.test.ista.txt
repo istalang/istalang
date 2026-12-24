@@ -1,0 +1,19 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from './lib' import *
+struct User { id: Int, name: String, nick: String?, age: Int?, visits: Int }
+const users = Table<User>{name: "users"}
+fn all(admin: Bool, min: Int) -> Array<String>:
+  [
+    query(from: users, where: expr { 3 == it.id }).sql
+    query(from: users, where: expr { 18 < it.visits < 65 }).sql
+    query(from: users, where: expr { admin or it.id == 3 }).sql
+    query(from: users, where: expr { it.id == 3 or admin }).sql
+    query(from: users, where: expr { min > 5 and it.id == min + 1 }).sql
+    query(from: users, where: expr { it.id in [1, 2, 3].filter(fn x: x > 1) }).sql
+    query(from: users, where: expr { it.age == it.visits }).sql
+    query(from: users, where: expr { it.visits == it.age or none == it.age }).sql
+    query(from: users, where: expr { it.visits == it.id }).sql
+  ]
+@Suite{"n"}
+fn s() -> Array<Test>: [test("sql", go)]
+fn go(): assertEq(all(true, 3), [])

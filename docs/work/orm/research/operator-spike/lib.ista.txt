@@ -43,3 +43,6 @@ fn update<R: {}>(table: Table<R>, set: inert fn(Patch<R>), where: inert fn(Cols<
   const p = Patch<R>{sets: new Sets{list: []}, cols: Cols{alias: "u"}}
   set(p)
   `update ${table.name} u set ${p.sets->list.join(", ")} where ${where(p.cols).sql}`
+fn op_less<T>(self: Expr<T>, other: Expr<T?>) -> Expr<Bool>: Expr{sql: `${self.sql} < ${other.sql}`}
+fn op_and(self: Expr<Bool>, value: Bool) -> Expr<Bool>: Expr{sql: `(${self.sql} and ?)`}
+fn op_or(self: Expr<Bool>, value: Bool) -> Expr<Bool>: Expr{sql: `(${self.sql} or ?)`}

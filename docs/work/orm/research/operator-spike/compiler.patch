@@ -1,12 +1,12 @@
 diff --git a/src/compiler/checker/constructs/expressions/operators/operators.ts b/src/compiler/checker/constructs/expressions/operators/operators.ts
-index 04a956ed79..0e9f08f11d 100644
+index 04a956ed79..e11f5555f3 100644
 --- a/src/compiler/checker/constructs/expressions/operators/operators.ts
 +++ b/src/compiler/checker/constructs/expressions/operators/operators.ts
 @@ -46,6 +46,7 @@ import { checkNullish } from '../access/optionals.ts';
  import { literalAt } from '../literals/literal-types.ts';
  import { stoppedOperation } from '../stopped-operations.ts';
  import { checkEquality } from './decided-conditions.ts';
-+import { declaresOperator, overloaded } from './overloaded.ts';
++import { declaresOperator, overloaded, reflected } from './overloaded.ts';
  import { applied, type Operand, resolveOperator, unaryApplied } from './operator-calls.ts';
  
  export function checkBinary(context: BodyContext, node: Binary, expected: Type | undefined): Type {
@@ -36,15 +36,15 @@ index 04a956ed79..0e9f08f11d 100644
      narrowing.recordOutcomes(node, { whenTrue: operand.whenFalse, whenFalse: operand.whenTrue });
      context.decisions.testAs(node, checkedCondition(node.operand, context.sugars), true);
      return boolType;
-@@ -101,11 +108,23 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type):
+@@ -101,14 +108,36 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type):
   * `node`, `and` where `all`, else `or`: its right side checked where its left decides nothing yet,
   * and its outcomes noted: holding where both hold, for `and`, failing where either fails.
   */
 -function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
 +function checkLogic(context: BodyContext, node: Binary, all: boolean, expected?: Type): Type {
    const { narrowing } = context;
-   const outcomesOf = (side: Expression) =>
-     narrowing.outcomes(side, () => context.expect(side, boolType));
+-  const outcomesOf = (side: Expression) =>
+-    narrowing.outcomes(side, () => context.expect(side, boolType));
 -  const left = outcomesOf(node.left);
 +  let given: Type = boolType;
 +  const own = () => declaresOperator(context, node.operator, given);
@@ -59,10 +59,26 @@ index 04a956ed79..0e9f08f11d 100644
 +    ];
 +    return overloaded(context, node, node.operator, operands, expected);
 +  }
++  let second: Type = boolType;
++  const ownRight = () => declaresOperator(context, node.operator, second);
    const right = narrowing.within(all ? left.whenTrue : left.whenFalse, () =>
-     outcomesOf(node.right),
+-    outcomesOf(node.right),
++    narrowing.outcomes(node.right, () => {
++      second = context.settled(node.right);
++      if (!ownRight()) context.fit(second, boolType, node.right);
++    }),
    );
-@@ -120,6 +139,7 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
++  if (ownRight()) {
++    const operands = [
++      { node: node.left, type: given },
++      { node: node.right, type: second },
++    ] as const;
++    return reflected(context, node, node.operator, operands, expected);
++  }
+   narrowing.recordOutcomes(
+     node,
+     all
+@@ -120,6 +149,7 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
      [checkedCondition(node.left, context.sugars), checkedCondition(node.right, context.sugars)],
      all,
    );
@@ -70,7 +86,7 @@ index 04a956ed79..0e9f08f11d 100644
  }
  
  /**
-@@ -130,6 +150,10 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
+@@ -130,12 +160,19 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
  function checkComparison(context: BodyContext, node: Comparison): Type {
    const { operator } = node;
    const left = { node: node.left, type: context.expression(node.left) };
@@ -81,7 +97,16 @@ index 04a956ed79..0e9f08f11d 100644
    const rightExpected = isImplicitOperator(operator) ? undefined : left.type;
    const right = { node: node.right, type: context.expression(node.right, rightExpected) };
    const stopped = stoppedOperation(context, node, [left, right]);
-@@ -147,6 +171,9 @@ function checkComparison(context: BodyContext, node: Comparison): Type {
+   if (stopped !== undefined) {
+     return stopped;
+   }
++  if (declaresOperator(context, operator, right.type)) {
++    return reflected(context, node, operator, [left, right]);
++  }
+   if (!isImplicitOperator(operator)) {
+     checkEquality(context, left, right, node);
+     return boolType;
+@@ -147,6 +184,9 @@ function checkComparison(context: BodyContext, node: Comparison): Type {
      operator,
      arguments: membership ? [right, left] : [left, right],
    });
@@ -93,10 +118,10 @@ index 04a956ed79..0e9f08f11d 100644
    }
 diff --git a/src/compiler/checker/constructs/expressions/operators/overloaded.ts b/src/compiler/checker/constructs/expressions/operators/overloaded.ts
 new file mode 100644
-index 0000000000..33336197a8
+index 0000000000..00fc1f1905
 --- /dev/null
 +++ b/src/compiler/checker/constructs/expressions/operators/overloaded.ts
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,55 @@
 +/** SPIKE: the comparison and logical operators a type declares for itself. */
 +import type { Expression } from '../../../../syntax/expressions/index.ts';
 +import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
@@ -104,7 +129,7 @@ index 0000000000..33336197a8
 +import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 +import { takesAsSelf } from '../../../resolution/choosing/members/receivers.ts';
 +import type { Type } from '../../../types/type/index.ts';
-+import { resolveOperator } from './operator-calls.ts';
++import { type Operand, resolveOperator } from './operator-calls.ts';
 +
 +export const overloadable: { readonly [op: string]: string } = {
 +  '==': 'op_equal', '!=': 'op_notEqual', '<': 'op_less', '<=': 'op_lessOrEqual',
@@ -120,6 +145,22 @@ index 0000000000..33336197a8
 +      takesAsSelf(context.checker, each, left),
 +    )
 +  );
++}
++
++/** SPIKE: sites whose operands are passed flipped, the right one declaring the operator. */
++export const flipped = new WeakSet<object>();
++const mirror: { readonly [op: string]: string } = { '<': '>', '<=': '>=', '>': '<', '>=': '<=' };
++
++/** `a op b` where only `b` declares it: `b op' a`. */
++export function reflected(
++  context: BodyContext,
++  site: ResolvedSite,
++  op: string,
++  [left, right]: readonly [Operand, Operand],
++  expected?: Type,
++): Type {
++  flipped.add(site);
++  return overloaded(context, site, mirror[op] ?? op, [right, left], expected);
 +}
 +
 +export function overloaded(
@@ -197,22 +238,31 @@ index 10fd8ca862..6595e30570 100644
   * The variants of an enum the value `from` holds (proposal 19, Rule 3): those its read was
   * recorded to hold (a copy), or the one a variant's constructor builds, called or named alone.
 diff --git a/src/compiler/checker/rules/flow/build/expressions/control.ts b/src/compiler/checker/rules/flow/build/expressions/control.ts
-index 0712d723be..52a32b02c9 100644
+index 0712d723be..f90b647526 100644
 --- a/src/compiler/checker/rules/flow/build/expressions/control.ts
 +++ b/src/compiler/checker/rules/flow/build/expressions/control.ts
-@@ -170,6 +170,11 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
+@@ -33,6 +33,7 @@ import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
+ import { unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
+ import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
+ import { boolType } from '../../../../types/type/primitives.ts';
++import { flipped } from '../../../../constructs/expressions/operators/overloaded.ts';
+ import type { FlowBuilder } from '../builder/flow-builder.ts';
+ import { implicitCall, resolvedCall } from '../implicit-calls.ts';
+ import { matchPattern } from '../parts.ts';
+@@ -170,6 +171,12 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
    }
    const left = builder.expression(node.left);
    const result = builder.temporaryOf(node);
 +  const own = builder.body.resolved.get(node);
 +  if (own !== undefined) {
-+    const passed = [left, builder.expression(node.right)];
++    const right = builder.expression(node.right);
++    const passed = flipped.has(node) ? [right, left] : [left, right];
 +    return resolvedCall(builder, own, { site: node, passed, into: result });
 +  }
    if (isComparison(node)) {
      const right = builder.expression(node.right);
      const decided = builder.decided(node);
-@@ -211,7 +216,7 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
+@@ -211,7 +218,7 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
  export function unaryFlow(builder: FlowBuilder, node: Unary): ValueId {
    const operand = builder.expression(node.operand);
    const into = builder.temporaryOf(node);

@@ -1,0 +1,7 @@
+from './lib' import *
+struct User { id: Int, name: String }
+const users = Table<User>{name: "users"}
+const a = query(from: users, where: expr { "x" == it.id })
+const b = query(from: users, where: expr { 5 and it.id == 3 })
+const c = query(from: users, where: expr { it.id == it.name })
+const d = query(from: users, where: expr { none == it.id })
