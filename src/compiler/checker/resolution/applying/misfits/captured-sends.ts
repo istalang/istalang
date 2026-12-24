@@ -8,19 +8,19 @@
  * it (§17.1).
  */
 
-import { localFunctionOf } from '../../../binder/entities/variables.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
-import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { typeText } from '../../types/text/type-text.ts';
-import { isCapturableBy } from '../../types/traits/derived/sendability.ts';
-import { modifiersOf } from '../../types/type/functions/function-qualifiers.ts';
-import { functionType } from '../../types/type/functions/function-types.ts';
-import type { FunctionType, Type } from '../../types/type/index.ts';
-import { cellTypeOf } from '../../types/type/well-known.ts';
+import { localFunctionOf } from '../../../../binder/entities/variables.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
+import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { NestedFunction } from '../../../surface/body/checked-function.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { isCapturableBy } from '../../../types/traits/derived/sendability.ts';
+import { modifiersOf } from '../../../types/type/functions/function-qualifiers.ts';
+import { functionType } from '../../../types/type/functions/function-types.ts';
+import type { FunctionType, Type } from '../../../types/type/index.ts';
+import { cellTypeOf } from '../../../types/type/well-known.ts';
 
 /**
  * Reports each value the closure `node` captures beyond the sendability of `expected`, a sendable

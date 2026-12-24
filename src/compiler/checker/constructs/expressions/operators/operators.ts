@@ -12,13 +12,13 @@
  * - `==` and `!=` are built in (constructs/patterns/equality.ts). The left side's type is what the
  *   right one is expected to have, so `x == none` reads naturally. One whose sides' types fix its
  *   value is decided (constructs/expressions/operators/decided-conditions.ts).
- * - A comparison with a value of a recording type (resolution/choosing/recording-types.ts) calls the
- *   function that type declares instead, whatever it gives: the left operand's type decides, else the
- *   right's, the comparison then read from there, `18 < c` as `c > 18`. `!=` and `not in` call its
- *   `op_not` on what `==` and `in` recorded.
- *   Rejected: overloads taking the recorded value second, `(value: T, self: Expr<T>)` beside
- *   `(self: Expr<T>, value: T)`, which clash (5105), and one over `T | Expr<T>` on both sides, which
- *   infers no `T` from two recorded values.
+ * - A comparison with a value of a recording type (resolution/choosing/members/recording-types.ts)
+ *   calls the function that type declares instead, whatever it gives: the left operand's type
+ *   decides, else the right's, the comparison then read from there, `18 < c` as `c > 18`. `!=` and
+ *   `not in` call its `op_not` on what `==` and `in` recorded. Rejected: overloads taking the
+ *   recorded value second, `(value: T, self: Expr<T>)` beside `(self: Expr<T>, value: T)`, which
+ *   clash (5105), and one over `T | Expr<T>` on both sides, which infers no `T` from two recorded
+ *   values.
  * - `and`, `or` and `not` are logic.ts's.
  * - `??` works on optionals (access/optionals.ts).
  * - An operator that calls a function gives it the type expected of its result, as a call does,
@@ -44,7 +44,10 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { implicitCall, implicitOperatorCall } from '../../../resolution/applying/implicit.ts';
-import { isRecording, recordingCandidates } from '../../../resolution/choosing/recording-types.ts';
+import {
+  isRecording,
+  recordingCandidates,
+} from '../../../resolution/choosing/members/recording-types.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, errorType, isPrimitive } from '../../../types/type/primitives.ts';

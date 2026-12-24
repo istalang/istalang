@@ -5,8 +5,8 @@
  *   calls. The right side of `and` runs where its left holds, of `or` where it fails, and each reads
  *   the facts that teaches (proposal 19, Rule 2): its outcomes are its sides' composed. A right side
  *   that records is given where it runs, so the whole is a `Bool` or that.
- * - On a recorded value (resolution/choosing/recording-types.ts) each calls the function its type
- *   declares, `and` and `or` computing both sides, neither teaching a fact.
+ * - On a recorded value (resolution/choosing/members/recording-types.ts) each calls the function
+ *   its type declares, `and` and `or` computing both sides, neither teaching a fact.
  * - A left side that may be either, `flag or c`, does as the one it is when the program runs.
  *
  * Rejected: turning `flag or c` into `c or flag`, so its function decides. It computes `c` where
@@ -17,11 +17,13 @@
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Binary, Unary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Facts, Outcomes } from '../../../contexts/narrowing-facts.ts';
-import { type RecordedSide, recordedSide } from '../../../resolution/choosing/recording-types.ts';
+import { isRecording } from '../../../resolution/choosing/members/recording-types.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { boolType, errorType } from '../../../types/type/primitives.ts';
+import { membersOf, type Type } from '../../../types/type/index.ts';
+import { baseOf } from '../../../types/type/literals.ts';
+import { boolType, errorType, isPrimitive } from '../../../types/type/primitives.ts';
 import { checkedCondition } from '../../narrowing/index.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { operandType, resolveRecorded } from './operator-calls.ts';
@@ -41,6 +43,24 @@ export function checkNot(context: BodyContext, node: Unary, expected: Type | und
   const operand = { node: node.operand, type: recorded.type };
   const called = resolveRecorded(context, { site: node, operands: [operand], expected });
   return recorded.always ? called : eitherOf(context, [type, called]);
+}
+
+/**
+ * The recording type a side of `and`, `or` or `not` holds, and whether it is always of it, rather
+ * than a `Bool` at times, as `flag or c` is; undefined for a side of any other type.
+ */
+interface RecordedSide {
+  readonly type: Type;
+  readonly always: boolean;
+}
+
+function recordedSide(checker: CheckerContext, type: Type): RecordedSide | undefined {
+  const members = membersOf(type);
+  const others = members.filter((member) => !isPrimitive(baseOf(member), 'Bool'));
+  const [recorded] = others;
+  return recorded !== undefined && others.length === 1 && isRecording(checker, recorded)
+    ? { type: recorded, always: members.length === 1 }
+    : undefined;
 }
 
 /** A side of `and`, `or` or `not`, checked: what it teaches, its type, and what of it records. */

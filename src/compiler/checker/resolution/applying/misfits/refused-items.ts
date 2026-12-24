@@ -7,18 +7,18 @@
  * are, where any other's is known only as the items agree on one.
  */
 
-import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { isBelow } from '../../types/algebra/questions.ts';
-import { typeBoundOf } from '../../types/conditions/reading/guarantees.ts';
-import { substitute } from '../../types/parts/substitution.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
-import { typeText } from '../../types/text/type-text.ts';
-import { type Type, typeParameterOf } from '../../types/type/index.ts';
-import { arrayElement } from '../../types/type/well-known.ts';
-import { writtenLiteral } from '../../types/written/written-literals.ts';
-import type { Application } from '../choosing/choice.ts';
+import { type Expression, unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { isBelow } from '../../../types/algebra/questions.ts';
+import { typeBoundOf } from '../../../types/conditions/reading/guarantees.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { type Type, typeParameterOf } from '../../../types/type/index.ts';
+import { arrayElement } from '../../../types/type/well-known.ts';
+import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import type { Application } from '../../choosing/choice.ts';
 
 /** Reports each literal item of `node`, given for `declared`, that its bound refuses; whether any. */
 export function explainedItems(

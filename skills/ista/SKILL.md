@@ -121,7 +121,7 @@ fn listed<T: Named>(items: Array<T>) -> String: items.map(fn item: item.name()).
 struct Stack<T> { _items: Array<T> = [] }
 fn Stack.of<T>(items: Array<T>) -> Stack<T>: Stack{_items: items}   # static: Stack.of([1])
 fn push<T>(self: &Stack<T>, esc item: T): self._items.push(item)        # `esc`: the function keeps it
-fn op_add<T>(left: Stack<T>, right: Stack<T>) -> Stack<T>:              # `a + b`; also op_index `s[k]`, op_compare `<`
+fn op_add<T>(left: Stack<T>, right: Stack<T>) -> Stack<T>:              # `a + b`; also op_index `s[k]`, op_compare `<`; op_equal: types.md
   Stack{_items: [...left._items, ...right._items]}
 fn iterate<T>(self: Stack<T>): self._items.iterate()                    # `for x in stack`
 fn includes<T>(self: Stack<T>, item: T) -> Bool: item in self._items    # `item in stack`

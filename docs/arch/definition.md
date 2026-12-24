@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-14
-last_updated: 2026-12-22
+last_updated: 2026-12-25
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -324,9 +324,10 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | A chain `a < b == c` (§10.2) | each operand evaluated once, in order; per link, `equal` (and `not` for `!=`) or a `call` to the `op_compare` made at its right operand and `order`, then a `branch` to the chain's end when it fails |
 | `<`, `<=`, `>`, `>=` (§10.2) | an `op_compare` call, then `order` |
 | `==`, `!=` (§10.2) | `equal`, plus `not` for `!=` |
+| A comparison, `and`, `or` or `not` of a recorded value (§10.2) | both operands, then a `call` to the function its type declares, the recorded operand first; `!=` and `not in` add a `call` to its `op_not`; one whose left side may be a `Bool` tests the member first, and `branch`es as `and` and `or` do where it is |
 | `not`, `and`, `or` (§10.2) | `not`; `branch` (short-circuit) |
 | `x[k]`, slicing (§10.2) | a call to the resolved `op_index` |
-| `x[k] = v`, `a[k].b = v`, `x[k] += 1` (§10.2) | an `op_setIndex` call taking the container by `&`; a deeper write into an `Array`'s or a `Map`'s element is a `store` through an `element` step, and into any other container's reads each element with `op_index` when it writes and writes it back with `op_setIndex` (Places); compound forms call `op_index` and the operator first |
+| `x[k] = v`, `a[k].b = v`, `x[k] += 1` (§10.2) | an `op_setIndex` call taking the container by `&`, or by value where it is declared so; a deeper write into an `Array`'s or a `Map`'s element is a `store` through an `element` step, and into any other container's reads each element with `op_index` when it writes and writes it back with `op_setIndex` (Places); compound forms call `op_index` and the operator first |
 | `T(x)` (§8.4) | a call to `T.from` |
 | Trait-constrained calls, `T.zero()` (§8.2) | resolved per instantiation; plain calls |
 | `for x in c` (§8.4, §11.1) | a call to `iterate`, then a loop calling the cursor it gives, a function value, until a `switch` on the `Step` it gives finds `Done`; each `Next`'s value is the item |

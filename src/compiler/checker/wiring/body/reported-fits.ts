@@ -16,7 +16,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { explainedFunctionValue } from '../../resolution/applying/function-value-misfits.ts';
+import { explainedFunctionValue } from '../../resolution/applying/misfits/function-value-misfits.ts';
 import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';

@@ -45,8 +45,9 @@ fn bill(goods: Money, shipping: Money, fee: Money) -> Money: goods + shipping + 
 | `<<` `>>` | `op_shiftLeft` `op_shiftRight` | `Shiftable` |
 | `x[k]`, `x[k] = v` | `op_index`, `op_setIndex` | `Indexable`, `IndexAssignable` |
 | `x(…)` | `op_call` | none |
+| `==`, `and`, `or`, `not`, to build a condition | `op_equal`, `op_and`, `op_or`, `op_not` | none |
 
-`==` already works on every type, by comparing the contents, and can't be changed. Neither can `and`, `or`, `not` and `=`. There are no new operators, and `*` always binds tighter than `+`, so a line can be read without knowing its types. `in`, `for` and `Type(x)` call functions as well, which [Traits the language uses](/reference/built-in-traits/) lists.
+`==` already works on every type, by comparing the contents, and no function gives it another answer. A type can only make it build something, [as below](#conditions-as-values). `=` can't be changed at all. There are no new operators, and `*` always binds tighter than `+`, so a line can be read without knowing its types. `in`, `for` and `Type(x)` call functions as well, which [Traits the language uses](/reference/built-in-traits/) lists.
 
 ## Ordering
 
@@ -114,6 +115,32 @@ fn op_index<K in "name" | "city">(self: Row, key: K) -> String: self.cells[key]
 
 fn label(row: Row) -> String: `${row.name}, ${row["city"]}`
 ```
+
+An assignment works the same way: with an `op_setIndex` whose key is such a parameter, `row.name = "Ada"` calls it. If the value only holds a handle to what it changes, as a form's draft does, `op_setIndex` may take it without `&`, and then a `const` can be written through too.
+
+## Conditions as values
+
+A database filters rows by a condition it reads as text, so the program has to build that text rather than compare anything. A type can say that its `==`, `<`, `and`, `or` and `not` do so. Here a column records what it is compared with:
+
+```ista
+struct Column<T> { text: String }
+
+fn op_equal<T: Stringable>(self: Column<T>, value: T) -> Column<Bool>:
+  Column{text: `${self.text} = ${value}`}
+fn op_less<T: Stringable>(self: Column<T>, value: T) -> Column<Bool>:
+  Column{text: `${self.text} < ${value}`}
+fn op_and(self: Column<Bool>, other: Column<Bool>) -> Column<Bool>:
+  Column{text: `${self.text} and ${other.text}`}
+
+fn cheapRed(color: Column<String>, price: Column<Int>) -> String:
+  const filter = color == "red" and price < 20
+  filter.text                            # color = red and price < 20
+```
+
+- The functions stand in the file of the type, and none may give a `Bool`. So `if color == "red":` is an error, because nothing was compared.
+- The type has only the operators it declares. `price > 20` is an error here, since there is no `op_greater`; `op_lessOrEqual` and `op_greaterOrEqual` are the other two. `!=` uses `op_equal` and then `op_not`.
+- The column may stand on either side: `20 > price` reads as `price < 20`.
+- A `Bool` on the left of `and` and `or` still decides first. With `wanted: Int?`, the condition `wanted == none or price == wanted` is `true` when nothing is wanted, so a filter can be left out.
 
 ## Calling a value
 

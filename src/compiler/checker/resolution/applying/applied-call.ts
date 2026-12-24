@@ -57,9 +57,9 @@ import {
   recordArgumentKeys,
   withSolvedTypes,
 } from './argument-fit.ts';
-import { explainedCaptures } from './captured-sends.ts';
 import { hintLiteralsSettledOnBound } from './literal-settled-on-bound.ts';
-import { explainedItems } from './refused-items.ts';
+import { explainedCaptures } from './misfits/captured-sends.ts';
+import { explainedItems } from './misfits/refused-items.ts';
 import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */

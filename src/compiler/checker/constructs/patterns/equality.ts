@@ -34,7 +34,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { mayRecord } from '../../resolution/choosing/recording-types.ts';
+import { isRecording } from '../../resolution/choosing/members/recording-types.ts';
 import { comparisonOf } from '../../surface/body/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue, isBelow } from '../../types/algebra/questions.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
@@ -99,6 +99,11 @@ export function equalityOf(
     decided: decides ? decidedEquality(rules, left, right) : undefined,
     tested: keepsValues ? valueTested(left, right) : undefined,
   };
+}
+
+/** Whether a value of `type` may be of a recording type: it is one, or a union holding one. */
+function mayRecord(checker: CheckerContext, type: Type): boolean {
+  return membersOf(type).some((member) => isRecording(checker, member));
 }
 
 /** Whether `side` may hold a recorded value, which `other`, no `none`, can't be compared with. */
