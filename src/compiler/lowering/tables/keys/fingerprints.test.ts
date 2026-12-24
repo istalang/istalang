@@ -283,6 +283,37 @@ describe('an ista instance’s fingerprint', () => {
   // Known issue (TODO.md, "a fingerprint covers an `implements` clause"): a clause is checked and gives
   // the type nothing (§8.2), so it should refuse no snapshot. Once fixed, this test goes red: make it a
   // plain `it`, and compare fingerprints in test/implements-clauses.sweep.test.ts again.
+  it('holds with a union it reaches spelled in another order elsewhere', () => {
+    const alone = `
+${runtimeImport}
+
+ista async fn late(value: Int | String) -> Int:
+  await runtime.commit()
+  match value:
+    case Int as n: n
+    case String: 0
+
+live async fn main() -> Int:
+  ${contextRun('late(1)')}
+  1
+`;
+    const early = `ista async fn early(value: String | Int) -> Int:
+  await runtime.commit()
+  2
+
+live async fn main() -> Int:
+  ${contextRun('early(1)')}
+`;
+    const fingerprintOfLate = (text: string) => {
+      const definition = compiled(text);
+      const [key] = [...namesOf(definition)].find(([, name]) => name === 'late') ?? [];
+      return key === undefined ? undefined : persistedFingerprints(definition).get(key);
+    };
+    const held = fingerprintOfLate(alone);
+    expect(held).toBeDefined();
+    expect(fingerprintOfLate(alone.replace('live async fn main() -> Int:\n', early))).toBe(held);
+  });
+
   it.fails('holds with an `implements` clause on a type it reaches', () => {
     const clause = replacing('struct Address {', 'struct Address implements Sendable {');
     expect(movedBy(clause)).toEqual(new Set());

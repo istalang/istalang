@@ -14,7 +14,7 @@
  * - **What surrounds a nested function,** where its code reads it: each capture's type, and whether
  *   it is a cell or a copy, which the function holding it decides.
  * - **The types reached from these** and from its instance's type arguments, at any depth: each its
- *   key, a declared one's normalized code, and its parts' keys in order, so a field typed by an
+ *   key, a declared one's normalized code, and its parts' keys, a declared one's in order, so a field typed by an
  *   alias is what the alias is now, and the `dispose` taking it, declared apart from it, since what
  *   may reach a disposable is held to its block's end (§16). A type argument counts though generic
  *   code never names it: a field loop runs over its fields.
@@ -141,11 +141,18 @@ export class FingerprintedCode {
     ]);
   }
 
+  /**
+   * `type`'s own part. Only a declared type's parts say something by their order, its fields'; any
+   * other's order is in its key where it matters, and where it doesn't, as a union's members', it
+   * is how one use happened to spell it, the first met for all of them, which an edit anywhere
+   * moves.
+   */
   #typePart(identity: string, type: Type): string {
+    const parts = this.#directParts(identity, type).map((part) => this.#keys.type(part));
     return JSON.stringify([
       this.#keys.type(type),
       type.kind === 'nominal' ? this.#codeOf(type.entity.declaration) : '',
-      this.#directParts(identity, type).map((part) => this.#keys.type(part)),
+      type.kind === 'nominal' ? parts : parts.sort(compareOrdered),
       this.#checker.reachesDisposable(type),
       type.kind === 'nominal' ? this.#disposalPart(type) : '',
     ]);
