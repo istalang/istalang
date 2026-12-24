@@ -59,14 +59,16 @@ const schema = Schema.of([users.info, teams.info])
   says the field's name, `u.teamId`, in `pick`, `Index` and `@References` too; only SQL text and the escape hatch's own
   words see the column's. What is stored as JSON keeps its fields' names.
 - **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
-  the struct, `@Default{"sql"}`, for the rows a new column finds (§7). A default is SQL both databases take.
+  the struct, and `@DefaultValue{0}`, for the rows a new column finds (§7): an Ista value, `Time{value: 0}` too, written per dialect
+  as any value is (§4). An annotation of another type reads as none, so `tableOf` looks for one of each type a column has, and
+  refuses one that doesn't decode as the field's.
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
 - **`info`** is a table without its type parameters, plain data: its `TableShape` (§7), what the database has by its own names,
   and each field's column.
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.
-- **Refused when computed:** no primary key, two columns of one name, an index naming no field, a
+- **Refused when computed:** no primary key, a generated `Int` that isn't the whole of it, which SQLite can't have, two columns of one name, an index naming no field, a
   reference whose type differs from its target's or whose table isn't in the `Schema`, and
   `@JsonName`/`@JsonSkip` on a row's field, since rows are read by field name.
 
@@ -180,9 +182,10 @@ delete(from: users, where: expr { it.id == 3 })
 - **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
 
   ```ista
-  struct Statement { text: String, parameters: Array<Json>, columns: Array<ColumnInfo> }
-  struct ColumnInfo { name: String, type: ColumnType, optional: Bool }
-  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<ColumnInfo>), Rows(columns: Array<ColumnInfo>) }
+  struct Statement { text: String, parameters: Array<Json>, columns: Array<ResultColumn> }
+  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json }
+  struct ResultColumn { name: String, type: ResultType, optional: Bool }
+  enum ResultType { Value(type: ColumnType), Row(columns: Array<ResultColumn>), Rows(columns: Array<ResultColumn>) }
   ```
 
   A value crosses as the std's `Json`, a union of its own having no JSON form. A whole number comes back as an `Int`,
@@ -223,7 +226,8 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
   `commit()` ends it, and releasing one not committed rolls it back, a panic or a cancelled job
   included. An `Err` from the block rolls back.
 - **A failed statement fails its transaction,** in both dialects: every later call and `commit` give its error, and it
-  rolls back, even if the block ignored it. SQLite alone would keep the rest, and Postgres drop it all and call that
+  rolls back, even if the block ignored it. The session keeps that failure, in the externs of `database.ts`, one place for both
+  drivers, so an `execute` of one's own can't pass it. SQLite alone would keep the rest, and Postgres drop it all and call that
   a commit. A conflict one expects is `onConflict: Skip`. Rejected: a savepoint per statement.
 - **Once only.** A job runs at least once, so every write from ista code goes through one path:
   1. a key is drawn from `random` in the segment, so it is the same whenever the job runs again;
@@ -241,8 +245,8 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
   errors are the caller's.
 - **Under `ista run`** the host module reads the database from `DATABASE_URL`, `sqlite:` or `postgres:`, whose scheme picks
   the driver. A real app's host gives its own.
-- **At start** the app's `main` calls `requireMigrated(db)` before it opens its runtime: an Ista function that connects once and
-  looks for `_orm_done`, so a wrong address or a missing migration stops the program rather than a write waiting on it. An
+- **At start** the app's `main` calls `requireMigrated(db, migrations)` before it opens its runtime: an Ista function that connects once and
+  asks whether every migration of the library and of the app is in `_orm_migrations`, so a wrong address or a missing migration stops the program rather than a write waiting on it. An
   instance with a write waiting stays saved and goes on at the next start. The host itself connects only when asked, so
   `migrate` starts with no database.
 - **Reads, and live code,** get those errors at once. Live code has no key to try again with: `Tx.commit()` gives
@@ -314,6 +318,9 @@ const migration = Migration:
   can't do, `before` saying what it has.
 - **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
   of one name are errors; so are two last ones, until merged.
+- **Order of tables:** a table is created after those it refers to, and dropped before them. Where they refer to each other
+  (`users.team_id`, `teams.owner_id`), one is created without the column closing the circle, which an `AddColumn` adds after. One
+  function orders them, for `createTables`, which tests use, and for `generate`. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
   both lines stay.
@@ -337,11 +344,12 @@ It is run as `ista run migrate -- generate` (§8.3). TypeScript gives it only th
 write one, list a folder. What it refuses, or fails at, panics with the message, so the exit code says so.
 
 - **`generate [--name x]`** opens no database, nor reads the extern `db`. It compares the state after every migration with the
-  schema and writes the next file, as `ista fmt` would, and `all.ista`. With nothing to change it writes nothing.
+  schema and writes the next file and `all.ista`. Ista writes the source in any layout, and `files.ts` lays it out with the
+  toolchain's `istalang/formatter`, whose rules nothing else copies. With nothing to change it writes nothing.
   - **Nothing is guessed.** Names are all it compares, so a table or column gone while another is new may be a rename. It refuses,
     naming them, until each is said: `--rename users.team_id=squad_id`, `--rename users=people`, or `--drop users.team_id`. Anything
     dropped needs its `--drop`, so losing data is asked where the file is made and reviewed, not where it is applied.
-  - A new required column needs `@Default`, and a changed type must be one the database converts losing nothing; for others it
+  - A new required column needs `@DefaultValue`, and a changed type must be one the database converts losing nothing; for others it
     refuses, and says to write a `Run` between two migrations.
   - **`--check`** writes nothing, and fails where it would have written.
   - **`--merge`** writes an empty migration after two last ones. It refuses where both touch one table's same column, or both create,
@@ -354,6 +362,8 @@ write one, list a folder. What it refuses, or fails at, panics with the message,
     runs `foreign_key_check` before the commit, and turns them on after.
   - **`--baseline 0001_initial`** records that migration and those before it as applied, running nothing, where the database is what
     they give. It refuses with the differences `check` would list.
+- **One comparison:** `differences(has, wants)` of two states, a `Schema` giving its own. `generate` makes operations of what it
+  finds; `check` and `--baseline` print it.
 - **`check`** reads the database's own tables (`describe`, by the dialect table) and lists what differs from the state after the
   migrations it applied, with the migrations still to apply. A difference fails it. A table no migration knows is listed and fails
   nothing. Defaults aren't compared, each database rewriting them its way. A text column not `collate "C"`, or a table not `strict`,
@@ -440,6 +450,8 @@ programs:
   one, with its extension. One of a `Source.Git` package is an error saying so: vendoring takes, hashes and trusts only
   Istalang source (§13.2), and JavaScript there needs a design of its own. It keys its externs as its own package sees them (`/pkg/running/externs.execute(…)`), and `ista run`
   finds each extern by its key as that package spells it, parameter types of its own links included, not by adding a prefix. Two modules implementing one extern are an error.
+- **Finding an extern's key** is a unit of the host's side, not of the command, exported as `istalang/runtime` is, so a real host
+  implements a linked package's externs with that package's own module too.
 - **Only what is listed is loaded,** and only by `ista run`: linking a package runs none of its JavaScript. A program that
   reaches an extern none of its hosts implements doesn't start, and the error names the extern. This bounds what the
   Ista code can call; the module itself is ordinary JavaScript, not sandboxed.

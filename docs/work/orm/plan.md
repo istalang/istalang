@@ -16,7 +16,8 @@ state: [design.md](design.md). What was tried: [research/](research/). Embedded 
 
 Nine phases. Three start at once: P1 changes the compiler, P1b `ista run` and the manifest, and P2a builds the riskiest part, a write that happens once,
 which needs neither. P2b then adds conditions and queries, after P1 and P2a, while P4a adds Postgres.
-P3, P4b and P5a then run together, and P5b follows P5a.
+P5a follows P4a and P1b,
+P3 and P4b follow P2b, and P5b follows P5a.
 
 Folders: P2b and then P3 own `expressions/` and `statements/`; P4a `library/host/postgres/`; P4b
 `running/`, both drivers and `shop/`; P5a and then P5b `migrations/` and
@@ -57,23 +58,28 @@ change, the skill, the site's page on operators, `docs/reuse`.
     manifest reaching one it doesn't list doesn't start, naming the extern;
   - no file of a linked package's JavaScript is loaded for a program not listing it, nor by `check`, `build`, `test` or the editor;
   - each is an error at its place in the manifest: a host path naming no file, one in no linked package, one in a package linked from Git, two hosts implementing one extern;
+  - a host built with `createRuntime` implements a linked package's externs by that package's own module, with no key rewritten by hand;
   - `--host` replaces the list; every manifest in the repo is moved to `Program`.
 
 ## P2a · A write that happens once
 
-`schema/`, fragments, the dialect table and crossing forms with both dialects, `createTable`, `insert` with `onConflict`, the
-seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only path. `docs/arch/architecture.md` names the example.
+`schema/`, fragments, the dialect table and crossing forms with both dialects, `createTables`, `insert` with `onConflict`, the
+seam, the SQLite driver, `Tx` and `transaction` with the once-only path and a failed statement's rule, and a write's `run`, `all` and
+`first` over them. `docs/arch/architecture.md` names the example.
 
 - **Acceptance:**
   - with a crash forced at every await (`startToEnd(…, { crashEveryAwait: true })` over `recordingStore`,
     `src/runtime/runtime.test-kit.ts`), on a real SQLite file, an insert happens once and the workflow gets its result;
   - committed, crashed before the result is known, run again while the database is unreachable, which then comes back: one
-    row, and the workflow gets its result; `requireMigrated` stops the program for a wrong address or a missing `_orm_done`, and an
+    row, and the workflow gets its result; an
     instance with a write waiting goes on at the next start;
+  - a block of two inserts whose second fails, ignoring the error, by `Tx` or by `execute` itself, stores neither and gives that error;
   - two runs of one job at once insert once, and two unrelated transactions of one process both succeed;
   - every column type, inserted and returned, reads back equal: the ints at both ends of 64 bits, decimals, times, optionals,
     enums, structs, hostile strings; an `Int` past 64 bits, a NaN, U+0000 and a lone surrogate are the errors of §4;
   - default names are §2's snake case, acronyms and digits included, and `@Table` and `@Column` win over them;
+  - tables referring to each other, and to themselves, are created in both dialects' order (run on SQLite here, on Postgres in P4a);
+  - a `@DefaultValue` of every column type is written for both dialects, and one of another type is refused;
   - each refusal of §2, two fields coming to one column's name included, is an error at the constant; an insert missing a field or giving a generated one doesn't compile;
   - no parameter's value ever appears in a statement's text (property, hostile strings).
 
@@ -110,28 +116,29 @@ in a file of its own, `running/forget-done.ista`. Flattening a join, never proto
 ## P4a · Postgres
 
 The Postgres driver, and the test tier it needs: `embedded-postgres`, so an install is enough, in `*.nightly.test.ts` files that
-`vitest.config.ts` includes only where `isNightly` (`test/nightly.ts`), so `verify` runs none. P4b, P5a, P5b and their QA run them by hand.
+`vitest.config.ts` leaves out of both projects unless `isNightly` (`test/nightly.ts`), so `verify` runs none. P4b, P5a, P5b and their QA run them by hand.
 
 - **Acceptance:** P2a's criteria hold on Postgres; `npm run verify` starts no Postgres, and `test:nightly` does.
 
 ## P4b · Running
 
-The rest of `design.md` §5–6: `transaction`, `Tx`, errors, and `shop/`, an app with one durable workflow. It
-runs beside P3, so its tests and the shop write with `insert`.
+What P2a's path must stand, and the rest of `design.md` §5: live `Tx.open`, every error, two processes, and `shop/`, an app with one
+durable workflow. It runs beside P3, so its tests and the shop write with `insert`.
 
 - **Acceptance**, on SQLite and on Postgres alike:
   - with a crash forced at every await, and at each step between beginning a write's job and its result
     committing into the instance, each transaction happens exactly once and the workflow gets its result, in one process and in two;
   - a connection lost during commit, both before and after the database committed, and a database down for a while at any
     step, end with one write and its result; a read then gives `Unavailable` at once;
-  - a block ignoring a failed statement's error, and going on, leaves the database unchanged and gets that error;
   - an `Err`, a panic and a cancelled job each leave the database unchanged and the connection free;
   - P2b's property against Ista's own conditions holds on Postgres;
   - with only `DATABASE_URL` set, and `createTable` having made its tables, the shop's workflow runs by `ista run` on SQLite.
 
 ## P5a · Applying migrations
 
-`design.md` §7 but `generate`, `check` and `--baseline`: `Op`, state, `sqlOf`, `describe`, `apply`, `sql`, the `migrate` program and the
+First, one `m0001` with two tables referring to each other, a default and an identity, run on both databases by hand.
+
+`design.md` §7 but `generate`, `check` and `--baseline`: `Op`, state, `sqlOf`, `describe`, `apply`, `sql`, `requireMigrated`, the `migrate` program and the
 library's own migrations. Migrations are written by hand here.
 
 - **Acceptance**, on SQLite and on Postgres alike:
@@ -140,7 +147,8 @@ library's own migrations. Migrations are written by hand here.
   - every operation's SQL is pinned by a test in both dialects, and `sql` prints what `apply` runs;
   - rebuilding a table others refer to, with rows, `on delete cascade` included, keeps every row of both;
   - a migration failing halfway, in a `Run` too, leaves the database as it was, foreign keys on, and `apply` again finishes;
-  - two `apply`s at once apply each once; `apply` works on an empty database and gives `requireMigrated` what it looks for;
+  - two `apply`s at once apply each once; `apply` works on an empty database;
+  - `requireMigrated` passes after it, and stops the program for a wrong address, and for a migration of the app or the library not applied;
   - each error of §7's order and `all.ista` is tested; a refusal and a failure exit with 1.
 
 ## P5b · Making migrations
@@ -149,7 +157,7 @@ library's own migrations. Migrations are written by hand here.
 migrations are made by it.
 
 - **Acceptance:**
-  - for generated pairs of schemas, what `generate` writes compiles, `ista fmt` leaves it alone, and replaying it gives the second schema's
+  - for generated pairs of schemas, tables referring in circles included, what `generate` writes compiles, `ista fmt` leaves it alone, and replaying it gives the second schema's
     shapes; `generate` again writes nothing and `--check` passes;
   - it runs with no `DATABASE_URL`; the first run starts from an empty list;
   - each refusal is tested: a possible rename not said, a drop not said, a required column with no default, a type that would lose
@@ -157,7 +165,8 @@ migrations are made by it.
   - `--merge` of two branches gives the same state whichever is applied first, and refuses each conflict §7 names;
   - on both databases, `check` finds a column, an index, a key, a type and an optional changed by hand, and nothing on one only migrated;
   - `--baseline` takes a database made by other means with the same shapes, warning of collation and `strict`, and refuses any other;
-  - no TypeScript of P5 does more than read, write or list files.
+  - `generate --check` passes on the library's own tables and its `orm/…` migrations;
+  - no TypeScript of P5 does more than read, write or list files, and lay out an `.ista` one with `istalang/formatter`.
 
 ## Risks
 

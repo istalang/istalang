@@ -21,11 +21,15 @@ const names = columnsOf<Named>()
 fn tableName<R: {}>() -> String: annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
 struct OrderLine { id: Int }
 const tables = [tableName<Named>(), tableName<OrderLine>()]
-enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<ColumnInfo>), Rows(columns: Array<ColumnInfo>) }
+struct DefaultValue<T> { value: T }
+enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json }
 struct ColumnInfo { name: String, type: ColumnType, optional: Bool }
+# What a statement gives: a column's value, or a nested row or rows
+enum ResultType { Value(type: ColumnType), Row(columns: Array<ResultColumn>), Rows(columns: Array<ResultColumn>) }
+struct ResultColumn { name: String, type: ResultType, optional: Bool }
 struct Reference { table: String, column: String }
 # What the database has, by its own names
-struct TableColumn { column: ColumnInfo, generated: Bool = false, default: String? = none, references: Reference? = none }
+struct TableColumn { column: ColumnInfo, generated: Bool = false, default: Json? = none, references: Reference? = none }
 struct IndexInfo { columns: Array<String>, unique: Bool = false }
 struct TableShape { name: String, columns: Array<TableColumn>, primaryKey: Array<String>, indexes: Array<IndexInfo> = [] }
 # What a query needs beside it: each field's column
@@ -37,14 +41,14 @@ enum Dialect { SQLite, Postgres }
 # --- sql
 enum Part { Text(text: String), Parameter(value: Json, type: ColumnType), Alias(level: Int, index: Int) }
 struct Sql { parts: Array<Part>, level: Int }
-struct Statement { text: String, parameters: Array<Json>, columns: Array<ColumnInfo> }
+struct Statement { text: String, parameters: Array<Json>, columns: Array<ResultColumn> }
 @MustUse{"This condition is lost."}
 struct Expr<T> { sql: Sql }
 struct Cols<R: {}> { level: Int, index: Int }
 
 # --- statements
-struct Query<R> { sql: Sql, columns: Array<ColumnInfo> }
-struct Write<R> { sql: Sql, columns: Array<ColumnInfo> }
+struct Query<R> { sql: Sql, columns: Array<ResultColumn> }
+struct Write<R> { sql: Sql, columns: Array<ResultColumn> }
 enum Conflict<K: String> { Fail, Skip, Replace(on: Array<K>) }
 fn insert<R: { [_]: Encodable }, G: keyof(R), K: keyof(R) = Never>(into: TableOf<R, G>, row: Omit<R, G>, onConflict: Conflict<K> = Conflict.Fail) -> Write<R>: panic("")
 fn pick<R: {}, G: keyof(R), K: keyof(R)>(pick: Array<K>, from: TableOf<R, G>) -> Query<Pick<R, K>>: panic("")
@@ -85,7 +89,7 @@ ista async fn run<R: Encodable & Decodable>(self: Database, esc write: Write<R>)
 ista async fn first<R: Encodable & Decodable>(self: Database, esc write: Write<R>) -> Result<R?, DbError>: await self.transaction { await it.first(write) }
 
 # --- migrations
-fn createTable(shape: TableShape, dialect: Dialect) -> Array<String>: []
+fn createTables(schema: Schema, dialect: Dialect) -> Array<String>: []
 enum Op {
   CreateTable(table: TableShape), DropTable(name: String), RenameTable(from: String, to: String)
   AddColumn(table: String, column: TableColumn), DropColumn(table: String, name: String), RenameColumn(table: String, from: String, to: String)
@@ -99,7 +103,13 @@ type State = Map<String, TableShape>
 fn stepped(state: State, op: Op) -> State: state
 fn stateAfter(migrations: Array<Migration>) -> State: [:]
 struct Asked { renames: Array<(String, String)>, drops: Array<String> }
-fn changes(from: State, to: Schema, asked: Asked) -> Result<Array<Op>, String>: Ok([])
+fn stateOf(schema: Schema) -> State: [:]
+enum Difference {
+  TableMissing(name: String), TableUnknown(name: String), ColumnMissing(table: String, name: String), ColumnUnknown(table: String, name: String)
+  ColumnDiffers(table: String, has: TableColumn, wants: TableColumn), KeyDiffers(table: String), IndexMissing(table: String, index: IndexInfo), IndexUnknown(table: String, index: IndexInfo)
+}
+fn differences(has: State, wants: State) -> Array<Difference>: []
+fn operations(found: Array<Difference>, wants: State, asked: Asked) -> Result<Array<Op>, String>: Ok([])
 struct Steps { statements: Array<String>, rebuilds: Bool }
 fn sqlOf(op: Op, before: State, dialect: Dialect) -> Steps: Steps{statements: [], rebuilds: false}
 fn sourceOf(migration: Migration) -> String: ""
@@ -122,7 +132,7 @@ extern live async fn readText(path: String) -> String?
 extern live async fn writeText(path: String, text: String)
 extern live async fn listFolder(path: String) -> Array<String>
 live async fn migrate(schema: Schema, migrations: Array<Migration>, args: Array<String>): ()
-live async fn requireMigrated(db: Database): ()
+live async fn requireMigrated(db: Database, migrations: Array<Migration>): ()
 live async fn _applyFile(db: Database, text: String) -> Result<Unit, DbError>:
   const session = (await connect(db))?
   _ = (await execute(session, "pragma foreign_keys = off", []))?
