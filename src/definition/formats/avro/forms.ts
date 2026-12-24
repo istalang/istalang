@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import type { ZodSchema } from './avsc-types.ts';
+import type { ZodSchema } from '../zod-schema.ts';
 
 /** The Avro primitive a custom zod schema is written as. */
 export type AvroPrimitive = 'boolean' | 'long' | 'double' | 'string';

@@ -15,8 +15,8 @@ compiler gives, after `lowerStarts` and `lowerTests` (`compiler/compile.ts`, the
 coordinator), before it is encoded and hashed. The optimized Definition is the program: debug and
 release builds of one program share one hash, and snapshots only ever pin optimized registers and
 labels. Its shape and format are lowering's; only its code is smaller. Tests build through it
-(`compile.test-kit.ts`); the sweep's `plainBuild` row alone runs unoptimized code, against the
-optimized.
+(`compile.test-kit.ts`); the sweep's `plainBuild` and `otherBuild` rows alone run unoptimized code, against
+the optimized.
 
 ## Shape
 

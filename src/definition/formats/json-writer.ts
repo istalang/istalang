@@ -5,19 +5,20 @@
  * leaving the copy to be written out.
  *
  * - **A codec writes its other side:** what its `encode` gives is written as its schema on disk.
- * - **What doesn't fit the shape is refused** (a `TypeError`): a kind, a literal, a key missing or
- *   not declared. A rule beyond the shape (a range, a pattern) is held where the text is read, as a
- *   Definition's is (binary-format.ts). Whoever writes asks zod why, for a message naming where.
- * - **A union picks its branch** as Avro's does (avro/branches.ts).
+ * - **What its schema refuses is refused** (a `TypeError`), its rules beyond the shape (a range, a
+ *   pattern) included: what is written replaces what was, so a text no reader takes loses it.
+ *   Whoever writes asks zod why, for a message naming where.
+ * - **A union picks its branch** as every walk of a schema does (branches.ts).
+ * - **A schema is compiled whole** as it is first asked, so one of a kind with no writer is refused
+ *   by any value written, never by the first to hold that part.
  * - An object's keys are put in the canonical order as its schema is compiled, never per value.
  */
 
 import type { z } from 'zod';
 import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
-import type { ZodSchema } from './avro/avsc-types.ts';
-import { branchChooser, discriminatorOf, onlyLiteral, unionBranches } from './avro/branches.ts';
-import { encodeJson } from './codec.ts';
+import { branchChooser, discriminatorOf, unionBranches } from './branches.ts';
+import { encodeJson, writtenObject } from './codec.ts';
+import { mayBeAbsent, onlyLiteral, type ZodSchema } from './zod-schema.ts';
 
 type Write = (value: unknown) => string;
 
@@ -25,15 +26,33 @@ const writers = new WeakMap<ZodSchema, Write>();
 
 /** What writes a value of `schema`, as it is in memory, as canonical JSON; it throws where one doesn't fit. */
 export function jsonWriterOf(schema: ZodSchema): Write {
-  return memo(writers, schema, () => compiled(schema));
+  const known = writers.get(schema);
+  if (known !== undefined) {
+    return known;
+  }
+  // A schema may hold itself: a part asking for it as it is compiled gets this, which finds it then.
+  writers.set(schema, (value) => jsonWriterOf(schema)(value));
+  const write = checked(schema, compiled(schema));
+  writers.set(schema, write);
+  return write;
 }
 
-/** The writer of a part, compiled as it is first asked: a schema may hold itself. */
-function partWriterOf(schema: ZodSchema): Write {
-  let write: Write | undefined;
+/** `write`, once `schema`'s own rules beyond its kind (a whole number, a range, a pattern) hold. */
+function checked(schema: ZodSchema, write: Write): Write {
+  const { def, traits } = schema._zod;
+  const own = traits.has('$ZodCheck') ? [schema as unknown as z.core.$ZodCheck] : [];
+  const checks = [...own, ...(def.checks ?? [])];
+  if (checks.length === 0) {
+    return write;
+  }
   return (value) => {
-    write ??= jsonWriterOf(schema);
-    return write(value);
+    const text = write(value);
+    const payload: z.core.ParsePayload<never> = { value: value as never, issues: [] };
+    for (const check of checks) {
+      check._zod.check(payload);
+    }
+    const [issue] = payload.issues;
+    return issue === undefined ? text : misfit(value, `what holds its ${issue.code} rule`);
   };
 }
 
@@ -43,30 +62,28 @@ function compiled(schema: ZodSchema): Write {
     case 'object':
       return objectWriter(def.shape);
     case 'record': {
-      const write = partWriterOf(def.valueType);
-      return (value) =>
-        `{${Object.entries(fitting(value, isObject, 'an object'))
-          .sort(([left], [right]) => compareOrdered(left, right))
-          .map(([key, item]) => `${JSON.stringify(key)}:${write(item)}`)
-          .join(',')}}`;
+      const write = jsonWriterOf(def.valueType);
+      return (value) => writtenObject(fitting(value, isObject, 'an object'), write);
     }
     case 'array': {
-      const write = partWriterOf(def.element);
-      return (value) => `[${fitting(value, Array.isArray, 'an array').map(write).join(',')}]`;
+      const write = jsonWriterOf(def.element);
+      // `Array.from` visits a hole, which `map` leaves out.
+      return (value) =>
+        `[${Array.from(fitting(value, Array.isArray, 'an array'), write).join(',')}]`;
     }
     case 'tuple':
-      return tupleWriter(def.items.map(partWriterOf));
+      return tupleWriter(def.items.map((item) => jsonWriterOf(item)));
     case 'union':
       return unionWriter(schema);
     case 'nullable': {
-      const write = partWriterOf(def.innerType);
+      const write = jsonWriterOf(def.innerType);
       return (value) => (value === null ? 'null' : write(value));
     }
     // An object leaves its absent value out.
     case 'optional':
-      return partWriterOf(def.innerType);
+      return jsonWriterOf(def.innerType);
     case 'lazy':
-      return partWriterOf(def.getter());
+      return jsonWriterOf(def.getter());
     case 'pipe':
       return pipeWriter(def);
     case 'literal': {
@@ -79,11 +96,9 @@ function compiled(schema: ZodSchema): Write {
       return (value) =>
         entries.has(value) ? encodeJson(value) : misfit(value, 'one of its choices');
     }
-    case 'number': {
-      const whole = 'format' in def && def.format === 'safeint';
-      const fits = whole ? Number.isSafeInteger : Number.isFinite;
-      return (value) => (fits(value) ? String(value) : misfit(value, 'a number JSON holds'));
-    }
+    case 'number':
+      return (value) =>
+        Number.isFinite(value) ? String(value) : misfit(value, 'a number JSON holds');
     case 'string':
     case 'boolean':
     case 'bigint':
@@ -103,8 +118,8 @@ function objectWriter(shape: Readonly<Record<string, ZodSchema>>): Write {
     .map(([name, type]) => ({
       name,
       key: `${JSON.stringify(name)}:`,
-      write: partWriterOf(type),
-      optional: type._zod.optin === 'optional' || type._zod.def.type === 'unknown',
+      write: jsonWriterOf(type),
+      optional: mayBeAbsent(type),
     }));
   return (value) => {
     const object = fitting(value, isObject, 'an object');
@@ -128,7 +143,7 @@ function objectWriter(shape: Readonly<Record<string, ZodSchema>>): Write {
 
 /** Refuses `object` where it has a key `shape` lacks; a declared one holding undefined is no more than absent. */
 function refuseUndeclared(object: object, shape: object): void {
-  const undeclared = Object.keys(object).find((name) => !(name in shape));
+  const undeclared = Object.keys(object).find((name) => !Object.hasOwn(shape, name));
   if (undeclared !== undefined) {
     misfit(object, `an object without ${undeclared}`);
   }
@@ -144,14 +159,18 @@ function tupleWriter(items: readonly Write[]): Write {
 }
 
 function unionWriter(schema: ZodSchema): Write {
-  const branches = unionBranches<Write>(schema, partWriterOf, () => 'null');
+  const branches = unionBranches<Write>(
+    schema,
+    (_, written) => jsonWriterOf(written),
+    () => 'null',
+  );
   const chosen = branchChooser(branches, discriminatorOf(schema));
   return (value) => branches[chosen(value)]?.derived(value) ?? misfit(value, 'one of its union');
 }
 
 /** A codec's writer, by its side on disk; a pipe that converts nothing writes its value as it is. */
 function pipeWriter({ in: onDisk, reverseTransform }: z.core.$ZodPipeDef): Write {
-  const write = partWriterOf(onDisk);
+  const write = jsonWriterOf(onDisk);
   return reverseTransform === undefined
     ? write
     : (value) => write(reverseTransform(value, { value, issues: [] }));

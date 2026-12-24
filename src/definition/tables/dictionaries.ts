@@ -21,7 +21,7 @@
 
 import { z } from 'zod';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { unionBranches } from '../formats/avro/branches.ts';
+import { unionBranches } from '../formats/branches.ts';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, type FunctionId, functionId, indexSchema, typeId } from '../table-ids.ts';
 import { fingerprint, type InstanceReference, instanceReference } from './instance-reference.ts';

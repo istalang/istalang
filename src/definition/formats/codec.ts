@@ -63,19 +63,25 @@ function written(value: unknown): string {
       if (Array.isArray(value)) {
         return `[${value.map(written).join(',')}]`;
       }
-      return writtenObject(value as Readonly<Record<string, unknown>>);
+      return writtenObject(value as Readonly<Record<string, unknown>>, written);
     default:
       return unreachable(`JSON holds no ${typeof value}.`);
   }
 }
 
-/** `object`'s text, built up in place: lowering compares code by it, an instruction at a time. */
-function writtenObject(object: Readonly<Record<string, unknown>>): string {
+/**
+ * `object`'s text, its items written by `write`, one left undefined left out. It is built up in
+ * place: lowering compares code by it, an instruction at a time.
+ */
+export function writtenObject(
+  object: Readonly<Record<string, unknown>>,
+  write: (item: unknown) => string,
+): string {
   let text = '';
   for (const key of sortedKeysOf(object)) {
     const item = object[key];
     if (item !== undefined) {
-      text += `${text === '' ? '' : ','}${JSON.stringify(key)}:${written(item)}`;
+      text += `${text === '' ? '' : ','}${JSON.stringify(key)}:${write(item)}`;
     }
   }
   return `{${text}}`;

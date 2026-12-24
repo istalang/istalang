@@ -62,8 +62,8 @@ export const foldClasses: ClassesOf = (tables) => {
   const members = new Map<string, FunctionId[]>();
   functions.forEach((entry, index) => {
     const family = bodyOf(functions, index);
-    const alone = families.get(family)?.length === 1;
-    addToGroup(members, alone ? `${index}` : classOf(tables, entry, index), index);
+    const isAlone = families.get(family)?.length === 1;
+    addToGroup(members, isAlone ? `${index}` : classOf(tables, entry, { index, family }), index);
   });
   return [...members.values()].map((each) => {
     const [least, ...others] = each.sort((a, b) => compareOrdered(keys[a] ?? '', keys[b] ?? ''));
@@ -75,9 +75,12 @@ export const foldClasses: ClassesOf = (tables) => {
 export const classesApart: ClassesOf = ({ functions }) =>
   functions.map((_, index): FoldClass => [index]);
 
-/** The class `entry` is in: its family and shape, or one of its own where it can't fold. */
-function classOf(tables: FoldTables, entry: UnfoldedFunction, index: FunctionId): string {
-  const family = bodyOf(tables.functions, index);
+/** The class `entry`, of a family of several, is in: its family and shape, or one of its own where it can't fold. */
+function classOf(
+  tables: FoldTables,
+  entry: UnfoldedFunction,
+  { index, family }: { readonly index: FunctionId; readonly family: FunctionId },
+): string {
   if (entry.kind === 'extern') {
     return tables.rebindable || entry.host !== undefined
       ? `${index}`

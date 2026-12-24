@@ -12,7 +12,7 @@
  *
  * A JSON body is a zod schema whose codecs turn JSON into the in-memory form (bigints, tagged
  * floats), so writing goes by the same schema in reverse, compiled into a writer of its text
- * (json-writer.ts). That keeps one description per format, and writing checks the shape too: a value
+ * (json-writer.ts). That keeps one description per format, and writing checks as reading does: a value
  * that doesn't fit fails as the same FormatError reading gives, zod run on it to say where.
  *
  * The codecs recurse on the host's stack, so a body nesting deeper than any valid one can is
@@ -22,7 +22,7 @@
 
 import { z } from 'zod';
 import { maximumDepth } from '../values/depth.ts';
-import { decodeJson, encodeJson, jsonDepth, NestingError } from './codec.ts';
+import { decodeJson, jsonDepth, NestingError } from './codec.ts';
 import { jsonWriterOf } from './json-writer.ts';
 
 /** How many levels a value's own level takes at most: a map's entry pair, its entry list, the map. */
@@ -44,7 +44,7 @@ export interface Format<Body extends z.ZodType> {
   readonly version: number;
   /** Decodes and validates a text; throws FormatError on any mismatch. */
   readonly read: (text: string) => z.output<Body>;
-  /** Encodes a value as its canonical text, checking its shape alone; throws FormatError where it can't. */
+  /** Encodes a value as its canonical text, checked as reading checks it; throws FormatError on any mismatch. */
   readonly write: (value: z.output<Body>) => string;
 }
 
@@ -56,6 +56,11 @@ export function defineFormat<Body extends z.ZodType>(
   version: number,
   body: Body,
 ): Format<Body> {
+  const enveloped = z.strictObject({
+    format: z.literal(name),
+    version: z.literal(version),
+    body,
+  });
   return {
     name,
     version,
@@ -70,20 +75,15 @@ export function defineFormat<Body extends z.ZodType>(
     },
     write(value) {
       requireShallow(name, value);
-      // The envelope's keys in canonical order.
-      return `{"body":${bodyText(name, body, value)},"format":${encodeJson(name)},"version":${String(version)}}`;
+      try {
+        return jsonWriterOf(enveloped)({ format: name, version, body: value });
+      } catch (error) {
+        const result = z.safeEncode(body, value);
+        const problems = result.success ? String(error) : z.prettifyError(result.error);
+        throw invalid(name, problems, { cause: error });
+      }
     },
   };
-}
-
-/** `value`'s canonical text as `body` writes it; throws what zod finds wrong where it doesn't fit. */
-function bodyText(name: string, body: z.ZodType, value: unknown): string {
-  try {
-    return jsonWriterOf(body)(value);
-  } catch (error) {
-    const result = z.safeEncode(body, value);
-    throw result.success ? error : invalid(name, z.prettifyError(result.error));
-  }
 }
 
 /** Refuses an envelope not of format `name` at `version`, saying which it is. */
@@ -110,8 +110,8 @@ function requireShallow(name: string, contents: unknown): void {
 }
 
 /** One readable error for invalid content, whether it was being read or written. */
-function invalid(name: string, problems: string): FormatError {
-  return new FormatError(`Invalid ${name} body:\n${problems}`);
+function invalid(name: string, problems: string, options?: ErrorOptions): FormatError {
+  return new FormatError(`Invalid ${name} body:\n${problems}`, options);
 }
 
 function readEnvelope(text: string, name: string): z.output<typeof envelope> {

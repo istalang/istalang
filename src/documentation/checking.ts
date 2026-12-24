@@ -26,18 +26,17 @@ import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
 import { diagnoseModule } from '../compiler/compile.ts';
 import { parseSource } from '../compiler/parser/parse.ts';
 import { projectModuleId } from '../compiler/program/module-ids.ts';
-import { buildProgram, type Program } from '../compiler/program/program.ts';
+import { buildProgram } from '../compiler/program/program.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import { type DocumentSymbol, symbolsOf } from '../editor/language-service/outline/symbols.ts';
 import { directiveText } from '../formatter/imports.ts';
 import { compareDiagnostics, type Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
-import { memo } from '../foundation/structures/memo/index.ts';
 import { applyEdits, type Edit } from '../foundation/text/edits.ts';
 import { LineMap } from '../foundation/text/line-map.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
+import { stdBase, stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import type { Example } from './examples.ts';
 
 type Code = Pick<Example, 'form' | 'code' | 'title'>;
@@ -156,15 +155,12 @@ function diagnosed(text: string, isTest: boolean): readonly Found[] {
       roots: [{ id: exampleModule.id, label: exampleModule.path, isTest, read: () => text }],
       ...environment,
     },
-    memo(bases, environment, () => buildProgram({ roots: [], ...environment })),
+    stdBase(),
   );
   return diagnoseModule(program, exampleModule.id).diagnostics;
 }
 
 const environment = stdEnvironment();
-
-/** A program of the std modules alone, whose trees every example's program reuses. */
-const bases = new WeakMap<typeof environment, Program>();
 
 const indent = '  ';
 

@@ -20,7 +20,6 @@
 import { testProgramOf } from '../../src/cli/commands/test.ts';
 import { checkedStd } from '../../src/compiler/binder/bind.test-kit.ts';
 import type { Checker } from '../../src/compiler/checker/check.ts';
-
 import { checkerOf, compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
@@ -38,6 +37,7 @@ import {
   type Compiled,
   compiledAt,
   encodedDefinitionOf,
+  errorsOf,
   loadedApart,
   observeCompiled,
   type Prepare,
@@ -164,7 +164,8 @@ export function sweptFor(swept: Swept, kind: string): Swept {
 const alone = new WeakMap<ProgramSubject, Compiled | string>();
 
 /**
- * `subject` compiled: its batch's compile, which the batch keeps, or its own without one; throws the first error it reports, every time it is asked.
+ * `subject` compiled: its batch's compile, which the batch keeps, or its own without one; throws the
+ * first error it reports, every time it is asked.
  */
 export function compiledOf(subject: ProgramSubject): CaseCompiled {
   return (
@@ -285,7 +286,7 @@ const relowerings = new WeakMap<Program, Map<Relowering, Definition>>();
 
 /**
  * `subject`'s program lowered again as `relowering` does, `prepare` done first to it, loaded anew
- * where given; once per program however many share it.
+ * where given, which must report no error either; once per program however many share it.
  */
 export function reloweredOf(
   subject: ProgramSubject,
@@ -302,7 +303,12 @@ export function reloweredOf(
       if (main === undefined) {
         throw new Error(`${subject.name} has no main.`);
       }
-      return relowering(checkerOf(program), main);
+      const definition = relowering(checkerOf(program), main);
+      const [error] = prepare === undefined ? [] : errorsOf(program);
+      if (error !== undefined) {
+        throw new Error(`${subject.name} loaded anew reports ${error.code}: ${error.message}`);
+      }
+      return definition;
     },
   );
 }

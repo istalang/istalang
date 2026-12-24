@@ -5,6 +5,7 @@
  *
  * - **An entry's `body`** names its family's entry of least key, which the starts may not reach: a
  *   narrowed family's is the least of those it keeps, whose closures `==` still reads alike (§6.4).
+ * - A program serving jobs is given whole: its job server's entry is no start's to keep.
  * - Modules are all kept, since a run reads them only for places.
  */
 

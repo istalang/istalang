@@ -33,7 +33,7 @@
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
-import { type ClosureTarget, referencesIn, renumbered } from '../../../../definition/references.ts';
+import { referencesIn, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import {
   type Dictionary,
@@ -54,12 +54,11 @@ import {
   tables,
   type UnnumberedDefinition,
 } from '../../../../definition/tables/index.ts';
-import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
-import { type InstanceOf, instancesOf } from './instances.ts';
+import { closuresOf, type InstanceOf, instanceOfClosure } from './instances.ts';
 import { sharedOf } from './operands.ts';
 import { allAlike, type Sharing } from './sharing.ts';
 import { type Unfolded, type UnfoldedFunction, unfoldedTables } from './unfolded.ts';
@@ -100,8 +99,7 @@ export function folded(
   };
   const itemed = new Set(classes.filter(([own]) => carriesItems(own)));
   const sharing = classes.filter((members) => members.length > 1 && !itemed.has(members));
-  const reading = carryingOf(unfolded, { itemed, sharing }, numbering);
-  const carrying = classes.filter((members) => reading.has(members));
+  const carrying = carryingOf(unfolded, classes, { itemed, sharing }, numbering);
   return numberedByKey(foldedBy(unfolded, classes, { carrying, numbering }), keys);
 }
 
@@ -112,6 +110,7 @@ export function folded(
  */
 function carryingOf(
   unfolded: Unfolded,
+  classes: readonly FoldClass[],
   {
     itemed,
     sharing,
@@ -119,7 +118,7 @@ function carryingOf(
   numbering: EntryNumbering,
 ): ReadonlySet<FoldClass> {
   const carrying = new Set([...itemed, ...sharing]);
-  const instances = instancesOf([...carrying]);
+  const closureOf = closuresOf(classes, carrying);
   const classOf = new Map(sharing.flatMap((each) => each.map((member) => [member, each])));
   const callers = new Map<FoldClass, Set<FoldClass>>();
   const needsItsOwn = (members: FoldClass) => {
@@ -128,9 +127,7 @@ function carryingOf(
       if (called !== undefined) {
         memo(callers, called, () => new Set<FoldClass>()).add(members);
       }
-      return called === undefined || carrying.has(called)
-        ? instanceRunning(entry, instances.get(entry)?.dictionary)
-        : instanceRunning(called[0], undefined);
+      return instanceOfClosure(closureOf(entry));
     };
     return needsItsDictionary(members, classEntry(unfolded, members, { instanceOf, numbering }));
   };
@@ -171,18 +168,10 @@ function foldedBy(
   {
     carrying,
     numbering,
-  }: { readonly carrying: readonly FoldClass[]; readonly numbering: EntryNumbering },
+  }: { readonly carrying: ReadonlySet<FoldClass>; readonly numbering: EntryNumbering },
 ): FoldPass {
-  const instances = instancesOf(carrying);
-  const sharedBy = new Map(
-    classes.flatMap(([own, ...others]) => others.map((member) => [member, own])),
-  );
-  const closureOf = (entry: FunctionId): ClosureTarget =>
-    instances.get(entry) ?? { function: sharedBy.get(entry) ?? entry };
-  const instanceOf: InstanceOf = (entry) => {
-    const { function: running, dictionary } = closureOf(entry);
-    return instanceRunning(running, dictionary);
-  };
+  const closureOf = closuresOf(classes, carrying);
+  const instanceOf: InstanceOf = (entry) => instanceOfClosure(closureOf(entry));
   const named = renumbered(unfoldedTables, unfolded, {
     instance: {
       reference: (reference) =>
@@ -203,20 +192,19 @@ function foldedBy(
       ...fingerprintOf(numbering, own),
       ...sharingOf(named, members, numbering),
     };
-    shared.set(members, { ...folding, entry: instances.has(own) ? folding.entry : alone });
+    shared.set(members, { ...folding, entry: carrying.has(members) ? folding.entry : alone });
     for (const [at, member] of members.entries()) {
-      const instance = instances.get(member);
-      if (instance !== undefined) {
+      const { dictionary } = closureOf(member);
+      if (dictionary !== undefined) {
         const items = folding.items.map(
           (column) => column[at] ?? unreachable('An item per member.'),
         );
-        dictionaries[instance.dictionary] = {
+        dictionaries[dictionary] = {
           function: own,
           ...dictionaryOf(named.functions[member], items),
           ...fingerprintOf(numbering, member),
         };
-        dictionaryKeys[instance.dictionary] =
-          numbering.keys[member] ?? unreachable('A key per entry.');
+        dictionaryKeys[dictionary] = numbering.keys[member] ?? unreachable('A key per entry.');
       }
     }
   }

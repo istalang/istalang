@@ -11,14 +11,14 @@
  *   nothing else reads a register's type beyond its representation.
  *
  * One plain build stands against both, since a program showing the same without either shows no
- * difference of one; a failure says which alone shows it. The one place code runs as lowering wrote
- * it; every other test runs what the compiler gives. A panic's frame is held without the instance it
+ * difference of one; a failure says which alone shows it. Code runs as lowering wrote it here and in
+ * other-build.ts alone; every other test runs what the compiler gives. A panic's frame is held without the instance it
  * names: a shared entry's name spells `_` where its instances' differ.
  *
  * The optimizer's own promises are held beside it: optimizing what it gave changes nothing, over
  * every Definition, not one program's, and the verifier finds nothing in any Definition it gives,
  * suites' too. The order entries come in changes nothing by construction (each is optimized alone);
- * compile-order.ts lowers a program's entries in another order and compares the optimized hash.
+ * compile-order.ts lowers a program's entries in another order and compares the optimized bytes.
  */
 
 import { isDeepStrictEqual } from 'node:util';

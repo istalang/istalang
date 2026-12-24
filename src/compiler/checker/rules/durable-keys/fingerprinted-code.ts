@@ -142,10 +142,8 @@ export class FingerprintedCode {
   }
 
   /**
-   * `type`'s own part. Only a declared type's parts say something by their order, its fields'; any
-   * other's order is in its key where it matters, and where it doesn't, as a union's members', it
-   * is how one use happened to spell it, the first met for all of them, which an edit anywhere
-   * moves.
+   * `type`'s own part. A declared type's parts keep their order, its fields'. Any other's are sorted:
+   * where order matters its key says it, and a union's is only how its first use spelled it.
    */
   #typePart(identity: string, type: Type): string {
     const parts = this.#directParts(identity, type).map((part) => this.#keys.type(part));

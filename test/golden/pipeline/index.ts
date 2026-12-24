@@ -40,6 +40,7 @@ import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
 import type { HolderTestMode } from '../../../src/runtime/run/holders/lifetimes/index.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
+import { stdAlone } from '../../../src/stdlib/stdlib-loader.ts';
 import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
 /** A program to run: its module's text, at `path` in `directory`, and its host's module if any. */
@@ -79,15 +80,19 @@ interface CompileChoices {
 
 /** The module `text` at `path` in `directory` and the program it loads into, over the checked std. */
 export function loadedAt(directory: string, path: string, text: string) {
-  return overCheckedStd(testSideRunner, (std) => loadedApart(directory, path, text, std));
+  return overCheckedStd(testSideRunner, (std) => loadedOver(std, directory, path, text));
 }
 
 /**
- * What `loadedAt` gives, its checker taking over nothing: a program to prepare, since what is done to
- * it comes before anything was asked of the std, as numbering its identities before every std one
- * (../../sweep/checks/compile-order.ts).
+ * What `loadedAt` gives, over a std parsed for it alone and a checker taking over nothing: a program
+ * to prepare, since identities are numbered per process by their nodes, so what is done to it comes
+ * before anything numbered the std's (../../sweep/checks/compile-order.ts).
  */
-export function loadedApart(directory: string, path: string, text: string, previous?: Program) {
+export function loadedApart(directory: string, path: string, text: string) {
+  return loadedOver(stdAlone(), directory, path, text);
+}
+
+function loadedOver(previous: Program, directory: string, path: string, text: string) {
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
     buffers: [{ id, label: path, read: () => text }],
@@ -113,12 +118,15 @@ export function compiledAt(
   if (compilation.kind === 'compiled') {
     return { program, entry: id, definition: compilation.definition };
   }
-  const [error] = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-    diagnostics.filter(isError),
-  );
+  const [error] = errorsOf(program);
   return {
     problem: error === undefined ? compilation.kind : `error ${error.code}: ${error.message}`,
   };
+}
+
+/** The errors `program`'s modules report. */
+export function errorsOf(program: Program) {
+  return [...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics.filter(isError));
 }
 
 /** A host's externs, and the calls they were given, in order, as observation lines. */

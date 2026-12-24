@@ -1,25 +1,25 @@
 /**
- * A union's branches as Avro holds them, and as a Definition's references are walked
- * (../../references.ts): Avro's can't nest, so nested unions are flattened, and each value picks
- * its branch by its JavaScript type and, among objects, by the literal field that
- * tells them apart (a discriminated union's key, else the first one every branch has), or, where
- * none does, by the field each requires that no other declares. A union no such rule tells apart is
- * refused as its type is derived, never guessed at as a value is written. A JSON format's writer
- * (../json-writer.ts) picks a branch by the same rules.
+ * A union's branches, one way for all that walks a schema: Avro types (avro/), a JSON format's
+ * writer (json-writer.ts) and a Definition's references (../references.ts). Nested unions are
+ * flattened, since Avro's can't nest, and each value picks its branch by its JavaScript type and,
+ * among objects, by the literal field that tells them apart (a discriminated union's key, else the
+ * first one every branch has), or, where none does, by the field each requires that no other
+ * declares. A union no such rule tells apart is refused as its form is derived, never guessed at as
+ * a value is written.
  */
 
 import type { z } from 'zod';
-import type { AvroSchema, ZodSchema } from './avsc-types.ts';
-import { type AvroPrimitive, customForm } from './forms.ts';
+import { type AvroPrimitive, customForm } from './avro/forms.ts';
+import { mayBeAbsent, onlyLiteral, type ZodSchema } from './zod-schema.ts';
 
 /** What a JavaScript value is, as far as choosing a union's branch for it goes. */
 type Bucket = 'absent' | 'null' | 'boolean' | 'string' | 'number' | 'bigint' | 'array' | 'object';
 
 /**
- * A union's branch: what a walk derives of it (its Avro schema, for a codec), the values it takes,
+ * A union's branch: what a walk derives of it (its Avro schema, its writer), the values it takes,
  * and, an object's, its literal fields and every field's name, with whether it is required.
  */
-export interface Branch<Derived = AvroSchema> {
+export interface Branch<Derived> {
   readonly derived: Derived;
   readonly bucket: Bucket;
   readonly tags: ReadonlyMap<string, unknown>;
@@ -33,40 +33,32 @@ const primitiveBuckets: Readonly<Record<AvroPrimitive, Bucket>> = {
   string: 'string',
 };
 
-/** The value of a literal of one value; throws for one of several, which has no Avro form. */
-export function onlyLiteral(values: readonly unknown[]): unknown {
-  const [only] = values;
-  if (values.length !== 1) {
-    throw new TypeError('Only a zod literal of one value has an Avro form.');
-  }
-  return only;
-}
-
 /**
- * The branches of the union `schema`, its nested unions flattened, since Avro's can't nest: each
- * leaf with what `derive` makes of it, an optional's absent value with `absent`.
+ * The branches of the union `schema`, its nested unions flattened: each leaf with what `derive` makes
+ * of it, an optional's absent value with `absent`. A leaf is what a value is in memory; `derive` is
+ * given too the outermost codec it stands behind, itself where none, which alone knows its text.
  */
 export function unionBranches<Derived>(
   schema: ZodSchema,
-  derive: (leaf: ZodSchema) => Derived,
+  derive: (leaf: ZodSchema, written: ZodSchema) => Derived,
   absent: Derived,
+  written?: ZodSchema,
 ): readonly Branch<Derived>[] {
   const { def } = (schema as z.core.$ZodTypes)._zod;
   switch (def.type) {
     case 'union':
-      return def.options.flatMap((option) => unionBranches(option, derive, absent));
+      return def.options.flatMap((option) => unionBranches(option, derive, absent, written));
     case 'optional':
       return [
         { derived: absent, bucket: 'absent', tags: new Map(), fields: new Map() },
-        ...unionBranches(def.innerType, derive, absent),
+        ...unionBranches(def.innerType, derive, absent, written),
       ];
     case 'pipe':
-      // The pipe itself is derived: what a codec's value is on disk is known by it alone.
-      return unionBranches(def.out, () => derive(schema), absent);
+      return unionBranches(def.out, derive, absent, written ?? schema);
     default:
       return [
         {
-          derived: derive(schema),
+          derived: derive(schema, written ?? schema),
           bucket: bucketOf(schema),
           tags: tagsOf(schema),
           fields: fieldsOf(schema),
@@ -98,7 +90,7 @@ function bucketOf(schema: ZodSchema): Bucket {
     case 'custom':
       return primitiveBuckets[customForm(schema)];
     default:
-      throw new TypeError(`A zod ${def.type} can't be a branch of a union with an Avro form.`);
+      throw new TypeError(`A zod ${def.type} can't be a branch of a union.`);
   }
 }
 
@@ -119,12 +111,12 @@ function tagsOf(schema: ZodSchema): ReadonlyMap<string, unknown> {
 }
 
 /** An object's fields, by name, with whether each is required. */
-function fieldsOf(schema: ZodSchema): Branch['fields'] {
+function fieldsOf(schema: ZodSchema): Branch<unknown>['fields'] {
   const { def } = (schema as z.core.$ZodTypes)._zod;
   return new Map(
     Object.entries(def.type === 'object' ? def.shape : {}).map(([field, type]) => [
       field,
-      type._zod.optin === 'optional' ? 'optional' : 'required',
+      mayBeAbsent(type) ? 'optional' : 'required',
     ]),
   );
 }
@@ -161,7 +153,7 @@ export function branchChooser(
     if (bucket === 'object') {
       objects.push(at);
     } else if (byBucket.has(bucket)) {
-      throw new TypeError(`A union with two ${bucket} branches has no Avro form.`);
+      throw new TypeError(`Nothing tells a union's two ${bucket} branches apart.`);
     } else {
       byBucket.set(bucket, at);
     }
@@ -218,7 +210,7 @@ function ownFieldOf(branch: ObjectBranch, objects: readonly ObjectBranch[]): str
       objects.every((other) => other === branch || !other.fields.has(field)),
   );
   if (own === undefined) {
-    throw new TypeError('A union of objects no field tells apart has no Avro form.');
+    throw new TypeError("No field tells a union's objects apart.");
   }
   return own[0];
 }

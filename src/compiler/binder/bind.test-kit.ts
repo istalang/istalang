@@ -13,12 +13,12 @@ import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
-import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
+import { stdBase, stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
 import { startFrom } from '../checker/wiring/program/program-checking.ts';
 import { diagnose } from '../compile.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
-import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
+import type { Files } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { nameDeclaredBy } from '../syntax/declarations/index.ts';
@@ -29,14 +29,14 @@ import type { Entity } from './entities/index.ts';
 
 /**
  * The program rooted at the first of `files`, with the prelude. Without a `previous`, the prelude
- * is parsed once per test file, not per program.
+ * is parsed once per worker, not per program.
  */
 export function preludeProgramOf(files: Files, previous?: Program): Program {
   const { prelude, math, strings } = stdRoles();
   const options = { roles: { prelude, math, strings }, loaders: [stdlibLoader()] };
   return programOf(files, {
     ...options,
-    previous: previous ?? reusedBase('prelude-only', options),
+    previous: previous ?? stdBase(),
   });
 }
 
@@ -74,7 +74,7 @@ export function stdProgramApart(
   return programOf(files, {
     ...options,
     roots,
-    previous: previous ?? reusedBase('std-only', options),
+    previous: previous ?? stdBase(),
     sideRunner,
   });
 }
@@ -110,19 +110,9 @@ export function overCheckedStd<Loaded extends { readonly program: Program }>(
   sideRunner: SideProgramRunner | undefined,
   load: (std: Program) => Loaded,
 ): Loaded {
-  const loaded = load(reusedBase('std-only', stdEnvironment()));
+  const loaded = load(stdBase());
   startFrom(loaded.program, () => checkedStd(sideRunner));
   return loaded;
-}
-
-const bases = new Map<string, Program>();
-
-/**
- * A program of nothing but what `options` loads beside an empty module named `name`, made once per
- * test file: a `previous` whose trees every program loaded alike reuses.
- */
-function reusedBase(name: string, options: ProgramOfOptions): Program {
-  return memo(bases, name, () => programOf({ [`${name}.ista`]: '' }, options));
 }
 
 /** What the binder reported in module `key` (default: the first file). */

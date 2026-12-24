@@ -1,15 +1,15 @@
 /**
  * A Definition never shows what was met first: a program compiles alike whatever the process
  * numbered, lowered and kept before it. Held by one twin of each program's compile, made with
- * everything it could show turned round at once, since a program's compile that shows none of them
- * shows no two of them together, and a compile of its own for each cost the sweep one a batch more:
+ * everything it could show turned round at once, a compile of its own for each costing the sweep one
+ * a batch more. Accepted: two of them that cancel out in one program, each showing alone, pass there.
  *
  * - its types' identities numbered last first (`numberBackwards`), which types are keyed by;
  * - lowered over a std lowering of its own, taking over none of the entries the subjects before it
  *   kept (src/compiler/lowering/tables/std/std-lowering.ts);
  * - its pending entries lowered last first.
  *
- * It encodes to the bytes the program's compile does, so the check reads no layout. A program's
+ * It reports no error either (../swept.ts `reloweredOf`), and encodes to the bytes the program's compile does, so the check reads no layout. A program's
  * identity (src/definition/run/program-identity.ts) would show less: it reads no entry's code. Where
  * they differ, the failure says which of the three alone shows, and names its file (../swept.ts
  * `heldNamingItsFile`).
