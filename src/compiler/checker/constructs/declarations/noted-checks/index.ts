@@ -3,8 +3,9 @@
  * (types/written/resolve-type.ts explains why later, and why every check is noted by then): the
  * arguments given for type parameters' conditions (§8.1), the type `match`es an instantiation
  * reaches, which must all reduce, and the spreading structs it reaches, whose spreads must give
- * none of their own fields (reduction-requirements.ts), and the entries into `any` types it
- * reaches, which must all still fit (any-entries.ts), all noted as one `instantiates` check of
+ * none of their own fields (reduction-requirements.ts), the entries into `any` types it
+ * reaches, which must all still fit (any-entries.ts), and the traits it asks of narrowed types,
+ * which must still meet them (narrowed-traits.ts), all noted as one `instantiates` check of
  * the instantiation, the traits written after `any`, which must be object safe
  * (types/traits/object-safety.ts), and the witnesses sought there (unowned-witnesses.ts). The
  * conditions themselves are resolved in constructs/declarations/conditions/.
@@ -22,6 +23,7 @@ import type { WalkedEntries } from '../../../../../foundation/structures/memo/en
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   CheckerContext,
@@ -41,7 +43,7 @@ import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goal
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
-import { typeText } from '../../../types/text/type-text.ts';
+import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { mustHold } from '../../../types/type/answers.ts';
@@ -49,6 +51,7 @@ import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { AnyEntries } from './any-entries.ts';
+import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
 
@@ -58,12 +61,14 @@ export class NotedChecks {
   readonly #checks: EntryTable<CheckerNote, string, void, CheckNote>;
   readonly #requirements: ReductionRequirements;
   readonly #anyEntries: AnyEntries;
+  readonly #narrowedTraits: NarrowedTraits;
   readonly #unownedWitnesses: UnownedWitnesses;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
     this.#anyEntries = new AnyEntries(checker);
+    this.#narrowedTraits = new NarrowedTraits(checker);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#checks = checker.entries.table({
       name: 'noted checks',
@@ -123,6 +128,7 @@ export class NotedChecks {
       site: useSite(checker, module, check.at),
       requirements: this.#requirements,
       anyEntries: this.#anyEntries,
+      narrowedTraits: this.#narrowedTraits,
       unownedWitnesses: this.#unownedWitnesses,
     };
     handlerOf(checkRuns, check)(checking, check);
@@ -136,6 +142,7 @@ interface Checking {
   readonly site: UseSite;
   readonly requirements: ReductionRequirements;
   readonly anyEntries: AnyEntries;
+  readonly narrowedTraits: NarrowedTraits;
   readonly unownedWitnesses: UnownedWitnesses;
 }
 
@@ -151,10 +158,16 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
       );
     }
   },
-  instantiates: ({ checker, site, requirements, anyEntries }, { declaration, typeArguments }) => {
+  instantiates: (
+    { checker, site, requirements, anyEntries, narrowedTraits },
+    { declaration, typeArguments },
+  ) => {
     const failure = requirements.failure(declaration, typeArguments);
     if (failure !== undefined) {
       site.report((at) => failureDiagnostic(checker.typeMatches, at, failure));
+      return;
+    }
+    if (declaration.kind !== 'FunctionDeclaration') {
       return;
     }
     const misfit = anyEntries.misfit(declaration, typeArguments);
@@ -165,6 +178,18 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
           misfit.function,
           typeText(misfit.from),
           typeText(misfit.to),
+        ),
+      );
+      return;
+    }
+    const shortfall = narrowedTraits.shortfall(declaration, typeArguments);
+    if (shortfall !== undefined) {
+      site.report((at) =>
+        checkerDiagnostics.narrowedUnmet(
+          at,
+          declaredFunctionName(declaration),
+          typeText(shortfall.type),
+          traitBoundText(shortfall.traitBound),
         ),
       );
     }

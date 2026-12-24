@@ -9,3 +9,31 @@ tags: [decisions, orm]
 # Decisions made on autopilot
 
 From 2026-12-25. Arash approved the plan and asked for autopilot to the end, with every final test passing and no merge into `main`.
+
+## A schema takes its tables, not their `info`
+
+- **Question:** `Schema.of([users.info, teams.info])` can't be a constant: a field of a constant is no compile-time value.
+- **Decided:** `Schema.of([users, teams])`, which takes any table by a small trait. Shorter to write, and it is a constant.
+- **Alternatives:** a function called at each use; letting the compiler read a constant's field, more work than it's worth here.
+- **Where:** `design.md` §2, P2a.
+
+## A wrong item of a list is reported at the item, for every bound
+
+- **Question:** P1's rule for `pick(user, ["id", "nme"])` could be for keys alone, or for every bound; the latter moves two existing tests' errors from the call to the item.
+- **Decided:** every bound. `some(["draft", "nope"])` for a status is the same mistake as a wrong key.
+- **Alternatives:** keys alone, which keeps the plan's "no existing test changes" whole at the price of two rules.
+- **Where:** P1, two conformance markers.
+
+## Narrowed generic values: an error in place of a compiler crash
+
+- **Question:** P2a found a crash of `ista check`: generic code passing on what `case known:` leaves of a `T?`, with `T = Json`.
+- **Decided:** fixed on the task branch, for every trait: the instantiation is an error (5157), with a way out, `json.stringify<T>(known)`. A constant's call with such a mistake no longer crashes either (5156 did too).
+- **Alternatives:** running `T`'s own function for the narrowed type: instances are kept by their types alone, so two would share a key.
+- **Where:** spec §8.2 "What a test leaves", `noted-checks/narrowed-traits.ts`.
+
+## Two function types that shared a saved key get their own
+
+- **Question:** `(fn() -> A) | B` and `fn() -> A | B` were spelled alike in an extern's saved key, so one could be taken for the other. Fixing it changes saved keys.
+- **Decided:** fixed now, in P1b. Only keys whose types hold a function in a union, or an `any` in a meet, change; 0.1 has no released data to keep.
+- **Alternatives:** leaving it, and reading keys wrongly for a linked package's hosts.
+- **Where:** `src/definition/keys/extern-key.ts`.

@@ -205,7 +205,7 @@ function instantiatedBy(
 }
 
 /** A type of a callee's as `call` instantiates it. */
-export function instantiatedThrough(
+function instantiatedThrough(
   checker: Pick<ReachSeams, 'typeRules'>,
   call: FunctionCall,
 ): (type: Type) => Type {

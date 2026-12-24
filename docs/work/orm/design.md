@@ -51,7 +51,7 @@ struct User:
   teamId: Int                                  # the column team_id
 
 const users = tableOf<User>().generated("id")
-const schema = Schema.of([users.info, teams.info])
+const schema = Schema.of([users, teams])
 ```
 
 - **Names:** `@Table{"…"}` names a table and `@Column{"…"}` a column, as written. Without one it is the type's or

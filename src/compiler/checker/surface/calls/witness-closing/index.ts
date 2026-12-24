@@ -14,8 +14,10 @@
  * - A requirement on an `any` value, on a union's trait (§8.2), on a meet whose instance meets the
  *   trait only through its variance, or on another function's type parameters stays open: the
  *   value's own type, or that function's call, decides it later.
- * - A requirement on a type holding the error type stays open too: it is a mistake reported
- *   already, which the program never runs, though an analysis summing a callee up still closes it.
+ * - A requirement on a type holding the error type stays open too, and so does one on what a test
+ *   leaves of a type parameter whose instance doesn't meet the trait (constructs/declarations/
+ *   noted-checks/narrowed-traits.ts): each is a mistake reported where it is made, which the
+ *   program never runs, though an analysis summing a callee up still closes it.
  * - Instances are keyed by their types alone: witnesses are coherent, the same for the same types
  *   wherever they are found (§8.2). So a trait bound's witness whose type argument an instantiation
  *   makes known is the one that type meets the bound with, as the program finds it for the type
@@ -40,7 +42,7 @@ import {
   traitAsAny,
 } from '../../../types/parts/substitution.ts';
 import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
-import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
+import { traitBoundText } from '../../../types/text/type-text.ts';
 import { membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import type { MembersRequirement, TraitBoundRequirement } from '../call-requirements.ts';
 import {
@@ -135,14 +137,13 @@ function closedWitnesses(call: ResolvedCall, within: Closing, program: Closer): 
       const argument = own.get(parameter);
       const known =
         argument === undefined ? undefined : madeKnown(argument, within.substitution, program);
-      const closed =
-        known === undefined
-          ? constraints.map((met) =>
-              mapMetCalls(met, (each) => closedInside(each, within, program)),
-            )
-          : constraints.map((_, position) =>
-              ownWitnesses(known, { parameter, position, own, within }, program),
-            );
+      const closed = constraints.map(
+        (met, position) =>
+          (known === undefined
+            ? undefined
+            : ownWitnesses(known, { parameter, position, own, within }, program)) ??
+          mapMetCalls(met, (each) => closedInside(each, within, program)),
+      );
       return [parameter, closed] as const;
     }),
   );
@@ -150,7 +151,8 @@ function closedWitnesses(call: ResolvedCall, within: Closing, program: Closer): 
 
 /**
  * What `known`, the type `parameter` stands for in an instance, meets the parameter's trait bound
- * at `position` with, the bound mapped by the call's own substitution and then `within`'s.
+ * at `position` with, the bound mapped by the call's own substitution and then `within`'s;
+ * undefined where it doesn't meet it (the banner).
  */
 function ownWitnesses(
   known: Type,
@@ -161,7 +163,7 @@ function ownWitnesses(
     readonly within: Closing;
   },
   program: Closer,
-): readonly Witness[] {
+): readonly Witness[] | undefined {
   const { parameter, position, own, within } = bound;
   const { typeRules } = program;
   const traitBound =
@@ -172,10 +174,7 @@ function ownWitnesses(
     within.substitution,
     typeRules,
   );
-  return (
-    program.traitObjects.memberWitnesses(traitAsAny(mapped, known), known) ??
-    unreachable(`${typeText(known)} meets ${traitBoundText(mapped)} without a witness.`)
-  );
+  return program.traitObjects.memberWitnesses(traitAsAny(mapped, known), known);
 }
 
 /**
@@ -215,12 +214,13 @@ export function closedInside(
   if (origin.kind === 'computed' || origin.kind === 'keyed') {
     const on = substitute(origin.on, substitution, program.typeRules);
     const through = substituteAny(origin.through, substitution, program.typeRules);
-    if (awaitsInstantiation(on) || mentionsError(on)) {
+    const witness =
+      awaitsInstantiation(on) || mentionsError(on)
+        ? undefined
+        : memberWitness(program, { through, member: origin.member }, on);
+    if (witness === undefined) {
       return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
     }
-    const witness =
-      memberWitness(program, { through, member: origin.member }, on) ??
-      unreachable(`${typeText(on)} meets its bound without '${resolved.function.name.text}'.`);
     return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
   }
   if (origin.kind === 'members') {
