@@ -1,0 +1,14 @@
+"""Code a macro gives, checked where the template stands."""
+
+enum Code:
+  Name(text: String, at: Int)
+  Own(text: String)
+  Text(value: String)
+  Number(value: Int)
+  Field(target: Code, name: String, at: Int)
+  Call(callee: Code, args: Array<Arg>)
+  Fn(params: Array<String>, body: Code)
+  Fields(items: Array<Arg>)
+  Hole(index: Int)
+
+struct Arg { name: String, value: Code }

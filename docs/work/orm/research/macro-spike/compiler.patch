@@ -1,0 +1,306 @@
+diff --git a/src/compiler/checker/constructs/desugaring/macros.ts b/src/compiler/checker/constructs/desugaring/macros.ts
+new file mode 100644
+index 0000000000..f05b0eaf9c
+--- /dev/null
++++ b/src/compiler/checker/constructs/desugaring/macros.ts
+@@ -0,0 +1,228 @@
++/** SPIKE: a tag whose function gives a `Code` runs now, and the code it gives is the template's core. */
++import type { Entity } from '../../../binder/entities/index.ts';
++import { synthesizedVariable } from '../../../binder/entities/variables.ts';
++import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
++import type { Expression } from '../../../syntax/expressions/index.ts';
++import type { TemplateLiteral } from '../../../syntax/expressions/literals/templates.ts';
++import { unqualified } from '../../../syntax/tokens/words/qualifiers.ts';
++import type { Identifier } from '../../../syntax/tree/node.ts';
++import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
++import type { BodyContext } from '../../contexts/body/body-context.ts';
++import { bound, synthesized } from '../../contexts/synthesized.ts';
++import { checkerDiagnostics } from '../../diagnostics/index.ts';
++import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
++import { stringType } from '../../types/type/primitives.ts';
++import type { CoreExpression } from '../../surface/body/sugars.ts';
++
++export function macroOf(
++  context: BodyContext,
++  node: TemplateLiteral,
++): FunctionDeclaration | undefined {
++  const { tag } = node;
++  const entity =
++    tag?.kind === 'Identifier'
++      ? context.checker.bindings.entityOf(context.module, tag)
++      : undefined;
++  const declaration = entity?.kind === 'functions' ? entity.overloads[0] : undefined;
++  const returned = declaration?.returnType;
++  return returned?.kind === 'NamedType' && returned.path.at(-1)?.text === 'Code'
++    ? declaration
++    : undefined;
++}
++
++export function expanded(
++  context: BodyContext,
++  node: TemplateLiteral,
++  macro: FunctionDeclaration,
++): CoreExpression | undefined {
++  const texts: ConstantForm = {
++    kind: 'array',
++    elements: node.texts.map(({ value }) => ({ kind: 'primitive', value })),
++  };
++  const started = performance.now();
++  const evaluation = context.checker.constantEvaluator?.evaluate(
++    { declaration: macro, typeArguments: [], witnesses: [] },
++    [texts],
++    { named: () => true, read: () => true },
++  );
++  if (process.env['SPIKE_TIME'] !== undefined) {
++    console.error(`expanded in ${(performance.now() - started).toFixed(1)} ms`);
++  }
++  if (evaluation === undefined || !('form' in evaluation)) {
++    if (evaluation !== undefined && 'failure' in evaluation) {
++      const { failure } = evaluation;
++      const why = failure.kind === 'panicked' ? failure.message : failure.kind;
++      context.report(checkerDiagnostics.constantCallPanicked(node.span, why, ''));
++    }
++    return undefined;
++  }
++  return new Builder(context, node, macro).build(evaluation.form, new Map()) as CoreExpression;
++}
++
++type Locals = ReadonlyMap<string, Entity>;
++
++class Builder {
++  readonly #context: BodyContext;
++  readonly #node: TemplateLiteral;
++  readonly #home: ReturnType<BodyContext['checker']['moduleOf']>;
++  readonly #visible: ReadonlyMap<string, Entity>;
++
++  constructor(context: BodyContext, node: TemplateLiteral, macro: FunctionDeclaration) {
++    this.#context = context;
++    this.#node = node;
++    this.#home = context.checker.moduleOf(macro);
++    const tree = context.checker.inputs.treeOf(context.module);
++    const base = tree?.bases.get(node.span.segment) ?? 0;
++    this.#visible = context.checker.bindings.visibleAt(context.module, base + node.span.from);
++  }
++
++  build(form: ConstantForm, locals: Locals): Expression {
++    if (form.kind !== 'variant') {
++      throw new Error(`no code: ${form.kind}`);
++    }
++    const { span } = this.#node;
++    const [a, b, c] = form.fields;
++    switch (form.name) {
++      case 'Name': {
++        const text = textOf(b);
++        return this.#bound(text, this.#at(a, text), locals.get(text) ?? this.#visible.get(text));
++      }
++      case 'Own': {
++        const text = textOf(a);
++        const { bindings } = this.#context.checker;
++        return this.#bound(text, span, bindings.topLevelNamed(this.#home, text));
++      }
++      case 'Text':
++        return this.#made({ kind: 'StringLiteral', span, value: textOf(a) } as const);
++      case 'Number':
++        return this.#made({
++          kind: 'IntegerLiteral',
++          span,
++          value: (a as { value: bigint }).value,
++        } as const);
++      case 'Hole':
++        return this.#node.values[Number((a as { value: bigint }).value)] as Expression;
++      case 'Field': {
++        const name = textOf(b);
++        const at = this.#at(a, name);
++        return this.#made({
++          kind: 'MemberAccess',
++          span: at,
++          target: this.build(c as ConstantForm, locals),
++          isOptional: false,
++          member: this.#name(name, at),
++        } as const);
++      }
++      case 'Call':
++        return this.#made({
++          kind: 'Call',
++          span,
++          callee: this.build(b as ConstantForm, locals),
++          isOptional: false,
++          arguments: this.#args(a).map(([name, value]) => {
++            const built = this.build(value, locals);
++            return name === ''
++              ? built
++              : this.#made({
++                  kind: 'NamedArgument',
++                  span,
++                  name: this.#name(name, span),
++                  value: built,
++                } as const);
++          }),
++          trailing: undefined,
++        } as const);
++      case 'Fields':
++        return this.#made({
++          kind: 'StructLiteral',
++          span,
++          type: undefined,
++          items: this.#args(a).map(([name, value]) =>
++            this.#made({
++              kind: 'FieldInitializer',
++              span,
++              name: this.#name(name, span),
++              value: this.build(value, locals),
++            } as const),
++          ),
++        } as const);
++      case 'Fn':
++        return this.#lambda(a as ConstantForm, partsOf(b).map(textOf), locals);
++      default:
++        throw new Error(form.name);
++    }
++  }
++
++  #lambda(body: ConstantForm, names: readonly string[], locals: Locals): Expression {
++    const { span } = this.#node;
++    const inner = new Map(locals);
++    const parameters = names.map((text) => {
++      const name = this.#name(text, span);
++      const parameter = this.#made({
++        kind: 'Parameter',
++        span,
++        words: undefined,
++        isRest: false,
++        type: undefined,
++        defaultValue: undefined,
++        name,
++        pattern: undefined,
++      } as const);
++      const entity = synthesizedVariable(name, parameter);
++      bound(name, entity);
++      inner.set(text, entity);
++      return parameter;
++    });
++    return this.#made({
++      kind: 'Lambda',
++      span,
++      form: 'declared',
++      qualifiers: unqualified,
++      name: undefined,
++      parameters,
++      using: undefined,
++      returnType: undefined,
++      body: this.build(body, inner),
++    } as never);
++  }
++
++  #args(form: ConstantForm | undefined): readonly (readonly [string, ConstantForm])[] {
++    return partsOf(form).map((each) => {
++      const [name, value] = (each as { fields: readonly ConstantForm[] }).fields;
++      return [textOf(name), value as ConstantForm] as const;
++    });
++  }
++
++  #bound(text: string, at: AnchoredSpan, entity: Entity | undefined): Identifier {
++    const name = this.#name(text, at);
++    if (entity === undefined) {
++      this.#context.report(checkerDiagnostics.constantCallPanicked(at, `unknown name ${text}`, ''));
++      return name;
++    }
++    return bound(name, entity);
++  }
++
++  #name(text: string, span: AnchoredSpan): Identifier {
++    return this.#made({ kind: 'Identifier', span, text } as const);
++  }
++
++  #at(form: ConstantForm | undefined, text: string): AnchoredSpan {
++    const [first] = this.#node.texts;
++    const from = (first?.span.from ?? 0) + Number((form as { value: bigint }).value);
++    return { segment: this.#node.span.segment, from, to: from + text.length };
++  }
++
++  #made<Node extends Parameters<typeof synthesized>[1]>(node: Node): Node {
++    return synthesized({ sugar: this.#node, role: 'macro', named: 'macro' }, node);
++  }
++}
++
++function textOf(form: ConstantForm | undefined): string {
++  return (form as { value: string }).value;
++}
++
++function partsOf(form: ConstantForm | undefined): readonly ConstantForm[] {
++  return (form as { elements: readonly ConstantForm[] }).elements;
++}
++
++export const spikeText = stringType;
+diff --git a/src/compiler/checker/constructs/desugaring/templates.ts b/src/compiler/checker/constructs/desugaring/templates.ts
+index 4b8b7a19db..a88730900a 100644
+--- a/src/compiler/checker/constructs/desugaring/templates.ts
++++ b/src/compiler/checker/constructs/desugaring/templates.ts
+@@ -26,6 +26,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
+ import { typeText } from '../../types/text/type-text.ts';
+ import { stringType } from '../../types/type/primitives.ts';
+ import { callOf, preludeName, stringOf } from './core-nodes.ts';
++import { expanded, macroOf } from "./macros.ts";
+ import type { Desugar, Reword } from './index.ts';
+ 
+ /** How a value's text is worded when no `toString` writes it. */
+@@ -39,6 +40,10 @@ const notWritten: Reword<TemplateLiteral> = (context, diagnostic, { sugar, role
+ export const templates: Desugar<TemplateLiteral> = {
+   core: (context, node) => {
+     const { tag, span } = node;
++    const macro = macroOf(context, node);
++    if (macro !== undefined) {
++      return expanded(context, node, macro);
++    }
+     if (tag !== undefined) {
+       const origin = { sugar: node, role: 'tagged' };
+       const texts = node.texts.map((each) =>
+diff --git a/src/compiler/checker/rules/durable-keys/index.ts b/src/compiler/checker/rules/durable-keys/index.ts
+index 2872aade06..709f499a60 100644
+--- a/src/compiler/checker/rules/durable-keys/index.ts
++++ b/src/compiler/checker/rules/durable-keys/index.ts
+@@ -105,6 +105,7 @@ export class DurableKeys implements DurableKeyQueries {
+   readonly #annotations = new WeakMap<SyntaxNode, readonly Annotation[]>();
+   readonly #fieldLoops = new WeakMap<SyntaxNode, readonly FieldLoopHeader[]>();
+   readonly #tableKeys = new Map<string, string>();
++  spike = 0;
+   readonly identities: IdentitySpelling;
+ 
+   readonly written = writtenFor;
+@@ -165,6 +166,12 @@ export class DurableKeys implements DurableKeyQueries {
+ 
+   #keyOf(module: ModuleId, node: Parent, ties: Ties): string | undefined {
+     return memo(this.#keys[ties], node, () => {
++      const origin = originOf(node);
++      if (node.kind === 'Lambda' && origin !== undefined) {
++        const holder = this.#callerOf(module, origin.sugar);
++        this.spike += 1;
++        return holder && `${this.#keyOf(module, holder, ties)}/macro${this.spike}`;
++      }
+       if (node.kind === 'Annotation') {
+         return this.#annotationKey(module, node, ties);
+       }
+diff --git a/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts b/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts
+index 0290db12af..45698d1067 100644
+--- a/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts
++++ b/src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts
+@@ -60,6 +60,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
+         instance,
+         binding: args.map((_, index) => ({ kind: 'argument', index })),
+       };
++      const t0 = performance.now();
+       const lowered = loweredUnlessMistaken(() =>
+         lowerSideProgram(
+           checker,
+@@ -87,7 +88,11 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
+         return { reachesMistake: true };
+       }
+       const { program, lowering } = lowered;
++      const t1 = performance.now();
++      const key = requestKey(program.definition);
++      const t2 = performance.now();
+       const end = runs.get(requestKey(program.definition), program);
++      if (process.env['SPIKE_TIME']) console.error(`  lower ${(t1-t0).toFixed(1)} key ${(t2-t1).toFixed(1)} compile+run ${(performance.now()-t2).toFixed(1)}`);
+       return evaluation(end, (value) =>
+         resultForm(
+           lowering,

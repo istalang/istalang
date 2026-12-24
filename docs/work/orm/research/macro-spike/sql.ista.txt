@@ -1,0 +1,123 @@
+from './syntax' import Arg, Code
+from './n' import *
+
+struct Token { text: String, at: Int }
+
+enum Sql:
+  Column(source: String?, name: String, at: Int)
+  Whole(value: Int)
+  Quoted(value: String)
+  Value(index: Int)
+  Binary(op: String, left: Sql, right: Sql)
+  Count
+
+struct Item { value: Sql, name: String }
+struct Named { table: String, alias: String, at: Int }
+struct Select { items: Array<Item>, from: Named, where: Sql? }
+
+const words = ["select", "from", "as", "where", "and", "or"]
+
+struct Parser { tokens: Array<Token>, at: Int }
+
+fn peek(self: &Parser) -> String: if self.at < self.tokens.length(): self.tokens[self.at].text else: ""
+fn next(self: &Parser) -> Token:
+  if self.at >= self.tokens.length(): panic("SQL ends too early")
+  const t = self.tokens[self.at]
+  self.at += 1
+  t
+fn accept(self: &Parser, word: String) -> Bool:
+  if self.peek() != word: return false
+  self.at += 1
+  true
+fn need(self: &Parser, word: String):
+  if not self.accept(word): panic(`expected ${word}, found ${self.peek()}`)
+fn name(self: &Parser) -> Token:
+  const t = self.next()
+  if words.includes(t.text): panic(`expected a name, found ${t.text}`)
+  t
+
+fn power(op: String) -> Int:
+  match op:
+    case "or": 1
+    case "and": 2
+    case "=" | "<" | ">": 3
+    case _: 0
+
+fn expr(self: &Parser, least: Int = 1) -> Sql:
+  let left = self.atom()
+  while power(self.peek()) >= least:
+    const op = self.next().text
+    left = Sql.Binary(op, left, self.expr(power(op) + 1))
+  left
+
+fn atom(self: &Parser) -> Sql:
+  const t = self.next()
+  if t.text == "(":
+    const inner = self.expr()
+    self.need(")")
+    return inner
+  if t.text.startsWith("$"): return Sql.Value(Int.parse(t.text[1..])!)
+  if t.text.startsWith("'"): return Sql.Quoted(t.text[1..-1])
+  if Int.parse(t.text) is Ok(n): return Sql.Whole(n)
+  if t.text == "count" and self.accept("("):
+    self.need("*")
+    self.need(")")
+    return Sql.Count
+  if self.accept("."):
+    const column = self.name()
+    return Sql.Column(t.text, column.text, column.at)
+  Sql.Column(none, t.text, t.at)
+
+fn item(self: &Parser) -> Item:
+  const value = self.expr()
+  if self.accept("as"): return Item{value, name: self.name().text}
+  match value:
+    case Column(_, name, _): Item{value, name}
+    case _: panic("name this column with `as`")
+
+fn parse(text: String) -> Select:
+  let p = Parser{
+    tokens: [for m in /[a-z_][a-z0-9_]*|\$?[0-9]+|'[^']*'|[^ \n]/i.findAll(text): Token{text: m.text, at: m.index}]
+    at: 0
+  }
+  p.need("select")
+  let items = [p.item()]
+  while p.accept(","): items.push(p.item())
+  p.need("from")
+  const table = p.name()
+  const renamed = p.accept("as")
+  const from = Named{table: table.text, alias: if renamed: p.name().text else: table.text, at: table.at}
+  const where = if p.accept("where"): p.expr() else: none
+  if p.peek() != "": panic(`expected the end, found ${p.peek()}`)
+  Select{items, from, where}
+
+fn call(name: String, ...args: Array<Code>) -> Code:
+  Code.Call(Code.Own(name), [for a in args: Arg{name: "", value: a}])
+
+fn code(e: Sql, first: String) -> Code:
+  match e:
+    case Column(source, name, at): Code.Field(Code.Name(source ?? first, at), name, at)
+    case Whole(value): Code.Number(value)
+    case Quoted(value): Code.Text(value)
+    case Value(index): Code.Hole(index)
+    case Count: call("count")
+    case Binary(op, left, right):
+      const name = match op:
+        case "=": "eq"
+        case ">": "gt"
+        case "<": "lt"
+        case "and": "both"
+        case _: "either"
+      call(name, code(left, first), code(right, first))
+
+fn sql(parts: Array<String>) -> Code:
+  let text = parts[0]
+  for i in 1..parts.length(): text = text + `$${i - 1} ` + parts[i]
+  const s = parse(text)
+  const first = s.from.alias
+  let args = [
+    Arg{name: "columns", value: Code.Fn([first], Code.Fields([for i in s.items: Arg{name: i.name, value: code(i.value, first)}]))}
+    Arg{name: "from", value: Code.Name(s.from.table, s.from.at)}
+  ]
+  if s.where is Sql as w: args.push(Arg{name: "where", value: Code.Fn([first], code(w, first))})
+  Code.Call(Code.Own("query"), args)

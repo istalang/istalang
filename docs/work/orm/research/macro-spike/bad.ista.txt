@@ -1,0 +1,12 @@
+from './sql' import sql
+from './n' import Query, Table
+
+struct User { id: Int, name: String, age: Int?, teamId: Int }
+const users = Table<User>{name: "users"}
+
+fn typo(): sql`select id, u.nmae from users as u`
+fn kind(): sql`select id from users as u where u.age > 'old'`
+fn table(): sql`select id from uzers as u`
+fn grammar(): sql`select id users`
+fn result() -> Query<{ id: String }>: sql`select id from users`
+fn hole(name: String): sql`select id from users as u where u.age > ${name}`
