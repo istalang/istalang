@@ -10,12 +10,12 @@
 
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '../schema/shapes' import ColumnType
-from '../sql/cells' import ResultColumn, ResultType
-from '../sql/fragments' import parameter, sqlText
+from '../sql/errors' import DbError, passes
+from '../sql/fragments' import parameter, sqlName, sqlText
 from '../statements/insert' import Conflict, insert
+from '../statements/writes' import chosenOf, resultOf
 from './database' import Database
 from './done' import done
-from './errors' import DbError, passes
 from './externs' import failureOf
 from './transactions' import Performed, Tx
 
@@ -41,7 +41,7 @@ live async fn attempt<R: Encodable & Decodable>(
       onConflict: Conflict.Skip
     )
   ):
-    # The library's own insert is one its table takes, so the table isn't there.
+    # The library's own insert is one its table takes, so most often the table isn't there.
     case Err(Invalid(message)):
       return Attempt.Settled(Err(_unmigrated(message)))
     case Err(error): return _unlessPassing(error)
@@ -69,15 +69,11 @@ live async fn _worked<R: Encodable & Decodable>(
   Ok(value)
 
 live async fn _resultOf<R: Decodable>(tx: Tx, key: String) -> Result<R, DbError>:
-  const saved = sqlText("select \"result\" from \"_orm_done\" where \"key\" = ") + parameter(key, ColumnType.Text)
-  const columns = [
-    ResultColumn{
-      name: "result"
-      type: ResultType.Value(ColumnType.Json)
-      optional: true
-    }
-  ]
-  const Performed{rows} = (await tx.perform<{ result: R }>(saved, columns))?
+  const info = done.info
+  const wanted = sqlName(info.column("key").column.name) + sqlText(" = ") + parameter(key, ColumnType.Text)
+  const from = sqlText(" from ") + sqlName(info.shape.name) + sqlText(" where ")
+  const saved = sqlText("select ") + chosenOf(info, ["result"]) + from + wanted
+  const Performed{rows} = (await tx.perform<{ result: R }>(saved, resultOf(info, ["result"])))?
   match rows.at(0):
     case None:
       Err(tx.failed(DbError.Shape(`The write ${key} is done, yet its result is gone.`)))
@@ -85,5 +81,5 @@ live async fn _resultOf<R: Decodable>(tx: Tx, key: String) -> Result<R, DbError>
 
 fn _unmigrated(message: String) -> DbError:
   DbError.Invalid(
-    `The library's own table is missing (${message}): run its migrations, \`migrate apply\`.`
+    `The library's own table took no write (${message}); where it is missing, run its migrations, \`migrate apply\`.`
   )

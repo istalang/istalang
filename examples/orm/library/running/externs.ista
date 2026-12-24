@@ -2,7 +2,7 @@
 # and rows of cells cross it, each cell a scalar `Json`.
 
 from '/std/json' import Json
-from './errors' import DbError
+from '../sql/errors' import DbError
 
 struct Answer:
   """What a statement gave: its rows' cells, and how many rows it changed, or gave."""

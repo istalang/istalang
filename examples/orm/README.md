@@ -75,7 +75,7 @@ has no key to try again with, so an error is an error: after `Uncertain`, it may
 
 ## What is kept
 
-A value reads back as it was given. One a database would refuse or change is `DbError.Invalid` instead: an `Int` past 64 bits, a
+A value reads back equal to what was given (`-0.0` as `0.0`). One a database would refuse or change is `DbError.Invalid` instead: an `Int` past 64 bits, a
 float that is no number, a text holding U+0000 or half of a surrogate pair. A float inside JSON that is whole reads back as an
 `Int`, as in all JSON.
 

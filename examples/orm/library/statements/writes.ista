@@ -17,19 +17,24 @@ fn writeOf<R>(info: TableInfo, sql: Sql) -> Write<R>:
   const fields = info.columnOf.keys()
   Write{
     sql
-    returning: sqlText(" returning ") +
-      joined(fields.map(fn field: _chosen(info.column(field).column)), ", ")
-    columns: fields.map(fn field: _resultOf(field, info.column(field).column))
+    returning: sqlText(" returning ") + chosenOf(info, fields)
+    columns: resultOf(info, fields)
   }
+
+fn chosenOf(info: TableInfo, fields: Array<String>) -> Sql:
+  """The columns of `fields`, as a statement chooses them for its rows."""
+  joined(fields.map(fn field: _chosen(info.column(field).column)), ", ")
+
+fn resultOf(info: TableInfo, fields: Array<String>) -> Array<ResultColumn>:
+  """What the rows choosing `fields` hold, read by the fields' names."""
+  fields.map(
+    fn field: ResultColumn{
+      name: field
+      type: ResultType.Value(info.column(field).column.type)
+    }
+  )
 
 fn _chosen(column: ColumnInfo) -> Sql:
   Sql{
     parts: [Part.Chosen([Part.Text(quotedName(column.name))], column.type)]
-  }
-
-fn _resultOf(field: String, column: ColumnInfo) -> ResultColumn:
-  ResultColumn{
-    name: field
-    type: ResultType.Value(column.type)
-    optional: column.optional
   }

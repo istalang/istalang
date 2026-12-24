@@ -1,17 +1,15 @@
-# A fragment as one dialect's statement: its text, its parameters as cells and what its rows hold.
+# A fragment as one dialect's statement: its text, and its parameters as cells.
 
 from '/std/json' import * as json, Json
-from '../running/errors' import DbError
 from '../schema/kept' import unsendable
-from './cells' import ResultColumn
 from './dialects' import Dialect, DialectForms, formsOf
+from './errors' import DbError
 from './fragments' import Part, Sql
 
 struct Statement:
-  """What crosses to the host: a driver binds `parameters`, the first as 1, and gives its rows' cells in the order of `columns`."""
+  """What crosses to the host: a driver binds `parameters`, the first as 1."""
   text: String
   parameters: Array<Json>
-  columns: Array<ResultColumn>
 
 # The parameters sent so far, and the mark of each: equal ones of a type share theirs, so a grouped expression chosen again
 # is one expression to Postgres.
@@ -19,11 +17,11 @@ struct _Sent:
   parameters: Array<Json> = []
   marks: Map<String, String> = [:]
 
-fn rendered(sql: Sql, columns: Array<ResultColumn>, dialect: Dialect) -> Result<Statement, DbError>:
-  """`sql`, whose rows hold `columns`, as `dialect` says it."""
+fn rendered(sql: Sql, dialect: Dialect) -> Result<Statement, DbError>:
+  """`sql` as `dialect` says it."""
   let sent = _Sent{}
   const text = _textOf(sql.parts, formsOf(dialect), &sent)?
-  Ok(Statement{text, parameters: sent.parameters, columns})
+  Ok(Statement{text, parameters: sent.parameters})
 
 fn _textOf(parts: Array<Part>, forms: DialectForms, sent: &_Sent) -> Result<String, DbError>:
   let text = ""
@@ -34,7 +32,7 @@ fn _textOf(parts: Array<Part>, forms: DialectForms, sent: &_Sent) -> Result<Stri
         if unsendable(value, type) is String as why:
           return Err(DbError.Invalid(why))
         const form = forms.column(type)
-        const key = `${form.name} ${json.stringify(value)}`
+        const key = json.stringify((type, value))
         if not sent.marks.has(key):
           sent.parameters.push(
             if value == none: none else: form.toCell(value)

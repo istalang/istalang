@@ -2,6 +2,9 @@
 # (once.ista), under one key drawn from `random` here, so a step run again draws the same one.
 #
 # It waits here, in the workflow, not in the job, so a host that keeps nothing in memory while a workflow waits still can.
+#
+# This module and those of a transaction and a write's job import each other: a method comes with its type only from the
+# type's own module, `db.transaction` is given a `Tx`, and `Tx.open` a `Database`.
 
 from '/std/log' import * as log
 from '/std/random' import * as random
@@ -9,8 +12,8 @@ from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 from '/std/json' import Decodable, Encodable
 from '../sql/dialects' import Dialect
+from '../sql/errors' import DbError
 from '../statements/writes' import Write
-from './errors' import DbError
 from './once' import attempt
 from './transactions' import Tx
 

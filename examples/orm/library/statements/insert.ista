@@ -49,12 +49,13 @@ fn _inserted<R, K: String>(
 ) -> Write<R>:
   const table = sqlName(info.shape.name)
   const names = fields.map { info.columnOf[it] }
-  const given = if fields.length() == 0:
+  const all = info.columnOf.values()
+  const given = if rows.length() == 0:
+    sqlText(" (") + _named(all) + sqlText(") select ") + _named(all) + sqlText(" from ") + table + sqlText(" where false")
+  elif fields.length() == 0:
     if rows.length() == 1: sqlText(" default values")
     else:
       refused("Several rows can't be inserted at once in a table that fills every column itself.")
-  elif rows.length() == 0:
-    sqlText(" (") + _named(names) + sqlText(") select ") + _named(names) + sqlText(" from ") + table + sqlText(" where false")
   else:
     sqlText(" (") + _named(names) + sqlText(") values ") + joined(rows.map { sqlText("(") + joined(it, ", ") + sqlText(")") }, ", ")
   writeOf(

@@ -5,14 +5,14 @@
  *   is all the session gives from then on, its commit included, which rolls back. SQLite alone
  *   would keep the rest of a transaction whose failed statement was ignored, and Postgres would
  *   drop it and call that a commit. Rejected: a savepoint per statement.
- * - **A committed session is over** until it begins again, so a statement run late is refused
+ * - **A committed session is over** for good, so a statement run late is refused
  *   rather than committed alone.
- * - A handle is a number the program holds as it is; what it stands for stays here.
+ * - A handle is a text the program holds as it is; what it stands for stays here.
  */
 
 import { type Cell, type Connection, type Driver, DriverError, type Failure } from './driver.ts';
 
-/** `running/errors.ista`'s `DbError`, as JSON. */
+/** `sql/errors.ista`'s `DbError`, as JSON. */
 type DbError = { readonly _type: string } & Readonly<Record<string, string>>;
 
 /** Istalang's `Result`, as JSON. */
@@ -52,13 +52,14 @@ export function databaseExterns(databases: Databases): Externs {
         sessions.release(outcome.value as string);
       }
     },
-    [`${module}.begin(${module}.Session)`]: sessions.begin,
+    [`${module}.begin(${module}.Session)`]: (handle: string) =>
+      sessions.over(handle, ({ connection }) => connection.begin()),
     [`${module}.execute(${module}.Session, String, /std/prelude.Array</std/json.Json>)`]: (
       handle: string,
       text: string,
       parameters: readonly Cell[],
     ) => sessions.over(handle, ({ connection }) => connection.execute(text, parameters)),
-    [`${module}.fail(${module}.Session, /pkg/running/errors.DbError)`]: sessions.fail,
+    [`${module}.fail(${module}.Session, /pkg/sql/errors.DbError)`]: sessions.fail,
     [`${module}.failureOf(${module}.Session)`]: (handle: string) =>
       sessions.of(handle).failure ?? null,
     [`${module}.commit(${module}.Session)`]: (handle: string) =>
@@ -123,12 +124,6 @@ function sessionTable() {
       const handle = String(made);
       sessions.set(handle, { connection, failure: undefined, isOver: false });
       return handle;
-    },
-    begin: (handle: string): Promise<Outcome> => {
-      const session = of(handle);
-      session.failure = undefined;
-      session.isOver = false;
-      return over(handle, ({ connection }) => connection.begin());
     },
     release: (handle: string): null => {
       const { connection } = of(handle);

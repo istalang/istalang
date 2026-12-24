@@ -2,8 +2,7 @@
 
 from '/std/json' import Json
 from '/std/time' import Time
-from '../schema/annotations' import PrimaryKey
-from '../schema/names' import Table
+from '../schema/annotations' import PrimaryKey, Table
 from '../schema/table' import generated, Schema, tableOf
 
 @Table{"_orm_done"}

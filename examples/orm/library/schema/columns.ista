@@ -4,8 +4,7 @@
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '/std/decimal' import Decimal
 from '/std/time' import Time
-from './annotations' import DefaultValue
-from './names' import columnName
+from './annotations' import columnName, DefaultValue
 from './shapes' import ColumnInfo, ColumnType
 
 type _KindOf<T> = match T:
@@ -40,24 +39,51 @@ fn _typeNamed(kind: String) -> ColumnType:
     case _: ColumnType.Json
 
 fn defaultOf<R: { [_]: Encodable & Decodable }, K in keyof(R)>() -> Result<Json, String>:
-  """What `@DefaultValue` gives `R`'s field `K`, as the field's own JSON; `none` where it has none."""
-  # An annotation is found by its exact type, so one of each base type is looked for beside the field's own: a text may
-  # stand for a union of literals, and one that doesn't fit is refused rather than read as none.
-  const given: Array<Json> = [
-    ..._written<R[K]>(annotation<DefaultValue<R[K]>, R, K>()?.value)
-    ..._written<R[K]>(annotation<DefaultValue<R[K] - None>, R, K>()?.value)
-    ..._written(annotation<DefaultValue<Bool>, R, K>()?.value)
-    ..._written(annotation<DefaultValue<Int>, R, K>()?.value)
-    ..._written(annotation<DefaultValue<Float>, R, K>()?.value)
-    ..._written(annotation<DefaultValue<Decimal>, R, K>()?.value)
-    ..._written(annotation<DefaultValue<String>, R, K>()?.value)
-    ..._written(annotation<DefaultValue<Time>, R, K>()?.value)
-  ]
-  if given.length() == 0: return Ok(none)
-  match json.decode<R[K]>(given[0]):
-    case Ok(value): Ok(json.encode(value))
-    case Err(error): Err(error.message)
+  """What `@DefaultValue` gives `R`'s field `K`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
+  const column = columnOf<R, K>()
+  match annotation<DefaultValue, R, K>()?.value:
+    case None: Ok(none)
+    case given:
+      const value = given()
+      const written = json.encode(value)
+      # A text would pass for a time, or a time for a text, by their JSON alone. What a column keeps as JSON is its JSON.
+      const isOne = if column.type == ColumnType.Json:
+        json.decode<R[K]>(written) is Ok(...)
+      else: _isOf<R[K]>(value)
+      if isOne: Ok(written)
+      else:
+        const takes = _spelled(column.type)
+        Err(
+          `it takes ${takes}, and is given ${json.stringify(written)}, ${_typeOf(value)}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
+        )
 
-# As a `T?`: what is left of a `T` that isn't `none`, `Json`'s here, may have no codec of its own.
-fn _written<T: Encodable>(value: T?) -> Array<Json>:
-  if value == none: [] else: [json.encode<T?>(value)]
+fn _isOf<T>(value: any(Encodable)) -> Bool:
+  match value:
+    case T: true
+    case _: false
+
+fn _typeOf(value: any(Encodable)) -> String:
+  match value:
+    case Bool: _spelled(ColumnType.Boolean)
+    case Int: _spelled(ColumnType.Integer)
+    case Float: _spelled(ColumnType.Real)
+    case Decimal: _spelled(ColumnType.Decimal)
+    case String: _spelled(ColumnType.Text)
+    case Time: _spelled(ColumnType.Time)
+    case _: _spelled(ColumnType.Json)
+
+fn _spelled(type: ColumnType) -> String:
+  match type:
+    case Boolean: "a Bool"
+    case Integer: "an Int"
+    case Real: "a Float"
+    case ColumnType.Decimal: "a Decimal"
+    case Text: "a String"
+    case ColumnType.Time: "a Time"
+    case ColumnType.Json: "a value of its own type"
+
+fn _hint(type: ColumnType) -> String:
+  match type:
+    case Real: ", as in `1.0`"
+    case ColumnType.Decimal: ", as in `1.5 as Decimal`"
+    case _: ""

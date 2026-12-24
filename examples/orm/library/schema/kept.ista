@@ -18,7 +18,7 @@ fn unsendable(value: Json, type: ColumnType) -> String?:
 # What no text or number of a database's holds, wherever it stands in `value`.
 fn _unkept(value: Json) -> String?:
   match value:
-    case Float as number if number != number or number - number != 0.0:
+    case Float as number if number - number != 0.0:
       `${number} is no number a database keeps`
     case String as text if /[\x00\x{D800}-\x{DFFF}]/.test(text):
       "a text holds U+0000 or half of a surrogate pair"

@@ -26,7 +26,7 @@ from './sql/fragments' import sqlText
 from './statements/insert' import Conflict, insert
 from './statements/writes' import writeOf
 from './running/database' import db
-from './running/errors' import DbError
+from './sql/errors' import DbError
 from './running/externs' import execute
 from './running/transactions' import Tx
 
@@ -60,25 +60,25 @@ struct Defaulted:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{true}
+  @DefaultValue{fn(): true}
   flag: Bool
 
-  @DefaultValue{-9_223_372_036_854_775_808}
+  @DefaultValue{fn(): -9_223_372_036_854_775_808}
   count: Int
 
-  @DefaultValue{-1e300}
+  @DefaultValue{fn(): -1e300}
   ratio: Float
 
-  @DefaultValue<Decimal>{-0.10}
+  @DefaultValue{fn(): -0.10 as Decimal}
   price: Decimal
 
-  @DefaultValue{"it's \\\\n \\"quoted\\" ?1"}
+  @DefaultValue{fn(): "it's \\\\n \\"quoted\\" ?1"}
   name: String
 
-  @DefaultValue{Time{value: -1}}
+  @DefaultValue{fn(): Time{value: -1}}
   at: Time
 
-  @DefaultValue{Home{city: "'", floors: [1], note: none}}
+  @DefaultValue{fn(): Home{city: "'", floors: [1], note: none}}
   home: Home
 
 const defaulted = tableOf<Defaulted>()
@@ -133,7 +133,7 @@ live async fn keptFloat(kind: String, row: New) -> Result<Row?, DbError>:
   await tx.first(insert(into: rows, row: struct{...row, ratio}))
 
 live async fn text(row: New, dialect: Dialect) -> Result<String, DbError>:
-  const Statement{text} = rendered(insert(into: rows, row: row).sql, [], dialect)?
+  const Statement{text} = rendered(insert(into: rows, row: row).sql, dialect)?
   Ok(text)
 `);
 
@@ -163,7 +163,7 @@ const ints = fc.oneof(
   fc.constantFrom(2n ** 63n - 1n, -(2n ** 63n), 0n, 2n ** 53n + 1n),
   fc.bigInt(-(2n ** 63n), 2n ** 63n - 1n),
 );
-const floats = fc.double({ noNaN: true, noDefaultInfinity: true }).map((each) => each + 0);
+const floats = fc.double({ noNaN: true, noDefaultInfinity: true }).map((each) => each + 0); // -0 is 0 to a database, and equal to it;
 const decimals = fc
   .tuple(fc.bigInt(-(10n ** 40n), 10n ** 40n), fc.integer({ min: 0, max: 30 }))
   .map(([units, scale]) => decimalText(units, scale));

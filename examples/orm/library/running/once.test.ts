@@ -21,7 +21,7 @@ from './sql/cells' import ResultColumn, ResultType
 from './sql/fragments' import sqlText
 from './statements/insert' import Conflict, insert
 from './running/done' import librarySchema
-from './running/errors' import DbError
+from './sql/errors' import DbError
 from './running/externs' import execute
 from './running/database' import db
 from './running/once' import attempt, Attempt
@@ -39,7 +39,7 @@ live async fn create() -> Result<Unit, DbError>:
 
 live async fn emails() -> Result<Array<{ email: String }>, DbError>:
   const tx = (await Tx.open(db))?
-  const columns = [ResultColumn{name: "email", type: ResultType.Value(ColumnType.Text), optional: false}]
+  const columns = [ResultColumn{name: "email", type: ResultType.Value(ColumnType.Text)}]
   const Performed{rows} = (await tx.perform<{ email: String }>(sqlText("select email from user order by id"), columns))?
   Ok(rows)
 

@@ -61,26 +61,26 @@ fn onPostgres():
 
 struct Every:
   @PrimaryKey
-  @DefaultValue{-5}
+  @DefaultValue{fn(): -5}
   a: Int
 
   @PrimaryKey
-  @DefaultValue{false}
+  @DefaultValue{fn(): false}
   b: Bool
 
-  @DefaultValue{1.5}
+  @DefaultValue{fn(): 1.5}
   c: Float
 
-  @DefaultValue<Decimal>{-0.10}
+  @DefaultValue{fn(): -0.10 as Decimal}
   d: Decimal
 
-  @DefaultValue{"it's"}
+  @DefaultValue{fn(): "it's"}
   e: String
 
-  @DefaultValue{Time{value: -3_600_001}}
+  @DefaultValue{fn(): Time{value: -3_600_001}}
   f: Time
 
-  @DefaultValue{["it's"]}
+  @DefaultValue{fn(): ["it's"]}
   g: Array<String>
 
 fn everyDefault():

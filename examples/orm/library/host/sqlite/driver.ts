@@ -113,7 +113,6 @@ function connectionOver(database: DatabaseSync, turns: Turns, released: () => vo
       await attempted('uncertain', () => database.exec('commit'));
       ended();
     },
-    rollback: () => attempted('unavailable', rollback),
     release: () =>
       attempted('unavailable', () => {
         if (!database.isOpen) {

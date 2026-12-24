@@ -1,12 +1,11 @@
 # The shop's tables. Each struct is its table's rows; the constants below it are what statements name.
 
-from '/lib/orm/schema/names' import Table
 from '/lib/orm/schema/table' import Schema, tableOf
 from '/std/decimal' import Decimal
 from '/std/time' import Time
 from '/lib/orm/schema/annotations' import (
-  DefaultValue, Index, Indexes, PrimaryKey, References, target
-  Unique
+  DefaultValue, Index, Indexes, PrimaryKey, References, Table
+  target, Unique
 )
 
 @Table{"customers"}
@@ -29,7 +28,7 @@ struct Product:
 
   price: Decimal
 
-  @DefaultValue{0}
+  @DefaultValue{fn(): 0}
   inStock: Int
 
 type OrderState = "placed" | "paid" | "cancelled"

@@ -30,7 +30,6 @@ export interface Connection {
   /** Starts a transaction no other can write beside, waiting for its turn. */
   readonly begin: () => Promise<void>;
   readonly commit: () => Promise<void>;
-  readonly rollback: () => Promise<void>;
   /** Lets the connection go, rolling back a transaction still open or waiting to begin. */
   readonly release: () => Promise<void>;
 }

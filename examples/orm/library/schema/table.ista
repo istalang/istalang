@@ -3,12 +3,14 @@
 """Declares tables: `tableOf<User>()` reads a struct's fields and annotations, and `Schema.of` holds the tables together."""
 
 from '/std/json' import Decodable, Encodable, JsonName, JsonSkip
-from './annotations' import Index, Indexes, PrimaryKey, References, Target, Unique
 from './columns' import columnOf, defaultOf
 from './creation' import creationOf
 from './kept' import unsendable
-from './names' import columnName, tableName
 from './shapes' import ColumnInfo, columnNamed, IndexInfo, Reference, TableColumn, TableShape
+from './annotations' import (
+  columnName, Index, Indexes, PrimaryKey, References, tableName
+  Target, Unique
+)
 
 struct TableInfo:
   """A table without its row's type: what the database has, and the column of each field."""
@@ -49,7 +51,8 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
   for index in annotation<Indexes, R>()?.indexes ?? []:
     indexes.push(_indexed(name, index, columnOf))
   # SQLite tells names apart by neither case, so two that only Postgres would keep apart are refused too.
-  _refuseTwice(name, "columns named", columns.map { it.column.name.toLowerCase() })
+  if _twice(columns.map { it.column.name.toLowerCase() }) is String as twice:
+    _refuse(name, `it has two columns named '${twice}'`)
   TableOf{
     info: TableInfo{
       shape: TableShape{name, columns, primaryKey, indexes}
@@ -103,18 +106,20 @@ fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
   """A database's tables: `const schema = Schema.of([users, teams])`, each one another refers to among them."""
   const infos = tables.map { it.info }
   const shapes = infos.map { it.shape }
-  _refuseTwice("the schema", "tables named", shapes.map { it.name.toLowerCase() })
+  if _twice(shapes.map { it.name.toLowerCase() }) is String as twice:
+    panic(`The schema has two tables named '${twice}'.`)
   # A database names an index beside every other, whichever table it is of.
-  _refuseTwice(
-    "the schema"
-    "indexes named"
-    shapes.flatMap(fn shape: shape.indexes.map(fn each: indexName(shape.name, each).toLowerCase()))
+  const indexes = shapes.flatMap(
+    fn shape: shape.indexes.map(fn each: indexName(shape.name, each).toLowerCase())
   )
+  if _twice(indexes) is String as twice:
+    panic(`The schema has two indexes named '${twice}'.`)
   for shape in shapes:
     for each in shape.columns:
       if each.references is Reference as to:
         _checkReference(shape.name, each, to, shapes)
-  if creationOf(shapes) is Err(problem): panic(problem)
+  if creationOf(shapes) is Err(problem):
+    panic(`The schema can't be created: ${problem}.`)
   Schema{tables: infos}
 
 fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Array<TableShape>):
@@ -157,16 +162,18 @@ fn _indexed(table: String, index: Index, columnOf: Map<String, String>) -> Index
   for field in index.fields:
     if not columnOf.has(field):
       _refuse(table, `an index names '${field}', which is no field`)
-  _refuseTwice(table, "fields in an index named", index.fields)
+  if _twice(index.fields) is String as twice:
+    _refuse(table, `an index names '${twice}' twice`)
   IndexInfo{
     columns: index.fields.map(fn field: columnOf[field])
     unique: index.unique
   }
 
-fn _refuseTwice(table: String, what: String, names: Array<String>):
+# The first of `names` that another before it is, too.
+fn _twice(names: Array<String>) -> String?:
   for i in 0..names.length():
-    if names[i] in names[0..i]:
-      _refuse(table, `it has two ${what} '${names[i]}'`)
+    if names[i] in names[0..i]: return names[i]
+  none
 
 fn _refuse(table: String, why: String) -> Never:
   panic(`${table} can't be a table: ${why}.`)

@@ -12,10 +12,7 @@ enum ResultType:
   Row(columns: Array<ResultColumn>)
   Rows(columns: Array<ResultColumn>)
 
-struct ResultColumn:
-  name: String
-  type: ResultType
-  optional: Bool
+struct ResultColumn { name: String, type: ResultType }
 
 fn rowOf(
   columns: Array<ResultColumn>

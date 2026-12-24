@@ -1,11 +1,12 @@
 # Why a statement or a transaction failed. A leaf, since rendering refuses with it as the database does.
 
+type ConstraintKind = "unique" | "foreignKey" | "notNull" | "check" | "other"
+
 @MustUse{"This failure goes unseen."}
 enum DbError:
   """What a database, or the library before it, refused."""
-  # What a constraint refused: `kind` is "unique", "foreignKey", "notNull", "check" or "other"; `name` is the constraint as the
-  # database's own error names it.
-  Constraint(kind: String, name: String)
+  # `name` is the constraint as the database's own error names it.
+  Constraint(kind: ConstraintKind, name: String)
   # The statement, or a value in it, that was refused.
   Invalid(message: String)
   # What the dialect can't say.

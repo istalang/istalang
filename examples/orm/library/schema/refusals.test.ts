@@ -24,7 +24,7 @@ describe('a table', () => {
     },
     {
       of: 'with a default of another type',
-      body: 'struct Bad { @PrimaryKey id: Int, @DefaultValue{"x"} n: Int }\nconst bad = tableOf<Bad>()',
+      body: 'struct Bad { @PrimaryKey id: Int, @DefaultValue{fn(): "x"} n: Int }\nconst bad = tableOf<Bad>()',
       says: "@DefaultValue of 'n'",
     },
     {

@@ -4,12 +4,12 @@
 from '/std/json' import * as json, Decodable
 from '../sql/cells' import ResultColumn, rowOf
 from '../sql/dialects' import Dialect
+from '../sql/errors' import DbError
 from '../sql/fragments' import Sql
 from '../sql/rendering' import rendered, Statement
 from '../statements/writes' import Write
 from './externs' import * as externs, Answer, Session
 from './database' import Database
-from './errors' import DbError
 
 struct Tx:
   """
@@ -18,7 +18,9 @@ struct Tx:
   """
   session: Session
   dialect: Dialect
-  # Whether whoever holds it ends it; what `Database.transaction` gives its block commits by itself.
+  # Whether whoever holds it ends it; what `Database.transaction` gives its block commits by itself. Rejected: a type of
+  # its own without `commit`, which every function over a transaction, the library's and a program's, would be written
+  # twice for.
   _commits: Bool = true
 
 live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
@@ -64,7 +66,7 @@ live async fn perform<R: Decodable>(
   columns: Array<ResultColumn>
 ) -> Result<Performed<R>, DbError>:
   """Runs `sql`, whose rows hold `columns`, the fields of an `R`: what every other function here is made of."""
-  const Statement{text, parameters} = match rendered(sql, columns, self.dialect):
+  const Statement{text, parameters} = match rendered(sql, self.dialect):
     case Ok(statement): statement
     case Err(error): return Err(self.failed(error))
   const Answer{rows, changed} = (await externs.execute(self.session, text, parameters))?

@@ -5,7 +5,7 @@
 from '/std/crypto' import * as crypto, Encoding, Hash
 from '/std/json' import Json
 
-# What a column holds. A type apart from `ResultType` (sql/fragments), so a table's column can't be a nested row.
+# What a column holds. A type apart from `ResultType` (sql/cells), so a table's column can't be a nested row.
 enum ColumnType:
   Boolean
   Integer
