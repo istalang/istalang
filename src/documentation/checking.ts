@@ -36,7 +36,8 @@ import { applyEdits, type Edit } from '../foundation/text/edits.ts';
 import { LineMap } from '../foundation/text/line-map.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { stdBase, stdEnvironment } from '../stdlib/stdlib-loader.ts';
+import { stdBase } from '../stdlib/std-base.ts';
+import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import type { Example } from './examples.ts';
 
 type Code = Pick<Example, 'form' | 'code' | 'title'>;

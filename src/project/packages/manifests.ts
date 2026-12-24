@@ -38,7 +38,8 @@ import {
   manifestOfReading,
   type SchemaValue,
 } from '../../packages/schema/manifest-check.ts';
-import { stdBase, stdEnvironment } from '../../stdlib/stdlib-loader.ts';
+import { stdBase } from '../../stdlib/std-base.ts';
+import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
 import { fileLoader, locateFile } from '../file-loader.ts';
 import { lockFileName, manifestFileName, rootLock, rootManifest } from '../package-root.ts';
 import { diskFiles, type ProjectFiles } from '../project-files.ts';

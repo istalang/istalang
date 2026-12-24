@@ -24,13 +24,7 @@ import {
   stdNameOf,
 } from '../compiler/program/module-ids.ts';
 import { isInternalModule } from '../compiler/program/modules.ts';
-import {
-  buildProgram,
-  type LocatedModule,
-  type ModuleLoader,
-  type Program,
-  type ProgramOptions,
-} from '../compiler/program/program.ts';
+import type { LocatedModule, ModuleLoader, ProgramOptions } from '../compiler/program/program.ts';
 import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
 import { stdScheme } from '../foundation/language/well-known/std-paths.ts';
 import { stdLiterals } from './std-literals.ts';
@@ -68,22 +62,6 @@ export function stdEnvironment(
     roles: stdRoles(sources),
     stdLiterals,
   };
-}
-
-/** A program of the std modules every program loads and nothing else, parsed anew. */
-export function stdAlone(): Program {
-  return buildProgram({ roots: [], ...stdEnvironment() });
-}
-
-let parsedStd: Program | undefined;
-
-/**
- * `stdAlone`, parsed once per process: the `previous` of a program with none of its own, whose std
- * trees it shares. A process builds several, a package's manifest, its lockfile and its modules.
- */
-export function stdBase(): Program {
-  parsedStd ??= stdAlone();
-  return parsedStd;
 }
 
 /** The loader of the std modules in `sources`. */

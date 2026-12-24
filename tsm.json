@@ -571,7 +571,7 @@
       // documentation/ stands above the editor's features, which it reads as the server does.
       "src=13",
       // One folder per std module that has natives, beside the registry and loader files.
-      "src/stdlib=22",
+      "src/stdlib=23",
       // A body's analysis: its record, its context's contract, its operation table, its captures and
       // the openings it notes for the copy demands, beside one folder per concern they share.
       "src/compiler/checker/rules/lifetimes/analysis=12",

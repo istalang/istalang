@@ -40,7 +40,7 @@ import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
 import type { HolderTestMode } from '../../../src/runtime/run/holders/lifetimes/index.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
-import { stdAlone } from '../../../src/stdlib/stdlib-loader.ts';
+import { stdAlone } from '../../../src/stdlib/std-base.ts';
 import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
 /** A program to run: its module's text, at `path` in `directory`, and its host's module if any. */
