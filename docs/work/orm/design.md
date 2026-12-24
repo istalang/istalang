@@ -241,8 +241,10 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
   errors are the caller's.
 - **Under `ista run`** the host module reads the database from `DATABASE_URL`, `sqlite:` or `postgres:`, whose scheme picks
   the driver. A real app's host gives its own.
-- **At start** the host connects once and looks for `_orm_done`, so a wrong address or a missing migration stops the
-  program rather than a write waiting on it. An instance with a write waiting stays saved and goes on at the next start.
+- **At start** the app's `main` calls `requireMigrated(db)` before it opens its runtime: an Ista function that connects once and
+  looks for `_orm_done`, so a wrong address or a missing migration stops the program rather than a write waiting on it. An
+  instance with a write waiting stays saved and goes on at the next start. The host itself connects only when asked, so
+  `migrate` starts with no database.
 - **Reads, and live code,** get those errors at once. Live code has no key to try again with: `Tx.commit()` gives
   `Uncertain` where the connection is lost during it.
 - **`DbError`:** `Constraint(kind, name)`, `Invalid(message)` (the database refused the statement),
@@ -279,6 +281,9 @@ interface Connection {
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
   processes. Reads outside a transaction use a second connection, in WAL mode.
+- **In Ista** these are externs over a `Session`: `connect(db)`, `begin(session)`, `execute`, `commit`, and `dispose`, which rolls
+  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session goes back to the
+  driver as it came, foreign keys on.
 - **Postgres** is `pg`, a pool of connections. Its driver takes a `COMMIT` answered `ROLLBACK` as an error.
 
 ## 7. Migrations
@@ -291,26 +296,30 @@ interface Connection {
   # migrate.ista
   from '/lib/orm/migrations/migrate' import migrate
   from './schema' import schema
-  live async fn main(args: Array<String>): await migrate(schema, args)
+  live async fn main(args: Array<String>): await migrate(schema, Dialect.Postgres, args)
   ```
 
   It is run as `ista run migrate -- generate` and `ista run migrate -- apply` (§8.3). TypeScript gives it only the
-  driver (§6) and three externs: read a text file, write one, list a folder.
+  driver (§6) and three externs: read a text file, write one, list a folder. What it refuses, or fails at, panics with
+  the message, so the command's exit code says so.
+- **A migrations folder is for one dialect,** the one the program names, kept in `schema.json`; `apply` refuses a database of
+  another. An app on two keeps two folders, by two programs.
 - **`migrate generate`** never opens a database: it compares the schema given with the saved `schema.json`, and writes
   `<n>_<name>.sql` and the new `schema.json`.
 - **`migrate apply`** creates `_orm_done` and `_orm_migrations` where missing, then runs each file not yet
   in `_orm_migrations` in a transaction of its own that first takes the lock (SQLite's `begin
   immediate`, Postgres's `pg_advisory_xact_lock`) and looks again. It refuses when an applied file was
-  edited. Both tables are annotated structs in a `Schema` of the library's; a program's own never holds them.
+  edited. A file's statements run one by one, parted by the `-- next` lines `generate` writes. Both tables are annotated structs in a `Schema` of the library's; a program's own never holds them.
 - **SQLite rebuilds a table** for what `alter table` can't do. With foreign keys on, dropping the old table
   silently deletes the rows that refer to it by `on delete cascade`, and turning them off inside a
   transaction does nothing. So such a file says so at its top, and `apply` turns them off before `begin`,
   runs `foreign_key_check` before the commit, and turns them on after.
 - **A rename is seen, not declared.** The saved schema has each table's type and each column's field beside
   the database's name. The same field with another column name (a new `@Column`) is a rename; another field with the same
-  column name is no change at all; tables by `@Table` alike.
+  column name is no change at all; tables by `@Table` alike. Where the two disagree, `f` now at column `y` and another field at
+  `f`'s old column `x`, or two fields swapping columns, `generate` refuses until `--rename` says each.
 - **Nothing is guessed.** A field renamed with its column is a drop and an add, which loses data, so `generate` says so and
-  names the ways out: `--rename users.team_id=squad_id`, or `@Column` with the old name. A new required column
+  names the ways out: `--rename users.team_id=squad_id`, `--rename users=people` for a table, or `@Column` with the old name. A new required column
   needs `@Default`, or `generate` refuses. A file that loses data says so at its top, and `apply` runs it
   only with `--lose-data`.
 
@@ -388,9 +397,10 @@ programs:
 
 - **`programs`** becomes `Map<String, Program>`, `struct Program { main: String, hosts: Array<String> = [] }`: one shape,
   no bare path beside it.
-- **A host module** is a file of the root package or of one it links, named by its path as an import names one, with its
-  extension. It keys its externs as its own package sees them (`/pkg/running/externs.execute(…)`), and `ista run` reads
-  them under that package's mount. Two modules implementing one extern are an error.
+- **A host module** is a file of the root package or of one it links by `Source.Path`, named by its path as an import names
+  one, with its extension. One of a `Source.Git` package is an error saying so: vendoring takes, hashes and trusts only
+  Istalang source (§13.2), and JavaScript there needs a design of its own. It keys its externs as its own package sees them (`/pkg/running/externs.execute(…)`), and `ista run`
+  finds each extern by its key as that package spells it, parameter types of its own links included, not by adding a prefix. Two modules implementing one extern are an error.
 - **Only what is listed is loaded,** and only by `ista run`: linking a package runs none of its JavaScript. A program that
   reaches an extern none of its hosts implements doesn't start, and the error names the extern. This bounds what the
   Ista code can call; the module itself is ordinary JavaScript, not sandboxed.

@@ -26,7 +26,7 @@ who tells the others.
 
 Every phase gets a cold reviewer, then QA: P1 changes the language, P2b and P3's mistakes are wrong answers, P2a, P4 and P5 can lose
 data. A merge review at the end, since phases run in parallel. Each phase writes its section of
-`examples/orm/README.md`.
+`examples/orm/README.md`, and P2a makes the `shop/` package with its schema, to which P4b and P5 add a program each.
 
 ## P1 · Operators that record
 
@@ -48,14 +48,14 @@ change, the skill, the site's page on operators, `docs/reuse`.
 
 ## P1b · Programs with arguments and hosts
 
-`design.md` §8.3: `/std/package`'s `Program`, `ista run`, `main`'s `args`. Spec §13.2, §17.1 and §17.3, the skill, the site.
+`design.md` §8.3: `/std/package`'s `Program`, `ista run`, `main`'s `args`. Spec §13.2, §17.1 and §17.3, `docs/arch`, the skill, the site.
 
 - **Acceptance:**
   - `ista run migrate -- a --b=c` gives `main` those texts as written; a `main` taking none given any is an error;
-  - a program gets the externs of its own hosts, a linked package's under its mount, however deep; another program of the same
+  - a program gets the externs of its own hosts, a linked package's too, with a parameter type of its own, of a package it links and of a symlinked one; another program of the same
     manifest reaching one it doesn't list doesn't start, naming the extern;
   - no file of a linked package's JavaScript is loaded for a program not listing it, nor by `check`, `build`, `test` or the editor;
-  - each is an error at its place in the manifest: a host path naming no file, one in no linked package, two hosts implementing one extern;
+  - each is an error at its place in the manifest: a host path naming no file, one in no linked package, one in a package linked from Git, two hosts implementing one extern;
   - `--host` replaces the list; every manifest in the repo is moved to `Program`.
 
 ## P2a · A write that happens once
@@ -67,7 +67,7 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
   - with a crash forced at every await (`startToEnd(…, { crashEveryAwait: true })` over `recordingStore`,
     `src/runtime/runtime.test-kit.ts`), on a real SQLite file, an insert happens once and the workflow gets its result;
   - committed, crashed before the result is known, run again while the database is unreachable, which then comes back: one
-    row, and the workflow gets its result; a wrong address or a missing `_orm_done` stops the program at start, and an
+    row, and the workflow gets its result; `requireMigrated` stops the program for a wrong address or a missing `_orm_done`, and an
     instance with a write waiting goes on at the next start;
   - two runs of one job at once insert once, and two unrelated transactions of one process both succeed;
   - every column type, inserted and returned, reads back equal: the ints at both ends of 64 bits, decimals, times, optionals,
@@ -126,15 +126,15 @@ runs beside P3, so its tests and the shop write with `insert`.
   - a block ignoring a failed statement's error, and going on, leaves the database unchanged and gets that error;
   - an `Err`, a panic and a cancelled job each leave the database unchanged and the connection free;
   - P2b's property against Ista's own conditions holds on Postgres;
-  - with only `DATABASE_URL` set, the shop's workflow runs by `ista run` on SQLite, as the README says.
+  - with only `DATABASE_URL` set, and `createTable` having made its tables, the shop's workflow runs by `ista run` on SQLite.
 
 ## P5 · Migrations
 
 `design.md` §7.
 
 - **Acceptance**, on SQLite and on Postgres alike:
-  - `ista run migrate -- generate` and `-- apply` work in the shop; `generate` opens no database, and no TypeScript of this
-    phase does more than read, write or list files;
+  - `ista run migrate -- generate` and `-- apply` work in the shop; `generate` runs with no `DATABASE_URL`, `apply` on an
+    empty database; each refusal and failure exits with 1; no TypeScript of this phase does more than read, write or list files;
   - for generated pairs of schemas, migrating A to B gives the database that creating B does, as the
     database describes itself, and rows keep every column both have;
   - rebuilding a table others refer to, with rows, `on delete cascade` included, keeps every row of both;
@@ -142,11 +142,14 @@ runs beside P3, so its tests and the shop write with `insert`.
   - a file that fails halfway leaves the database as it was, foreign keys on, and running `apply` again finishes;
   - two `apply`s at once run each file once;
   - a changed `@Column` or `@Table`, and `--rename`, keep every row's values; a field renamed under the same `@Column` changes nothing;
-    one renamed with its column is reported by `generate`, and `apply` refuses its file without `--lose-data`.
+    one renamed with its column is reported by `generate`, and `apply` refuses its file without `--lose-data`;
+  - a field taking another's old column, and two swapping theirs, are refused until `--rename` says each, then keep their values, for
+    tables alike; `apply` refuses a database of another dialect.
 
 ## Risks
 
 - **`(flag or c) and d`**, a left side that may be either, is proven only as code written by hand, not in the checker. If it costs
   much, P1 brings it back.
 - **Once-only writes** can lose or repeat data: P2a's and P4b's reviews go deepest there.
+- **The README's commands,** `migrate` then the shop, are tried whole by the merge review's QA, since P4b and P5 each build one.
 - **Conditions' meanings** differ from plain SQL on purpose; the property against Ista's own conditions holds them.

@@ -24,7 +24,10 @@ const tables = [tableName<Named>(), tableName<OrderLine>()]
 struct Target { table: String, column: String }
 enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<ColumnInfo>), Rows(columns: Array<ColumnInfo>) }
 struct ColumnInfo { name: String, type: ColumnType, optional: Bool }
-struct TableInfo { name: String, columns: Array<ColumnInfo> }
+struct Reference { table: String, column: String }
+struct FieldInfo { field: String, column: ColumnInfo, generated: Bool, default: String?, references: Reference? }
+struct IndexInfo { fields: Array<String>, unique: Bool }
+struct TableInfo { name: String, row: String, fields: Array<FieldInfo>, primaryKey: Array<String>, indexes: Array<IndexInfo> }
 struct Schema { tables: Array<TableInfo> }
 struct TableOf<R: {}, G: keyof(R) = Never> { info: TableInfo, generated: Array<G> }
 enum Dialect { SQLite, Postgres }
@@ -52,14 +55,17 @@ enum DbError {
 struct Database { name: String, dialect: Dialect }
 struct Answer { rows: Array<Array<Json>>, changed: Int }
 extern live struct Session
-extern live async fn begin(db: Database) -> Result<Session, DbError>
+extern live async fn connect(db: Database) -> Result<Session, DbError>
+extern live async fn begin(session: Session) -> Result<Unit, DbError>
 extern live async fn execute(session: Session, text: String, parameters: Array<Json>) -> Result<Answer, DbError>
 extern live async fn commit(session: Session) -> Result<Unit, DbError>
 extern live fn dispose(self: Session)
 extern db: Database
 struct Tx { session: Session, dialect: Dialect }
 live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
-  Ok(Tx{session: (await begin(db))?, dialect: db.dialect})
+  const session = (await connect(db))?
+  (await begin(session))?
+  Ok(Tx{session, dialect: db.dialect})
 live async fn run<R>(self: Tx, write: Write<R>) -> Result<Int, DbError>: Ok(((await execute(self.session, "", []))?).changed)
 live async fn all<R: Decodable>(self: Tx, query: Query<R> | Write<R>) -> Result<Array<R>, DbError>: Ok([])
 live async fn first<R: Decodable>(self: Tx, query: Query<R> | Write<R>) -> Result<R?, DbError>: Ok(none)
@@ -84,7 +90,7 @@ fn createTable(info: TableInfo, dialect: Dialect) -> String: ""
 
 # --- a use
 struct User { id: Int, email: String, age: Int?, teamId: Int }
-const users = TableOf<User, "id">{info: TableInfo{name: "users", columns: []}, generated: ["id"]}
+const users = TableOf<User, "id">{info: TableInfo{name: "users", row: "User", fields: [], primaryKey: ["id"], indexes: []}, generated: ["id"]}
 ista async fn signUp(email: String) -> Result<User?, DbError>:
   await db.first(insert(into: users, row: struct{email, age: none, teamId: 1}, onConflict: Conflict.Replace(["email"])))
 ista async fn two() -> Result<Unit, DbError>:
@@ -94,3 +100,15 @@ ista async fn two() -> Result<Unit, DbError>:
     Ok(())
   }
 fn some() -> Query<{ id: Int, email: String }>: pick(["id", "email"], from: users)
+
+extern live async fn readText(path: String) -> String?
+extern live async fn writeText(path: String, text: String)
+extern live async fn listFolder(path: String) -> Array<String>
+live async fn migrate(schema: Schema, dialect: Dialect, args: Array<String>): ()
+live async fn requireMigrated(db: Database): ()
+live async fn _applyFile(db: Database, text: String) -> Result<Unit, DbError>:
+  const session = (await connect(db))?
+  _ = (await execute(session, "pragma foreign_keys = off", []))?
+  (await begin(session))?
+  _ = (await execute(session, text, []))?
+  await commit(session)
