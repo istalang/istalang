@@ -1,5 +1,5 @@
 /**
- * The errors a module's parse and its names hold, by the top-level item each stands in: what
+ * The errors a module's parse, its imports and its names hold, by the top-level item each stands in: what
  * checking the item doesn't report again, so whoever judges one item alone
  * (used-code/index.ts, constants/checked-clean.ts) asks here. One in no item, such as an
  * import's, is every item's, since nothing says what the module holds then.
@@ -27,9 +27,13 @@ export function textMistakesIn(
   module: ModuleId,
 ): readonly TextMistake[] {
   const tree = inputs.treeOf(module);
-  return [...tree.diagnostics, ...bindings.diagnosticsOf(module)]
+  const reported = [...tree.diagnostics, ...bindings.diagnosticsOf(module)]
     .filter(isError)
-    .map(({ span: { start } }) => ({ item: itemAt(tree, start), start }));
+    .map(({ span }) => span.start);
+  return [...reported, ...inputs.unloadedImportsIn(module)].map((start) => ({
+    item: itemAt(tree, start),
+    start,
+  }));
 }
 
 /** Whether one of `mistakes`, its module's, is `item`'s. */
