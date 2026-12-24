@@ -47,7 +47,7 @@ template's place. `Code` is a plain Ista enum: name, field, call, lambda, struct
 ## Limits
 
 - A macro sees no types. `select name from users join teams` can't say whose `name` it is, so with several tables columns
-  are qualified. `select *` works, as it leaves the columns out.
+  are qualified. `select *` should work by leaving the columns out; not tried.
 - What `query` gives must be `Code` for the row type to be known; a function handling the AST at run time can't type its rows.
 
 ## Side finding
