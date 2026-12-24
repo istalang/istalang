@@ -69,7 +69,8 @@ const schema = Schema.of([users, teams])
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.
 - **Refused when computed:** no primary key, a generated `Int` that isn't the whole of it, which SQLite can't have, two columns of one name, an index naming no field, a
-  reference whose type differs from its target's or whose table isn't in the `Schema`, and
+  reference whose type differs from its target's or whose table isn't in the `Schema`, a required one to its own table's
+  generated key, as no first row could go in (to a key the program gives, a row refers to itself), and
   `@JsonName`/`@JsonSkip` on a row's field, since rows are read by field name.
 
 ## 3. Statements are values
@@ -280,7 +281,7 @@ interface Connection {
 
 - **A `Cell`** is null, a boolean, a bigint, a number or a string: a scalar `Json` (§4). A driver converts nothing.
 - **A driver throws a `DriverError`** of one kind: `constraint`, `invalid`, `busy`, `unavailable` (no connection,
-  or one lost before `commit`), `uncertain` (lost during `commit`) or `serialization`. The externs make a
+  or one lost before `commit`; any error of the database's library the driver doesn't know), `uncertain` (lost during `commit`, or unknown there) or `serialization`. An error of the driver's own code is none: it fails loudly. The externs make a
   `DbError` of it, or try again (§5).
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
