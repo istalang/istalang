@@ -24,7 +24,11 @@ phases:
     title: Running
     needs: [p1b, p2b, p4a]
     worktree: own
-  - id: p5
-    title: Migrations
+  - id: p5a
+    title: Applying migrations
     needs: [p1b, p4a]
+    worktree: own
+  - id: p5b
+    title: Making migrations
+    needs: [p5a]
     worktree: own

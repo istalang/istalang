@@ -14,19 +14,20 @@ state: [design.md](design.md). What was tried: [research/](research/). Embedded 
 
 ## Process
 
-Eight phases. Three start at once: P1 changes the compiler, P1b `ista run` and the manifest, and P2a builds the riskiest part, a write that happens once,
+Nine phases. Three start at once: P1 changes the compiler, P1b `ista run` and the manifest, and P2a builds the riskiest part, a write that happens once,
 which needs neither. P2b then adds conditions and queries, after P1 and P2a, while P4a adds Postgres.
-P3, P4b and P5 then run together.
+P3, P4b and P5a then run together, and P5b follows P5a.
 
 Folders: P2b and then P3 own `expressions/` and `statements/`; P4a `library/host/postgres/`; P4b
-`running/`, both drivers and `shop/`; P5 `migrations/` and `library/host/files.ts`. The seam of `design.md` §6, the dialect table and the crossing forms (§4)
+`running/`, both drivers and `shop/`; P5a and then P5b `migrations/` and
+`library/host/files.ts`. The seam of `design.md` §6, the dialect table and the crossing forms (§4)
 are P2a's, and so is the one function of `Tx` that runs a `Statement` and reads its rows, over which every other is a
 line or two: P2b adds a query's in a file of its own, `running/queries.ista`. A change to any goes through the lead,
 who tells the others.
 
 Every phase gets a cold reviewer, then QA: P1 changes the language, P2b and P3's mistakes are wrong answers, P2a, P4 and P5 can lose
 data. A merge review at the end, since phases run in parallel. Each phase writes its section of
-`examples/orm/README.md`, and P2a makes the `shop/` package with its schema, to which P4b and P5 add a program each.
+`examples/orm/README.md`, and P2a makes the `shop/` package with its schema, to which P4b and P5a add a program each.
 
 ## P1 · Operators that record
 
@@ -109,7 +110,7 @@ in a file of its own, `running/forget-done.ista`. Flattening a join, never proto
 ## P4a · Postgres
 
 The Postgres driver, and the test tier it needs: `embedded-postgres`, so an install is enough, in `*.nightly.test.ts` files that
-`vitest.config.ts` includes only where `isNightly` (`test/nightly.ts`), so `verify` runs none. P4b, P5 and their QA run them by hand.
+`vitest.config.ts` includes only where `isNightly` (`test/nightly.ts`), so `verify` runs none. P4b, P5a, P5b and their QA run them by hand.
 
 - **Acceptance:** P2a's criteria hold on Postgres; `npm run verify` starts no Postgres, and `test:nightly` does.
 
@@ -128,28 +129,41 @@ runs beside P3, so its tests and the shop write with `insert`.
   - P2b's property against Ista's own conditions holds on Postgres;
   - with only `DATABASE_URL` set, and `createTable` having made its tables, the shop's workflow runs by `ista run` on SQLite.
 
-## P5 · Migrations
+## P5a · Applying migrations
 
-`design.md` §7.
+`design.md` §7 but `generate`, `check` and `--baseline`: `Op`, state, `sqlOf`, `describe`, `apply`, `sql`, the `migrate` program and the
+library's own migrations. Migrations are written by hand here.
 
 - **Acceptance**, on SQLite and on Postgres alike:
-  - `ista run migrate -- generate` and `-- apply` work in the shop; `generate` runs with no `DATABASE_URL`, `apply` on an
-    empty database; each refusal and failure exits with 1; no TypeScript of this phase does more than read, write or list files;
-  - for generated pairs of schemas, migrating A to B gives the database that creating B does, as the
-    database describes itself, and rows keep every column both have;
+  - for generated states and lists of operations, applying them gives the database that `stepped` says, as `describe` reads it, and
+    that creating the last state at once gives; rows keep every value of a column still there;
+  - every operation's SQL is pinned by a test in both dialects, and `sql` prints what `apply` runs;
   - rebuilding a table others refer to, with rows, `on delete cascade` included, keeps every row of both;
-  - each refusal of §7 is tested: a required column with no default, an edited file, losing data without the flag;
-  - a file that fails halfway leaves the database as it was, foreign keys on, and running `apply` again finishes;
-  - two `apply`s at once run each file once;
-  - a changed `@Column` or `@Table`, and `--rename`, keep every row's values; a field renamed under the same `@Column` changes nothing;
-    one renamed with its column is reported by `generate`, and `apply` refuses its file without `--lose-data`;
-  - a field taking another's old column, and two swapping theirs, are refused until `--rename` says each, then keep their values, for
-    tables alike; `apply` refuses a database of another dialect.
+  - a migration failing halfway, in a `Run` too, leaves the database as it was, foreign keys on, and `apply` again finishes;
+  - two `apply`s at once apply each once; `apply` works on an empty database and gives `requireMigrated` what it looks for;
+  - each error of §7's order and `all.ista` is tested; a refusal and a failure exit with 1.
+
+## P5b · Making migrations
+
+`design.md` §7's `generate` with `--name`, `--rename`, `--drop`, `--check` and `--merge`, `check`, and `apply --baseline`. In the shop, its
+migrations are made by it.
+
+- **Acceptance:**
+  - for generated pairs of schemas, what `generate` writes compiles, `ista fmt` leaves it alone, and replaying it gives the second schema's
+    shapes; `generate` again writes nothing and `--check` passes;
+  - it runs with no `DATABASE_URL`; the first run starts from an empty list;
+  - each refusal is tested: a possible rename not said, a drop not said, a required column with no default, a type that would lose
+    data, two last migrations; a rename, a chain of two and a swap by `--rename` keep every value;
+  - `--merge` of two branches gives the same state whichever is applied first, and refuses each conflict §7 names;
+  - on both databases, `check` finds a column, an index, a key, a type and an optional changed by hand, and nothing on one only migrated;
+  - `--baseline` takes a database made by other means with the same shapes, warning of collation and `strict`, and refuses any other;
+  - no TypeScript of P5 does more than read, write or list files.
 
 ## Risks
 
 - **`(flag or c) and d`**, a left side that may be either, is proven only as code written by hand, not in the checker. If it costs
   much, P1 brings it back.
 - **Once-only writes** can lose or repeat data: P2a's and P4b's reviews go deepest there.
-- **The README's commands,** `migrate` then the shop, are tried whole by the merge review's QA, since P4b and P5 each build one.
+- **The README's commands,** `migrate` then the shop, are tried whole by the merge review's QA, since P4b and P5a each build one.
+- **An old migration's SQL** may change with the library, being written when applied: P5a's pinned tests make that a choice.
 - **Conditions' meanings** differ from plain SQL on purpose; the property against Ista's own conditions holds them.

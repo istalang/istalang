@@ -25,9 +25,9 @@ examples/orm/
     expressions/  Expr, expr, its operators, aggregates, Patch, the escape hatch
     statements/   sources (table, query, join), query, insert, update, delete
     running/      Database, Tx, once-only writes, errors
-    migrations/   comparing two schemas, SQL of a change, `migrate`: generate and apply
+    migrations/   operations, state, their SQL, `migrate` and its commands
     host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts`
-  shop/           a small app using it: its schema, `migrate.ista` and one durable workflow
+  shop/           a small app using it: its schema, `migrate.ista`, `migrations/` and one durable workflow
 ```
 
 ## 2. Schema
@@ -59,11 +59,11 @@ const schema = Schema.of([users.info, teams.info])
   says the field's name, `u.teamId`, in `pick`, `Index` and `@References` too; only SQL text and the escape hatch's own
   words see the column's. What is stored as JSON keeps its fields' names.
 - **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
-  the struct, `@Default{"sql"}`, read by migrations (§7).
+  the struct, `@Default{"sql"}`, for the rows a new column finds (§7). A default is SQL both databases take.
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
-- **`info`** is a table without its type parameters, plain data: name, its row type's name, columns (field, name, type,
-  optional, generated, default), primary key, unique sets, indexes, references.
+- **`info`** is a table without its type parameters, plain data: its `TableShape` (§7), what the database has by its own names,
+  and each field's column.
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.
 - **Refused when computed:** no primary key, two columns of one name, an index naming no field, a
@@ -288,41 +288,79 @@ interface Connection {
 
 ## 7. Migrations
 
-- **`changes(from: Schema, to: Schema)`** is a pure Ista function giving a list of typed changes, and
-  `sqlOf(changes, dialect)` their SQL, over the `createTable(info, dialect)` that tests use too.
-- **All in Ista.** An app has one program, which imports its own schema:
+Django's model: a migration is a file of typed operations, and what the database should look like is what replaying them
+gives. No schema is saved beside them, and one folder serves both databases. Tried: `research/migrations-as-values.ista.txt`.
 
-  ```ista
-  # migrate.ista
-  from '/lib/orm/migrations/migrate' import migrate
-  from './schema' import schema
-  live async fn main(args: Array<String>): await migrate(schema, Dialect.Postgres, args)
-  ```
+```ista
+# migrations/m0002_age.ista
+const migration = Migration:
+  name: "0002_age"
+  after: ["0001_initial"]
+  ops: [
+    Op.AddColumn("users", TableColumn{column: ColumnInfo{name: "age", type: ColumnType.Integer, optional: true}})
+    Op.RenameColumn("users", "email", "mail")
+    Op.Run(live async fn tx: …)              # the program's own step
+  ]
+```
 
-  It is run as `ista run migrate -- generate` and `ista run migrate -- apply` (§8.3). TypeScript gives it only the
-  driver (§6) and three externs: read a text file, write one, list a folder. What it refuses, or fails at, panics with
-  the message, so the command's exit code says so.
-- **A migrations folder is for one dialect,** the one the program names, kept in `schema.json`; `apply` refuses a database of
-  another. An app on two keeps two folders, by two programs.
-- **`migrate generate`** never opens a database, nor reads the extern `db`: it compares the schema given with the saved `schema.json`, and writes
-  `<n>_<name>.sql` and the new `schema.json`.
-- **`migrate apply`** creates `_orm_done` and `_orm_migrations` where missing, then runs each file not yet
-  in `_orm_migrations` in a transaction of its own that first takes the lock (SQLite's `begin
-  immediate`, Postgres's `pg_advisory_xact_lock`) and looks again. It refuses when an applied file was
-  edited. A file's statements run one by one, parted by whole lines reading `-- next`, which
-  `generate` writes; it refuses a `@Default` holding one. Both tables are annotated structs in a `Schema` of the library's; a program's own never holds them.
-- **SQLite rebuilds a table** for what `alter table` can't do. With foreign keys on, dropping the old table
-  silently deletes the rows that refer to it by `on delete cascade`, and turning them off inside a
-  transaction does nothing. So such a file says so at its top, and `apply` turns them off before `begin`,
-  runs `foreign_key_check` before the commit, and turns them on after.
-- **A rename is seen, not declared.** The saved schema has each table's type and each column's field beside
-  the database's name. The same field with another column name (a new `@Column`) is a rename; another field with the same
-  column name is no change at all; tables by `@Table` alike. Where the two disagree, `f` now at column `y` and another field at
-  `f`'s old column `x`, or two fields swapping columns, `generate` refuses until `--rename` says each.
-- **Nothing is guessed.** A field renamed with its column is a drop and an add, which loses data, so `generate` says so and
-  names the ways out: `--rename users.team_id=squad_id`, `--rename users=people` for a table, or `@Column` with the old name. A new required column
-  needs `@Default`, or `generate` refuses. A file that loses data says so at its top, and `apply` runs it
-  only with `--lose-data`.
+### Files and state
+
+- **An operation** is one of `Op`'s: create, drop or rename a table; add, drop, rename or alter a column; add or drop an index;
+  `Sql(sqlite: […], postgres: […])`; `Run(…)`, given the migration's `Tx`. It names tables and columns as the database does.
+- **State** is the tables after some migrations: each a `TableShape`, columns with types, defaults, references, primary key,
+  indexes. `stepped(state, op)` is one operation's effect on it, a function per operation. `Sql` and `Run` have none, so what they
+  change of the tables' shape `check` reports. A program's `Schema` holds the same shapes, beside each field's column.
+- **`sqlOf(op, before, dialect)`** writes one operation's SQL when it is applied. SQLite rebuilds a table for what `alter table`
+  can't do, `before` saying what it has.
+- **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
+  of one name are errors; so are two last ones, until merged.
+- **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
+  file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
+  both lines stay.
+- **A migration never imports the program's schema,** which goes on changing: a `Run` declares the small struct it needs in its
+  own file. `ista check` can't tell, so the docs say it.
+- **An applied migration isn't edited.** Nothing records its text, as in Django; one whose shape was changed shows in `check`.
+
+### The command
+
+All of it is Ista. An app has one program, which imports its schema and its migrations, first `const migrations: Array<Migration> = []`:
+
+```ista
+# migrate.ista
+from '/lib/orm/migrations/migrate' import migrate
+from './migrations/all' import migrations
+from './schema' import schema
+live async fn main(args: Array<String>): await migrate(schema, migrations, args)
+```
+
+It is run as `ista run migrate -- generate` (§8.3). TypeScript gives it only the driver (§6) and three externs: read a text file,
+write one, list a folder. What it refuses, or fails at, panics with the message, so the exit code says so.
+
+- **`generate [--name x]`** opens no database, nor reads the extern `db`. It compares the state after every migration with the
+  schema and writes the next file, as `ista fmt` would, and `all.ista`. With nothing to change it writes nothing.
+  - **Nothing is guessed.** Names are all it compares, so a table or column gone while another is new may be a rename. It refuses,
+    naming them, until each is said: `--rename users.team_id=squad_id`, `--rename users=people`, or `--drop users.team_id`. Anything
+    dropped needs its `--drop`, so losing data is asked where the file is made and reviewed, not where it is applied.
+  - A new required column needs `@Default`, and a changed type must be one the database converts losing nothing; for others it
+    refuses, and says to write a `Run` between two migrations.
+  - **`--check`** writes nothing, and fails where it would have written.
+  - **`--merge`** writes an empty migration after two last ones. It refuses where both touch one table's same column, or both create,
+    drop or rename one table.
+- **`apply`** creates `_orm_migrations` where missing, then applies each migration not in it, in order, in a transaction of its own
+  that takes the lock first (SQLite's `begin immediate`, Postgres's `pg_advisory_xact_lock`), looks again, and records it. The
+  library's own tables, `_orm_done` now, come by migrations of its own, named `orm/…`, applied before the program's.
+  - **Rebuilding a table in SQLite** with foreign keys on silently deletes the rows that refer to it by `on delete cascade`, and
+    turning them off inside a transaction does nothing. So for a migration that rebuilds one, `apply` turns them off before `begin`,
+    runs `foreign_key_check` before the commit, and turns them on after.
+  - **`--baseline 0001_initial`** records that migration and those before it as applied, running nothing, where the database is what
+    they give. It refuses with the differences `check` would list.
+- **`check`** reads the database's own tables (`describe`, by the dialect table) and lists what differs from the state after the
+  migrations it applied, with the migrations still to apply. A difference fails it. A table no migration knows is listed and fails
+  nothing. Defaults aren't compared, each database rewriting them its way. A text column not `collate "C"`, or a table not `strict`,
+  is a warning saying which rule of §4 is lost, so an older database can be taken on.
+- **`sql 0002_age --dialect postgres`** prints what `apply` would run, a `Run` as a comment.
+
+Not in v1: undoing a migration, joining many into one.
 
 ## 8. What it needs of the language
 
@@ -430,8 +468,10 @@ Key lists (`pick: ["id", "name"]`) and constants need nothing more: main infers 
 - **D8** `flag or condition` stops at `flag`, so optional filters read as ordinary code (§8.1).
 - **D9** A durable write keeps trying while the database is down, rather than return an error that may hide a commit (§5).
 - **D10** `@Table` and `@Column` name what the database calls it; the default is snake case. No annotation for a former
-  name: the saved schema knows it, and `--rename` says the rest.
+  name: `--rename` says it once.
 - **D11** The migration logic is Ista's, TypeScript only what Ista can't do. A program declares its own hosts.
+- **D12** Django's model for migrations: typed operations replayed, SQL written when applied. Rejected: SQL files beside a saved
+  `schema.json`, which can part from them, and need a folder per database.
 
 Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and
 Postgres both in v1; the meaning of each type in SQL, no `/`, the alias numbering and the once-only protocol
