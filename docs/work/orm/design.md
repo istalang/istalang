@@ -62,7 +62,7 @@ const schema = Schema.of([users.info, teams.info])
   the struct, `@Default{"sql"}`, read by migrations (§7).
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
-- **`info`** is a table without its type parameters, plain data: name, columns (field, name, type,
+- **`info`** is a table without its type parameters, plain data: name, its row type's name, columns (field, name, type,
   optional, generated, default), primary key, unique sets, indexes, references.
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.

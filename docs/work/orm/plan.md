@@ -128,7 +128,7 @@ runs beside P3, so its tests and the shop write with `insert`.
   - a file that fails halfway leaves the database as it was, foreign keys on, and running `apply` again finishes;
   - two `apply`s at once run each file once;
   - a changed `@Column` or `@Table`, and `--rename`, keep every row's values; a field renamed under the same `@Column` changes nothing;
-    one renamed with its column is refused without `--rename` or `--lose-data`.
+    one renamed with its column is reported by `generate`, and `apply` refuses its file without `--lose-data`.
 
 ## Risks
 
