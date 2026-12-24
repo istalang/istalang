@@ -273,7 +273,7 @@ interface Connection {
   execute(text: string, parameters: readonly Cell[]): Promise<{ rows: readonly Cell[][]; changed: number }>;
   begin(): Promise<void>;
   commit(): Promise<void>;
-  rollback(): Promise<void>;
+  /** Rolls back what isn't committed, then gives the connection back. */
   release(): Promise<void>;
 }
 ```
@@ -286,7 +286,7 @@ interface Connection {
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
   processes. Each caller has a connection of its own, in WAL mode, so a read never waits for a write.
 - **In Ista** these are externs over a `Session`: `connect(db)`, `begin(session)`, `execute`, `commit`, and `dispose`, which rolls
-  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session goes back to the
+  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session begins once. It goes back to the
   driver as it came, foreign keys on.
 - **Postgres** is `pg`, a pool of connections. Its driver takes a `COMMIT` answered `ROLLBACK` as an error.
 
