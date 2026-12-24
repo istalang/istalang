@@ -4,28 +4,45 @@ from '/std/runtime' import * as runtime
 from '/std/time' import Time
 
 # --- schema
+struct Table { name: String }
+struct Column { name: String }
+fn _upper(c: String) -> Bool: c.toLowerCase() != c
+fn snakeCase(name: String) -> String:
+  const at = [for i in 0..name.length(): name[i..=i]]
+  let out = ""
+  for i in 0..at.length():
+    const starts = i > 0 and _upper(at[i]) and (not _upper(at[i - 1]) or (i + 1 < at.length() and not _upper(at[i + 1])))
+    out += (if starts: "_" else: "") + at[i].toLowerCase()
+  out
+fn columnsOf<R: {}>() -> Array<String>: [for K in keyof(R): annotation<Column, R, K>()?.name ?? snakeCase(K)]
+@Table{"app_users"}
+struct Named { id: Int, teamId: Int, userID: Int, address2: String, @Column{"mail"} email: String }
+const names = columnsOf<Named>()
+fn tableName<R: {}>() -> String: annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
+struct OrderLine { id: Int }
+const table = tableName<Named>() + " " + tableName<OrderLine>()
 struct Target { table: String, column: String }
-enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<Column>), Rows(columns: Array<Column>) }
-struct Column { name: String, type: ColumnType, optional: Bool }
-struct Info { name: String, columns: Array<Column> }
-struct Schema { tables: Array<Info> }
-struct Table<R: {}, G: keyof(R) = Never> { info: Info, generated: Array<G> }
+enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<ColumnInfo>), Rows(columns: Array<ColumnInfo>) }
+struct ColumnInfo { name: String, type: ColumnType, optional: Bool }
+struct TableInfo { name: String, columns: Array<ColumnInfo> }
+struct Schema { tables: Array<TableInfo> }
+struct TableOf<R: {}, G: keyof(R) = Never> { info: TableInfo, generated: Array<G> }
 enum Dialect { SQLite, Postgres }
 
 # --- sql
 enum Part { Text(text: String), Parameter(value: Json, type: ColumnType), Alias(level: Int, index: Int) }
 struct Sql { parts: Array<Part>, level: Int }
-struct Statement { text: String, parameters: Array<Json>, columns: Array<Column> }
+struct Statement { text: String, parameters: Array<Json>, columns: Array<ColumnInfo> }
 @MustUse{"This condition is lost."}
 struct Expr<T> { sql: Sql }
 struct Cols<R: {}> { level: Int, index: Int }
 
 # --- statements
-struct Query<R> { sql: Sql, columns: Array<Column> }
-struct Write<R> { sql: Sql, columns: Array<Column> }
+struct Query<R> { sql: Sql, columns: Array<ColumnInfo> }
+struct Write<R> { sql: Sql, columns: Array<ColumnInfo> }
 enum Conflict<K: String> { Fail, Skip, Replace(on: Array<K>) }
-fn insert<R: { [_]: Encodable }, G: keyof(R), K: keyof(R) = Never>(into: Table<R, G>, row: Omit<R, G>, onConflict: Conflict<K> = Conflict.Fail) -> Write<R>: panic("")
-fn pick<R: {}, G: keyof(R), K: keyof(R)>(pick: Array<K>, from: Table<R, G>) -> Query<Pick<R, K>>: panic("")
+fn insert<R: { [_]: Encodable }, G: keyof(R), K: keyof(R) = Never>(into: TableOf<R, G>, row: Omit<R, G>, onConflict: Conflict<K> = Conflict.Fail) -> Write<R>: panic("")
+fn pick<R: {}, G: keyof(R), K: keyof(R)>(pick: Array<K>, from: TableOf<R, G>) -> Query<Pick<R, K>>: panic("")
 
 # --- host
 enum DbError {
@@ -60,14 +77,14 @@ ista async fn run<R: Encodable & Decodable>(self: Database, esc write: Write<R>)
 ista async fn first<R: Encodable & Decodable>(self: Database, esc write: Write<R>) -> Result<R?, DbError>: await self.transaction { await it.first(write) }
 
 # --- migrations
-enum Change { CreateTable(table: Info), DropTable(name: String), AddColumn(table: String, column: Column), Rebuild(from: Info, to: Info) }
+enum Change { CreateTable(table: TableInfo), DropTable(name: String), AddColumn(table: String, column: ColumnInfo), Rebuild(from: TableInfo, to: TableInfo) }
 fn changes(from: Schema, to: Schema) -> Array<Change>: []
 fn sqlOf(changes: Array<Change>, dialect: Dialect) -> Array<String>: []
-fn createTable(info: Info, dialect: Dialect) -> String: ""
+fn createTable(info: TableInfo, dialect: Dialect) -> String: ""
 
 # --- a use
 struct User { id: Int, email: String, age: Int?, teamId: Int }
-const users = Table<User, "id">{info: Info{name: "users", columns: []}, generated: ["id"]}
+const users = TableOf<User, "id">{info: TableInfo{name: "users", columns: []}, generated: ["id"]}
 ista async fn signUp(email: String) -> Result<User?, DbError>:
   await db.first(insert(into: users, row: struct{email, age: none, teamId: 1}, onConflict: Conflict.Replace(["email"])))
 ista async fn two() -> Result<Unit, DbError>:

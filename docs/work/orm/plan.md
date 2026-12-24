@@ -59,7 +59,8 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
   - two runs of one job at once insert once, and two unrelated transactions of one process both succeed;
   - every column type, inserted and returned, reads back equal: the ints at both ends of 64 bits, decimals, times, optionals,
     enums, structs, hostile strings; an `Int` past 64 bits, a NaN, U+0000 and a lone surrogate are the errors of §4;
-  - each refusal of §2 is an error at the constant; an insert missing a field or giving a generated one doesn't compile;
+  - default names are §2's snake case, acronyms and digits included, and `@Table` and `@Column` win over them;
+  - each refusal of §2, two fields coming to one column's name included, is an error at the constant; an insert missing a field or giving a generated one doesn't compile;
   - no parameter's value ever appears in a statement's text (property, hostile strings).
 
 ## P2b · Conditions and queries

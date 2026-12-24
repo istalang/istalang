@@ -36,27 +36,32 @@ A table is a plain struct, its rows' type. `tableOf` reads the struct when the c
 so a bad schema is a compile error at the constant.
 
 ```ista
-@Named{"users"}
+@Table{"users"}
 struct User:
   @PrimaryKey
   id: Int
 
   @Unique
+  @Column{"mail"}
   email: String
 
   age: Int?
 
   @References{fn(): target<Team, "id">()}
-  teamId: Int
+  teamId: Int                                  # the column team_id
 
 const users = tableOf<User>().generated("id")
 const schema = Schema.of([users.info, teams.info])
 ```
 
-- **Annotations:** `@Named{"…"}` (table or column; else the type's or field's own name),
-  `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
-  the struct, `@Default{"sql"}` and `@Was{"old_name"}` (both read by migrations, §7).
-- **`Table<R, G>`:** `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
+- **Names:** `@Table{"…"}` names a table and `@Column{"…"}` a column, as written. Without one it is the type's or
+  the field's own name in snake case: `OrderLine` is `order_line`, `teamId` `team_id`, `userID` `user_id`. A program always
+  says the field's name, `u.teamId`, in `pick`, `Index` and `@References` too; only SQL text and the escape hatch's own
+  words see the column's. What is stored as JSON keeps its fields' names.
+- **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
+  the struct, `@Default{"sql"}` and `@Was{"old_name"}` (the name in the database; both read by migrations, §7). Renaming a field
+  renames its column, so it takes `@Was`, or `@Column` with the old name.
+- **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
 - **`info`** is a table without its type parameters, plain data: name, columns (field, name, type,
   optional, generated, default, former name), primary key, unique sets, indexes, references.
@@ -176,9 +181,9 @@ delete(from: users, where: expr { it.id == 3 })
 - **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
 
   ```ista
-  struct Statement { text: String, parameters: Array<Json>, columns: Array<Column> }
-  struct Column { name: String, type: ColumnType, optional: Bool }
-  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<Column>), Rows(columns: Array<Column>) }
+  struct Statement { text: String, parameters: Array<Json>, columns: Array<ColumnInfo> }
+  struct ColumnInfo { name: String, type: ColumnType, optional: Bool }
+  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<ColumnInfo>), Rows(columns: Array<ColumnInfo>) }
   ```
 
   A value crosses as the std's `Json`, a union of its own having no JSON form. A whole number comes back as an `Int`,
@@ -371,6 +376,7 @@ Key lists (`pick: ["id", "name"]`) and constants need nothing more: main infers 
 - **D7** `==` and its kind can't return a `Bool`; no annotation marks a type that records.
 - **D8** `flag or condition` stops at `flag`, so optional filters read as ordinary code (§8.1).
 - **D9** A durable write keeps trying while the database is down, rather than return an error that may hide a commit (§5).
+- **D10** `@Table` and `@Column` name what the database calls it; the default is snake case.
 
 Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and
 Postgres both in v1; the meaning of each type in SQL, no `/`, the alias numbering and the once-only protocol
