@@ -15,6 +15,7 @@
  *   no more than its being nested.
  */
 
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -26,7 +27,12 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
-import { type Reach, reachOf, writtenPath } from './paths.ts';
+import type { ValuePath } from '../../contexts/narrowing-facts.ts';
+import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
+import { literalType } from '../../types/type/literals.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
+import { declaredAt, type Reach, reachOf, writtenPath } from './paths.ts';
 
 /** A place in the source a `let` may change at. */
 export interface ChangeSite {
@@ -125,6 +131,47 @@ function reached(place: Expression, names: NamesLet, partsOnly: boolean): readon
     return [];
   }
   return [{ name: path.root, reach: reachOf(path, partsOnly) }];
+}
+
+/** What tells what a change written reaches: how its `let` is declared, and what its members are. */
+interface ReachReads {
+  readonly rules: AlgebraRules & TypeRules;
+  readonly declaredOf: (variable: VariableEntity) => Type;
+  readonly namesMember: (access: MemberAccess, type: Type) => boolean;
+}
+
+/**
+ * What of `root`, a `let`, a change whose reach is `reach` may reach, and whether its parts alone.
+ *
+ * - A method call changes the value whole wherever its declared type names the method, which a
+ *   receiver passed whole needs (method-receivers.ts), whatever it reads as where the call stands.
+ *   A part's declared type is read from its root's, which agrees with the part's type as read at
+ *   the call wherever only a union-member selection narrowed the root.
+ * - A member written that names no field of what holds it is a key its `op_setIndex` takes (§10.2),
+ *   which may change any part of the holder.
+ */
+export function reachedIn(
+  root: VariableEntity,
+  { steps, partsOnly, method }: ChangeReach,
+  { rules, declaredOf, namesMember }: ReachReads,
+): { readonly path: ValuePath; readonly partsOnly: boolean } {
+  const path = { root, steps };
+  const declared = declaredOf(root);
+  if (method !== undefined) {
+    const receiver = declaredAt(path, declared, rules);
+    const whole = receiver === undefined || namesMember(method, receiver);
+    return { path, partsOnly: partsOnly && !whole };
+  }
+  const holder = { root, steps: steps.slice(0, -1) };
+  const last = steps.at(-1);
+  const holding = last?.kind === 'field' ? declaredAt(holder, declared, rules) : undefined;
+  const isKey =
+    last?.kind === 'field' &&
+    holding !== undefined &&
+    membersOf(holding).every(
+      (member) => rules.fieldType(member, literalType(last.name)) === undefined,
+    );
+  return isKey ? { path: holder, partsOnly: true } : { path, partsOnly };
 }
 
 function isLoop(node: SyntaxNode): node is Loop {

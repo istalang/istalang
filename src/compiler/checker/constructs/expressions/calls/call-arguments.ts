@@ -75,7 +75,7 @@ function referencedPlace(
   context: BodyContext,
   place: Expression,
 ): Pick<WrittenArgument, 'type' | 'stored'> {
-  const type = checkChangedPlace(context, place, 'referenced');
+  const { type } = checkChangedPlace(context, place, 'referenced');
   return { type, stored: context.narrowing.narrowedFrom(place) };
 }
 

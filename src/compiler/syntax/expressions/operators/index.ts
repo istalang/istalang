@@ -10,7 +10,10 @@
  * otherwise.
  */
 
-import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import {
+  operatorFunctions,
+  recordingFunctions,
+} from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { TokenKind } from '../../tokens/index.ts';
 import type { PrecedenceLevel } from './precedence.ts';
 
@@ -38,11 +41,16 @@ export type BinaryMeaning =
   /** `in` and `not in`: whether the right side contains the left, as `function` called on both says. */
   | { readonly kind: 'membership'; readonly function: 'includes'; readonly negated: boolean };
 
+/** A function a type declares to record an operator rather than decide it (§10.2). */
+export type RecordingFunction = (typeof recordingFunctions)[keyof typeof recordingFunctions];
+
 export interface BinaryOperatorEntry {
   readonly level: PrecedenceLevel;
   /** Left unless stated: `2 ** 3 ** 2` is `2 ** (3 ** 2)`. */
   readonly associativity?: 'right';
   readonly meaning: BinaryMeaning;
+  /** The function a recording type gives this one its meaning by; `!=` negates what `==` gives. */
+  readonly recordedBy?: RecordingFunction;
   /** Operators an operand of this one may not use unless parenthesized (§10.3). */
   readonly refusesUnparenthesized?: readonly TokenKind[];
   /**
@@ -64,14 +72,46 @@ const membership = (negated: boolean) =>
  */
 export const binaryOperators = {
   '??': { level: 'coalesce', meaning: { kind: 'coalesce' }, refusesUnparenthesized: ['and', 'or'] },
-  or: { level: 'or', meaning: { kind: 'logic', rightWhen: false } },
-  and: { level: 'and', meaning: { kind: 'logic', rightWhen: true } },
-  '<': { level: 'comparison', meaning: order('less') },
-  '<=': { level: 'comparison', meaning: order('lessOrEqual') },
-  '>': { level: 'comparison', meaning: order('greater') },
-  '>=': { level: 'comparison', meaning: order('greaterOrEqual') },
-  '==': { level: 'comparison', meaning: { kind: 'equality', negated: false } },
-  '!=': { level: 'comparison', meaning: { kind: 'equality', negated: true } },
+  or: {
+    level: 'or',
+    meaning: { kind: 'logic', rightWhen: false },
+    recordedBy: recordingFunctions.or,
+  },
+  and: {
+    level: 'and',
+    meaning: { kind: 'logic', rightWhen: true },
+    recordedBy: recordingFunctions.and,
+  },
+  '<': {
+    level: 'comparison',
+    meaning: order('less'),
+    recordedBy: recordingFunctions.less,
+  },
+  '<=': {
+    level: 'comparison',
+    meaning: order('lessOrEqual'),
+    recordedBy: recordingFunctions.lessOrEqual,
+  },
+  '>': {
+    level: 'comparison',
+    meaning: order('greater'),
+    recordedBy: recordingFunctions.greater,
+  },
+  '>=': {
+    level: 'comparison',
+    meaning: order('greaterOrEqual'),
+    recordedBy: recordingFunctions.greaterOrEqual,
+  },
+  '==': {
+    level: 'comparison',
+    meaning: { kind: 'equality', negated: false },
+    recordedBy: recordingFunctions.equal,
+  },
+  '!=': {
+    level: 'comparison',
+    meaning: { kind: 'equality', negated: true },
+    recordedBy: recordingFunctions.equal,
+  },
   in: { level: 'comparison', meaning: membership(false) },
   'not in': { level: 'comparison', meaning: membership(true) },
   '|': { level: 'bitwiseOr', meaning: call(operatorFunctions.bitOr) },
@@ -108,10 +148,14 @@ type UnaryMeaning = ReturnType<typeof call> | { readonly kind: 'negation' };
 export const unaryOperators = {
   '-': { level: 'prefix', meaning: call(operatorFunctions.negate) },
   '~': { level: 'prefix', meaning: call(operatorFunctions.bitNot) },
-  not: { level: 'not', meaning: { kind: 'negation' } },
+  not: { level: 'not', meaning: { kind: 'negation' }, recordedBy: recordingFunctions.not },
 } as const satisfies Record<
   string,
-  { readonly level: PrecedenceLevel; readonly meaning: UnaryMeaning }
+  {
+    readonly level: PrecedenceLevel;
+    readonly meaning: UnaryMeaning;
+    readonly recordedBy?: RecordingFunction;
+  }
 >;
 
 export type UnaryOperator = keyof typeof unaryOperators;

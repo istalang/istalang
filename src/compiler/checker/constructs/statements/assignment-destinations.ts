@@ -16,6 +16,7 @@ import {
   isUnnamedTarget,
 } from '../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { WrittenElement } from '../../resolution/calls/collection-functions.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { anonymousStructPlaceholder, placeholderOf } from '../agreement/placeholders.ts';
@@ -23,6 +24,8 @@ import { anonymousStructPlaceholder, placeholderOf } from '../agreement/placehol
 interface Place {
   readonly type: Type;
   readonly keyedFields: readonly Type[] | undefined;
+  /** The element it is, where the value written chooses what writes it: `type` is what any takes. */
+  readonly undecided?: WrittenElement | undefined;
 }
 
 export type PreparedTarget =
@@ -130,7 +133,10 @@ function tupleGuide(context: BodyContext, targets: readonly PreparedTarget[]): T
  * guidance to each literal constructor, including those reached through a conditional or sugar. */
 function guideOf(context: BodyContext, target: PreparedTarget): Type {
   if (target.kind !== 'destructuring') {
-    return fixedDestination(target) ?? placeholderOf(context, target.node).type;
+    // An element its value chooses the function of guides none: the part is what it is, not either.
+    const isUndecided = target.kind === 'place' && target.undecided !== undefined;
+    const fixed = isUndecided ? undefined : fixedDestination(target);
+    return fixed ?? placeholderOf(context, target.node).type;
   }
   const { destructuring } = target;
   if (destructuring.kind === 'tuple') {

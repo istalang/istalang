@@ -1,0 +1,54 @@
+# The mistakes of a keyed write (§10.2): a key none takes, listing those taken; a value of another
+# type, at the value; a member that isn't its container's to write.
+
+struct Expr<T> { text: String }
+struct Patch<R: {}> { of: Array<R> }
+
+fn op_index<R: {}, K in keyof(R) | "read">(self: Patch<R>, key: K) -> Expr<Int>:
+  Expr{text: key}
+
+fn op_setIndex<R: {}, K in keyof(R)>(self: Patch<R>, key: K, value: R[K]):
+  ()
+
+fn op_setIndex<R: {}, K in keyof(R)>(self: Patch<R>, key: K, value: Expr<R[K]>):
+  ()
+
+struct User { id: Int, name: String }
+
+struct Row { cells: Map<String, Int> }
+
+fn op_setIndex<K in "a" | "b">(self: &Row, key: K, value: Int):
+  self.cells[key] = value
+
+fn unknown(it: Patch<User>): it.nme = "x"
+#~^ 5227 `nme`
+fn unread(it: Patch<User>): it.read = Expr<Int>{text: "x"}
+#~^ 5227 `read`
+fn otherValue(it: Patch<User>): it.id = "x"
+#~^ 5001 `"x"`
+fn otherExpr(it: Patch<User>): it.name = it.id
+#~^ 5001 `it.id`
+fn eitherValue(it: Patch<User>, flag: Bool):
+  it.id = if flag: 1 else: it.id
+  #~^ 5001 `if flag: 1 else: it.id`
+
+fn otherPart(it: Patch<User>): (it.id, it.name) = (1, 2)
+#~^ 5001 `it.name`
+fn ownField(it: Patch<User>): it.of = it.of
+#~^ 5207 `it`
+fn constant(row: Row): row.a = 1
+#~^ 5207 `row`
+fn oneType():
+  let row = Row{cells: [:]}
+  row.a = "x"
+  #~^ 5001 `"x"`
+  row.c = 1
+  #~^ 5227 `c`
+  row.a += 1
+  #~^ 5013 `a`
+
+fn passed(it: Patch<User>):
+  changed(&it.id)
+  #~^ 5228 `id`
+
+fn changed(n: &Int): n += 1

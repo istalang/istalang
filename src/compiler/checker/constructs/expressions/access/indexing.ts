@@ -23,21 +23,32 @@
 
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
-import type { Index } from '../../../../syntax/expressions/access/index.ts';
+import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import { writtenWhole } from '../../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { writtenElementType } from '../../../resolution/calls/collection-functions.ts';
+import {
+  elementTaken,
+  type TakenElement,
+  type WrittenElement,
+} from '../../../resolution/calls/collection-functions.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
-import { readsByIndex } from '../../../resolution/choosing/members/keyed-indexes.ts';
+import {
+  keyedWrites,
+  readsByIndex,
+  servesName,
+  unservedKey,
+} from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { takesAsSelf } from '../../../resolution/choosing/members/receivers.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
+import { unionOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { aliasedAs, type KeysUse } from '../../../types/type/alias-uses.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { literalType } from '../../../types/type/literals.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
@@ -94,19 +105,56 @@ function checkWrittenElement(context: BodyContext, node: Index): Type {
   // A container its uses still decide, `Bag<T>` with `T` open, is typed by the `op_setIndex` its
   // head chooses, what it still holds open left to the value written (proposal 21, Rule 3); the
   // call is made once they have decided it (`writeElement`).
-  const written = writtenElementType(context, { node, role: 'write', container, key });
+  const taken = elementTaken(context, { node, container, key, keyNode: node.index });
   const { locals } = context;
-  if (written === undefined && (locals.holdsOpen(container) || locals.holdsOpen(key))) {
+  if (taken === undefined && (locals.holdsOpen(container) || locals.holdsOpen(key))) {
     // Its head itself still open, it is typed as its `op_index` reads it, which the value written
     // bounds, the two agreeing for every type taking both.
     return readElement(context, node, reached, undefined);
   }
-  if (written === undefined) {
-    context.report(
-      checkerDiagnostics.notIndexAssignable(node.span, typeText(container), typeText(key)),
-    );
+  return takenType(context, { node, container, key }, taken);
+}
+
+/**
+ * `node`, the member an assignment `x.k = v` writes whole through a keyed `op_setIndex` (§10.2),
+ * as `x["k"] = v` does; undefined where none takes `container`, so the member is read as ever. A key
+ * they don't take is reported, listing those they do.
+ */
+export function checkWrittenMember(
+  context: BodyContext,
+  node: MemberAccess,
+  container: Type,
+): Type | undefined {
+  const { checker, module } = context;
+  if (!writtenWhole(checker.inputs.holdersOf(module, node), node)) {
+    return undefined;
   }
-  return written ?? errorType;
+  const indexes = keyedWrites(checker, module, container);
+  if (indexes.length === 0) {
+    return undefined;
+  }
+  const { member } = node;
+  if (!indexes.some((each) => servesName(checker, each, member.text))) {
+    context.report(unservedKey(member, container, indexes));
+    return errorType;
+  }
+  const written = { node, container, key: literalType(member.text), keyNode: member };
+  return takenType(context, written, elementTaken(context, written));
+}
+
+/** The type `taken` says a value written may have, several types' union; reported where none is. */
+function takenType(
+  context: BodyContext,
+  { node, container, key }: WrittenElement,
+  taken: TakenElement | undefined,
+): Type {
+  if (taken !== undefined) {
+    return unionOf(taken.types, context.checker.typeRules);
+  }
+  context.report(
+    checkerDiagnostics.notIndexAssignable(node.span, typeText(container), typeText(key)),
+  );
+  return errorType;
 }
 
 /**

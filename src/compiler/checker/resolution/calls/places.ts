@@ -7,7 +7,7 @@
  *   or item whose write its value's type, or the read reaching it, refuses is no place
  *   (resolution/calls/part-writes.ts), nor
  *   a getter, whose value is computed on each read (§5.2), nor a keyed read, a call of `op_index`
- *   (§10.2). Its root decides: a
+ *   (§10.2), but where an assignment ends at one a keyed `op_setIndex` writes. Its root decides: a
  *   `let` may change, and so may a reference parameter, which changes the caller's place. A
  *   by-value parameter is as if declared `const` (§6.1), and a `const`, top-level or local, is
  *   deeply immutable, so no part of either may change; neither may a pattern's or loop's binding
@@ -28,7 +28,10 @@
  *   operator's function, so any type with an `op_setIndex` takes such writes (§6.2, §10.2).
  * - An assignment ending at an element (`xs[i] = v`) writes it with `op_setIndex` alone, a slot's
  *   too: a `Map` may not hold the key yet. Each `op_setIndex` a change makes is recorded, and both
- *   functions must run at once (collection-functions.ts).
+ *   functions must run at once (collection-functions.ts). Which steps reach an element, and the
+ *   calls writing them, are element-writes.ts's.
+ * - An element whose `op_setIndex` takes its container by value changes what the container holds a
+ *   handle to, not the container, so it needs no place to stand in, only its value.
  * - A field a key reads, `s[k]` (§10.2), is a field path, as `s.name` is: no accessor. A key of one
  *   name is one field. A key that may name several is no place to pass by `&`, which would let the
  *   callee write another field's type; a value written to it must fit each field it may name
@@ -41,7 +44,6 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import { chainStepOf } from '../../../syntax/expressions/access/chains.ts';
-import type { Index } from '../../../syntax/expressions/access/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
@@ -55,8 +57,17 @@ import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 import { keyName } from '../../types/type/literals.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { elementSlotOf } from '../../types/type/well-known.ts';
-import { runsAtOnce, writeElement } from './collection-functions.ts';
+import type { WrittenElement } from './collection-functions.ts';
+import {
+  type ElementStep,
+  type EndElement,
+  elementsOf,
+  endElement,
+  isElementStep,
+  isSlot,
+  isUndecided,
+  writesElement,
+} from './element-writes.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 
 /** Why a place is to change: assigned to, or passed by `&` (explicitly, or as `&self`). */
@@ -69,13 +80,32 @@ type PlaceUse = 'assigned' | 'referenced';
  * but for what a local's uses still decide of it, which the value written bounds (Rule 3).
  * A variable assigned as a whole is the assignment's own rule (constructs/statements/assignments.ts).
  */
-export function checkChangedPlace(context: BodyContext, node: Expression, use: PlaceUse): Type {
+export function checkChangedPlace(
+  context: BodyContext,
+  node: Expression,
+  use: PlaceUse,
+): ChangedPlace {
   const type = context.placeType(node);
   if (type.kind === 'error') {
     noteMeantChange(context, node);
-    return type;
+    return { type };
   }
-  return changePlace(context, node, use) ? type : errorType;
+  const end = use === 'assigned' ? endElement(context, placePath(node).steps) : undefined;
+  if (!changePlace(context, node, use, end)) {
+    return { type: errorType };
+  }
+  return end !== undefined && isUndecided(context, end)
+    ? { type, undecided: end.written }
+    : { type };
+}
+
+/**
+ * A place checked to change: its type, and the element it ends at where the value written is to
+ * choose what writes it (element-writes.ts `elementPlace`), its type then what any takes.
+ */
+export interface ChangedPlace {
+  readonly type: Type;
+  readonly undecided?: WrittenElement | undefined;
 }
 
 /**
@@ -95,10 +125,22 @@ function noteMeantChange(context: BodyContext, node: Expression): void {
  * for no place, which the parser reported. The receiver of a method taking `&self` is checked this
  * way once the method is known.
  */
-function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boolean {
+function changePlace(
+  context: BodyContext,
+  node: Expression,
+  use: PlaceUse,
+  end?: EndElement,
+): boolean {
   const { root, steps } = placePath(node);
+  const last = steps.at(-1);
+  if (end !== undefined && !end.taken.byReference) {
+    return isUndecided(context, end) || writesElement(context, last as ElementStep);
+  }
   const read = steps.find(
-    (step) => step.kind === 'MemberAccess' && context.calls.of(step) !== undefined,
+    (step) =>
+      step.kind === 'MemberAccess' &&
+      context.calls.of(step) !== undefined &&
+      !(end !== undefined && step === last),
   );
   if (read?.kind === 'MemberAccess') {
     const { span, text } = read.member;
@@ -116,15 +158,16 @@ function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boo
     return false;
   }
   if (root.kind === 'Dereference') {
-    return writesElements(context, steps, use) && referencesOneField(context, steps, use);
+    return writesElements(context, steps, { use, end }) && referencesOneField(context, steps, use);
   }
   if (root.kind !== 'Identifier') {
     return false;
   }
-  const passedByReference = use === 'referenced' || elementsOf(context, steps).length > 0;
+  const passedByReference =
+    use === 'referenced' || elementsOf(context, steps, use === 'assigned').length > 0;
   return (
     requireChangeable(context, root, passedByReference) &&
-    writesElements(context, steps, use) &&
+    writesElements(context, steps, { use, end }) &&
     referencesOneField(context, steps, use)
   );
 }
@@ -139,7 +182,7 @@ function unplacedElement(
   steps: readonly PlaceStep[],
   use: PlaceUse,
 ): Diagnostic<AnchoredSpan> | undefined {
-  const elements = elementsOf(context, steps);
+  const elements = elementsOf(context, steps, use === 'assigned');
   const at = elements.findIndex((element) => !isSlot(context, element));
   const unplaced = elements[at];
   if (unplaced === undefined || (use === 'assigned' && at === elements.length - 1)) {
@@ -175,11 +218,6 @@ function referencesOneField(
     return false;
   }
   return true;
-}
-
-/** Whether `step` reaches an element through its container's `op_index`, not a field by a key. */
-function isElementStep(context: BodyContext, step: Index): boolean {
-  return context.fieldReads.of(step) === undefined;
 }
 
 /**
@@ -224,6 +262,10 @@ function refusedWrite(
   steps: readonly PlaceStep[],
 ): Diagnostic<AnchoredSpan> | undefined {
   const refusals = steps.flatMap((step) => {
+    // A keyed member is written by its container's `op_setIndex`, whatever holds its fields.
+    if (step.kind === 'MemberAccess' && isElementStep(context, step)) {
+      return [];
+    }
     const written = partWritten(context, step);
     return written === undefined || written.write === 'allowed'
       ? []
@@ -274,53 +316,26 @@ function linkedHandleOf(context: BodyContext, target: Expression): Type | undefi
     : undefined;
 }
 
-/** The elements `steps` reach, each a step its container's `op_index` reads, not a keyed field. */
-function elementsOf(context: BodyContext, steps: readonly PlaceStep[]): readonly Index[] {
-  return steps.filter(
-    (step): step is Index => step.kind === 'Index' && isElementStep(context, step),
-  );
-}
-
-/** Whether `element` is a slot of an `Array` or a `Map`, a place of its own (the banner). */
-function isSlot(context: BodyContext, element: Index): boolean {
-  return (
-    elementSlotOf(
-      context.checker,
-      context.typeOf(element.target),
-      context.typeOf(element.index),
-    ) !== undefined
-  );
-}
-
 /**
  * Makes the `op_setIndex` of each element the change writes through one (the banner): each element
- * no slot holds, which is written back, and the element an assignment ends at; false after a report.
+ * no slot holds, which is written back, and the element an assignment ends at, but one the value
+ * written is to choose; false after a report.
  */
-function writesElements(context: BodyContext, steps: readonly PlaceStep[], use: PlaceUse): boolean {
-  const elements = elementsOf(context, steps);
+function writesElements(
+  context: BodyContext,
+  steps: readonly PlaceStep[],
+  { use, end }: { readonly use: PlaceUse; readonly end: EndElement | undefined },
+): boolean {
+  const elements = elementsOf(context, steps, use === 'assigned');
   const last = steps.at(-1);
-  return elements.every(
-    (element) =>
-      (isSlot(context, element) && !(use === 'assigned' && element === last)) ||
-      writesElement(context, element),
-  );
-}
-
-/** Makes the `op_setIndex` writing back the element `node` reads, changed; false after a report. */
-function writesElement(context: BodyContext, node: Index): boolean {
-  const container = context.typeOf(node.target);
-  const key = context.typeOf(node.index);
-  return (
-    writeElement(context, {
-      node,
-      role: 'write',
-      container,
-      key,
-      element: context.typeOf(node),
-      failure: () =>
-        checkerDiagnostics.notIndexAssignable(node.span, typeText(container), typeText(key)),
-    }) && runsAtOnce(context, context.calls.of(node), node.span)
-  );
+  return elements.every((element) => {
+    const isEnd = use === 'assigned' && element === last;
+    return (
+      (isSlot(context, element) && !isEnd) ||
+      (isEnd && end !== undefined && isUndecided(context, end)) ||
+      writesElement(context, element)
+    );
+  });
 }
 
 /**

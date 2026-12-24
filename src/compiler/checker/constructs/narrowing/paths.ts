@@ -49,7 +49,7 @@ const asWritten: StepReading = (access) => access.member.text;
 
 /**
  * A path as written: the name it starts at, a variable's or a namespace's member, and its steps; one
- * ending at an index (`indexed`) reaches the container's path, past which no path goes.
+ * ending at an index, or at a member naming a key (`indexed`), reaches the container's path, past which no path goes.
  */
 export interface WrittenPath {
   readonly root: Identifier;
@@ -82,7 +82,12 @@ export function writtenPath(
         return { root: node.member, steps: [], indexed: false };
       }
       const name = fieldOf(node);
-      return name === undefined ? undefined : stepped(along(node.target), { kind: 'field', name });
+      const target = along(node.target);
+      if (name !== undefined) {
+        return stepped(target, { kind: 'field', name });
+      }
+      // A member that is no field is a key its target's index takes (§10.2), as `x["k"]` is.
+      return target === undefined ? undefined : { ...target, indexed: true };
     }
     case 'TupleElement':
       return node.isOptional

@@ -40,7 +40,9 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Known, Variants } from '../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { elementPlace, type WrittenValue } from '../../resolution/calls/element-writes.ts';
 import {
+  type ChangedPlace,
   checkChangedPlace,
   immutableKind,
   severalKeyedFields,
@@ -78,7 +80,7 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   }
   const { targets, type } = assignmentDestinations(context, node, (target) => {
     const place = assignedPlace(context, target);
-    return { type: place, keyedFields: severalKeyedFields(context, target) };
+    return { ...place, keyedFields: severalKeyedFields(context, target) };
   });
   const whole = { type, path: [] };
   const assigning = assigningIn(context, node);
@@ -152,7 +154,7 @@ function checkCompound(
   target: Expression,
   operator: CompoundAssignment,
 ): void {
-  const place = assignedPlace(context, target);
+  const { type: place } = assignedPlace(context, target);
   const operands = [
     { node: target, type: compoundOperand(context, target, place) },
     { node: node.value, type: context.expression(node.value) },
@@ -318,7 +320,7 @@ function assignPart(
         target: target.node,
         path: part.path,
         type: part.type,
-        place: target.type,
+        place: placeOf(assigning.context, target, { type: part.type, node: target.source, at }),
         keyedFields: target.keyedFields,
         source: target.source,
         at,
@@ -332,32 +334,42 @@ function assignPart(
   }
 }
 
+/** The type `target` takes `value` as: its own, or that of the element the value chooses. */
+function placeOf(
+  context: BodyContext,
+  { type, undecided }: Extract<PreparedTarget, { readonly kind: 'place' }>,
+  value: WrittenValue,
+): Type {
+  return undecided === undefined ? type : elementPlace(context, undecided, type, value);
+}
+
 /**
  * The type of the place `target` names, after checking that it may change. A variable as a whole
  * is reassigned; a part of one changes by the rule of places. A target that is no place at all
  * was reported by the parser.
  */
-function assignedPlace(context: BodyContext, written: Expression): Type {
+function assignedPlace(context: BodyContext, written: Expression): ChangedPlace {
   const target = unparenthesized(written);
   if (target.kind !== 'Identifier') {
-    const type = checkChangedPlace(context, target, 'assigned');
+    const place = checkChangedPlace(context, target, 'assigned');
     // A part narrowing narrowed is written whole, as declared, as a variable is (proposal 19).
-    return type.kind === 'error' ? type : (context.narrowing.narrowedFrom(target) ?? type);
+    const declared = context.narrowing.narrowedFrom(target);
+    return place.type.kind === 'error' || declared === undefined ? place : { type: declared };
   }
   const entity = context.useEntity(target);
   if (entity === undefined) {
-    return errorType;
+    return { type: errorType };
   }
   if (entity.kind !== 'variable') {
     context.report(checkerDiagnostics.notAssignable(target.span));
-    return errorType;
+    return { type: errorType };
   }
   if (!context.variables.isChangeable(entity)) {
     context.report(
       checkerDiagnostics.constReassigned(target.span, target.text, immutableKind(entity.owner)),
     );
-    return errorType;
+    return { type: errorType };
   }
   context.variables.noteChanged(entity);
-  return context.variables.typeOf(entity);
+  return { type: context.variables.typeOf(entity) };
 }

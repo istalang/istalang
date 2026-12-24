@@ -59,6 +59,7 @@ import {
 } from './argument-fit.ts';
 import { explainedCaptures } from './captured-sends.ts';
 import { hintLiteralsSettledOnBound } from './literal-settled-on-bound.ts';
+import { explainedItems } from './refused-items.ts';
 import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
@@ -263,13 +264,17 @@ export function completeCall(
   // A closure capturing what its parameter can't send leaves what it gives unknown too: that is
   // the mistake, so it is reported instead (§6.4, §17.1).
   let unsendable = false;
+  let refused = false;
   for (const [index, { node }] of request.arguments.entries()) {
     const slot = application.slots.get(index);
     if (node !== undefined && slot !== undefined && explainedCaptures(context, node, slot.type)) {
       unsendable = true;
     }
+    if (node !== undefined && slot !== undefined) {
+      refused = explainedItems(context, node, slot.type, application) || refused;
+    }
   }
-  if (unsendable) {
+  if (unsendable || refused) {
     return undefined;
   }
   const site = bodySite(context, request.node, request.span);

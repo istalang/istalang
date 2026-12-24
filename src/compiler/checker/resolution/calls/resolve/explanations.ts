@@ -10,6 +10,7 @@ import { primitiveOnceSpelled } from '../../../../../foundation/language/primiti
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import { precedes } from '../../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -101,7 +102,10 @@ export function explainNone(
       checkerDiagnostics.operatorTypes(
         site.span,
         name,
-        request.arguments.map(({ type }) => (type === undefined ? '_' : typeText(type))),
+        // As written: a comparison its right operand records passes that one first (§10.2).
+        [...request.arguments]
+          .sort((one, other) => (precedes(one.node.span, other.node.span) ? -1 : 1))
+          .map(({ type }) => (type === undefined ? '_' : typeText(type))),
       ),
     );
   } else {

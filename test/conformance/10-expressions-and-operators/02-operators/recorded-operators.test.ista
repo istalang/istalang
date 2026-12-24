@@ -1,0 +1,205 @@
+# A type recording its comparisons and logic (§10.2): each operator calls the function its type
+# declares, its operands computed once, left first; `and`, `or` and `not` on a `Bool`, a recorded
+# value, or one that may be either.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Expr<T> { text: String }
+
+fn _col<T>(text: String) -> Expr<T>: Expr{text}
+
+fn _of(c: Expr<Bool> | Bool) -> String:
+  if c is Bool: `${c}` else: c.text
+
+fn op_equal<T: Stringable>(self: Expr<T>, value: T) -> Expr<Bool>:
+  _col(`${self.text} = ${value}`)
+
+fn op_equal(self: Expr<Int?>, value: Int?) -> Expr<Bool>:
+  _col(`${self.text} = ${if value == none: "none" else: `${value}`}`)
+
+fn op_equal<T>(self: Expr<T>, other: Expr<T>) -> Expr<Bool>:
+  _col(`${self.text} = ${other.text}`)
+
+fn op_less<T: Stringable>(self: Expr<T>, value: T) -> Expr<Bool>:
+  _col(`${self.text} < ${value}`)
+
+fn op_lessOrEqual(self: Expr<Int>, value: Int) -> Expr<Bool>:
+  _col(`${self.text} <= ${value}`)
+
+fn op_greater<T: Stringable>(self: Expr<T>, value: T) -> Expr<Bool>:
+  _col(`${self.text} > ${value}`)
+
+fn op_greaterOrEqual(self: Expr<Int>, value: Int) -> Expr<Bool>:
+  _col(`${self.text} >= ${value}`)
+
+fn op_and(self: Expr<Bool>, other: Expr<Bool> | Bool) -> Expr<Bool>:
+  _col(`(${self.text} and ${_of(other)})`)
+
+fn op_or(self: Expr<Bool>, other: Expr<Bool> | Bool) -> Expr<Bool>:
+  _col(`(${self.text} or ${_of(other)})`)
+
+fn op_not(self: Expr<Bool>) -> Expr<Bool>:
+  _col(`not ${self.text}`)
+
+fn includes(self: Array<Int>, item: Expr<Int>) -> Expr<Bool>:
+  _col(`${item.text} in [${self.map { `${it}` }.join(", ")}]`)
+
+const a = _col<Int>("a")
+const b = _col<Int>("b")
+const p = _col<Bool>("p")
+const q = _col<Bool>("q")
+
+shared struct Log { ran: Array<String> }
+
+fn seen<T>(log: Log, name: String, value: T) -> T:
+  log->ran.push(name)
+  value
+
+@Suite{"recorded operators"}
+fn recorded() -> Array<Test>: [
+  test("call their type's function", calls)
+  test("read a comparison from its right side", mirrored)
+  test("negate what they record", negations)
+  test("join a chain's links", chains)
+  test("compute both operands once, left first", order)
+  test("stop at a Bool on the left of and and or", flags)
+  test("take a side that may be either as the one it is", eithers)
+  test("compute the right side only where the left doesn't decide", skipped)
+  test("teach the right side what a Bool on the left does", facts)
+  test("read a literal as one", literals)
+  test("record on an enum, and over a type parameter", others)
+  test("compare in generic code", generic)
+]
+
+fn calls():
+  assertEq((a == 1).text, "a = 1")
+  assertEq((a == b).text, "a = b")
+  assertEq([a < 1, a <= 1, a > 1, a >= 1].map { it.text }, ["a < 1", "a <= 1", "a > 1", "a >= 1"])
+  assertEq((a in [1, 2]).text, "a in [1, 2]")
+  assertEq((p and q).text, "(p and q)")
+  assertEq((p or q).text, "(p or q)")
+  assertEq((not p).text, "not p")
+  assertEq((p and true).text, "(p and true)")
+  assertEq((a == 1 or (b > 2 and p)).text, "(a = 1 or (b > 2 and p))")
+
+fn mirrored():
+  assertEq((3 == a).text, "a = 3")
+  assertEq([1 < a, 1 <= a, 1 > a, 1 >= a].map { it.text }, ["a > 1", "a >= 1", "a < 1", "a <= 1"])
+
+fn negations():
+  assertEq((a != 1).text, "not a = 1")
+  assertEq((1 != a).text, "not a = 1")
+  assertEq((a not in [1]).text, "not a in [1]")
+  assertEq((not (a == 1)).text, "not a = 1")
+
+fn chains():
+  assertEq((1 < a < 5).text, "(a > 1 and a < 5)")
+  assertEq((1 <= a == b).text, "(a >= 1 and a = b)")
+  assertEq((1 < a <= 5 != b).text, "(a > 1 and (a <= 5 and not b = 5))")
+  assertEq(_of(0 < 1 < a), "a > 1")
+  assertEq(_of(1 < 0 < a), "false")
+
+fn order():
+  const log = new Log{ran: []}
+  _ = seen(log, "left", 1) < seen(log, "right", a)
+  _ = seen(log, "and left", p) and seen(log, "and right", q)
+  _ = seen(log, "x", 1) != seen(log, "y", a)
+  _ = seen(log, "one", 1) < seen(log, "two", a) < seen(log, "three", 3)
+  assertEq(log->ran, ["left", "right", "and left", "and right", "x", "y", "one", "two", "three"])
+
+fn flags():
+  for flag in [true, false]:
+    assertEq(_of(flag and p), if flag: "p" else: "false")
+    assertEq(_of(flag or p), if flag: "true" else: "p")
+    assertEq(_of(p and flag), `(p and ${flag})`)
+    assertEq(_of(p or flag), `(p or ${flag})`)
+
+fn eithers():
+  for flag in [true, false]:
+    assertEq(
+      _of((flag or p) and q)
+      if flag: "q" else: "(p and q)"
+    )
+    assertEq(
+      _of((flag and p) and q)
+      if flag: "(p and q)" else: "false"
+    )
+    assertEq(
+      _of((flag or p) or q)
+      if flag: "true" else: "(p or q)"
+    )
+    assertEq(
+      _of((flag and p) or q)
+      if flag: "(p or q)" else: "q"
+    )
+    assertEq(
+      _of(q and (flag or p))
+      if flag: "(q and true)" else: "(q and p)"
+    )
+    assertEq(_of(not (flag or p)), if flag: "false" else: "not p")
+    assertEq(_of(not (flag and p)), if flag: "not p" else: "true")
+    for other in [true, false]:
+      assertEq(
+        _of((flag or p) and other)
+        if flag: `${other}` else: `(p and ${other})`
+      )
+      assertEq(
+        _of((flag or p) and (other or q))
+        `${if flag: if other: "true" else: "q" else: if other: "(p and true)" else: "(p and q)"}`
+      )
+
+fn skipped():
+  const log = new Log{ran: []}
+  const c = fn(name: String): seen(log, name, p)
+  for flag in [true, false]:
+    _ = flag and c(`${flag} and`)
+    _ = flag or c(`${flag} or`)
+    _ = (flag and p) and c(`${flag} and and`)
+    _ = (flag or p) or c(`${flag} or or`)
+  assertEq(log->ran, ["true and", "true and and", "false or", "false or or"])
+
+fn _sum(x: Int, y: Int) -> Int: x + y
+
+fn facts():
+  const wanted = fn(x: Int?) -> String: _of(x == none or a == _sum(x, 1))
+  assertEq([wanted(none), wanted(1)], ["true", "a = 2"])
+  const needed = fn(x: Int?) -> String: _of(x != none and a == _sum(x, 1) and b == _sum(x, 2))
+  assertEq([needed(none), needed(1)], ["false", "(a = 2 and b = 3)"])
+
+fn literals():
+  const status = _col<"new" | "old">("status")
+  assertEq([status == "new", "old" == status].map { it.text }, ["status = new", "status = old"])
+  const nick = _col<Int?>("nick")
+  assertEq((nick == none).text, "nick = none")
+
+enum Shape:
+  Named(name: String)
+  Both(left: String, right: String)
+
+fn op_equal(self: Shape, other: Shape) -> Shape:
+  Shape.Both(_shown(self), _shown(other))
+
+fn op_and(self: Shape, other: Shape) -> Shape:
+  Shape.Both(_shown(self), _shown(other))
+
+fn _shown(shape: Shape) -> String:
+  match shape:
+    case Named(name): name
+    case Both(left, right): `(${left} ${right})`
+
+fn _between<T: Stringable>(col: Expr<T>, low: T, high: T, flag: Bool) -> Expr<Bool> | Bool:
+  flag and low < col < high
+
+fn others():
+  const (x, y) = (Shape.Named("x"), Shape.Named("y"))
+  assertEq(_shown(x == y and y == x), "((x y) (y x))")
+  assertEq(_of(_between(a, 1, 5, true)), "(a > 1 and a < 5)")
+  assertEq(_of(_between(_col<String>("s"), "b", "c", true)), "(s > b and s < c)")
+  assertEq(_of(_between(a, 1, 5, false)), "false")
+
+fn _same<T>(one: T, other: T) -> Bool: one == other
+
+fn generic():
+  assertEq(_same(a, a), true)
+  assertEq(_same(a, b), false)
+  assertEq([a, b].includes(b), true)
