@@ -1,0 +1,284 @@
+diff --git a/src/compiler/checker/constructs/expressions/operators/operators.ts b/src/compiler/checker/constructs/expressions/operators/operators.ts
+index 04a956ed79..0e9f08f11d 100644
+--- a/src/compiler/checker/constructs/expressions/operators/operators.ts
++++ b/src/compiler/checker/constructs/expressions/operators/operators.ts
+@@ -46,6 +46,7 @@ import { checkNullish } from '../access/optionals.ts';
+ import { literalAt } from '../literals/literal-types.ts';
+ import { stoppedOperation } from '../stopped-operations.ts';
+ import { checkEquality } from './decided-conditions.ts';
++import { declaresOperator, overloaded } from './overloaded.ts';
+ import { applied, type Operand, resolveOperator, unaryApplied } from './operator-calls.ts';
+ 
+ export function checkBinary(context: BodyContext, node: Binary, expected: Type | undefined): Type {
+@@ -55,8 +56,7 @@ export function checkBinary(context: BodyContext, node: Binary, expected: Type |
+   const { operator } = node;
+   const { meaning }: { readonly meaning: BinaryMeaning } = binaryOperators[operator];
+   if (meaning.kind === 'logic') {
+-    checkLogic(context, node, operator === 'and');
+-    return boolType;
++    return checkLogic(context, node, operator === 'and', expected);
+   }
+   if (meaning.kind === 'coalesce') {
+     return checkNullish(context, node, expected);
+@@ -79,7 +79,14 @@ export function checkBinary(context: BodyContext, node: Binary, expected: Type |
+ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): Type {
+   if (node.operator === 'not') {
+     const { narrowing } = context;
+-    const operand = narrowing.outcomes(node.operand, () => context.expect(node.operand, boolType));
++    let given: Type = boolType;
++    const operand = narrowing.outcomes(node.operand, () => {
++      given = context.settled(node.operand);
++      if (!declaresOperator(context, 'not', given)) context.fit(given, boolType, node.operand);
++    });
++    if (declaresOperator(context, 'not', given)) {
++      return overloaded(context, node, 'not', [{ node: node.operand, type: given }], expected);
++    }
+     narrowing.recordOutcomes(node, { whenTrue: operand.whenFalse, whenFalse: operand.whenTrue });
+     context.decisions.testAs(node, checkedCondition(node.operand, context.sugars), true);
+     return boolType;
+@@ -101,11 +108,23 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type):
+  * `node`, `and` where `all`, else `or`: its right side checked where its left decides nothing yet,
+  * and its outcomes noted: holding where both hold, for `and`, failing where either fails.
+  */
+-function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
++function checkLogic(context: BodyContext, node: Binary, all: boolean, expected?: Type): Type {
+   const { narrowing } = context;
+   const outcomesOf = (side: Expression) =>
+     narrowing.outcomes(side, () => context.expect(side, boolType));
+-  const left = outcomesOf(node.left);
++  let given: Type = boolType;
++  const own = () => declaresOperator(context, node.operator, given);
++  const left = narrowing.outcomes(node.left, () => {
++    given = context.settled(node.left);
++    if (!own()) context.fit(given, boolType, node.left);
++  });
++  if (own()) {
++    const operands = [
++      { node: node.left, type: given },
++      { node: node.right, type: context.settled(node.right, undefined, node) },
++    ];
++    return overloaded(context, node, node.operator, operands, expected);
++  }
+   const right = narrowing.within(all ? left.whenTrue : left.whenFalse, () =>
+     outcomesOf(node.right),
+   );
+@@ -120,6 +139,7 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
+     [checkedCondition(node.left, context.sugars), checkedCondition(node.right, context.sugars)],
+     all,
+   );
++  return boolType;
+ }
+ 
+ /**
+@@ -130,6 +150,10 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
+ function checkComparison(context: BodyContext, node: Comparison): Type {
+   const { operator } = node;
+   const left = { node: node.left, type: context.expression(node.left) };
++  if (declaresOperator(context, operator, left.type)) {
++    const right = { node: node.right, type: context.settled(node.right, undefined, node) };
++    return stoppedOperation(context, node, [left, right]) ?? overloaded(context, node, operator, [left, right]);
++  }
+   const rightExpected = isImplicitOperator(operator) ? undefined : left.type;
+   const right = { node: node.right, type: context.expression(node.right, rightExpected) };
+   const stopped = stoppedOperation(context, node, [left, right]);
+@@ -147,6 +171,9 @@ function checkComparison(context: BodyContext, node: Comparison): Type {
+     operator,
+     arguments: membership ? [right, left] : [left, right],
+   });
++  if (operator === 'in' && result !== undefined && result.kind === 'nominal') {
++    return result;
++  }
+   if (membership && result !== undefined) {
+     expectBool(context, result, node.span);
+   }
+diff --git a/src/compiler/checker/constructs/expressions/operators/overloaded.ts b/src/compiler/checker/constructs/expressions/operators/overloaded.ts
+new file mode 100644
+index 0000000000..33336197a8
+--- /dev/null
++++ b/src/compiler/checker/constructs/expressions/operators/overloaded.ts
+@@ -0,0 +1,39 @@
++/** SPIKE: the comparison and logical operators a type declares for itself. */
++import type { Expression } from '../../../../syntax/expressions/index.ts';
++import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
++import type { BodyContext } from '../../../contexts/body/body-context.ts';
++import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
++import { takesAsSelf } from '../../../resolution/choosing/members/receivers.ts';
++import type { Type } from '../../../types/type/index.ts';
++import { resolveOperator } from './operator-calls.ts';
++
++export const overloadable: { readonly [op: string]: string } = {
++  '==': 'op_equal', '!=': 'op_notEqual', '<': 'op_less', '<=': 'op_lessOrEqual',
++  '>': 'op_greater', '>=': 'op_greaterOrEqual', and: 'op_and', or: 'op_or', not: 'op_not',
++};
++
++export function declaresOperator(context: BodyContext, op: string, left: Type): boolean {
++  const name = overloadable[op];
++  return (
++    name !== undefined &&
++    left.kind === 'nominal' &&
++    topLevelCandidates(context.checker, context.module, name, [left]).some((each) =>
++      takesAsSelf(context.checker, each, left),
++    )
++  );
++}
++
++export function overloaded(
++  context: BodyContext,
++  site: ResolvedSite,
++  op: string,
++  operands: readonly { node: Expression; type: Type }[],
++  expected?: Type,
++): Type {
++  return resolveOperator(context, {
++    site,
++    operator: { spelling: op as never, function: overloadable[op] as string },
++    operands,
++    expected,
++  });
++}
+diff --git a/src/compiler/checker/constructs/statements/assignments.ts b/src/compiler/checker/constructs/statements/assignments.ts
+index 10fd8ca862..6595e30570 100644
+--- a/src/compiler/checker/constructs/statements/assignments.ts
++++ b/src/compiler/checker/constructs/statements/assignments.ts
+@@ -45,6 +45,10 @@ import {
+   immutableKind,
+   severalKeyedFields,
+ } from '../../resolution/calls/places.ts';
++import { resolveCall } from '../../resolution/calls/resolve/index.ts';
++import { topLevelCandidates } from '../../resolution/choosing/candidates.ts';
++import { takesAsSelf } from '../../resolution/choosing/members/receivers.ts';
++import { literalType } from '../../types/type/literals.ts';
+ import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
+ import type { AssignedPart } from '../../surface/body/checked-fit.ts';
+ import { variantOfName } from '../../surface/fields/named-variants.ts';
+@@ -76,6 +80,9 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
+     checkCompound(context, node, only, node.operator);
+     return;
+   }
++  if (more.length === 0 && checkKeyedWrite(context, node, only)) {
++    return;
++  }
+   const { targets, type } = assignmentDestinations(context, node, (target) => {
+     const place = assignedPlace(context, target);
+     return { type: place, keyedFields: severalKeyedFields(context, target) };
+@@ -93,6 +100,34 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
+   }
+ }
+ 
++/** SPIKE: `x.k = v` where `x` has no field `k`: `op_setIndex(x, "k", v)`, `x` by value. */
++function checkKeyedWrite(context: BodyContext, node: Assignment, target: Expression): boolean {
++  if (target.kind !== 'MemberAccess' || unparenthesized(target.target).kind !== 'Identifier') {
++    return false;
++  }
++  const receiver = context.expression(target.target);
++  if (receiver.kind !== 'nominal') return false;
++  if (context.checker.fieldsOf(receiver)?.some((f) => f.name === target.member.text)) return false;
++  const candidates = topLevelCandidates(context.checker, context.module, 'op_setIndex', [
++    receiver,
++  ]).filter((each) => takesAsSelf(context.checker, each, receiver));
++  if (candidates.length === 0) return false;
++  resolveCall(context, {
++    site: node,
++    name: target.member.text,
++    candidates,
++    arguments: [
++      { node: target.target, type: receiver, passing: 'receiver' },
++      { node: target.member, type: literalType(target.member.text), passing: 'value' },
++      { node: node.value, type: context.settled(node.value), passing: 'value' },
++    ],
++    typeArguments: undefined,
++    expected: undefined,
++    form: 'operator',
++  });
++  return true;
++}
++
+ /**
+  * The variants of an enum the value `from` holds (proposal 19, Rule 3): those its read was
+  * recorded to hold (a copy), or the one a variant's constructor builds, called or named alone.
+diff --git a/src/compiler/checker/rules/flow/build/expressions/control.ts b/src/compiler/checker/rules/flow/build/expressions/control.ts
+index 0712d723be..52a32b02c9 100644
+--- a/src/compiler/checker/rules/flow/build/expressions/control.ts
++++ b/src/compiler/checker/rules/flow/build/expressions/control.ts
+@@ -170,6 +170,11 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
+   }
+   const left = builder.expression(node.left);
+   const result = builder.temporaryOf(node);
++  const own = builder.body.resolved.get(node);
++  if (own !== undefined) {
++    const passed = [left, builder.expression(node.right)];
++    return resolvedCall(builder, own, { site: node, passed, into: result });
++  }
+   if (isComparison(node)) {
+     const right = builder.expression(node.right);
+     const decided = builder.decided(node);
+@@ -211,7 +216,7 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
+ export function unaryFlow(builder: FlowBuilder, node: Unary): ValueId {
+   const operand = builder.expression(node.operand);
+   const into = builder.temporaryOf(node);
+-  if (unaryOperators[node.operator].meaning.kind === 'negation') {
++  if (unaryOperators[node.operator].meaning.kind === 'negation' && builder.body.resolved.get(node) === undefined) {
+     return builder.compute(into, node, { kind: 'not' }, [operand]);
+   }
+   return resolvedCall(builder, builder.body.resolved.get(node), {
+diff --git a/src/compiler/checker/rules/flow/build/expressions/member-values.ts b/src/compiler/checker/rules/flow/build/expressions/member-values.ts
+index cc5ca8fdf9..9ef5ee4856 100644
+--- a/src/compiler/checker/rules/flow/build/expressions/member-values.ts
++++ b/src/compiler/checker/rules/flow/build/expressions/member-values.ts
+@@ -97,7 +97,7 @@ function takesKey(call: ResolvedCall): boolean {
+ }
+ 
+ /** The key `access`'s name is, a String constant (§10.2). */
+-function keyNamed(builder: FlowBuilder, access: MemberAccess): ValueId {
++export function keyNamed(builder: FlowBuilder, access: MemberAccess): ValueId {
+   const { member } = access;
+   const key = builder.temporary(member, stringType);
+   const form = { kind: 'primitive', value: member.text } as const;
+diff --git a/src/compiler/checker/rules/flow/build/statements.ts b/src/compiler/checker/rules/flow/build/statements.ts
+index 80341a105b..79d7cc3a53 100644
+--- a/src/compiler/checker/rules/flow/build/statements.ts
++++ b/src/compiler/checker/rules/flow/build/statements.ts
+@@ -18,6 +18,7 @@ import { type AssignedPart, isKeyedFit } from '../../../surface/body/checked-fit
+ 
+ import type { BlockId, ValueId } from '../../../surface/flow/flow-ir.ts';
+ import type { FlowBuilder } from './builder/flow-builder.ts';
++import { keyNamed } from './expressions/member-values.ts';
+ import { guarded } from './expressions/control.ts';
+ import { closureOf, unitAt } from './expressions/index.ts';
+ import { resolvedCall } from './implicit-calls.ts';
+@@ -63,6 +64,15 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
+     builder.end({ kind: 'stop' });
+     return;
+   }
++  const own = builder.body.resolved.get(node);
++  const [written] = node.targets;
++  if (node.operator === '=' && own !== undefined && written?.kind === 'MemberAccess') {
++    const receiver = builder.expression(written.target);
++    const key = keyNamed(builder, written);
++    const given = builder.expression(node.value);
++    resolvedCall(builder, own, { site: node, passed: [receiver, key, given] });
++    return;
++  }
+   const parts = builder.body.assignedOf(node);
+   const [only] = parts;
+   if (node.operator !== '=' && only !== undefined) {
+diff --git a/src/foundation/language/well-known/implicit-calls.ts b/src/foundation/language/well-known/implicit-calls.ts
+index 1da06afc37..1563e0412f 100644
+--- a/src/foundation/language/well-known/implicit-calls.ts
++++ b/src/foundation/language/well-known/implicit-calls.ts
+@@ -23,6 +23,15 @@ export const operatorFunctions = {
+   index: 'op_index',
+   setIndex: 'op_setIndex',
+   call: 'op_call',
++  equal: 'op_equal',
++  notEqual: 'op_notEqual',
++  less: 'op_less',
++  lessOrEqual: 'op_lessOrEqual',
++  greater: 'op_greater',
++  greaterOrEqual: 'op_greaterOrEqual',
++  and: 'op_and',
++  or: 'op_or',
++  not: 'op_not',
+ } as const;
+ 
+ /** The function loops, comprehensions and spreads call (§8.4). */

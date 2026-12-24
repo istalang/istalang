@@ -1,0 +1,12 @@
+from './lib' import *
+struct User { id: Int, name: String, age: Int?, visits: Int }
+const users = Table<User>{name: "users"}
+const a = query(from: users, where: expr { it.id == "x" })
+const b = query(from: users, where: expr { it.agee == 3 })
+const c = query(from: users, where: expr { it.id == none })
+const d = query(from: users, where: expr { it.id == 3 or it.name })
+const e = query(from: users, where: expr { it.id == 3 or true })
+const f = update(users, set: expr { it.age = "x" }, where: expr { it.id == 3 })
+const g = update(users, set: expr { it.nope = 1 }, where: expr { it.id == 3 })
+const h = update(users, set: expr { it.name = it.visits }, where: expr { it.id == 3 })
+fn i(u: Cols<User>) -> Int: if u.id == 3: 1 else: 2

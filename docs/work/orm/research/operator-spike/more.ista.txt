@@ -1,0 +1,10 @@
+from './lib' import *
+struct User { id: Int, name: String, age: Int?, visits: Int }
+const users = Table<User>{name: "users"}
+const a = query(from: users, where: expr { 3 == it.id })
+const b = query(from: users, where: expr { 18 < it.visits < 65 })
+const c = query(from: users, where: expr { it.visits > 18 and it.visits < 65 })
+const c2 = query(from: users, where: expr { 1 < 2 and it.id == 3 })
+const d = update(users, set: expr { it.visits += 1 }, where: expr { it.id == 3 })
+const e = query(from: users, where: fn u: u.id == 3)
+fn eqs(u: Cols<User>) -> Bool: [u.id].includes(u.id)

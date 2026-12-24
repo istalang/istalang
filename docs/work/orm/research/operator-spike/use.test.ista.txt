@@ -1,0 +1,24 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from './lib' import *
+struct User { id: Int, name: String, age: Int?, teamId: Int, visits: Int }
+const users = Table<User>{name: "users"}
+const filtered = query(from: users, where: expr { it.id == 3 or it.age == 30 })
+const chained = query(from: users, where: expr { 
+  not (it.name == "x") and it.id in [1, 2] and it.age != none
+})
+const grouped: Query<{ team: Int, people: Int, oldest: Int? }> = query(
+  from: users
+  groupBy: expr { struct{team: it.teamId} }
+  columns: expr fn(by, u): struct{team: by.team, people: count(), oldest: greatest(u.age)}
+)
+const changed = update(
+  users
+  set: expr {
+    it.age = 31
+    it.visits = it.visits + 1
+  }
+  where: expr { it.id == 3 }
+)
+@Suite{"n"}
+fn s() -> Array<Test>: [test("sql", go)]
+fn go(): assertEq([filtered.sql, chained.sql, grouped.sql, changed], [])

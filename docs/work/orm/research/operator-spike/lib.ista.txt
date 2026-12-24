@@ -1,0 +1,45 @@
+from '/std/json' import Encodable
+struct Expr<T> { sql: String, type Data = T }
+struct Each<T> { sql: String }
+struct Cols<R: {}> { alias: String }
+struct EachCols<R: {}> { alias: String }
+fn op_index<R: {}, K in keyof(R)>(self: Cols<R>, key: K) -> Expr<R[K]>: Expr{sql: `${self.alias}.${key}`}
+fn op_index<R: {}, K in keyof(R)>(self: EachCols<R>, key: K) -> Each<R[K]>: Each{sql: `${self.alias}.${key}`}
+fn expr<...A, B>(esc body: inert fn(...A) -> B) -> inert fn(...A) -> B: body
+
+fn op_equal<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} = ?`}
+fn op_equal<T>(self: Expr<T>, other: Expr<T?>) -> Expr<Bool>: Expr{sql: `${self.sql} = ${other.sql}`}
+fn op_notEqual<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} <> ?`}
+fn op_greater<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} > ?`}
+fn op_less<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>: Expr{sql: `${self.sql} < ?`}
+fn op_and(self: Expr<Bool>, other: Expr<Bool>) -> Expr<Bool>: Expr{sql: `(${self.sql} and ${other.sql})`}
+fn op_or(self: Expr<Bool>, other: Expr<Bool>) -> Expr<Bool>: Expr{sql: `(${self.sql} or ${other.sql})`}
+fn op_not(self: Expr<Bool>) -> Expr<Bool>: Expr{sql: `not ${self.sql}`}
+fn op_add(self: Expr<Int>, n: Int) -> Expr<Int>: Expr{sql: `${self.sql} + ?`}
+fn includes<T: Encodable>(self: Array<T>, x: Expr<T>) -> Expr<Bool>: Expr{sql: `${x.sql} in (?…)`}
+
+struct Table<R: {}> { name: String }
+struct Query<R: {}> { sql: String }
+trait Selected:
+  type Data
+  fn part(self: Self) -> String
+fn part<T>(self: Expr<T>) -> String: self.sql
+type Shape<P: { [_]: Selected }> = { [F in keyof(P)]: P[F].Data }
+fn count() -> Expr<Int>: Expr{sql: "count(*)"}
+fn greatest<T>(e: Each<T>) -> Expr<T?>: Expr{sql: `max(${e.sql})`}
+fn _parts<P: { [_]: Selected }>(p: P) -> String: [for k, v in ...p: `${v.part()} as ${k}`].join(", ")
+fn query<R: {}>(from: Table<R>, where: inert fn(Cols<R>) -> Expr<Bool>) -> Query<R>:
+  Query{sql: `select * from ${from.name} u where ${where(Cols{alias: "u"}).sql}`}
+fn query<R: {}, G: { [_]: Selected }, P: { [_]: Selected }>(columns: inert fn(G, EachCols<R>) -> P, from: Table<R>, groupBy: inert fn(Cols<R>) -> G) -> Query<Shape<P>>:
+  const by = groupBy(Cols{alias: "u"})
+  Query{sql: `select ${_parts(columns(by, EachCols{alias: "u"}))} from ${from.name} u group by ${_parts(by)}`}
+
+shared struct Sets { list: Array<String> }
+struct Patch<R: {}> { sets: Sets, cols: Cols<R> }
+fn op_index<R: {}, K in keyof(R)>(self: Patch<R>, key: K) -> Expr<R[K]>: self.cols[key]
+fn op_setIndex<R: { [_]: Encodable }, K in keyof(R)>(self: Patch<R>, key: K, value: R[K]): self.sets->list.push(`${key} = ?`)
+fn op_setIndex<R: {}, K in keyof(R)>(self: Patch<R>, key: K, value: Expr<R[K]>): self.sets->list.push(`${key} = ${value.sql}`)
+fn update<R: {}>(table: Table<R>, set: inert fn(Patch<R>), where: inert fn(Cols<R>) -> Expr<Bool>) -> String:
+  const p = Patch<R>{sets: new Sets{list: []}, cols: Cols{alias: "u"}}
+  set(p)
+  `update ${table.name} u set ${p.sets->list.join(", ")} where ${where(p.cols).sql}`
