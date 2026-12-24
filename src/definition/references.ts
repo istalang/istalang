@@ -24,8 +24,6 @@ import { type InstanceReference, instanceReference } from './tables/instance-ref
 import { closure } from './values/on-disk.ts';
 import type { ClosureOf } from './values/values.ts';
 
-/** A zod schema of any kind, as the walk reads it. */
-
 /** A kind of table a Definition refers into. */
 export type ReferenceKind = 'function' | 'type' | 'constant' | 'module' | 'dictionary';
 

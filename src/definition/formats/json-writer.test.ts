@@ -81,5 +81,6 @@ describe('a JSON writer', () => {
   it('refuses a schema of a kind it has no writer for, whichever value is written', () => {
     const format = defineFormat('test', 1, z.strictObject({ a: z.date().optional() }));
     expect(() => format.write({})).toThrow('no JSON writer');
+    expect(() => format.write({})).toThrow('no JSON writer');
   });
 });

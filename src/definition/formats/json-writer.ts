@@ -7,6 +7,7 @@
  * - **A codec writes its other side:** what its `encode` gives is written as its schema on disk.
  * - **What its schema refuses is refused** (a `TypeError`), its rules beyond the shape (a range, a
  *   pattern) included: what is written replaces what was, so a text no reader takes loses it.
+ *   Two rules aren't run, as no format has one: a codec's on its value in memory, a record's on its keys.
  *   Whoever writes asks zod why, for a message naming where.
  * - **A union picks its branch** as every walk of a schema does (branches.ts).
  * - **A schema is compiled whole** as it is first asked, so one of a kind with no writer is refused
@@ -32,9 +33,14 @@ export function jsonWriterOf(schema: ZodSchema): Write {
   }
   // A schema may hold itself: a part asking for it as it is compiled gets this, which finds it then.
   writers.set(schema, (value) => jsonWriterOf(schema)(value));
-  const write = checked(schema, compiled(schema));
-  writers.set(schema, write);
-  return write;
+  try {
+    const write = checked(schema, compiled(schema));
+    writers.set(schema, write);
+    return write;
+  } catch (error) {
+    writers.delete(schema);
+    throw error;
+  }
 }
 
 /** `write`, once `schema`'s own rules beyond its kind (a whole number, a range, a pattern) hold. */
