@@ -319,7 +319,8 @@ const migration = Migration:
 - **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
   of one name are errors; so are two last ones, until merged.
 - **Order of tables:** a table is created after those it refers to, and dropped before them. Where they refer to each other
-  (`users.team_id`, `teams.owner_id`), one is created without the column closing the circle, which an `AddColumn` adds after. One
+  (`users.team_id`, `teams.owner_id`), one is created without the optional column closing the circle, which an `AddColumn` adds after; a circle of
+  required columns is refused at the `Schema`, since no first row could go in. One
   function orders them, for `createTables`, which tests use, and for `generate`. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
