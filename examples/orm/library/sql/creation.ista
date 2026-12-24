@@ -2,7 +2,7 @@
 # takes a reference only to a column already unique, but for one over a column added later, made after it.
 
 from '../schema/creation' import AddedColumn, Creation, creationOf
-from '../schema/shapes' import ColumnType, IndexInfo, TableColumn, TableShape
+from '../schema/shapes' import ColumnType, IndexInfo, indexName, TableColumn, TableShape
 from '../schema/table' import Schema
 from './dialects' import Dialect, formsOf
 from './fragments' import quotedName
@@ -46,14 +46,6 @@ fn columnSql(table: String, column: TableColumn, dialect: Dialect) -> String:
 fn indexSql(table: String, index: IndexInfo) -> String:
   """What creates `index` of `table`."""
   `create ${if index.unique: "unique " else: ""}index ${quotedName(indexName(table, index))} on ${quotedName(table)} (${_names(index.columns)})`
-
-fn indexName(table: String, index: IndexInfo) -> String:
-  """What an index is called, by what it is over; the database never needs the program to say it."""
-  [
-    table
-    ...index.columns
-    if index.unique: "key" else: "index"
-  ].join("_")
 
 fn _defined(each: TableColumn, dialect: Dialect) -> String:
   const TableColumn{column, generated, references} = each

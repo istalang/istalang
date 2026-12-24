@@ -1,6 +1,5 @@
 # Which column a field's type makes, decided by the type alone, so nothing is declared for one. A union is read member by
-# member: `none` makes the column optional, literals of one base are its base, and members of several kinds, `Json`'s own,
-# are kept as JSON, as every type not named here is.
+# member: literals of one base are its base, and members of several kinds are kept as JSON, as every type not named here is.
 
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '/std/decimal' import Decimal
@@ -19,15 +18,15 @@ type _KindOf<T> = match T:
   case Time: "time"
   case _: "json"
 
-fn columnOf<R: {}, K in keyof(R)>() -> ColumnInfo:
-  """The column of `R`'s field `K`."""
+fn columnOf<R: { [_]: Decodable }, K in keyof(R)>() -> ColumnInfo:
+  """The column of `R`'s field `K`. It is optional where the field's JSON may be null, as `none`'s, `Unit`'s and a `Json`'s is."""
   const kinds = [for Kind in keyof({ [F in _KindOf<R[K]>]: Unit }): Kind as String]
   const present = kinds.filter { it != "none" }
   ColumnInfo{
     name: columnName<R, K>()
     type: if present.length() == 1: _typeNamed(present[0])
     else: ColumnType.Json
-    optional: "none" in kinds
+    optional: json.decode<R[K]>(none) is Ok(...)
   }
 
 fn _typeNamed(kind: String) -> ColumnType:

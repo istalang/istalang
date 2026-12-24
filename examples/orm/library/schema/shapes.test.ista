@@ -1,0 +1,44 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from './shapes' import IndexInfo, indexName
+
+@Suite{"an index's name"}
+fn shapesSuite() -> Array<Test>: [
+  test("says its table and columns", plain)
+  test("past what Postgres keeps is cut, and told apart", long)
+]
+
+fn plain():
+  assertEq(
+    indexName(
+      "user"
+      IndexInfo{columns: ["a", "b"], unique: true}
+    )
+    "user_a_b_key"
+  )
+  assertEq(
+    indexName("user", IndexInfo{columns: ["a"]})
+    "user_a_index"
+  )
+
+fn long():
+  const named = fn(column: String): indexName(
+    "🙂".repeat(15)
+    IndexInfo{columns: [column], unique: true}
+  )
+  assertEq(named("one") == named("two"), false)
+  # Twelve letters of four bytes, eight of the hash, and the rest.
+  assertEq(named("one").length(), 12 + 1 + 8 + 1 + 3)
+  assertEq(
+    indexName(
+      "t"
+      IndexInfo{columns: ["a".repeat(57)], unique: true}
+    ).length()
+    63
+  )
+  assertEq(
+    indexName(
+      "t"
+      IndexInfo{columns: ["a".repeat(58)], unique: true}
+    ).length()
+    25
+  )

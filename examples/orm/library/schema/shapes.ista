@@ -2,6 +2,7 @@
 # a `Schema` holds beside each field's column. It says what a column means, never how a dialect writes it (sql/dialects).
 """Tables as data: their columns, keys, references and indexes, by the database's names."""
 
+from '/std/crypto' import * as crypto, Encoding, Hash
 from '/std/json' import Json
 
 # What a column holds. A type apart from `ResultType` (sql/fragments), so a table's column can't be a nested row.
@@ -39,3 +40,19 @@ struct TableShape:
 
 fn columnNamed(self: TableShape, name: String) -> TableColumn?:
   self.columns.find { it.column.name == name }
+
+# What Postgres keeps of a name, in bytes: it cuts the rest off, so two long ones could become one.
+const _longestName = 63
+
+fn indexName(table: String, index: IndexInfo) -> String:
+  """What an index is called, by what it is over: `user_email_key`, or `user_email_index` where it isn't unique."""
+  const name = [
+    table
+    ...index.columns
+    if index.unique: "key" else: "index"
+  ].join("_")
+  if crypto.encode(name, Encoding.Hex).length() <= _longestName * 2:
+    return name
+  const told = crypto.hash(Hash.Sha256, name)[0..8]
+  # Four bytes a letter at most, so what is kept of it fits however it is written.
+  `${name[0..12]}_${told}_${if index.unique: "key" else: "index"}`

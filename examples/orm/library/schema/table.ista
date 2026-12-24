@@ -53,7 +53,6 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
     indexes.push(_indexed(name, index, columnOf))
   # SQLite tells names apart by neither case, so two that only Postgres would keep apart are refused too.
   _refuseTwice(name, "columns named", columns.map { it.column.name.toLowerCase() })
-  _refuseTwice(name, "indexes over", indexes.map { it.columns.join(", ") })
   TableOf{
     info: TableInfo{
       shape: TableShape{name, columns, primaryKey, indexes}
@@ -108,6 +107,12 @@ fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
   const infos = tables.map { it.info }
   const shapes = infos.map { it.shape }
   _refuseTwice("the schema", "tables named", shapes.map { it.name.toLowerCase() })
+  # A database names an index beside every other, whichever table it is of.
+  _refuseTwice(
+    "the schema"
+    "indexes named"
+    shapes.flatMap(fn shape: shape.indexes.map(fn each: indexName(shape.name, each).toLowerCase()))
+  )
   for shape in shapes:
     for each in shape.columns:
       if each.references is Reference as to:

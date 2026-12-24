@@ -1,0 +1,86 @@
+---
+description: the ORM example — tables declared as structs, typed inserts, and writes from durable code that happen once; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
+owner: tech-lead
+status: active
+applies_to: examples/orm
+last_verified: 2026-12-25
+last_updated: 2026-12-25
+tags: [examples, orm, sql, durable]
+---
+
+# orm
+
+A typed ORM written in Istalang, over SQLite, for durable workflows. `library/` is the package, linked as `/lib/orm`;
+`shop/` is a small app using it. Every condition, table and statement is Istalang, and so are both dialects' SQL; `library/host/`
+is the only TypeScript, a driver passing text and cells.
+
+## Tables
+
+A table is a struct, its rows' type, and annotations say the rest (`shop/schema.ista`):
+
+```ista fragment
+@Table{"customers"}
+struct Customer:
+  @PrimaryKey
+  id: Int
+
+  @Unique
+  email: String
+
+  since: Time
+
+const customers = tableOf<Customer>().generated("id", "since")
+const schema = Schema.of([customers, products, orders, orderLines])
+```
+
+- **Names** are the type's and the fields' in snake case, `customerId` being `customer_id`; `@Table` and `@Column` give others.
+- **`generated`** names what the database fills: an `Int` key it counts, a `Time` of insertion. An insert leaves them out.
+- **A column's type** follows its field's: `Bool`, `Int`, `Float`, `Decimal`, `String` and unions of texts, `Time`; every other
+  type that has a JSON form is kept as JSON. `T?` may be null.
+- **A table that can't be is a compile error** at its constant: no key, a reference to a table the schema lacks, a default that is
+  no value of its field. Two tables may refer to each other as long as one of the two columns is optional.
+- **Creating them:** `createTables(schema, dialect)` gives the statements, for tests. An empty database needs those of
+  `librarySchema` too.
+
+## Writing
+
+```ista fragment
+extern db: Database        # given by the host; the library declares one for the app's database
+
+ista async fn signUp(email: String) -> Result<Customer?, DbError>:
+  await db.first(insert(into: customers, row: struct{email}))
+
+ista async fn restock(esc names: Array<String>) -> Result<Unit, DbError>:
+  await db.transaction {
+    for name in names: (await it.run(insert(into: products, row: struct{name, price: 1, inStock: 10}, onConflict: Conflict.Replace(["name"]))))?
+    Ok(())
+  }
+```
+
+A statement is a value: nothing runs until a database or a transaction is given it. `run` gives how many rows it changed,
+`all` and `first` the rows. `onConflict` says what becomes of a row already there: `Fail`, `Skip` or `Replace(on: […])`.
+
+**Each write from durable code happens once,** whatever crashes when. Its transaction also inserts a key drawn before it began
+into `_orm_done`, so a run after a crash finds the key and gives the saved result. For that:
+
+- **It goes on trying while the database can't be reached,** logging a warning each time and waiting up to a minute between two. An
+  error would hide that the write may have happened. Race it in a `select` to stop waiting; it may still have happened.
+- **A statement that fails fails its transaction,** even if the block ignores the error: a conflict you expect is
+  `onConflict: Skip`.
+- **The block may run more than once,** though what it writes lasts once: call nothing outside the database in it.
+- **What it gives must have a JSON form,** and is kept in `_orm_done` until deleted.
+
+Live code opens a transaction itself, `const tx = (await Tx.open(db))?`, and ends it by `commit()`; let go of, it is rolled back. It
+has no key to try again with, so an error is an error: after `Uncertain`, it may have committed.
+
+## What is kept
+
+A value reads back as it was given. One a database would refuse or change is `DbError.Invalid` instead: an `Int` past 64 bits, a
+float that is no number, a text holding U+0000 or half of a surrogate pair. A float inside JSON that is whole reads back as an
+`Int`, as in all JSON.
+
+## The host
+
+`databaseExterns({ main: sqliteDriver(path) })` (`library/host/`) gives the library's externs, `main` being its `extern db`; any
+other name is a database the program declares by an extern of its own. A program makes one driver per file: writers of one process
+take turns in it.

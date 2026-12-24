@@ -1,0 +1,67 @@
+# The shop's tables. Each struct is its table's rows; the constants below it are what statements name.
+
+from '/lib/orm/schema/names' import Table
+from '/lib/orm/schema/table' import Schema, tableOf
+from '/std/decimal' import Decimal
+from '/std/time' import Time
+from '/lib/orm/schema/annotations' import (
+  DefaultValue, Index, Indexes, PrimaryKey, References, target
+  Unique
+)
+
+@Table{"customers"}
+struct Customer:
+  @PrimaryKey
+  id: Int
+
+  @Unique
+  email: String
+
+  since: Time
+
+@Table{"products"}
+struct Product:
+  @PrimaryKey
+  id: Int
+
+  @Unique
+  name: String
+
+  price: Decimal
+
+  @DefaultValue{0}
+  inStock: Int
+
+type OrderState = "placed" | "paid" | "cancelled"
+
+# `order` is a word of SQL's; names are quoted, so it would do, but not in a query written by hand.
+@Table{"orders"}
+@Indexes{[Index{fields: ["customerId", "placedAt"]}]}
+struct Order:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Customer, "id">()}
+  customerId: Int
+
+  state: OrderState
+  placedAt: Time
+
+@Table{"order_lines"}
+struct OrderLine:
+  @PrimaryKey
+  @References{fn(): target<Order, "id">()}
+  orderId: Int
+
+  @PrimaryKey
+  @References{fn(): target<Product, "id">()}
+  productId: Int
+
+  quantity: Int
+
+const customers = tableOf<Customer>().generated("id", "since")
+const products = tableOf<Product>().generated("id")
+const orders = tableOf<Order>().generated("id", "placedAt")
+const orderLines = tableOf<OrderLine>()
+
+const schema = Schema.of([customers, products, orders, orderLines])

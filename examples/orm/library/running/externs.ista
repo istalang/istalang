@@ -2,16 +2,7 @@
 # and rows of cells cross it, each cell a scalar `Json`.
 
 from '/std/json' import Json
-from '../sql/dialects' import Dialect
 from './errors' import DbError
-
-struct Database:
-  """A database the host gives, by the name it knows it by: `extern db: Database`."""
-  name: String
-  dialect: Dialect
-
-# The app's database. A program reaching others declares each as an extern of its own.
-extern db: Database
 
 struct Answer:
   """What a statement gave: its rows' cells, and how many rows it changed, or gave."""
@@ -24,7 +15,8 @@ extern live struct Session
   statements and its commit give, so none is lost by a caller that ignores it, whichever way it ran the statement.
   """
 
-extern live async fn connect(db: Database) -> Result<Session, DbError>
+# Connects to the database the host knows as `name`.
+extern live async fn connect(name: String) -> Result<Session, DbError>
 
 # Starts the session's transaction, which its `commit` or its release ends.
 extern live async fn begin(session: Session) -> Result<Unit, DbError>

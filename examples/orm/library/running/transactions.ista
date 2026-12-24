@@ -7,7 +7,8 @@ from '../sql/dialects' import Dialect
 from '../sql/fragments' import op_add, Sql
 from '../sql/rendering' import rendered, Statement
 from '../statements/writes' import Write
-from './externs' import * as externs, Answer, Database, Session
+from './externs' import * as externs, Answer, Session
+from './database' import Database
 from './errors' import DbError
 
 struct Tx:
@@ -22,7 +23,7 @@ struct Tx:
 
 live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
   """Starts a transaction on `db`, for live code: `const tx = (await Tx.open(db))?`."""
-  const session = (await externs.connect(db))?
+  const session = (await externs.connect(db.name))?
   (await externs.begin(session))?
   Ok(Tx{session, dialect: db.dialect})
 
