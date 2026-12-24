@@ -29,8 +29,6 @@
  *   jumps to; going on, it found none, and the register stays as it was.
  */
 
-import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
 import { borrowSources, ownersOf } from '../analysis/borrows.ts';
 import { forwardAnalysis, type RegisterClass, registerClassesIn } from '../analysis/forward.ts';
 import { effectOf } from '../instructions/effects.ts';
@@ -40,34 +38,7 @@ import type { CodeFunction } from '../tables/functions.ts';
 import { ownsParameters } from '../tables/functions.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
-
-/**
- * What a path may leave a register as: empty (never written, or let go of), owning, moved out of,
- * or ended (let go of at its last use).
- */
-type Leaving = 'empty' | 'owning' | 'moved' | 'ended';
-
-/**
- * A register's state where control reaches: what the paths reaching there may leave it as, one
- * interned set per combination, so states compare by identity; a join is their union.
- */
-type State = ReadonlySet<Leaving>;
-
-const interned = new Map<string, State>();
-
-function stateOf(leaving: Iterable<Leaving>): State {
-  const sorted = [...new Set(leaving)].toSorted(compareOrdered);
-  return memo(interned, sorted.join(), () => new Set(sorted));
-}
-
-function joined(first: State, second: State): State {
-  return first === second ? first : stateOf([...first, ...second]);
-}
-
-const empty = stateOf(['empty']);
-const owning = stateOf(['owning']);
-const moved = stateOf(['moved']);
-const ended = stateOf(['ended']);
+import { type Leaving, RegisterStates } from './register-states.ts';
 
 /** Every way `code` breaks the ownership rules, each naming the instruction; `types` its types. */
 export function ownershipIssues(code: CodeFunction, types: readonly RunType[]): readonly string[] {
@@ -82,7 +53,7 @@ export function owningBefore(
   code: CodeFunction,
   types: readonly RunType[],
 ): readonly (ReadonlySet<Register> | undefined)[] {
-  return registersWhere(code, types, (state) => state === owning);
+  return registersWhere(code, types, (states) => states.owningOnEvery());
 }
 
 /**
@@ -94,19 +65,17 @@ export function mayOwnBefore(
   code: CodeFunction,
   types: readonly RunType[],
 ): readonly (ReadonlySet<Register> | undefined)[] {
-  return registersWhere(code, types, (state) => state.has('owning'));
+  return registersWhere(code, types, (states) => states.owning());
 }
 
-/** The registers each instruction of `code` finds in a state `holds` of; none where none reach. */
+/** The registers `among` picks of what reaches each instruction of `code`; none where none reach. */
 function registersWhere(
   code: CodeFunction,
   types: readonly RunType[],
-  holds: (state: State) => boolean,
+  among: (states: RegisterStates) => readonly Register[],
 ): readonly (ReadonlySet<Register> | undefined)[] {
   return analyzed(code, types).states.map((states) =>
-    states === undefined
-      ? undefined
-      : new Set(states.flatMap((state, register) => (holds(state) ? [register] : []))),
+    states === undefined ? undefined : new Set(among(states)),
   );
 }
 
@@ -115,10 +84,11 @@ function analyzed(
   code: CodeFunction,
   types: readonly RunType[],
 ): {
-  readonly states: readonly (readonly State[] | undefined)[];
+  readonly states: readonly (RegisterStates | undefined)[];
   readonly issues: readonly string[];
 } {
-  const classOf = registerClassesIn(code, types);
+  const classes = [...code.registers.keys()].map(registerClassesIn(code, types));
+  const classOf = (register: Register) => classes[register];
   const registers: Registers = {
     classOf,
     tracked: (register) => classOf(register) === 'owning',
@@ -128,18 +98,11 @@ function analyzed(
       return entry !== undefined && reachesDisposable(types, entry.type);
     },
   };
-  const owned = new Set(ownsParameters(code).flatMap((owns, at) => (owns ? [at] : [])));
-  return forwardAnalysis<readonly State[]>(
-    code,
-    code.registers.map((_, register) => (owned.has(register) ? owning : empty)),
-    {
-      judge: (subject, before) => judged(code, subject, before, registers),
-      join: (known, arriving) => {
-        const merged = known.map((state, r) => joined(state, arriving[r] ?? empty));
-        return { state: merged.every((state, r) => state === known[r]) ? known : merged };
-      },
-    },
-  );
+  const owned = ownsParameters(code).flatMap((owns, at) => (owns ? [at] : []));
+  return forwardAnalysis(code, RegisterStates.startingWith(code.registers.length, owned), {
+    judge: (subject, before) => judged(code, subject, before, registers),
+    join: (known, arriving) => ({ state: known.joinedWith(arriving) }),
+  });
 }
 
 /**
@@ -158,30 +121,28 @@ interface Registers {
 function judged(
   code: CodeFunction,
   subject: Instruction,
-  before: readonly State[],
+  before: RegisterStates,
   registers: Registers,
 ): {
-  readonly after: State[];
+  readonly after: RegisterStates;
   readonly found: readonly string[];
-  readonly taken: { readonly after: State[]; readonly to: number } | undefined;
+  readonly taken: { readonly after: RegisterStates; readonly to: number } | undefined;
 } {
-  const after = [...before];
+  const after = before.clone();
   const effect = effectOf(code, subject);
   const { tracked } = registers;
   const taken =
-    effect.taken === undefined ? undefined : { after: [...before], to: effect.taken.to };
+    effect.taken === undefined ? undefined : { after: before.clone(), to: effect.taken.to };
   const read = operandsOf(subject).read.filter((r) => !effect.kept.includes(r));
   const found = [
-    ...read
-      .filter((r) => tracked(r) && !effect.letGo.includes(r))
-      .flatMap((r) => readOf(r, after[r])),
+    ...read.filter((r) => tracked(r) && !effect.letGo.includes(r)).flatMap((r) => readOf(r, after)),
     ...read.filter((r) => !tracked(r)).flatMap((r) => borrowedReadOf(r, after, registers)),
     ...effect.moved
       .filter((r) => effect.letGo.includes(r))
       .map((r) => `moves out of register ${String(r)} and lets go of it.`),
     ...movingOut(effect.moved, after, registers),
     ...(effect.lastUse ? endedEarly(effect.letGo, registers) : []),
-    ...letGoOf(effect.letGo, after, tracked, effect.lastUse ? ended : empty),
+    ...letGoOf(effect.letGo, after, tracked, effect.lastUse ? 'ended' : 'empty'),
     ...writtenOwning(effect.owned, after, registers),
     ...effect.borrowed.filter(tracked).map((r) => `borrows into owning register ${String(r)}.`),
     ...(subject.kind === 'return' || subject.kind === 'stopped' ? stillOwning(after, tracked) : []),
@@ -192,30 +153,26 @@ function judged(
   return { after, found, taken };
 }
 
-/** Reading `register`, at `state`, or moving out of it: it owns on some path, given away on none. */
+/** Reading `register`, at `states`, or moving out of it: it owns on some path, given away on none. */
 function readOf(
   register: Register,
-  state: State | undefined,
+  states: RegisterStates,
   verb: 'reads' | 'moves out of' = 'reads',
 ): string[] {
   const named = `${verb} register ${String(register)}`;
-  if (state?.has('moved') === true) {
+  if (states.may(register, 'moved')) {
     return [`${named}, moved out of on some path.`];
   }
-  if (state?.has('ended') === true) {
+  if (states.may(register, 'ended')) {
     return [`${named} past its last use on some path.`];
   }
-  return state?.has('owning') === true ? [] : [`${named}, empty on every path.`];
+  return states.may(register, 'owning') ? [] : [`${named}, empty on every path.`];
 }
 
 /** A read of the borrowed `register`: what it borrows from must still hold it on every path. */
-function borrowedReadOf(
-  register: Register,
-  after: readonly State[],
-  registers: Registers,
-): string[] {
+function borrowedReadOf(register: Register, after: RegisterStates, registers: Registers): string[] {
   return ownersOf(register, registers.sources, registers.tracked).flatMap((owner) =>
-    after[owner]?.has('moved') === true || after[owner]?.has('ended') === true
+    after.may(owner, 'moved') || after.may(owner, 'ended')
       ? [
           `reads register ${String(register)}, borrowed from register ${String(owner)}, which no longer holds it on some path.`,
         ]
@@ -235,15 +192,15 @@ function endedEarly(registers: readonly Register[], scope: Registers): string[] 
 
 function movingOut(
   registers: readonly Register[],
-  after: State[],
+  after: RegisterStates,
   { classOf }: Registers,
 ): string[] {
   return registers.flatMap((register) => {
     switch (classOf(register)) {
       case 'owning': {
-        const was = after[register];
-        after[register] = moved;
-        return readOf(register, was, 'moves out of');
+        const found = readOf(register, after, 'moves out of');
+        after.leave(register, 'moved');
+        return found;
       }
       case 'borrowed':
       case 'transient':
@@ -257,12 +214,12 @@ function movingOut(
 
 function letGoOf(
   letGo: readonly Register[],
-  after: State[],
+  after: RegisterStates,
   tracked: (register: Register) => boolean,
-  leaving: State,
+  left: Leaving,
 ): string[] {
   return letGo.flatMap((register) => {
-    after[register] = leaving;
+    after.leave(register, left);
     return tracked(register)
       ? []
       : [`lets go of register ${String(register)}, which owns nothing.`];
@@ -271,17 +228,15 @@ function letGoOf(
 
 function writtenOwning(
   owned: readonly Register[],
-  after: State[],
+  after: RegisterStates,
   { classOf }: Registers,
 ): string[] {
   return owned.flatMap((register) => {
     switch (classOf(register)) {
       case 'owning': {
-        const was = after[register];
-        after[register] = owning;
-        return was?.has('owning') === true
-          ? [`overwrites what register ${String(register)} owns.`]
-          : [];
+        const owns = after.may(register, 'owning');
+        after.leave(register, 'owning');
+        return owns ? [`overwrites what register ${String(register)} owns.`] : [];
       }
       case 'borrowed':
         return [`writes an owned value into borrowed register ${String(register)}.`];
@@ -292,10 +247,12 @@ function writtenOwning(
   });
 }
 
-function stillOwning(after: readonly State[], tracked: (register: Register) => boolean): string[] {
-  return after.flatMap((state, register) =>
-    state.has('owning') && tracked(register)
-      ? [`ends the call while register ${String(register)} still owns its value.`]
-      : [],
-  );
+function stillOwning(
+  after: RegisterStates,
+  tracked: (register: Register) => boolean,
+): readonly string[] {
+  return after
+    .owning()
+    .filter(tracked)
+    .map((register) => `ends the call while register ${String(register)} still owns its value.`);
 }
