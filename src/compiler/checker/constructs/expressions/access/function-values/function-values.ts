@@ -116,7 +116,8 @@ export function checkAppliedFunction(
     return checkFunctionValue(context, named, expected);
   }
   const { target } = node;
-  const entity = context.entityOf(target.kind === 'Identifier' ? target : target.member);
+  const lastWritten = target.kind === 'Identifier' ? target : target.member;
+  const entity = context.entityOf(lastWritten);
   if (
     entity?.kind === 'type' &&
     isNominalEntity(entity) &&
@@ -130,7 +131,7 @@ export function checkAppliedFunction(
   }
   const isNamedAlone = entity?.kind !== 'variant' && entity?.kind !== 'type';
   if (!isNamedAlone || context.expression(target, expected).kind !== 'error') {
-    const name = (qualifiedPath(target) ?? []).map(({ text }) => text).join('.');
+    const name = (qualifiedPath(target) ?? [lastWritten]).map(({ text }) => text).join('.');
     context.report(checkerDiagnostics.typeArgumentsOnValue(target.span, name));
   }
   return errorType;

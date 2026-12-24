@@ -1,0 +1,30 @@
+#@ spec: §8.1
+#@ spec: §10.4
+# A method takes type arguments after any receiver, as after a name: a call's result, an item, a
+# parenthesized value, a literal, what an unwrap or a `->` reads, or a link of an optional chain.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Source { n: Int }
+shared struct Held { source: Source }
+trait Named:
+  fn Self.label() -> String
+struct One {}
+fn One.label() -> String: "One"
+
+fn typed<T: Named>(self: Source) -> String: `${T.label()} ${self.n}`
+fn next<T: Named>(self: Source) -> Source: Source{n: self.n + T.label().length()}
+fn make(n: Int) -> Source: Source{n: n}
+fn maybe(n: Int) -> Source?: if n > 0: Source{n: n} else: none
+
+@Suite{"type arguments after values"}
+fn suite() -> Array<Test>: [
+  test("a call's result", fn(): assertEq(make(1).typed<One>(), "One 1"))
+  test("a call given type arguments itself", fn(): assertEq(make(1).next<One>().next<One>().typed<One>(), "One 7"))
+  test("an item", fn(): assertEq([make(2)][0].typed<One>(), "One 2"))
+  test("a parenthesized value", fn(): assertEq((make(3)).typed<One>(), "One 3"))
+  test("a struct literal", fn(): assertEq(Source{n: 4}.typed<One>(), "One 4"))
+  test("an unwrapped value", fn(): assertEq(maybe(5)!.typed<One>(), "One 5"))
+  test("a value behind a handle", fn(): assertEq((new Held{source: make(6)})->source.typed<One>(), "One 6"))
+  test("a link of an optional chain", fn(): assertEq((maybe(7)?.typed<One>(), maybe(0)?.typed<One>()), ("One 7", none)))
+]

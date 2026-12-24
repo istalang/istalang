@@ -29,8 +29,8 @@ export interface Call extends NodeOf<'Call'> {
 }
 
 /**
- * `f<Int>`, `Result.Ok<Int, String>`: type arguments written after a name or a qualified name
- * (§8.1), the one place an expression takes them, called or named as a value (§6.4).
+ * `f<Int>`, `Result.Ok<Int, String>`, `make().typed<Int>`: type arguments written after a name or a
+ * member of anything (§8.1), the one place an expression takes them, called or named as a value (§6.4).
  */
 export interface TypeApplication extends NodeOf<'TypeApplication'> {
   readonly target: Identifier | MemberAccess;
