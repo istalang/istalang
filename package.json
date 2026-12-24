@@ -90,7 +90,7 @@
     "site": "npm run build --workspace website"
   },
   "devDependencies": {
-    "@arash16/tsm": "0.1.0",
+    "@arash16/tsm": "0.1.1",
     "@biomejs/biome": "2.6.2",
     "@types/node": "22.20.5",
     "@types/semver": "7.8.0",
