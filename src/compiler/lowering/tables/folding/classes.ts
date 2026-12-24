@@ -4,7 +4,8 @@
  *
  * - **A family** is the entries one source function was lowered to, which share a body
  *   (`bodyOf`); only its members are compared.
- * - **Every entry is in one class,** of one where it folds with no other.
+ * - **Every entry is in one class,** of one where it folds with no other, as the only entry of its
+ *   family does, whose shape is never written.
  * - **A shape** (`shapeOf`) is code alike up to representation: each register by its
  *   representation and whether it borrows, each instruction with its foldable operands blanked, so
  *   a fold never changes how a value is held. A field loop's passes are alike by it too
@@ -57,9 +58,12 @@ export type ClassesOf = (tables: FoldTables) => readonly FoldClass[];
 /** Each entry's class, of the entries whose code differs only in what a dictionary holds. */
 export const foldClasses: ClassesOf = (tables) => {
   const { functions, keys } = tables;
+  const families = Map.groupBy(functions.keys(), (index) => bodyOf(functions, index));
   const members = new Map<string, FunctionId[]>();
   functions.forEach((entry, index) => {
-    addToGroup(members, classOf(tables, entry, index), index);
+    const family = bodyOf(functions, index);
+    const alone = families.get(family)?.length === 1;
+    addToGroup(members, alone ? `${index}` : classOf(tables, entry, index), index);
   });
   return [...members.values()].map((each) => {
     const [least, ...others] = each.sort((a, b) => compareOrdered(keys[a] ?? '', keys[b] ?? ''));

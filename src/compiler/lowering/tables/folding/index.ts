@@ -27,8 +27,8 @@
  * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
  *   keeps no state per instance has none, its members one instance. A transient is such state, and
  *   so is an ista entry's frame, which a snapshot persists and another build resumes by its own
- *   instance's key and fingerprint. Folding again without them can only make more operands alike,
- *   so it stops once every class left needs its own.
+ *   instance's key and fingerprint. A class going without can only make its callers' operands
+ *   alike, so it is they that are asked again (`carryingOf`), and the program is folded once.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
@@ -98,23 +98,58 @@ export function folded(
       ? unreachable('An entry run with no closure runs no field loop at run time.')
       : carries;
   };
-  let carrying = classes.filter((members) => members.length > 1 || carriesItems(members[0]));
-  for (;;) {
-    const pass = foldedBy(unfolded, classes, { carrying, numbering });
-    const reading = carrying.filter(
-      (members) =>
-        carriesItems(members[0]) || needsItsDictionary(members, pass.shared.get(members)),
-    );
-    if (reading.length === carrying.length) {
-      return numberedByKey(pass, keys);
-    }
-    carrying = reading;
-  }
+  const itemed = new Set(classes.filter(([own]) => carriesItems(own)));
+  const sharing = classes.filter((members) => members.length > 1 && !itemed.has(members));
+  const reading = carryingOf(unfolded, { itemed, sharing }, numbering);
+  const carrying = classes.filter((members) => reading.has(members));
+  return numberedByKey(foldedBy(unfolded, classes, { carrying, numbering }), keys);
 }
 
-/** Whether `members`, sharing an entry as `shared` says, each need a dictionary (the banner). */
-function needsItsDictionary(members: FoldClass, shared: ClassEntry | undefined): boolean {
-  const { entry, items } = shared ?? unreachable('An entry per class.');
+/**
+ * The classes whose members each need a dictionary: the `itemed`, which carry items of their own,
+ * and those left of the `sharing`, of several members each, once every one needing none is dropped.
+ * Dropping one changes only what its callers read, so they alone are asked again.
+ */
+function carryingOf(
+  unfolded: Unfolded,
+  {
+    itemed,
+    sharing,
+  }: { readonly itemed: ReadonlySet<FoldClass>; readonly sharing: readonly FoldClass[] },
+  numbering: EntryNumbering,
+): ReadonlySet<FoldClass> {
+  const carrying = new Set([...itemed, ...sharing]);
+  const instances = instancesOf([...carrying]);
+  const classOf = new Map(sharing.flatMap((each) => each.map((member) => [member, each])));
+  const callers = new Map<FoldClass, Set<FoldClass>>();
+  const needsItsOwn = (members: FoldClass) => {
+    const instanceOf: InstanceOf = (entry) => {
+      const called = classOf.get(entry);
+      if (called !== undefined) {
+        memo(callers, called, () => new Set<FoldClass>()).add(members);
+      }
+      return called === undefined || carrying.has(called)
+        ? instanceRunning(entry, instances.get(entry)?.dictionary)
+        : instanceRunning(called[0], undefined);
+    };
+    return needsItsDictionary(members, classEntry(unfolded, members, { instanceOf, numbering }));
+  };
+  // A caller added while it waits is asked once, after all it waits behind; iterating reaches it.
+  const asked = new Set(sharing);
+  for (const members of asked) {
+    asked.delete(members);
+    if (carrying.has(members) && !needsItsOwn(members)) {
+      carrying.delete(members);
+      for (const caller of callers.get(members) ?? []) {
+        asked.add(caller);
+      }
+    }
+  }
+  return carrying;
+}
+
+/** Whether `members`, sharing `entry`, each need a dictionary (the banner). */
+function needsItsDictionary(members: FoldClass, { entry, items }: ClassEntry): boolean {
   const keepsState =
     entry.kind === 'code' &&
     (transientKeysOf(entry).size > 0 || (members.length > 1 && entry.mode === 'ista'));
