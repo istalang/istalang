@@ -21,10 +21,10 @@ examples/orm/
   README.md
   library/        the Istalang package `/lib/orm`
     schema/       annotations, column types, tableOf, Schema
-    sql/          SQL fragments, dialects, rendering
+    sql/          SQL fragments, dialects, rendering, `DbError`
     expressions/  Expr, expr, its operators, aggregates, Patch, the escape hatch
     statements/   sources (table, query, join), query, insert, update, delete
-    running/      Database, Tx, once-only writes, errors
+    running/      Database, Tx, once-only writes
     migrations/   operations, state, their SQL, `migrate` and its commands
     host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts`
   shop/           a small app using it: its schema, `migrate.ista`, `migrations/` and one durable workflow
@@ -59,9 +59,9 @@ const schema = Schema.of([users, teams])
   says the field's name, `u.teamId`, in `pick`, `Index` and `@References` too; only SQL text and the escape hatch's own
   words see the column's. What is stored as JSON keeps its fields' names.
 - **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
-  the struct, and `@DefaultValue{0}`, for the rows a new column finds (§7): an Ista value, `Time{value: 0}` too, written per dialect
-  as any value is (§4). An annotation of another type reads as none, so `tableOf` looks for one of each type a column has, and
-  refuses one that doesn't decode as the field's.
+  the struct, and `@DefaultValue{fn(): 0}`, for the rows a new column finds (§7): a function giving an Ista value, as
+  `@References` holds one, so a value of any type is found and one the field doesn't take refused; written per dialect as any
+  value is (§4).
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
 - **`info`** is a table without its type parameters, plain data: its `TableShape` (§7), what the database has by its own names,
@@ -182,9 +182,9 @@ delete(from: users, where: expr { it.id == 3 })
 - **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
 
   ```ista
-  struct Statement { text: String, parameters: Array<Json>, columns: Array<ResultColumn> }
+  struct Statement { text: String, parameters: Array<Json> }
   enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json }
-  struct ResultColumn { name: String, type: ResultType, optional: Bool }
+  struct ResultColumn { name: String, type: ResultType }  # Ista's own, for reading the rows back: never crosses
   enum ResultType { Value(type: ColumnType), Row(columns: Array<ResultColumn>), Rows(columns: Array<ResultColumn>) }
   ```
 
@@ -273,7 +273,7 @@ interface Connection {
   execute(text: string, parameters: readonly Cell[]): Promise<{ rows: readonly Cell[][]; changed: number }>;
   begin(): Promise<void>;
   commit(): Promise<void>;
-  rollback(): Promise<void>;
+  /** Rolls back what isn't committed, then gives the connection back. */
   release(): Promise<void>;
 }
 ```
@@ -284,9 +284,9 @@ interface Connection {
   `DbError` of it, or try again (§5).
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
-  processes. Reads outside a transaction use a second connection, in WAL mode.
+  processes. Each caller has a connection of its own, in WAL mode, so a read never waits for a write.
 - **In Ista** these are externs over a `Session`: `connect(db)`, `begin(session)`, `execute`, `commit`, and `dispose`, which rolls
-  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session goes back to the
+  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session begins once. It goes back to the
   driver as it came, foreign keys on.
 - **Postgres** is `pg`, a pool of connections. Its driver takes a `COMMIT` answered `ROLLBACK` as an error.
 

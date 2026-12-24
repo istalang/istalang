@@ -18,7 +18,7 @@ import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
 
 /** How a call maps the types of what its callee holds. */
-export interface TypeMapping {
+interface TypeMapping {
   readonly type: (type: Type) => Type;
   readonly any: (type: AnyType) => AnyType;
 }
