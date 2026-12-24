@@ -55,7 +55,8 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
   - with a crash forced at every await (`startToEnd(…, { crashEveryAwait: true })` over `recordingStore`,
     `src/runtime/runtime.test-kit.ts`), on a real SQLite file, an insert happens once and the workflow gets its result;
   - committed, crashed before the result is known, run again while the database is unreachable, which then comes back: one
-    row, and the workflow gets its result; a wrong address or a missing `_orm_done` stops the program at start;
+    row, and the workflow gets its result; a wrong address or a missing `_orm_done` stops the program at start, and an
+    instance with a write waiting goes on at the next start;
   - two runs of one job at once insert once, and two unrelated transactions of one process both succeed;
   - every column type, inserted and returned, reads back equal: the ints at both ends of 64 bits, decimals, times, optionals,
     enums, structs, hostile strings; an `Int` past 64 bits, a NaN, U+0000 and a lone surrogate are the errors of §4;
@@ -79,7 +80,8 @@ seam, the SQLite driver, and a write's `run`, `all` and `first` by the once-only
 
 ## P3 · Statements
 
-The rest of `design.md` §3–4: joins, grouping, nested rows, `update`, `delete`, the escape hatch, and `forgetDone`.
+The rest of `design.md` §3–4: joins, grouping, nested rows, `update`, `delete`, the escape hatch, and `forgetDone`
+in a file of its own, `running/forget-done.ista`. Flattening a join, never prototyped, comes first.
 
 - **Acceptance:**
   - every statement form has its SQL and parameters tested in both dialects, and runs on SQLite;
@@ -101,7 +103,8 @@ The Postgres driver, and the test tier it needs: `embedded-postgres`, so an inst
 
 ## P4b · Running
 
-The rest of `design.md` §5–6: `transaction`, `Tx`, errors, and `shop/`, an app with one durable workflow.
+The rest of `design.md` §5–6: `transaction`, `Tx`, errors, and `shop/`, an app with one durable workflow. It
+runs beside P3, so its tests and the shop write with `insert`.
 
 - **Acceptance**, on SQLite and on Postgres alike:
   - with a crash forced at every await, and at each step between beginning a write's job and its result

@@ -231,15 +231,17 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
   2. the transaction first inserts the key into `_orm_done`. If it is there, the saved result is the
      answer and the work doesn't run. A second run at the same time waits on that insert;
      It is a table of the library's own `Schema`, written with its own `insert` and `onConflict: Skip`; where
-     it is missing, the error says to run `migrate apply`. The saved result is read by a fragment;
+     it is missing, the error says to run `migrate apply`. The result is saved by the same `insert` with
+     `Replace(on: ["key"])`, and read by a fragment;
   3. the work runs, its result is saved beside the key, and both commit together.
 - **A write from ista code never gives up on the database.** Whatever leaves it unknown or unreachable (`Unavailable`,
   `Busy`, `Uncertain`, a serialization failure) is tried again with the same key, waiting longer each time and
   logging each failure. An error there would be wrong: an earlier run of the job may have committed, and the caller,
   told it failed, would write again under a new key. To limit the wait, race it in a `select`; the write may then
-  still have happened. Other errors are the caller's.
+  still have happened. What decides is the failure the transaction itself recorded, never what the block returned. Other
+  errors are the caller's.
 - **At start** the host connects once and looks for `_orm_done`, so a wrong address or a missing migration stops the
-  program rather than a write waiting on it.
+  program rather than a write waiting on it. An instance with a write waiting stays saved and goes on at the next start.
 - **Reads, and live code,** get those errors at once. Live code has no key to try again with: `Tx.commit()` gives
   `Uncertain` where the connection is lost during it.
 - **`DbError`:** `Constraint(kind, name)`, `Invalid(message)` (the database refused the statement),
