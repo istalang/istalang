@@ -29,7 +29,13 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isKeyedFit } from '../body/checked-fit.ts';
 import { isCloneCall } from '../declared/language-functions.ts';
-import { givesFuture, successorsOf, transientsOf, valuesWrittenBy } from './flow-graph.ts';
+import {
+  givesFuture,
+  predecessorsOf,
+  successorsOf,
+  transientsOf,
+  valuesWrittenBy,
+} from './flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction, Operation, ValueId } from './flow-ir.ts';
 import { type FlowPosition, positionKey, usesOf, writeCountOf } from './uses.ts';
 
@@ -115,11 +121,17 @@ export function heldReads(flow: FlowFunction, facts: ReadFacts): ReadonlySet<Val
   return borrowsOf(flow, facts).held;
 }
 
+const borrowsOfFlows = new WeakMap<FlowFunction, WeakMap<ReadFacts, Borrows>>();
+
 /** What `flow`'s reads borrow (`Borrows`), given `facts`. */
 export function borrowsOf(flow: FlowFunction, facts: ReadFacts): Borrows {
+  const byFacts = memo(borrowsOfFlows, flow, () => new WeakMap<ReadFacts, Borrows>());
+  return memo(byFacts, facts, () => borrowsFound(flow, facts));
+}
+
+function borrowsFound(flow: FlowFunction, facts: ReadFacts): Borrows {
   const reads = readsOf(flow, facts);
   const uses = usesOf(flow).reads;
-  const graph = graphOf(flow);
   const held = new Set<ValueId>();
   /** Where each read is used, itself or through a part of it holding nothing. */
   const lasting = new Map<ValueId, readonly FlowPosition[]>();
@@ -134,7 +146,7 @@ export function borrowsOf(flow: FlowFunction, facts: ReadFacts): Borrows {
         }),
       ];
       const changing = (operation: Operation) => changes(operation, read.root, facts);
-      if (changedBeforeUse(graph, { at: read.at, used }, changing)) {
+      if (changedBeforeUse(flow, { at: read.at, used }, changing)) {
         held.add(value);
       }
       return used;
@@ -148,22 +160,6 @@ export function borrowsOf(flow: FlowFunction, facts: ReadFacts): Borrows {
 
 function isVariableOf(flow: FlowFunction, value: ValueId): boolean {
   return flow.values[value]?.kind === 'variable';
-}
-
-/** A flow's blocks, and the blocks each is reached from. */
-interface Graph {
-  readonly flow: FlowFunction;
-  readonly predecessors: ReadonlyMap<BlockId, readonly BlockId[]>;
-}
-
-function graphOf(flow: FlowFunction): Graph {
-  const predecessors = new Map<BlockId, BlockId[]>();
-  for (const [block, { exit }] of flow.blocks.entries()) {
-    for (const target of successorsOf(exit)) {
-      memo(predecessors, target, () => []).push(block);
-    }
-  }
-  return { flow, predecessors };
 }
 
 /** A read of a flow: where it is, its root, and the reads of parts of it, which borrow from it. */
@@ -233,7 +229,7 @@ function readOf(
  * blocks between the read and its uses are walked.
  */
 function changedBeforeUse(
-  { flow, predecessors }: Graph,
+  flow: FlowFunction,
   { at, used }: { readonly at: FlowPosition; readonly used: readonly FlowPosition[] },
   changing: (operation: Operation) => boolean,
 ): boolean {
@@ -244,7 +240,7 @@ function changedBeforeUse(
   const after = nodesReachedFrom([at.block], (block) => successorsOf(blockOf(flow, block).exit));
   const before = nodesReachedFrom(
     used.map(({ block }) => block),
-    (block) => predecessors.get(block) ?? [],
+    (block) => predecessorsOf(flow).get(block) ?? [],
   );
   const between = (block: BlockId) => after.has(block) && before.has(block);
   const seen = new Set<string>();

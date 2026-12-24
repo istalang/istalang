@@ -1,5 +1,6 @@
 /** Reading the flow IR as a graph: a block's successors, the values an operation reads, and the transients a node holds. */
 
+import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { argumentTaking } from '../../types/type/functions/argument-taking.ts';
@@ -34,6 +35,21 @@ export function successorsOf(exit: Exit): readonly BlockId[] {
     return [exit.to];
   }
   return exit.kind === 'branch' ? exit.to : [];
+}
+
+const predecessorsOfFlows = new WeakMap<FlowFunction, ReadonlyMap<BlockId, readonly BlockId[]>>();
+
+/** The blocks going to each block of `flow`. */
+export function predecessorsOf(flow: FlowFunction): ReadonlyMap<BlockId, readonly BlockId[]> {
+  return memo(predecessorsOfFlows, flow, () => {
+    const found = new Map<BlockId, BlockId[]>();
+    for (const [block, { exit }] of flow.blocks.entries()) {
+      for (const next of successorsOf(exit)) {
+        addToGroup(found, next, block);
+      }
+    }
+    return found;
+  });
 }
 
 /** The values `operation` reads: its operands, and the keys a part it reads or a place names. */

@@ -18,10 +18,10 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { successorsOf } from './flow-graph.ts';
-import type { BlockId, FlowFunction, ValueId } from './flow-ir.ts';
+import { predecessorsOf, successorsOf } from './flow-graph.ts';
+import type { BlockId, FlowBlock, FlowFunction, ValueId } from './flow-ir.ts';
 import { borrowsOf, type ReadFacts } from './held-reads.ts';
-import { type FlowPosition, positionKey, usesOf } from './uses.ts';
+import { type FlowPosition, usesOf } from './uses.ts';
 
 /**
  * Where a holder's life ends: right after the operation or exit at `at`, or on the edge from
@@ -51,21 +51,12 @@ export function liveAfterOf(
   flow: FlowFunction,
   facts: ReadFacts,
 ): (value: ValueId, at: FlowPosition) => boolean {
-  const alive = new Map(
-    [...usesByValue(flow, facts, 'values')].map(([value, uses]) => {
-      const entering = liveEntering(uses);
-      const after = new Set<string>();
-      for (const block of flow.blocks.keys()) {
-        walkBack(uses, block, entering, (at, live) => {
-          if (live) {
-            after.add(positionKey(at));
-          }
-        });
-      }
-      return [value, after] as const;
-    }),
-  );
-  return (value, at) => alive.get(value)?.has(positionKey(at)) === true;
+  const lives = new Map<ValueId, Life>();
+  const usesOfValues = usesByValue(flow, facts, 'values');
+  return (value, at) => {
+    const uses = usesOfValues.get(value);
+    return uses !== undefined && memo(lives, value, () => lifeOf(uses)).isAliveAfter(at);
+  };
 }
 
 /**
@@ -98,8 +89,7 @@ function usesByValue(
               value,
               {
                 flow,
-                used: positionsOf(usedBy(value)),
-                assigned: positionsOf(writes.get(value) ?? []),
+                events: eventsAt(usedBy(value), writes.get(value) ?? []),
               },
             ] as const,
           ]
@@ -110,70 +100,85 @@ function usesByValue(
 
 /** Where the holder `uses` speaks of dies on each path. */
 function lifeEnds(uses: Uses): readonly LifeEnd[] {
-  const entering = liveEntering(uses);
-  const ends: LifeEnd[] = [];
-  for (const [block, { exit }] of uses.flow.blocks.entries()) {
-    const successors = successorsOf(exit);
-    if (successors.some((each) => entering[each] === true)) {
-      for (const to of successors.filter((each) => entering[each] !== true)) {
-        ends.push({ kind: 'edge', from: block, to });
-      }
-    }
-    walkBack(uses, block, entering, (at, alive) => {
-      const key = positionKey(at);
-      if (!alive && (uses.used.has(key) || uses.assigned.has(key))) {
-        ends.push({ kind: 'after', at });
-      }
-    });
-  }
-  return ends;
+  const { flow, events } = uses;
+  const { entered, left, isAliveAfter } = lifeOf(uses);
+  const blocks = [...new Set([...events.keys(), ...left])].sort((first, second) => first - second);
+  return blocks.flatMap((block): readonly LifeEnd[] => [
+    ...(left.has(block) ? successorsOf(blockAt(flow, block).exit) : [])
+      .filter((to) => !entered.has(to))
+      .map((to) => ({ kind: 'edge' as const, from: block, to })),
+    ...(events.get(block) ?? [])
+      .map(({ index }) => ({ block, index }))
+      .filter((at) => !isAliveAfter(at))
+      .map((at) => ({ kind: 'after' as const, at }))
+      .reverse(),
+  ]);
 }
 
-/** The positions of `flow` using a value, and those assigning it whole, by `positionKey`. */
+/** Where `flow` uses a value or assigns it whole. */
 interface Uses {
   readonly flow: FlowFunction;
-  readonly used: ReadonlySet<string>;
-  readonly assigned: ReadonlySet<string>;
+  /** What each block does to it, in the block's order. */
+  readonly events: ReadonlyMap<BlockId, readonly Event[]>;
 }
 
-function positionsOf(positions: readonly FlowPosition[]): ReadonlySet<string> {
-  return new Set(positions.map(positionKey));
+/** What an operation or an exit does to a value: one that uses it reads it before assigning it. */
+interface Event {
+  readonly index: number;
+  readonly uses: boolean;
 }
 
-/** Whether the value is alive entering each block: used before assigned on some path on. */
-function liveEntering(uses: Uses): readonly boolean[] {
-  const { flow } = uses;
-  const live = flow.blocks.map(() => false);
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (let block = flow.blocks.length - 1; block >= 0; block -= 1) {
-      if (!live[block] && walkBack(uses, block, live)) {
-        live[block] = true;
-        changed = true;
-      }
-    }
+function eventsAt(
+  used: readonly FlowPosition[],
+  assigned: readonly FlowPosition[],
+): ReadonlyMap<BlockId, readonly Event[]> {
+  const byBlock = new Map<BlockId, Map<number, Event>>();
+  for (const { block, index } of assigned) {
+    memo(byBlock, block, () => new Map()).set(index, { index, uses: false });
   }
-  return live;
+  for (const { block, index } of used) {
+    memo(byBlock, block, () => new Map()).set(index, { index, uses: true });
+  }
+  return new Map(
+    [...byBlock].map(([block, events]) => [
+      block,
+      [...events.values()].sort((first, second) => first.index - second.index),
+    ]),
+  );
+}
+
+/** Where a value is alive: the blocks it is alive entering, those it is alive leaving. */
+interface Life {
+  readonly entered: ReadonlySet<BlockId>;
+  readonly left: ReadonlySet<BlockId>;
+  readonly isAliveAfter: (at: FlowPosition) => boolean;
 }
 
 /**
- * Walks `block` back from its exit, alive leaving it where alive `entering` a block it goes to,
- * telling `visit` each position and whether the value is alive after it; whether it is alive
- * entering the block.
+ * Where the value `uses` speaks of is alive: walked back from the blocks using it first, through
+ * those that do nothing to it, so it costs what of the flow the value lives through, not the whole
+ * flow for every value.
  */
-function walkBack(
-  { flow, used, assigned }: Uses,
-  block: BlockId,
-  entering: readonly boolean[],
-  visit?: (at: FlowPosition, alive: boolean) => void,
-): boolean {
-  const { operations, exit } = flow.blocks[block] ?? unreachable(`No block ${block}.`);
-  let alive = successorsOf(exit).some((each) => entering[each] === true);
-  for (let index = operations.length; index >= 0; index -= 1) {
-    const at = { block, index };
-    visit?.(at, alive);
-    const key = positionKey(at);
-    alive = used.has(key) || (alive && !assigned.has(key));
+function lifeOf({ flow, events }: Uses): Life {
+  const predecessors = predecessorsOf(flow);
+  const entered = new Set(
+    [...events].flatMap(([block, [first]]) => (first?.uses === true ? [block] : [])),
+  );
+  const left = new Set<BlockId>();
+  // A set iterates what is added to it on the way.
+  for (const block of entered) {
+    for (const from of predecessors.get(block) ?? []) {
+      left.add(from);
+      if (!events.has(from)) {
+        entered.add(from);
+      }
+    }
   }
-  return alive;
+  const isAliveAfter = ({ block, index }: FlowPosition) =>
+    events.get(block)?.find((event) => event.index > index)?.uses ?? left.has(block);
+  return { entered, left, isAliveAfter };
+}
+
+function blockAt(flow: FlowFunction, block: BlockId): FlowBlock {
+  return flow.blocks[block] ?? unreachable(`No block ${block}.`);
 }
