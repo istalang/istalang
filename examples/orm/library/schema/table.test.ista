@@ -304,7 +304,7 @@ ista async fn refusals():
   )
   assertRefused(
     await expectPanic(fn(): tableOf<WrongState>())
-    "the @DefaultValue of 'state' isn't one of its values"
+    "the @DefaultValue of 'state' isn't one of its values: $: expected"
   )
   assertRefused(
     await expectPanic(fn(): tableOf<WrongDefault>())
@@ -315,7 +315,7 @@ ista async fn refusals():
   assertRefused(await expectPanic(fn(): tableOf<WrongKept>()), "it takes an Int, and is given [1]")
   assertRefused(
     await expectPanic(fn(): tableOf<WrongShape>())
-    "the @DefaultValue of 'home' isn't one of its values"
+    "the @DefaultValue of 'home' isn't one of its values: $: expected an object"
   )
   assertRefused(await expectPanic(fn(): tableOf<HugeDefault>()), "doesn't fit in 64 bits")
   assertRefused(

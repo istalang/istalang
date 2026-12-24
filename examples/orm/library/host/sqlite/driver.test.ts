@@ -74,14 +74,14 @@ describe('a statement', () => {
 describe('a transaction', () => {
   it('keeps nothing unless committed, by whatever end', async () => {
     const path = databasePath();
-    const [second, third] = [await connected(path), await connected(path)];
-    await second.begin();
-    await second.execute(insert, [2n, 'b', 1n, null]);
-    await second.release();
-    await third.begin();
-    await third.execute(insert, [3n, 'c', 1n, null]);
-    await third.commit();
-    expect(await names(third)).toEqual(['c']);
+    const [dropped, kept] = [await connected(path), await connected(path)];
+    await dropped.begin();
+    await dropped.execute(insert, [2n, 'b', 1n, null]);
+    await dropped.release();
+    await kept.begin();
+    await kept.execute(insert, [3n, 'c', 1n, null]);
+    await kept.commit();
+    expect(await names(kept)).toEqual(['c']);
   });
 
   it('waits for its turn in its process, and for another process only so long', async () => {

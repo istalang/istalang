@@ -47,15 +47,18 @@ fn defaultOf<R: { [_]: Encodable & Decodable }, K in keyof(R)>() -> Result<Json,
       const value = given()
       const written = json.encode(value)
       # A text would pass for a time, or a time for a text, by their JSON alone. What a column keeps as JSON is its JSON.
-      const isOne = if column.type == ColumnType.Json:
-        json.decode<R[K]>(written) is Ok(...)
-      else: _isOf<R[K]>(value)
-      if isOne: Ok(written)
-      else:
-        const takes = _spelled(column.type)
-        Err(
-          `it takes ${takes}, and is given ${json.stringify(written)}, ${_typeOf(value)}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
-        )
+      match json.decode<R[K]>(written):
+        case Ok(...) if column.type == ColumnType.Json or _isOf<R[K]>(value):
+          Ok(written)
+        case Err(
+          error
+        ) if column.type == ColumnType.Json or _typeOf(value) == _spelled(column.type):
+          Err(error.message)
+        case _:
+          const takes = _spelled(column.type)
+          Err(
+            `it takes ${takes}, and is given ${json.stringify(written)}, ${_typeOf(value)}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
+          )
 
 fn _isOf<T>(value: any(Encodable)) -> Bool:
   match value:

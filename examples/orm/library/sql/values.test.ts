@@ -163,7 +163,8 @@ const ints = fc.oneof(
   fc.constantFrom(2n ** 63n - 1n, -(2n ** 63n), 0n, 2n ** 53n + 1n),
   fc.bigInt(-(2n ** 63n), 2n ** 63n - 1n),
 );
-const floats = fc.double({ noNaN: true, noDefaultInfinity: true }).map((each) => each + 0); // -0 is 0 to a database, and equal to it;
+// -0 is 0 to a database, and equal to it.
+const floats = fc.double({ noNaN: true, noDefaultInfinity: true }).map((each) => each + 0);
 const decimals = fc
   .tuple(fc.bigInt(-(10n ** 40n), 10n ** 40n), fc.integer({ min: 0, max: 30 }))
   .map(([units, scale]) => decimalText(units, scale));
