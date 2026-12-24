@@ -73,6 +73,21 @@ export class NodeRelation {
     }
   }
 
+  /** What `from` relates to, as bits by the numbering, its own: a reader changes none. */
+  row(from: NodeId): TypedFastBitSet | undefined {
+    return this.#rows.get(from);
+  }
+
+  /** Relates `from` to each of `bits`, by the numbering. */
+  addRow(from: NodeId, bits: TypedFastBitSet): void {
+    joinBits(this.#rowOf(from), bits);
+  }
+
+  /** The nodes that may relate to any. */
+  sources(): Iterable<NodeId> {
+    return this.#rows.keys();
+  }
+
   /** How many pairs it holds. */
   size(): number {
     let count = 0;

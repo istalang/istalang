@@ -15,7 +15,7 @@ const [whole, part, held, copy, read] = [0, 1, 2, 3, 4] as const;
 
 /** `held` keeps a part read out of `whole`, and the part's own node then ends. */
 function heldPartEnded(): ReachState {
-  const reach = new ReachState();
+  const reach = ReachState.relatingNothing();
   for (const node of [whole, part, held, copy, read]) {
     reach.fresh(node);
   }
@@ -45,7 +45,7 @@ describe('what a value was read out of', () => {
 describe('a value read through a handle', () => {
   it('is reached by what shares with the handle, never by what the handle only reaches', () => {
     const [cell, deep, sharer, content] = [0, 1, 2, 3] as const;
-    const reach = new ReachState();
+    const reach = ReachState.relatingNothing();
     for (const node of [cell, deep, sharer]) {
       reach.fresh(node);
     }
@@ -62,7 +62,7 @@ describe('a captured variable held through its cell', () => {
   /** A closure holding a variable's cell, which holds the variable's value, and one holding both. */
   function captured(): ReachState {
     const [cell, value, closure, handle] = [0, 1, 2, 3] as const;
-    const reach = new ReachState();
+    const reach = ReachState.relatingNothing();
     for (const node of [cell, value, closure, handle]) {
       reach.fresh(node);
     }
@@ -85,5 +85,20 @@ describe('a captured variable held through its cell', () => {
     const reach = captured();
     reach.hold(3, 1);
     expect(reach.heldBy(3, 1)).toBe('plain');
+  });
+});
+
+describe('a pair held plainly after a trace', () => {
+  it('is through nothing the trace said, for what comes to hold it', () => {
+    const [holder, middle, value, cell] = [0, 1, 2, 3] as const;
+    const reach = ReachState.relatingNothing();
+    for (const node of [holder, middle, value, cell]) {
+      reach.fresh(node);
+    }
+    reach.addReach(middle, value, throughCell(cell));
+    reach.addReach(middle, value);
+    const clone = { clones: new Set([cell]), cells: new Set<number>(), byTypes: false };
+    reach.hold(holder, middle, clone);
+    expect(reach.heldBy(holder, value)).toEqual(clone);
   });
 });

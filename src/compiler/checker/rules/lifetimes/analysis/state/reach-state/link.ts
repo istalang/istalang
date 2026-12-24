@@ -51,13 +51,7 @@ export function link(
     if (inside) {
       reach.addWhole(each, value);
     }
-    for (const target of reached) {
-      reach.addReach(each, target, through(premise, viaOf(reach.heldBy(value, target))));
-    }
-    reach.addShare(each, value, premise);
-    for (const target of reach.sharesOf(value)) {
-      reach.addShare(each, target, through(premise, reach.sharedVia(value, target)));
-    }
+    reach.addWritten(each, value, { reached, premise });
   }
   if (reach.isEscaped(holder)) {
     reach.escape(value);
