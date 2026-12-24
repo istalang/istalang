@@ -122,6 +122,25 @@ export const packageDiagnostics = defineDiagnostics('packages', {
     message: (copies: readonly string[]) =>
       `package-lock.ista and vendor/ don't match the manifests (${copies.join(', ')}): run \`ista vendor\`.`,
   },
+  missingHost: {
+    code: 6027,
+    message: (path: string) =>
+      `No file is at '${path}': name a host by its path as an import does, with its extension.`,
+  },
+  unlinkedHost: {
+    code: 6028,
+    message: (path: string) => `'${path}' lies in no package this manifest links.`,
+  },
+  gitHost: {
+    code: 6029,
+    message: (path: string) =>
+      `'${path}' lies in a package linked from Git, whose JavaScript is never vendored nor run: write a host in this package, or link that one by \`Source.Path\`.`,
+  },
+  repeatedExtern: {
+    code: 6030,
+    message: (path: string, other: string, extern: string) =>
+      `'${path}' implements ${extern}, which '${other}' does too.`,
+  },
   dependencyLinkProblem: {
     code: 6026,
     message: (copy: string, problem: string) => `The manifest of ${copy}: ${problem}`,

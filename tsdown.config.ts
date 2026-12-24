@@ -30,6 +30,7 @@ export default defineConfig([
       'src/runtime/store.ts',
       'src/runtime/clock.ts',
       'src/definition/formats/codec.ts',
+      'src/runtime/host/boundary/mounted-externs.ts',
       'src/runtime/refusal.ts',
       'src/foundation/language/failure-messages.ts',
     ],

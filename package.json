@@ -58,6 +58,10 @@
       "types": "./dist/foundation/language/failure-messages.d.ts",
       "default": "./dist/foundation/language/failure-messages.js"
     },
+    "./externs": {
+      "types": "./dist/runtime/host/boundary/mounted-externs.d.ts",
+      "default": "./dist/runtime/host/boundary/mounted-externs.js"
+    },
     "./refusal": {
       "types": "./dist/runtime/refusal.d.ts",
       "default": "./dist/runtime/refusal.js"

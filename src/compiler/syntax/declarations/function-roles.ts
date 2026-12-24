@@ -10,11 +10,21 @@
  *   parser found none for is an error, which nothing past checking sees.
  */
 
-import { isMainShaped, type StartShape } from '../../../foundation/language/starts.ts';
-import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
-import { writtenByReference } from '../expressions/closures/parameters.ts';
+import type { PrimitiveName } from '../../../foundation/language/primitives.ts';
+import {
+  isMainShaped,
+  type MainShape,
+  type StartShape,
+} from '../../../foundation/language/starts.ts';
+import {
+  entryFunction,
+  receiverParameter,
+  wellKnown,
+} from '../../../foundation/language/well-known/index.ts';
+import { type Parameter, writtenByReference } from '../expressions/closures/parameters.ts';
 import type { Block } from '../statements/index.ts';
 import { awaits } from '../tokens/words/qualifiers.ts';
+import { namedTypeText, unparenthesizedType } from '../types/readings.ts';
 import { typeParametersOf } from './binders.ts';
 import { isFieldsFunction } from './field-defaults.ts';
 import type { FunctionDeclaration } from './functions.ts';
@@ -42,20 +52,37 @@ export function declaresTypeParameters(declaration: FunctionDeclaration): boolea
 
 /**
  * What the rule reads of `declaration`, a top-level function, as written: what finds `main`
- * before anything is checked.
+ * before anything is checked. So its arguments' type is the one spelled `Array<String>`, not one an
+ * alias names.
  */
-function startShapeOf(
+function mainShapeOf(
   declaration: FunctionDeclaration,
   bodyOf: (declaration: FunctionDeclaration) => Block | undefined,
-): Omit<StartShape, 'needsUngivenContext'> {
+): MainShape {
   return {
     ...declaredStartShapeOf(declaration, bodyOf),
     parameters: declaration.parameters.map((parameter) => ({
       reference: parameter.kind === 'Parameter' && writtenByReference(parameter),
+      takesTexts: parameter.kind === 'Parameter' && !parameter.isRest && writesTexts(parameter),
     })),
     awaits: awaits(declaration.qualifiers),
     isIsta: declaration.qualifiers.kind === 'ista',
   };
+}
+
+const text: PrimitiveName = 'String';
+
+/** Whether `parameter` is written an `Array<String>`. */
+function writesTexts({ type }: Parameter): boolean {
+  const written = type === undefined ? undefined : unparenthesizedType(type);
+  const [item, ...others] = written?.kind === 'NamedType' ? written.typeArguments : [];
+  return (
+    written?.kind === 'NamedType' &&
+    namedTypeText(written) === wellKnown.array.name &&
+    others.length === 0 &&
+    item?.kind === 'NamedType' &&
+    namedTypeText(item) === text
+  );
 }
 
 /**
@@ -69,7 +96,7 @@ export function isMain(
   return (
     declaration.name.text === entryFunction &&
     !declaresTypeParameters(declaration) &&
-    isMainShaped(startShapeOf(declaration, bodyOf))
+    isMainShaped(mainShapeOf(declaration, bodyOf))
   );
 }
 

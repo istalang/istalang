@@ -17,7 +17,7 @@ A package is a folder holding a manifest, `package.ista`, and usually a Git repo
 `package.ista` is an ordinary module of its package, `/pkg/package`, that exports `const package` and imports only from `/std`. The toolchain reads it by compiling it and taking the constant's compile-time value (§5.1), which it reads as data, so its constants call no function.
 
 ```ista
-from '/std/package' import Package, Source
+from '/std/package' import Package, Program, Source
 
 const package = Package:
     name: "github.com/acme/billing"
@@ -25,8 +25,8 @@ const package = Package:
     ista: "^0.1"
     license: "MIT"
     programs:
-        "main": "/pkg/main"
-        "reindex": "/pkg/tools/reindex"
+        "main": Program{main: "/pkg/main", hosts: ["/mono/shared/host/database.ts"]}
+        "reindex": Program{main: "/pkg/tools/reindex"}
     links:
         "/lib/http-router": Source.Git(url: "github.com/owner/router", ref: "v1.4.2")
         "/lib/forms": Source.Git(url: "github.com/owner/forms", ref: "main")
@@ -46,8 +46,12 @@ struct Package:
     authors: Array<String> = []
     keywords: Array<String> = []
     homepage: String? = none
-    programs: Map<String, String> = [:]  # program name → entry module, whether or not it declares a main (§17.1)
+    programs: Map<String, Program> = [:] # program name → what runs under it
     links: Map<String, Source> = [:]     # mount, or a chained path at the root → its source
+
+struct Program:
+    main: String                         # its entry module, whether or not it declares a main (§17.1)
+    hosts: Array<String> = []            # the JavaScript modules implementing its externs (§17.3)
 
 enum Source:
     Git(url: String, ref: String, dir: String = "")  # ref: a tag, branch or commit; dir: the
@@ -59,7 +63,8 @@ enum Source:
 - **`name`** is the package's canonical Git address, with its subfolder when the package isn't at its repository's root. It identifies the package to tooling, never to compiled code, and a link may fetch it from elsewhere, a mirror or a path.
 - **`version`** comes only from the package's own manifest. A ref's spelling, tag, branch or commit, means nothing to versioning.
 - **`ista`** is the only version range anywhere: dependencies are never chosen by range.
-- **Checks.** A type error in a manifest is a compile error at its span, and so is each of these: a `version` that isn't semver, an `ista` that isn't a semver range or that excludes the running toolchain, a `name` that isn't a Git address, a link key that isn't a mount or a chained path or that lies under a reserved root (§13.1), a program name or entry that §17.1 doesn't allow, and an import from anywhere but `/std`. They are diagnostics of `/pkg/package`, so `ista check`, builds and the editor report them alike.
+- **`programs`** names the package's programs (§17.1). A program's `hosts` are the JavaScript modules that implement its externs when `ista run` runs it (§17.3), each named by its path as an import names one, with its extension: a file of this package, `/pkg/host/files.ts`, or of one linked by `Source.Path`, `/mono/shared/host/database.ts`. A package linked by `Source.Git` can't give one, since vendoring takes, hashes and trusts only Istalang source (*Vendoring*, below); its externs are implemented by a host of the root's, or it is linked by path. Linking a package therefore runs none of its JavaScript: only a program listing a module loads it.
+- **Checks.** A type error in a manifest is a compile error at its span, and so is each of these: a `version` that isn't semver, an `ista` that isn't a semver range or that excludes the running toolchain, a `name` that isn't a Git address, a link key that isn't a mount or a chained path or that lies under a reserved root (§13.1), a program name or entry that §17.1 doesn't allow, a host that is no file, lies in a package the manifest doesn't link, or in one linked from Git, and an import from anywhere but `/std`. They are diagnostics of `/pkg/package`, so `ista check`, builds and the editor report them alike.
 - **Finding the root.** The toolchain's package is the nearest ancestor of its working directory that holds a manifest; the editor takes each file's nearest package root, where a vendored or linked copy's folder belongs to the package that links it. Without a manifest, the working directory is the root and there are no links. A folder under the root that holds its own manifest is a separate package.
 
 ## Identity
@@ -68,7 +73,7 @@ A module's one name is its canonical path as the root package sees it: `/pkg/bil
 
 - **One copy per canonical path.** Two paths with no symlink between them are two copies, with distinct types, even at one commit. A mismatch between them is an ordinary type error, which names each type by its path, plus the package's name and version when both are copies of one package: `/lib/forms/form.Form` (github.com/owner/forms 1.7.0) against `/lib/http-router:/lib/forms/form.Form` (github.com/owner/forms 1.4.2).
 - **Upgrades rename nothing.** A version, ref or source change keeps every name. Moving a package to another mount renames its functions, as does a library renaming a mount of an unlinked deep dependency; a root that cares symlinks that copy to a mount of its own. How running work moves across code changes is §14's.
-- **Externs** of a dependency are keyed under the root's mounts, so a host binds each copy's separately.
+- **Externs** of a dependency are keyed under the root's mounts, so a host binds each copy's separately. A package's own host module keys them as that package sees itself, and is read under the root's mounts, symlinks followed (§17.3).
 
 ## Resolution
 

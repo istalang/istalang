@@ -14,9 +14,11 @@ import { ista } from '../cli.test-kit.ts';
 
 /** A manifest naming the programs `programs`, by name and entry module. */
 function manifest(programs: Readonly<Record<string, string>> = {}): string {
-  const lines = Object.entries(programs).map(([name, entry]) => `    "${name}": "${entry}"`);
+  const lines = Object.entries(programs).map(
+    ([name, entry]) => `    "${name}": Program{main: "${entry}"}`,
+  );
   return [
-    "from '/std/package' import Package",
+    "from '/std/package' import Package, Program",
     'const package = Package:',
     '  name: "github.com/acme/tools"',
     '  version: "1.2.3"',
@@ -89,6 +91,47 @@ describe('ista run', () => {
     const run = await ista(root, 'run', 'reindex');
     expect(run.code).toBe(1);
     expect(run.err).toContain('error 6003');
+  });
+});
+
+/** A program giving back its arguments. */
+const echo = {
+  'package.ista': manifest({ echo: '/pkg/echo', reindex: '/pkg/tools/reindex' }),
+  'tools/reindex.ista': returning('"done"'),
+  'echo.ista': 'live async fn main(args: Array<String>) -> Array<String>: args\n',
+  'main.ista': 'live async fn main(args: Array<String>) -> String: "main " + args.join(" ")\n',
+};
+
+describe("a program's arguments", () => {
+  it.each([
+    ['as they are written', ['--', 'a', '--b=c', '', 'd e'], ['a', '--b=c', '', 'd e']],
+    ["even those that are ista's", ['--', '--store', '--', '-h'], ['--store', '--', '-h']],
+    ['none where none are given', [], []],
+    ['none after a bare --', ['--'], []],
+  ])('reach main %s', async (_case, given, args) => {
+    expect(await ista(project(echo), 'run', 'echo', ...given)).toEqual({
+      code: 0,
+      out: `${JSON.stringify(args)}\n`,
+      err: '',
+    });
+  });
+
+  it('reach the program main where none is named', async () => {
+    expect((await ista(project(echo), 'run', '--', 'echo', 'b')).out).toBe('"main echo b"\n');
+  });
+
+  it('given to a main that takes none are an error', async () => {
+    expect(await ista(project(echo), 'run', 'reindex', '--', 'a', '--b=c')).toEqual({
+      code: 1,
+      out: '',
+      err: "ista: tools/reindex.ista's 'main' takes no arguments: declare 'main(args: Array<String>)' to read a --b=c.\n",
+    });
+  });
+
+  it('are refused before the --', async () => {
+    const run = await ista(project(echo), 'run', 'echo', 'a', '--', 'b');
+    expect(run).toMatchObject({ code: 2, out: '' });
+    expect(run.err).toContain("write the program's after '--'");
   });
 });
 

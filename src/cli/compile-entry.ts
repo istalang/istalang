@@ -28,8 +28,8 @@ import { defaultSideFuel, type SideProgramRunner } from '../definition/run/side-
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import { isProgramName } from '../packages/manifest.ts';
-import { fileOfModule } from '../project/file-loader.ts';
+import { isProgramName, type PackageProgram } from '../packages/manifest.ts';
+import { fileOfModule, type ProjectPlace } from '../project/file-loader.ts';
 import { packageRootOf } from '../project/package-root.ts';
 import { readManifest } from '../project/packages/manifests.ts';
 import { noPackages } from '../project/packages/package-layout.ts';
@@ -41,11 +41,15 @@ import { reportDiagnostics, reportUnloadable } from './report.ts';
 const defaultProgram = 'main';
 
 /**
- * The entry module of the program `name`, as `programs` (a manifest's) gives it: `main` is
- * `/pkg/main` unless the manifest names it, so a package with no manifest still runs its `main`.
+ * The program `name`, as `programs` (a manifest's) gives it: `main` is `/pkg/main` unless the
+ * manifest names it, so a package with no manifest still runs its `main`.
  */
-function programEntryOf(programs: ReadonlyMap<string, string>, name: string): string | undefined {
-  return programs.get(name) ?? (name === defaultProgram ? `${packageRoot}/main` : undefined);
+function programNamed(
+  programs: ReadonlyMap<string, PackageProgram>,
+  name: string,
+): PackageProgram | undefined {
+  const implied = name === defaultProgram ? { main: `${packageRoot}/main`, hosts: [] } : undefined;
+  return programs.get(name) ?? implied;
 }
 
 /** A command's exit code for why it has nothing to compile. */
@@ -63,13 +67,11 @@ export function compiledEntry(
   sideRunner: SideProgramRunner,
   build: BuildRequest = {},
 ):
-  | {
+  | ({
       readonly definition: Definition;
-      readonly hasMain: boolean;
+      readonly main: Extract<ReturnType<typeof compileProgram>, { kind: 'compiled' }>['main'];
       readonly described?: DescribedBuild;
-      /** The entry module's path, as messages name it. */
-      readonly path: string;
-    }
+    } & LoadedEntry)
   | Stopped {
   const loaded = loadedEntry(environment, entry, sideRunner);
   if ('exit' in loaded) {
@@ -78,8 +80,22 @@ export function compiledEntry(
   const compilation = compileProgram(loaded.program, loaded.root, build);
   reportDiagnostics(compilation.diagnostics, environment.writeError);
   return compilation.kind === 'compiled'
-    ? { ...compilation, path: loaded.path }
+    ? { ...compilation, ...loaded }
     : stoppedBy(environment, loaded.path, compilation);
+}
+
+/** The program an entry names, loaded from its package. */
+export interface LoadedEntry {
+  readonly program: Program;
+  /** Where its package's files are. */
+  readonly place: ProjectPlace;
+  /** The entry module's path, as messages name it. */
+  readonly path: string;
+  /**
+   * The name its manifest gives it, if it was named so, and the hosts listed there: a program named
+   * by its file's path lists none.
+   */
+  readonly listed: { readonly name: string; readonly hosts: readonly string[] } | undefined;
 }
 
 /**
@@ -90,12 +106,12 @@ function loadedEntry(
   environment: CliEnvironment,
   entry: string | undefined,
   sideRunner: SideProgramRunner,
-): { readonly program: Program; readonly root: ModuleId; readonly path: string } | Stopped {
+): (LoadedEntry & { readonly root: ModuleId }) | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
     return located;
   }
-  const { program, named, unloadable } = loadProject(environment.cwd, [located.path], {
+  const { program, place, named, unloadable } = loadProject(environment.cwd, [located.path], {
     root: located.root,
     sideRunner,
   });
@@ -104,7 +120,7 @@ function loadedEntry(
     reportUnloadable(unloadable, environment.writeError);
     return { exit: exitCodes.couldNotRun };
   }
-  return { program, root, path: located.path };
+  return { program, place, root, path: located.path, listed: located.listed };
 }
 
 /** Reports why `path`'s program wasn't compiled; the exit code it stops with. */
@@ -144,17 +160,17 @@ function stoppedBy(
 }
 
 /**
- * The file `entry` names, as a path from `environment.cwd` that messages show, and its package's
- * root; or why it names none.
+ * The file `entry` names, as a path from `environment.cwd` that messages show, its package's root,
+ * and what its manifest lists it as; or why it names none.
  */
 function entryFileOf(
   environment: CliEnvironment,
   entry: string | undefined,
-): { readonly path: string; readonly root: string } | Stopped {
+): (Pick<LoadedEntry, 'path' | 'listed'> & { readonly root: string }) | Stopped {
   const { cwd } = environment;
   if (entry !== undefined && !isProgramName(entry)) {
     const path = entry.endsWith('.ista') ? entry : `${entry}.ista`;
-    return { path, root: packageRootOf(dirname(resolve(cwd, path))) };
+    return { path, root: packageRootOf(dirname(resolve(cwd, path))), listed: undefined };
   }
   const root = packageRootOf(cwd);
   const read = readManifest(root);
@@ -162,19 +178,19 @@ function entryFileOf(
     reportDiagnostics(diagnose(read.program), environment.writeError);
     return { exit: exitCodes.problems };
   }
-  const programs = read.kind === 'read' ? read.value.programs : new Map<string, string>();
+  const programs = read.kind === 'read' ? read.value.programs : new Map<string, PackageProgram>();
   const name = entry ?? defaultProgram;
-  const module = programEntryOf(programs, name);
-  const id = module === undefined ? undefined : moduleIdOf(module);
+  const program = programNamed(programs, name);
+  const id = program === undefined ? undefined : moduleIdOf(program.main);
   const file = id === undefined ? undefined : fileOfModule(id, { root, cwd, packages: noPackages });
-  if (file === undefined) {
+  if (program === undefined || file === undefined) {
     const named = [...programs.keys()];
     environment.writeError(
       `ista: no program is named '${name}'${named.length === 0 ? '' : `; the package's are ${named.join(', ')}`}.\n`,
     );
     return { exit: exitCodes.couldNotRun };
   }
-  return { path: relative(cwd, file), root };
+  return { path: relative(cwd, file), root, listed: { name, hosts: program.hosts } };
 }
 
 /** Each fuel's runner, one a process, so programs checked on it can start from each other's checks. */

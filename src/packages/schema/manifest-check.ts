@@ -15,7 +15,12 @@ import type { Span } from '../../foundation/text/span.ts';
 import type { Lock } from '../lock.ts';
 import type { Manifest } from '../manifest.ts';
 import { decodeLock, lockConstant } from './codec/lock.ts';
-import { decodeManifest, manifestConstant, programEntryPath } from './codec/manifest.ts';
+import {
+  decodeManifest,
+  manifestConstant,
+  programEntryPath,
+  programHostPath,
+} from './codec/manifest.ts';
 import type { Decoded, Problem } from './data-decoding.ts';
 import { packageDiagnostics } from './diagnostics.ts';
 
@@ -43,24 +48,43 @@ const lockModule: SchemaModule<Lock> = {
   undeclared: packageDiagnostics.noLock,
 };
 
+/** Why a program's host names no file to load. */
+export type NoHost = 'missingHost' | 'unlinkedHost' | 'gitHost';
+
+/** What a manifest is checked against beyond its own values. */
+interface ManifestSurroundings {
+  /** Whether the package's loader finds a module at a path, as each program's entry needs. */
+  readonly isModule: (path: string) => boolean;
+  /**
+   * Why a program's host at a path can't be loaded, if so. Left out where the packages it may lie in
+   * aren't known yet, as while they are being fetched.
+   */
+  readonly noHostAt?: ((path: string) => NoHost | undefined) | undefined;
+  /** What resolving its links over the lock and `vendor/` found wrong, as problems of it. */
+  readonly links?: readonly Problem[];
+}
+
 /**
  * The check of the manifest `module`, for a toolchain at `toolchain`, its running version: its
- * values, and beyond them what no data alone can say: each program's entry against the package's
- * modules (`isModule`, whether the package's loader finds a module at a path), and what resolving
- * its links over the lock and `vendor/` found wrong (`links`, problems of this manifest).
+ * values, and beyond them what no data alone can say (`ManifestSurroundings`).
  */
 export function manifestCheck(
   module: ModuleId,
   toolchain: string,
-  isModule: (path: string) => boolean,
-  links: readonly Problem[] = [],
+  { isModule, noHostAt = () => undefined, links = [] }: ManifestSurroundings,
 ): ConstantCheck {
-  return schemaCheck(module, manifestModule(toolchain), (manifest, spanOf) => [
-    ...[...manifest.programs].flatMap(([name, entry]) =>
-      isModule(entry)
+  return schemaCheck(module, manifestModule(toolchain), ({ programs }, spanOf) => [
+    ...[...programs].flatMap(([name, { main, hosts }]) => [
+      ...(isModule(main)
         ? []
-        : [packageDiagnostics.missingProgramEntry(spanOf(programEntryPath(name)), entry)],
-    ),
+        : [packageDiagnostics.missingProgramEntry(spanOf(programEntryPath(name)), main)]),
+      ...hosts.flatMap((host, index) => {
+        const why = noHostAt(host);
+        return why === undefined
+          ? []
+          : [packageDiagnostics[why](spanOf(programHostPath(name, index)), host)];
+      }),
+    ]),
     ...links.map(({ path, diagnostic }) => diagnostic(spanOf(path))),
   ]);
 }

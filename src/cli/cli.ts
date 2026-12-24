@@ -63,8 +63,10 @@ export async function runCli(
       writeOut: (text) => environment.write(text),
       writeErr: (text) => environment.writeError(text),
     });
+  const dashes = args.indexOf('--');
   const context = {
     environment,
+    afterDashes: dashes < 0 ? [] : args.slice(dashes + 1),
     exitWith: (code: ExitCode) => {
       exitCode = code;
     },

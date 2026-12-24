@@ -237,14 +237,14 @@ describe('the diagnostics an open document gets', () => {
 
   it('report a program entry naming no module on the manifest, until the module is opened', async () => {
     const manifest = [
-      "from '/std/package' import Package",
+      "from '/std/package' import Package, Program",
       'const package = Package:',
       '  name: "github.com/acme/tools"',
       '  version: "1.0.0"',
       '  ista: "*"',
       '  license: "MIT"',
       '  programs:',
-      '    "reindex": "/pkg/tools/reindex"',
+      '    "reindex": Program{main: "/pkg/tools/reindex"}',
       '',
     ].join('\n');
     const root = tempProject({ 'package.ista': manifest });

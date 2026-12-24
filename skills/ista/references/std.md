@@ -1290,14 +1290,14 @@ fn decode(text: String, encoding: Encoding) -> Result<String, Error>
 The types of a package's manifest, `package.ista`, and of its lockfile.
 
 ```ista
-from '/std/package' import Package
+from '/std/package' import Package, Program
 
 const package = Package:
   name: "github.com/acme/approvals"
   version: "1.0.0"
   ista: "^0.1"
   license: "MIT"
-  programs: ["main": "/pkg/main"]
+  programs: ["main": Program{main: "/pkg/main"}]
 ```
 
 `ista init` writes a first manifest. `ista add`, `ista remove` and `ista update` edit the
@@ -1318,10 +1318,17 @@ struct Package:
   authors: Array<String> = []
   keywords: Array<String> = []
   homepage: String? = none
-  # Program name → its entry module, which declares `live async fn main()`.
-  programs: Map<String, String> = [:]
+  # Program name → what `ista run` and `ista build` take under it.
+  programs: Map<String, Program> = [:]
   # A mount, or at the root a chained path, → where its package comes from.
   links: Map<String, Source> = [:]
+# A program of the package.
+struct Program:
+  # Its entry module, which declares `live async fn main()`, or `main(args: Array<String>)`.
+  main: String
+  # Each a file of this package or of one linked by `Source.Path`, named by its path as an import
+  # names one, with its extension.
+  hosts: Array<String> = []
 # Where a dependency comes from.
 enum Source:
   # A Git repository: `ref` is a tag, branch or commit, `dir` the package's folder in it.

@@ -76,13 +76,18 @@ export interface KeyParameter {
 }
 
 export function externKey(signature: ExternSignature): string {
-  const parameters = signature.parameters.map(
-    (parameter) => `${markerOf(parameter)}${keyTypeText(parameter.type)}`,
-  );
   const typeArguments = signature.typeArguments ?? [];
   const instance =
     typeArguments.length === 0 ? '' : `<${typeArguments.map(keyTypeText).join(', ')}>`;
-  return `${qualifiedName(signature)}${instance}(${parameters.join(', ')})`;
+  return `${qualifiedName(signature)}${instance}${keyParametersText(signature.parameters)}`;
+}
+
+/** The parameters as a key spells them after its name: `(&/pkg/m.T, Int)`. */
+export function keyParametersText(parameters: readonly KeyParameter[]): string {
+  const texts = parameters.map(
+    (parameter) => `${markerOf(parameter)}${keyTypeText(parameter.type)}`,
+  );
+  return `(${texts.join(', ')})`;
 }
 
 /** What a key writes before a parameter's type: `&` for a reference, `...` for the rest. */

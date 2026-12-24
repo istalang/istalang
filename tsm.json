@@ -72,6 +72,10 @@
       // The host externs a Definition holds: a reading of the Definition, as its validation and
       // analysis are, which the build's interface lists.
       "src/definition/analysis/host-externs.ts",
+      // An extern key's text read back: the inverse of extern-key.ts, whose spelling it follows.
+      "src/definition/keys/key-reading.ts",
+      // `istalang/externs`: a host's own binding of a linked package's externs, as `ista run` binds.
+      "src/runtime/host/boundary/mounted-externs.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",

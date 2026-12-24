@@ -30,6 +30,17 @@ export type FetchedSource = Exclude<Source, { readonly kind: 'symlink' }>;
 /** A source that makes its path the same copy as another. */
 export type SymlinkSource = Extract<Source, { readonly kind: 'symlink' }>;
 
+/** A program of a package, as its manifest writes it. */
+export interface PackageProgram {
+  /** Its entry module's path, one of the package's own (`/pkg/main`). */
+  readonly main: string;
+  /**
+   * The JavaScript modules implementing its externs under `ista run`, each by its file's path as an
+   * import names one, with its extension (`/lib/orm/host/database.ts`).
+   */
+  readonly hosts: readonly string[];
+}
+
 /** The `const package` of a `package.ista`. */
 export interface Manifest {
   readonly name: PackageName;
@@ -40,7 +51,7 @@ export interface Manifest {
   readonly authors: readonly string[];
   readonly keywords: readonly string[];
   readonly homepage: string | undefined;
-  readonly programs: ReadonlyMap<string, string>;
+  readonly programs: ReadonlyMap<string, PackageProgram>;
   readonly links: ReadonlyMap<LinkKey, Source>;
 }
 
