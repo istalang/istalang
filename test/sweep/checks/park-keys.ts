@@ -10,7 +10,7 @@
 import { expect } from 'vitest';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { type Check, compiledOf, heldNamingItsFile, reloweredOf } from '../swept.ts';
-import { unoptimizing } from './optimizing.ts';
+import { plainly } from './plain-build.ts';
 
 /** Each code entry's parks, as `site keeps <keys>`, by the entry's key digest. */
 function parksByEntry(definition: Definition): ReadonlyMap<string, readonly string[]> {
@@ -44,7 +44,7 @@ const keyedAlike = (
 ) =>
   heldNamingItsFile(subject, (each) => {
     const optimized = parksByEntry(compiledOf(each).definition);
-    const unoptimized = parksByEntry(reloweredOf(each, unoptimizing));
+    const unoptimized = parksByEntry(reloweredOf(each, plainly));
     let parks = 0;
     for (const [key, spelled] of optimized) {
       const before = unoptimized.get(key);

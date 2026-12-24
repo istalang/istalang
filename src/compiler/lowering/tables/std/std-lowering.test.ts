@@ -2,7 +2,7 @@
  * A program lowered after others over its std, taking over the std's entries they kept
  * (std-lowering.ts), lowers to the Definition it lowers to with nothing kept, byte for byte,
  * whichever programs came before it and in whatever order: a program build and a test build alike.
- * The corpus sweep holds every corpus program to the same (test/sweep/checks/std-reuse.ts).
+ * The corpus sweep holds every corpus program to the same (test/sweep/checks/compile-order.ts).
  */
 
 import fc from 'fast-check';

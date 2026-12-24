@@ -71,6 +71,8 @@ export interface Batch {
    * alone when the batch doesn't build; throws when neither does.
    */
   readonly compiled: (key: string, prepare?: Prepare) => CaseCompiled;
+  /** The program case `key` compiles in, loaded anew with `prepare` done first to each case. */
+  readonly loaded: (key: string, prepare: Prepare) => Program;
   /** The diagnostics of case `key`, checked as a module of the batch, `prepare` done first. */
   readonly diagnostics: (key: string, prepare?: Prepare) => ModuleDiagnostics;
   /** What running case `key`'s `main` shows, run `way`. */
@@ -168,6 +170,8 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
     failed(key, programOf([key], prepare));
   return {
     compiled: caseCompiled,
+    loaded: (key, prepare) =>
+      programOf(caseCompiled(key).program === batched() ? shared() : [key], prepare),
     diagnostics: (key, prepare) =>
       askedOf('diagnose', key, diagnose, prepare).get(idOf(key)) ??
       failed(key, programOf([key], prepare)),

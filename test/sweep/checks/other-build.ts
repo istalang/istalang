@@ -4,13 +4,16 @@
  * call with nothing is driven to its end, or to where no time wakes it, every instance it reaches
  * woken as its timer comes due, then read back as it was left, each activation in a fresh runtime
  * over one store. In one run every
- * activation is of the optimized program; in the other they take turns with the program left
- * unoptimized, whose registers, labels and tables are its own, so every snapshot is translated
- * (runtime/host/programs/translation/). Both are deployed as built modules, which leave the store
+ * activation is of the optimized program; in the other they take turns with its twin left
+ * unoptimized (compile-order.ts), whose registers, labels and tables are its own, so every snapshot is translated
+ * (runtime/host/programs/translation/). Folded alike in both: a closure of an entry several
+ * instances share with no dictionary doesn't say which it is, so a build running them apart
+ * refuses it (translation/plan.ts). Both are deployed as built modules, which leave the store
  * their legends and no code to run an older snapshot with.
  *
- * - A program is driven compiled alone, never in its batch: each activation's runtime writes and
- *   reads the legend of all it deploys, so a batch would cost each case every other's.
+ * - A program of a batch is driven on its own starts' share of both of the batch's builds
+ *   (definition/analysis/narrowed.test-kit.ts): each activation's runtime writes and reads the
+ *   legend of all it deploys, so the batch whole would cost each case every other's.
  * - What each activation shows is compared: how the instance stands, what it logged and answered,
  *   but for traces, which name an unoptimized frame's place another way.
  * - An activation refused or failed (an extern no host here gives) shows its message, alike too.
@@ -18,6 +21,8 @@
  */
 
 import { expect } from 'vitest';
+import { narrowedTo } from '../../../src/definition/analysis/narrowed.test-kit.ts';
+import type { Definition } from '../../../src/definition/tables/index.ts';
 import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
@@ -30,8 +35,8 @@ import { type InstanceStore, memoryStore } from '../../../src/runtime/store.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { worldProgramOf } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { aloneOf, type Check, compiledOf, reloweredOf } from '../swept.ts';
-import { unoptimizing } from './optimizing.ts';
+import { type Check, compiledOf } from '../swept.ts';
+import { unoptimizedTwinOf } from './compile-order.ts';
 
 /** How many activations a start is driven for: a program waking itself for good ends nowhere. */
 const activations = 24;
@@ -132,29 +137,35 @@ function untraced(shown: object): unknown {
   return { ...shown, trace: undefined };
 }
 
-async function endsAlike(_: undefined, swept: { readonly subject: ProgramSubject }) {
-  const subject = aloneOf(swept.subject);
+async function endsAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   const { definition, start } = compiledOf(subject);
-  const module = start.key?.slice(0, -'main()'.length) ?? '';
-  const starts = definition.starts.filter(({ key, runs, function: entry }) => {
+  const module = start.key?.slice(0, -'main()'.length);
+  const isOwn = ({ key }: { readonly key: string }) =>
+    module === undefined || key.startsWith(module);
+  const own = definition.starts.filter(isOwn);
+  const starts = own.filter(({ runs, function: entry }) => {
     const code = definition.functions[entry];
-    return (
-      runs === 'context' &&
-      key.startsWith(module) &&
-      code?.kind === 'code' &&
-      code.parameters.length === 0
-    );
+    return runs === 'context' && code?.kind === 'code' && code.parameters.length === 0;
   });
   if (starts.length === 0) {
     return { skipped: 'has no context start a host can call with nothing' };
   }
-  const own = worldProgramOf(definition);
-  const other = worldProgramOf(reloweredOf(subject, unoptimizing));
+  const programOf = (build: Definition) =>
+    worldProgramOf(
+      module === undefined
+        ? build
+        : narrowedTo(
+            build,
+            own.map(({ key }) => key),
+          ),
+    );
+  const committing = programOf(definition);
+  const other = programOf(unoptimizedTwinOf(subject));
   let crossed = 0;
   for (const { key } of starts) {
     // biome-ignore lint/performance/noAwaitInLoops: a start is driven to its end before the next.
-    const turns = await driven([own, other], key);
-    expect(turns, key).toEqual(await driven([own], key));
+    const turns = await driven([committing, other], key);
+    expect(turns, key).toEqual(await driven([committing], key));
     crossed += turns.length - 1;
   }
   return crossed;

@@ -20,8 +20,8 @@
 import { testProgramOf } from '../../src/cli/commands/test.ts';
 import { checkedStd } from '../../src/compiler/binder/bind.test-kit.ts';
 import type { Checker } from '../../src/compiler/checker/check.ts';
-import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
-import { compileTests, mainOf } from '../../src/compiler/compile.ts';
+
+import { checkerOf, compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { reachedFromStarts } from '../../src/definition/analysis/reached.test-kit.ts';
@@ -38,6 +38,7 @@ import {
   type Compiled,
   compiledAt,
   encodedDefinitionOf,
+  loadedApart,
   observeCompiled,
   type Prepare,
   type RunWay,
@@ -160,37 +161,26 @@ export function sweptFor(swept: Swept, kind: string): Swept {
     : { ...swept, subject: { ...swept.subject, paths } };
 }
 
-const alone = new WeakMap<ProgramSubject, Map<Prepare | undefined, Compiled | string>>();
+const alone = new WeakMap<ProgramSubject, Compiled | string>();
 
 /**
- * `subject` compiled, `prepare` done first to its module: its batch's compile, which the batch
- * keeps, or its own without one; throws the first error it reports, every time it is asked.
+ * `subject` compiled: its batch's compile, which the batch keeps, or its own without one; throws the first error it reports, every time it is asked.
  */
-export function compiledOf(subject: ProgramSubject, prepare?: Prepare): CaseCompiled {
+export function compiledOf(subject: ProgramSubject): CaseCompiled {
   return (
-    (subject.batched &&
-      batchOfUnit(subject.batched.unit).compiled(subject.batched.key, prepare)) ?? {
-      ...compiledAloneOf(subject, prepare),
+    (subject.batched && batchOfUnit(subject.batched.unit).compiled(subject.batched.key)) ?? {
+      ...compiledAloneOf(subject),
       start: {},
     }
   );
 }
 
 /** `subject` compiled as a program of its own, batched or not; throws as `compiledOf` does. */
-export function compiledAloneOf(subject: ProgramSubject, prepare?: Prepare): Compiled {
-  const compiled = memo(
-    memo(alone, subject, () => new Map()),
-    prepare,
-    () => {
-      const made = compiledAt(
-        subject.directory,
-        subject.path,
-        subject.text,
-        prepare === undefined ? {} : { prepare },
-      );
-      return 'problem' in made ? made.problem : made;
-    },
-  );
+export function compiledAloneOf(subject: ProgramSubject): Compiled {
+  const compiled = memo(alone, subject, () => {
+    const made = compiledAt(subject.directory, subject.path, subject.text);
+    return 'problem' in made ? made.problem : made;
+  });
   if (typeof compiled === 'string') {
     throw new Error(`${subject.name} doesn't compile: ${compiled}`);
   }
@@ -200,7 +190,7 @@ export function compiledAloneOf(subject: ProgramSubject, prepare?: Prepare): Com
 const alones = new WeakMap<ProgramSubject, ProgramSubject>();
 
 /** `subject` compiled as a program of its own: as it is when it has no batch. */
-export function aloneOf(subject: ProgramSubject): ProgramSubject {
+function aloneOf(subject: ProgramSubject): ProgramSubject {
   return memo(alones, subject, () => {
     const { batched: _, ...own } = subject;
     return own;
@@ -293,9 +283,17 @@ export type Relowering = (checker: Checker, main: FunctionDeclaration) => Defini
 
 const relowerings = new WeakMap<Program, Map<Relowering, Definition>>();
 
-/** `subject`'s program lowered again as `relowering` does, once per program however many share it. */
-export function reloweredOf(subject: ProgramSubject, relowering: Relowering): Definition {
-  const { program, entry } = compiledOf(subject);
+/**
+ * `subject`'s program lowered again as `relowering` does, `prepare` done first to it, loaded anew
+ * where given; once per program however many share it.
+ */
+export function reloweredOf(
+  subject: ProgramSubject,
+  relowering: Relowering,
+  prepare?: Prepare,
+): Definition {
+  const { program: compiled, entry } = compiledOf(subject);
+  const program = prepare === undefined ? compiled : loadedOf(subject, prepare);
   return memo(
     memo(relowerings, program, () => new Map()),
     relowering,
@@ -304,7 +302,26 @@ export function reloweredOf(subject: ProgramSubject, relowering: Relowering): De
       if (main === undefined) {
         throw new Error(`${subject.name} has no main.`);
       }
-      return relowering(checkProgram(program), main);
+      return relowering(checkerOf(program), main);
+    },
+  );
+}
+
+const prepared = new WeakMap<ProgramSubject, Map<Prepare, Program>>();
+
+/** The program `subject` compiles in, its batch's or its own, loaded anew, `prepare` done to it. */
+function loadedOf(subject: ProgramSubject, prepare: Prepare): Program {
+  const { batched } = subject;
+  if (batched !== undefined) {
+    return batchOfUnit(batched.unit).loaded(batched.key, prepare);
+  }
+  return memo(
+    memo(prepared, subject, () => new Map()),
+    prepare,
+    () => {
+      const { program, id } = loadedApart(subject.directory, subject.path, subject.text);
+      prepare(program, id);
+      return program;
     },
   );
 }

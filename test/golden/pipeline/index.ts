@@ -71,9 +71,8 @@ export interface Compiled {
  */
 export type Prepare = (program: Program, module: ModuleId) => void;
 
-/** What a compile may choose: what is done first to the program, and the starts it keeps. */
+/** What a compile may choose: the starts it keeps. */
 interface CompileChoices {
-  readonly prepare?: Prepare;
   /** The only starts kept, as `ista build --start` names them. */
   readonly starts?: readonly string[];
 }
@@ -83,7 +82,11 @@ export function loadedAt(directory: string, path: string, text: string) {
   return overCheckedStd(testSideRunner, (std) => loadedApart(directory, path, text, std));
 }
 
-/** What `loadedAt` gives, its checker taking over nothing. */
+/**
+ * What `loadedAt` gives, its checker taking over nothing: a program to prepare, since what is done to
+ * it comes before anything was asked of the std, as numbering its identities before every std one
+ * (../../sweep/checks/compile-order.ts).
+ */
 export function loadedApart(directory: string, path: string, text: string, previous?: Program) {
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
@@ -97,19 +100,15 @@ export function loadedApart(directory: string, path: string, text: string, previ
 /**
  * The module `text` at `path` in `directory` compiled as `choices` say; or the first error it
  * reports. The project is loaded as `ista` loads one from disk (`loadProject`), its other modules,
- * host module and layout read there; in-memory cases load through `batchOf` instead. A program to
- * prepare starts from no checked std: what is done to it comes before anything was asked of the std,
- * as numbering its identities before every std one (../../sweep/checks/numbering.ts).
+ * host module and layout read there; in-memory cases load through `batchOf` instead.
  */
 export function compiledAt(
   directory: string,
   path: string,
   text: string,
-  { prepare, starts }: CompileChoices = {},
+  { starts }: CompileChoices = {},
 ): Compiled | { readonly problem: string } {
-  const { program, id } =
-    prepare === undefined ? loadedAt(directory, path, text) : loadedApart(directory, path, text);
-  prepare?.(program, id);
+  const { program, id } = loadedAt(directory, path, text);
   const compilation = compileProgram(program, id, { starts });
   if (compilation.kind === 'compiled') {
     return { program, entry: id, definition: compilation.definition };
