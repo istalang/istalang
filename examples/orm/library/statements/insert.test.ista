@@ -1,0 +1,158 @@
+from '/std/decimal' import Decimal
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import Time
+from '../schema/annotations' import Column, PrimaryKey, Unique
+from '../schema/table' import generated, tableOf
+from '../sql/dialects' import Dialect
+from '../sql/fragments' import Sql
+from '../sql/rendering' import rendered, Statement
+from './insert' import Conflict, insert
+
+@Suite{"an insert's SQL"}
+fn insertSuite() -> Array<Test>: [
+  test("a row, equal parameters of a type sharing a mark", one)
+  test("several rows, and none", many)
+  test("each conflict", conflicts)
+  test("equal values of two types, each its own mark", marks)
+  test("the rows it changed, chosen as each dialect must", returning)
+  test("a table that fills every column", filled)
+]
+
+struct User:
+  @PrimaryKey
+  id: Int
+
+  @Unique
+  @Column{"mail"}
+  email: String
+
+  nick: String?
+  since: Time
+
+const users = tableOf<User>().generated("id")
+const noon = Time{value: 5}
+
+struct Said { text: String, parameters: Array<Json> = [] }
+
+fn _said(sql: Sql, dialect: Dialect = Dialect.SQLite) -> Said:
+  match rendered(sql, dialect):
+    case Ok(Statement{text, parameters}): Said{text, parameters}
+    case Err(Unsupported(message) | Invalid(message)):
+      Said{text: message}
+    case Err(...): Said{text: "another error"}
+
+fn one():
+  const write = insert(
+    into: users
+    row: struct{email: "a", nick: "a", since: noon}
+  )
+  assertEq(
+    _said(write.sql)
+    Said{
+      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?1, ?2)"
+      parameters: ["a", 5]
+    }
+  )
+  assertEq(
+    _said(write.sql, Dialect.Postgres)
+    Said{
+      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values ($1::text, $1::text, (timestamptz 'epoch' + ($2::bigint / 3600000) * interval '1 hour' + ($2::bigint % 3600000) * interval '1 millisecond'))"
+      parameters: ["a", 5]
+    }
+  )
+
+fn many():
+  const rows = [
+    struct{email: "a", nick: none, since: noon}
+    struct{email: "b", nick: none, since: noon}
+  ]
+  assertEq(
+    _said(insert(into: users, rows: rows).sql)
+    Said{
+      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?2, ?3), (?4, ?2, ?3)"
+      parameters: ["a", none, 5, "b"]
+    }
+  )
+  assertEq(
+    _said(insert(into: users, rows: []).sql)
+    Said{
+      text: "insert into \"user\" (\"mail\", \"id\", \"nick\", \"since\") select \"mail\", \"id\", \"nick\", \"since\" from \"user\" where false"
+      parameters: []
+    }
+  )
+
+fn conflicts():
+  const row = struct{email: "a", nick: "b", since: noon}
+  const plain = "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?2, ?3)"
+  assertEq(
+    _said(insert(into: users, row: row, onConflict: Conflict.Skip).sql).text
+    plain + " on conflict do nothing"
+  )
+  assertEq(
+    _said(insert(into: users, row: row, onConflict: Conflict.Replace(["email"])).sql).text
+    plain +
+      " on conflict (\"mail\") do update set \"nick\" = excluded.\"nick\", \"since\" = excluded.\"since\""
+  )
+  assertEq(
+    _said(
+      insert(into: users, row: row, onConflict: Conflict.Replace(["email", "nick", "since"])).sql
+    ).text
+    plain +
+      " on conflict (\"mail\", \"nick\", \"since\") do update set \"mail\" = excluded.\"mail\", \"nick\" = excluded.\"nick\", \"since\" = excluded.\"since\""
+  )
+  assertEq(
+    _said(insert(into: users, row: row, onConflict: Conflict.Replace([])).sql).text
+    "Conflict.Replace names no field two rows would share."
+  )
+
+fn returning():
+  const write = insert(
+    into: users
+    row: struct{email: "a", nick: none, since: noon}
+  )
+  assertEq(_said(write.returning).text, " returning \"mail\", \"id\", \"nick\", \"since\"")
+  assertEq(
+    _said(write.returning, Dialect.Postgres).text
+    " returning \"mail\", \"id\", \"nick\", (extract(epoch from \"since\") * 1000)::bigint"
+  )
+
+struct Ticket:
+  @PrimaryKey
+  id: Int
+
+const tickets = tableOf<Ticket>().generated("id")
+
+fn filled():
+  const ids = "insert into \"ticket\" (\"id\") "
+  assertEq(
+    _said(insert(into: tickets, rows: []).sql).text
+    ids + "select \"id\" from \"ticket\" where false"
+  )
+  assertEq(_said(insert(into: tickets, row: struct{}).sql).text, ids + "values (null)")
+  const several = insert(into: tickets, rows: [struct{}, struct{}], onConflict: Conflict.Skip)
+  assertEq(
+    _said(several.sql, Dialect.Postgres).text
+    ids + "values (default), (default) on conflict do nothing"
+  )
+
+struct Alike:
+  @PrimaryKey
+  id: Int
+  any: Json
+  name: String
+  price: Decimal
+
+fn marks():
+  # SQLite holds all three as text, each its own way.
+  const write = insert(
+    into: tableOf<Alike>()
+    row: struct{id: 1, any: "1", name: "1", price: 1}
+  )
+  assertEq(
+    _said(write.sql)
+    Said{
+      text: "insert into \"alike\" (\"any\", \"id\", \"name\", \"price\") values (?1, ?2, ?3, ?4)"
+      parameters: ["\"1\"", 1, "1", "1"]
+    }
+  )

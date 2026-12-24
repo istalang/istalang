@@ -1,0 +1,33 @@
+# Which values a column keeps as they are, whatever the database: what is refused is what one refuses and another changes.
+
+from '/std/json' import Json
+from './shapes' import ColumnType
+
+const _largest = 9_223_372_036_854_775_807
+
+fn unsendable(value: Json, type: ColumnType) -> String?:
+  """Why no database is sent `value` for a column of `type`, which it would refuse or change; `none` for one it keeps."""
+  match type:
+    case Integer:
+      match value:
+        case Int as whole if whole > _largest or whole < -_largest - 1:
+          `${whole} doesn't fit in 64 bits`
+        case _: none
+    case _: _unkept(value)
+
+# What no text or number of a database's holds, wherever it stands in `value`.
+fn _unkept(value: Json) -> String?:
+  match value:
+    case Float as number if number - number != 0.0:
+      `${number} is no number a database keeps`
+    case String as text if /[\x00\x{D800}-\x{DFFF}]/.test(text):
+      "a text holds U+0000 or half of a surrogate pair"
+    case Array<Json> as items: _firstUnkept(items)
+    case Map<String, Json> as fields:
+      _firstUnkept(fields.keys()) ?? _firstUnkept(fields.values())
+    case _: none
+
+fn _firstUnkept(items: Array<Json>) -> String?:
+  for item in items:
+    if _unkept(item) is String as why: return why
+  none

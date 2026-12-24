@@ -1,0 +1,79 @@
+# What a table's struct says of its table, beyond its fields' names and types. Each is an ordinary struct, read by
+# `tableOf` alone. What a reference names is a function of types, `target<Team, "id">()`, so a misspelled column doesn't
+# compile, and it is called only when the table is read, so two tables may refer to each other.
+#
+# What the database calls a table and its columns is read here too, so what reads a struct and what only names one agree.
+"""The annotations of a table's struct: `@Table`, `@Column`, `@PrimaryKey`, `@Unique`, `@References` and the like."""
+
+from '/std/json' import Encodable
+
+struct Table:
+  """On a struct, the name of its table: `@Table{"users"}`. Without it, `OrderLine` is `order_line`."""
+  name: String
+
+struct Column:
+  """On a field, the name of its column: `@Column{"mail"}`. Without it, `teamId` is `team_id`."""
+  name: String
+
+struct PrimaryKey
+  """On a field, makes its column the table's key, or part of it when several fields carry it."""
+
+struct Unique
+  """On a field, no two rows may hold the same value in it. Several rows may hold `none`."""
+
+struct Index:
+  """An index over columns, named by their fields: `Index{fields: ["teamId", "email"], unique: true}`."""
+  fields: Array<String>
+  unique: Bool = false
+
+struct Indexes:
+  """On a table's struct, the indexes over several columns: `@Indexes{[Index{fields: ["teamId", "email"]}]}`."""
+  indexes: Array<Index>
+
+struct DefaultValue:
+  """
+  On a field, what the rows already there get when a migration adds its column: `@DefaultValue{fn(): 0}`. An insert still
+  gives every field.
+  """
+  # A function, since an annotation holds no `any` value; one typed by its value instead is found only by code that
+  # guesses its type, so one of a wrong type would be read as none.
+  value: inert fn() -> any(Encodable)
+
+struct Target:
+  """What a reference points at, by the database's names; `target` makes one."""
+  table: String
+  column: String
+
+struct References:
+  """On a field, its value is one of another table's column: `@References{fn(): target<Team, "id">()}`."""
+  to: inert fn() -> Target
+
+fn target<R: {}, K in keyof(R)>() -> Target:
+  """The column of the field `K` of the table whose rows are `R`."""
+  Target{table: tableName<R>(), column: columnName<R, K>()}
+
+fn tableName<R: {}>() -> String:
+  """What the database calls the table whose rows are `R`."""
+  annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
+
+fn columnName<R: {}, K in keyof(R)>() -> String:
+  """What the database calls the column of `R`'s field `K`."""
+  annotation<Column, R, K>()?.name ?? snakeCase(K)
+
+fn snakeCase(name: String) -> String:
+  """`name` in snake case: `teamId` is `team_id`, `userID` `user_id`, `HTTPServer` `http_server`, `address2` itself."""
+  const letters = [for each in name: each]
+  let words = ""
+  for i in 0..letters.length():
+    # A word starts at a capital after a small letter or a digit, and at the last capital of a run, which starts a word.
+    const starts = i > 0 and _isCapital(letters[i]) and (not _isCapital(letters[i - 1]) or (i + 1 < letters.length() and _isSmall(letters[i + 1])))
+    words += (
+      if starts and letters[i - 1] != "_": "_" else: ""
+    ) + letters[i].toLowerCase()
+  words
+
+fn _isCapital(letter: String) -> Bool:
+  letter.toLowerCase() != letter
+
+fn _isSmall(letter: String) -> Bool:
+  letter.toUpperCase() != letter

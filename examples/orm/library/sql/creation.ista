@@ -1,0 +1,88 @@
+# The SQL that creates tables, each whole and in any order. SQLite takes a reference to a table not there yet. Postgres takes
+# one only to a column that is there and unique, so there one that comes too early is added right after the table it names,
+# with its indexes: that is its rule about one constraint, and no order of tables would do for a circle. Rejected: holding
+# an optional column of a circle back and adding it later, which every migration would then do too.
+
+from '../schema/shapes' import ColumnType, IndexInfo, indexName, Reference, TableColumn, TableShape
+from '../schema/table' import Schema
+from './dialects' import Dialect, formsOf
+from './fragments' import quotedName
+
+fn createTables(schema: Schema, dialect: Dialect) -> Array<String>:
+  """The statements that create the tables of `schema` in an empty database, in order: for tests, which migrate nothing."""
+  const tables = schema.tables.map { it.shape }
+  [for i in 0..tables.length(): tableSql(tables[i], tables[0..i], dialect)].flat()
+
+fn tableSql(table: TableShape, before: Array<TableShape>, dialect: Dialect) -> Array<String>:
+  """The statements that create `table`, its indexes, and the references of `before`, the tables there, that waited for it."""
+  const forms = formsOf(dialect)
+  const there = before.map { it.name }
+  const isEarly = fn(each: TableColumn): forms.needsUniqueFirst and _isEarly(each, table, there)
+  const isCounted = fn(each: TableColumn): each.generated and each.column.type == ColumnType.Integer
+  const columns = [
+    for each in table.columns: _defined(
+      if isEarly(each): TableColumn{...each, references: none}
+      else: each
+      dialect
+    ) +
+      (if isCounted(each): ` ${forms.counted}` else: "")
+  ]
+  const parts = if table.columns.some(isCounted): columns
+  else: [...columns, `primary key (${_names(table.primaryKey)})`]
+  const waited = if forms.needsUniqueFirst:
+    [...before, table].flatMap(fn each: _waitingFor(table, each))
+  else: []
+  [
+    `create table ${quotedName(table.name)} (${parts.join(", ")})${forms.tableEnd}`
+    ...table.indexes.map(fn each: indexSql(table.name, each))
+    ...waited
+  ]
+
+# Whether what `each`, a column of `table`, refers to isn't there and unique as `table` is created: its own key is.
+fn _isEarly(each: TableColumn, table: TableShape, there: Array<String>) -> Bool:
+  match each.references:
+    case None: false
+    case to:
+      if to.table == table.name: [to.column] != table.primaryKey
+      else: to.table not in there
+
+# What adds the references of `from` that waited for `table`.
+fn _waitingFor(table: TableShape, from: TableShape) -> Array<String>:
+  const waiting = from.columns.filter(
+    fn each: each.references?.table == table.name and _isEarly(each, from, [])
+  )
+  waiting.map(
+    fn each: `alter table ${quotedName(from.name)} add foreign key (${_names([each.column.name])}) ${_refers(each.references) ?? ""}`
+  )
+
+fn indexSql(table: String, index: IndexInfo) -> String:
+  """What creates `index` of `table`."""
+  `create ${if index.unique: "unique " else: ""}index ${quotedName(indexName(table, index))} on ${quotedName(table)} (${_names(index.columns)})`
+
+fn _defined(each: TableColumn, dialect: Dialect) -> String:
+  const TableColumn{column, generated, references} = each
+  const forms = formsOf(dialect)
+  const form = forms.column(column.type)
+  const default = if generated:
+    (
+      if column.type == ColumnType.Time: `default ${forms.now}`
+      else: none
+    )
+  elif each.default == none: none
+  else: `default ${form.literal(each.default)}`
+  [
+    quotedName(column.name)
+    form.name
+    if column.optional: none else: "not null"
+    default
+    _refers(references)
+  ].filter { it != none }.map { it ?? "" }.join(" ")
+
+fn _refers(references: Reference?) -> String?:
+  match references:
+    case None: none
+    case to:
+      `references ${quotedName(to.table)} (${_names([to.column])})`
+
+fn _names(columns: Array<String>) -> String:
+  columns.map(quotedName).join(", ")
