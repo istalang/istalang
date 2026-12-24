@@ -21,7 +21,6 @@ const names = columnsOf<Named>()
 fn tableName<R: {}>() -> String: annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
 struct OrderLine { id: Int }
 const tables = [tableName<Named>(), tableName<OrderLine>()]
-struct Target { table: String, column: String }
 enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Row(columns: Array<ColumnInfo>), Rows(columns: Array<ColumnInfo>) }
 struct ColumnInfo { name: String, type: ColumnType, optional: Bool }
 struct Reference { table: String, column: String }

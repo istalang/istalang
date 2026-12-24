@@ -304,12 +304,13 @@ interface Connection {
   the message, so the command's exit code says so.
 - **A migrations folder is for one dialect,** the one the program names, kept in `schema.json`; `apply` refuses a database of
   another. An app on two keeps two folders, by two programs.
-- **`migrate generate`** never opens a database: it compares the schema given with the saved `schema.json`, and writes
+- **`migrate generate`** never opens a database, nor reads the extern `db`: it compares the schema given with the saved `schema.json`, and writes
   `<n>_<name>.sql` and the new `schema.json`.
 - **`migrate apply`** creates `_orm_done` and `_orm_migrations` where missing, then runs each file not yet
   in `_orm_migrations` in a transaction of its own that first takes the lock (SQLite's `begin
   immediate`, Postgres's `pg_advisory_xact_lock`) and looks again. It refuses when an applied file was
-  edited. A file's statements run one by one, parted by the `-- next` lines `generate` writes. Both tables are annotated structs in a `Schema` of the library's; a program's own never holds them.
+  edited. A file's statements run one by one, parted by whole lines reading `-- next`, which
+  `generate` writes; it refuses a `@Default` holding one. Both tables are annotated structs in a `Schema` of the library's; a program's own never holds them.
 - **SQLite rebuilds a table** for what `alter table` can't do. With foreign keys on, dropping the old table
   silently deletes the rows that refer to it by `on delete cascade`, and turning them off inside a
   transaction does nothing. So such a file says so at its top, and `apply` turns them off before `begin`,
