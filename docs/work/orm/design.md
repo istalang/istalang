@@ -59,12 +59,11 @@ const schema = Schema.of([users.info, teams.info])
   says the field's name, `u.teamId`, in `pick`, `Index` and `@References` too; only SQL text and the escape hatch's own
   words see the column's. What is stored as JSON keeps its fields' names.
 - **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
-  the struct, `@Default{"sql"}` and `@Was{"old_name"}` (the name in the database; both read by migrations, §7). Renaming a field
-  renames its column, so it takes `@Was`, or `@Column` with the old name.
+  the struct, `@Default{"sql"}`, read by migrations (§7).
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
 - **`info`** is a table without its type parameters, plain data: name, columns (field, name, type,
-  optional, generated, default, former name), primary key, unique sets, indexes, references.
+  optional, generated, default), primary key, unique sets, indexes, references.
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.
 - **Refused when computed:** no primary key, two columns of one name, an index naming no field, a
@@ -295,8 +294,11 @@ interface Connection {
   silently deletes the rows that refer to it by `on delete cascade`, and turning them off inside a
   transaction does nothing. So such a file says so at its top, and `apply` turns them off before `begin`,
   runs `foreign_key_check` before the commit, and turns them on after.
-- **Nothing is guessed.** A rename is said with `@Was`; without it, it is a drop and an add. `@Was` counts
-  only while the saved schema has the old name and not the new, so it may stay. A new required column
+- **A rename is seen, not declared.** The saved schema has each table's type and each column's field beside
+  the database's name. The same field with another column name (a new `@Column`) is a rename; another field with the same
+  column name is no change at all; tables by `@Table` alike.
+- **Nothing is guessed.** A field renamed with its column is a drop and an add, which loses data, so `generate` says so and
+  names the ways out: `--rename users.team_id=squad_id`, or `@Column` with the old name. A new required column
   needs `@Default`, or `generate` refuses. A file that loses data says so at its top, and `apply` runs it
   only with `--lose-data`.
 
@@ -378,7 +380,8 @@ Key lists (`pick: ["id", "name"]`) and constants need nothing more: main infers 
 - **D7** `==` and its kind can't return a `Bool`; no annotation marks a type that records.
 - **D8** `flag or condition` stops at `flag`, so optional filters read as ordinary code (§8.1).
 - **D9** A durable write keeps trying while the database is down, rather than return an error that may hide a commit (§5).
-- **D10** `@Table` and `@Column` name what the database calls it; the default is snake case.
+- **D10** `@Table` and `@Column` name what the database calls it; the default is snake case. No annotation for a former
+  name: the saved schema knows it, and `--rename` says the rest.
 
 Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and
 Postgres both in v1; the meaning of each type in SQL, no `/`, the alias numbering and the once-only protocol

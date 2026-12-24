@@ -126,7 +126,9 @@ runs beside P3, so its tests and the shop write with `insert`.
   - rebuilding a table others refer to, with rows, `on delete cascade` included, keeps every row of both;
   - each refusal of §7 is tested: a required column with no default, an edited file, losing data without the flag;
   - a file that fails halfway leaves the database as it was, foreign keys on, and running `apply` again finishes;
-  - two `apply`s at once run each file once; a `@Was` left in place changes nothing the second time.
+  - two `apply`s at once run each file once;
+  - a changed `@Column` or `@Table`, and `--rename`, keep every row's values; a field renamed under the same `@Column` changes nothing;
+    one renamed with its column is refused without `--rename` or `--lose-data`.
 
 ## Risks
 
