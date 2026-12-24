@@ -11,8 +11,9 @@
  * (docs/arch/architecture.md, InstanceStore).
  *
  * A JSON body is a zod schema whose codecs turn JSON into the in-memory form (bigints, tagged
- * floats), so writing runs the same schema in reverse. That keeps one description per format, and
- * writing checks the shape too: a value it can't encode fails as the same FormatError reading gives.
+ * floats), so writing goes by the same schema in reverse, compiled into a writer of its text
+ * (json-writer.ts). That keeps one description per format, and writing checks the shape too: a value
+ * that doesn't fit fails as the same FormatError reading gives, zod run on it to say where.
  *
  * The codecs recurse on the host's stack, so a body nesting deeper than any valid one can is
  * refused before either runs (`maximumTextDepth`), whether it is read, on its text before it is
@@ -22,6 +23,7 @@
 import { z } from 'zod';
 import { maximumDepth } from '../values/depth.ts';
 import { decodeJson, encodeJson, jsonDepth, NestingError } from './codec.ts';
+import { jsonWriterOf } from './json-writer.ts';
 
 /** How many levels a value's own level takes at most: a map's entry pair, its entry list, the map. */
 const levelsPerValueLevel = 3;
@@ -68,13 +70,20 @@ export function defineFormat<Body extends z.ZodType>(
     },
     write(value) {
       requireShallow(name, value);
-      const result = z.safeEncode(body, value);
-      if (!result.success) {
-        throw invalid(name, z.prettifyError(result.error));
-      }
-      return encodeJson({ format: name, version, body: result.data });
+      // The envelope's keys in canonical order.
+      return `{"body":${bodyText(name, body, value)},"format":${encodeJson(name)},"version":${String(version)}}`;
     },
   };
+}
+
+/** `value`'s canonical text as `body` writes it; throws what zod finds wrong where it doesn't fit. */
+function bodyText(name: string, body: z.ZodType, value: unknown): string {
+  try {
+    return jsonWriterOf(body)(value);
+  } catch (error) {
+    const result = z.safeEncode(body, value);
+    throw result.success ? error : invalid(name, z.prettifyError(result.error));
+  }
 }
 
 /** Refuses an envelope not of format `name` at `version`, saying which it is. */
