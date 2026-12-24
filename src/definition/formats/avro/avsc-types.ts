@@ -5,7 +5,6 @@
  */
 
 import type avsc from 'avsc';
-import type { z } from 'zod';
 
 /** An Avro schema as avsc takes it, avsc types inside it included. */
 export type AvroSchema = Parameters<typeof avsc.Type.forSchema>[0];
@@ -15,6 +14,3 @@ export type ForSchemaOptions = avsc.ForSchemaOptions;
 
 /** avsc's wrapped union, whose branches a union's logical type names. */
 export type WrappedUnionType = avsc.types.WrappedUnionType;
-
-/** A zod schema of any kind, as the walk reads it. */
-export type ZodSchema = z.core.$ZodType;

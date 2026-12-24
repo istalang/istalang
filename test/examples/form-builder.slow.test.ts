@@ -1,0 +1,128 @@
+/**
+ * FormBuilder: what holds of every example (examples.test-kit.ts), and its forms run through their
+ * live functions as their hosts start them (`ista run --host`): a suite's tests are ista code, which
+ * calls nothing live. Its generator, run as its users run it (Node's type stripping, the built
+ * formatter), gives the generated modules checked in, so they never drift from it, and its schema's
+ * types pass the type tests beside them. A file of its own, about half of the examples' time.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { execPath } from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { ista } from '../../src/cli/cli.test-kit.ts';
+import { formBuilder, sampleForm, sampleForms } from '../form-builder.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { checksExample } from './examples.test-kit.ts';
+
+const tsc = fileURLToPath(new URL('../../node_modules/typescript/bin/tsc', import.meta.url));
+
+/** How tsc ends, run with `args` in FormBuilder's folder. */
+function tscInFormBuilder(...args: readonly string[]) {
+  const run = spawnSync(execPath, [tsc, ...args], { cwd: formBuilder, encoding: 'utf8' });
+  return { code: run.status, out: run.stdout, err: run.stderr };
+}
+
+const cleanRun = { code: 0, out: '', err: '' };
+
+checksExample('FormBuilder');
+
+describe('FormBuilder', () => {
+  it('schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
+    expect(
+      tscInFormBuilder(
+        '--ignoreConfig',
+        '--strict',
+        '--lib',
+        'es2024',
+        '--types',
+        '--noEmit',
+        'form-builder/schema/form-spec.ts',
+        'form-builder/schema/form-spec.test.ts',
+      ),
+    ).toEqual(cleanRun);
+  });
+
+  it.each(sampleForms())('generates $generated from its JSON', (form) => {
+    const run = spawnSync(execPath, ['form-builder/generator/generate.ts', form.json], {
+      cwd: formBuilder,
+      encoding: 'utf8',
+    });
+    expect({ code: run.status, err: run.stderr }).toEqual({ code: 0, err: '' });
+    expect(run.stdout).toBe(readFileSync(`${formBuilder}${form.generated}`, 'utf8'));
+  });
+
+  it('serves and validates the order form through its live functions', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const { demo, host } = sampleForm('order');
+    const run = await ista(formBuilder, 'run', '--host', host, demo);
+    expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
+    const [served, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
+      (text) => JSON.parse(text) as unknown,
+    );
+    expect(served).toEqual({
+      _type: 'Ok',
+      value: {
+        city: 'ber',
+        country: 'de',
+        items: [{ qty: 2, sku: 'sku-1' }],
+        note: null,
+        payment: { tag: 'card', value: { card: { last4: '1234' }, wire: null } },
+      },
+    });
+    expect(empty).toEqual({
+      _type: 'Err',
+      error: { n2: ['Required'], n4: ['Minimum items is 1'], n9: ['Required'] },
+    });
+    expect(hidden).toMatchObject({
+      _type: 'Ok',
+      value: { note: null, payment: { value: { card: { last4: '1234' }, wire: null } } },
+    });
+  });
+
+  it('serves and validates the supplier form through its live functions', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const { demo, host } = sampleForm('supplier');
+    const run = await ista(formBuilder, 'run', '--host', host, demo);
+    expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
+    const [served, valid, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
+      (text) => JSON.parse(text) as Record<string, unknown>,
+    );
+    expect(served).toMatchObject({
+      confirmEmail: 'a@b.de',
+      company: { legalForm: 'sole', capital: null, address: { zip: '10115' } },
+      prices: [
+        { sku: 'p1', name: 'Widget', amount: 1.5, regions: ['eu'] },
+        { sku: 'p2', name: 'Gadget', amount: 2.5, regions: ['eu'] },
+      ],
+      history: [{ note: 'first' }, { note: null }], // an empty text is no answer
+      extra: '{"answer":"yes"}',
+    });
+    const data = {
+      company: { capital: null, city: 'ber', address: { street: 'Main 1' } },
+      contacts: [{ name: 'Ada', primary: true, card: { phone: '+49 30 1234' } }],
+      creditLimit: 5000,
+      prices: [
+        { sku: 'p1', amount: 1.5 },
+        { sku: 'p2', amount: 2.5 },
+      ],
+      payment: { tag: 'card', value: { card: { holder: 'Ann', last4: '1234' } } },
+      delivery: { tag: 'standard', value: { standard: { window: 'am' }, express: null } },
+      score: 60,
+      confirmEmail: null, // a local value: validated, not output
+    };
+    expect(valid).toMatchObject({ _type: 'Ok', value: data });
+    expect(empty).toMatchObject({
+      _type: 'Err',
+      error: {
+        n6: ['Required'],
+        n30: ['Minimum items is 1'],
+        n64: ['Mark one contact as primary'],
+      },
+    });
+    expect(hidden).toMatchObject({ _type: 'Ok', value: data });
+  });
+});

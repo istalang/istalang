@@ -2,9 +2,17 @@
  * The order settling takes a system's variables in (settle.ts `settleAll`): a variable settles
  * after those its bounds mention and those below it with bounds of their own, so a variable bounded
  * only through another settles from what that one settled to; those waiting on each other settle in
- * the order declared.
+ * the order declared. A literal of a collection given to a parameter within a union of literals
+ * settles the other way, after it (`givesLiteralsTo`): which literals to keep is the parameter's to
+ * say (§8.1 rule 3), so in `pick(row, ["id", "name"])` the items are the `K` they are given to.
+ * Settled first, they would agree on `String`, no longer telling which keys were written.
+ * Rejected: settling them first still, joined as the parameter above joins. What an agreement then
+ * widens (`Settling.widenJoin`), and what a declared literal gives a member parameter, would each
+ * need to know that parameter too: `[if c: "id" else: "id"]` gives a `String`, and `pair(x, 2)` for
+ * an `x: 1` nothing.
  */
 
+import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey } from '../../type/index.ts';
@@ -12,10 +20,14 @@ import {
   hasBounds,
   joining,
   mentionedBy,
+  type Related,
   relativesOf,
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';
+
+/** What the order reads of an inference. */
+type OrderView = Pick<SettlingView, 'boundsOf' | 'relatedOf' | 'rangesOverLiterals'>;
 
 /**
  * Which of `pending` settles next: the first whose bounds mention nothing pending and which either
@@ -40,6 +52,7 @@ export function nextToSettle(
   // none settles from what those it is related to settled to.
   const ready = (candidate: OpenKey) =>
     closed(candidate) &&
+    !givesLiteralsTo(candidate, view).some((other) => isPending(other, candidate)) &&
     (given.has(candidate) ||
       ((hasOwnBounds(view.boundsOf(candidate)) ||
         !relativesOf(view.relatedOf(candidate)).some((other) => isPending(other, candidate))) &&
@@ -70,22 +83,44 @@ function hasOwnBounds(bounds: VariableBounds): boolean {
  * The variables below `parameter` with bounds of their own, which it settles after, as they hand it
  * what they settle to.
  */
-function ownBoundedBelow(
-  parameter: OpenKey,
-  view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
-): readonly OpenKey[] {
-  return [...view.relatedOf(parameter).below.keys()].filter((other) =>
-    hasOwnBounds(view.boundsOf(other)),
+function ownBoundedBelow(parameter: OpenKey, view: OrderView): readonly OpenKey[] {
+  return [...view.relatedOf(parameter).below.keys()].filter(
+    (other) => hasOwnBounds(view.boundsOf(other)) && givesLiteralsTo(other, view).length === 0,
   );
 }
 
 /**
- * What settling `parameter` waits on (`settleAll`): the variables its bounds mention, and those
- * below it with bounds of their own (`ownBoundedBelow`).
+ * What `key`, ranging over no literals itself, settles after: the variables ranging over some
+ * (`SettlingView.rangesOverLiterals`) it is below, and those between, as an array's item is between
+ * an `if` in it and the parameter the array is given to, each settling from the one above.
  */
-export function waitedOn(
-  parameter: OpenKey,
-  view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
-): readonly OpenKey[] {
-  return [...mentionedBy(view.boundsOf(parameter)), ...ownBoundedBelow(parameter, view)];
+function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
+  if (view.rangesOverLiterals(key)) {
+    return [];
+  }
+  const above = reachedOver([key], 'above', view);
+  const ranging = [...above].filter(view.rangesOverLiterals);
+  const leading = ranging.length === 0 ? ranging : [...reachedOver(ranging, 'below', view)];
+  return leading.filter((each) => each !== key && above.has(each));
+}
+
+/** `from` and every variable reached from them through their relations on `side`. */
+function reachedOver(
+  from: readonly OpenKey[],
+  side: keyof Related,
+  view: OrderView,
+): ReadonlySet<OpenKey> {
+  return nodesReachedFrom(from, (each) => [...view.relatedOf(each)[side].keys()]);
+}
+
+/**
+ * What settling `parameter` waits on (`settleAll`): the variables its bounds mention, those below
+ * it with bounds of their own (`ownBoundedBelow`), and those it gives literals to.
+ */
+export function waitedOn(parameter: OpenKey, view: OrderView): readonly OpenKey[] {
+  return [
+    ...mentionedBy(view.boundsOf(parameter)),
+    ...ownBoundedBelow(parameter, view),
+    ...givesLiteralsTo(parameter, view),
+  ];
 }

@@ -5,33 +5,44 @@
  * of modules cost a second an edit, nearly all of it on what no edit touched.
  *
  * - An input's answer is compared once with each answer an earlier revision logged, and an entry is
- *   judged once, however many read them.
+ *   judged once, however many read them. Where revisions made from one are asked by turns, each
+ *   stamps over what the other judged, so an entry a revision holds stands without its stamp, and
+ *   only what didn't stand is judged again.
  * - Reads are judged in the order made, up to the first that changed, as replay does: what an entry
  *   read after it may no longer be there to read (a node of a tree since edited).
  * - A cycle's member never stands, nor does what read one: a stand-in's own input reads are in no
  *   log.
  */
 
-import { memo } from '../index.ts';
 import { type Entry, type InputRead, isTakeable, named, type Table } from './entry.ts';
+
+/** How many revisions were made from another, each one's number stamped on what it judges. */
+let revisions = 0;
 
 export class UnchangedEntries<Note> {
   readonly #tables: ReadonlyMap<string, Table<Note>>;
   readonly #compare: (read: InputRead) => boolean;
-  readonly #judged = new Map<Entry<Note> | InputRead, boolean>();
+  /** What this revision stamps what it judges with (`Judged`, entry.ts). */
+  readonly #number: number;
 
   /**
    * The entries standing in the revision of `tables`, where `compare` says whether an input answers
    * what it did when it was read.
    */
   constructor(tables: ReadonlyMap<string, Table<Note>>, compare: (read: InputRead) => boolean) {
+    revisions += 1;
+    this.#number = revisions;
     this.#tables = tables;
     this.#compare = compare;
   }
 
   /** Whether `read`'s input answers in this revision what it answered when it was read. */
   answersAlike(read: InputRead): boolean {
-    return memo(this.#judged, read, () => this.#compare(read));
+    if (read.judgedBy !== this.#number) {
+      read.isAlike = this.#compare(read);
+      read.judgedBy = this.#number;
+    }
+    return read.isAlike;
   }
 
   /**
@@ -39,19 +50,20 @@ export class UnchangedEntries<Note> {
    * under it stands is held too, though it doesn't itself: replaying it takes those over first.
    */
   stands(entry: Entry<Note>): boolean {
-    return memo(
-      this.#judged,
-      entry,
-      () =>
-        isTakeable(entry) &&
-        // Notes are those of the entries read, which stand where the reads before them do.
-        entry.log.every(
-          (read) =>
-            read.kind === 'notes' ||
-            (read.kind === 'input' ? this.answersAlike(read) : this.stands(read.entry)),
-        ) &&
-        this.#holds(entry),
-    );
+    if (entry.judgedBy !== this.#number) {
+      // Notes are those of the entries read, which stand where the reads before them do.
+      entry.isAlike =
+        this.#entriesOf(entry).get(entry.key) === entry ||
+        (isTakeable(entry) &&
+          entry.log.every(
+            (read) =>
+              read.kind === 'notes' ||
+              (read.kind === 'input' ? this.answersAlike(read) : this.stands(read.entry)),
+          ) &&
+          this.#holds(entry));
+      entry.judgedBy = this.#number;
+    }
+    return entry.isAlike;
   }
 
   /**
@@ -60,11 +72,16 @@ export class UnchangedEntries<Note> {
    * whose notes would then be read twice.
    */
   #holds(entry: Entry<Note>): boolean {
-    const { entries } = named(this.#tables, entry.table);
+    const entries = this.#entriesOf(entry);
     const held = entries.get(entry.key);
     if (held === undefined) {
       entries.set(entry.key, entry);
     }
     return held === undefined || held === entry;
+  }
+
+  /** The entries this revision holds in the table of `entry`. */
+  #entriesOf(entry: Entry<Note>): Map<unknown, Entry<Note>> {
+    return named(this.#tables, entry.table).entries;
   }
 }

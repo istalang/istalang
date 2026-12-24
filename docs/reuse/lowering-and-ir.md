@@ -100,13 +100,13 @@ tags: [reuse, lowering, definition, ir, instructions]
 - Lower every checked body through `instanceLowering`, `nestedLowering` or, for a context constant's initializer, `accessorLowering` (`functions/index.ts`), and syntaxless code through `SynthesizedCode`.
 - Lower std code a program needs only once it reaches a function, as the job server once it reaches `runtime.delegate`, from `lowerStarts` (`src/compiler/lowering/lower.ts`), naming it in the Definition as `main` is, never from code every program reaches.
 - Every ask of the tables for an entry (function, type, constant, module) goes through `DefinitionTables` / `TypeTable` / `FunctionTable`, which record it as the asking entry's (`TableRequests`); what the tables compute once and keep records its asks again on reuse (`TableRequests.captured`, `replayed`). A program taking a kept std entry over asks for that set again, so a table entry no ask records makes its Definition differ from lowering alone.
-- A Definition never depends on the order lowering reached its entries: anything chosen among entries (a closure's `body`, an `any` type's variant order, a conversion's place) is chosen by key once lowering is done or rewritten until it is final, never taken from what was met first; `lowering-order.test.ts` and the sweep's `stdReuse` row hold it.
+- A Definition never depends on the order lowering reached its entries: anything chosen among entries (a closure's `body`, an `any` type's variant order, a conversion's place) is chosen by key once lowering is done or rewritten until it is final, never taken from what was met first; `lowering-order.test.ts` and the sweep's `compileOrder` row hold it.
 - An `any` type's variants are ordered by table key, so an index may move as lowering meets more of them: read it only through `TypeTable.anyVariant` or `anyMembers` while an entry is being written, which notes the read (`FunctionTable.variantsRead`) so the entry is written again once the type grows; never keep one anywhere else (a type entry, another entry's state), but in a constant the entry being written interns (`constantValue`), which is interned anew when it is written again, the Definition keeping only the constants it references (`withReferencedConstants`).
 - An entry is a function of its key alone, never of where or in which order lowering met it: a conversion of parts, and an entry serving a converted trait, stands in the prelude (`languageSite`), an entry serving a declared trait at it (`traitSite`, `synthesized/sites.ts`), never at a site that asked for it.
 - Never recognize a `Definition` type by name string at runtime; use the entry's `role` (`hasRole`, `isResourceType` in `src/definition/tables/type-facts.ts`).
 - The lowering writes every point a register lets go its flow says, and the runtime never infers a scope (`src/definition/instructions/lifetimes.ts`): `letGo` at a block's end on every exit, a statement's or header's end and `drop`, and `return` letting go of every register.
 
-- Lowering writes code plainly and the optimizer alone makes it smaller (`src/compiler/optimizer/`): exact let-gos, jumps to the next instruction, merged registers and dead code are its rules, never lowering's or codegen's. `compile.ts` optimizes every Definition it gives; only the sweep's `optimizing` row runs code unoptimized. Its shape and invariants: `docs/arch/optimizer.md`.
+- Lowering writes code plainly and the optimizer alone makes it smaller (`src/compiler/optimizer/`): exact let-gos, jumps to the next instruction, merged registers and dead code are its rules, never lowering's or codegen's. `compile.ts` optimizes every Definition it gives; only the sweep's `plainBuild` row runs code unoptimized. Its shape and invariants: `docs/arch/optimizer.md`.
 
 ## Recipes
 
@@ -114,7 +114,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 
 1. Write it as one transformation of a code entry in `src/compiler/optimizer/transformations/`, `(code, facts) => code`, editing only through `editedCode`/`withRegisters` and reading `EntryFacts` (`entry-facts.ts`), which keeps its pinned and observable registers out of every edit.
 2. List it in the optimizer's order of transformations (`src/compiler/optimizer/index.ts`), which alone knows the order.
-3. Test it on hand-written code in `optimizer.test.ts`, the verifier finding nothing in what it gives; the sweep's `optimizing` row holds it to the unoptimized program over the corpus.
+3. Test it on hand-written code in `optimizer.test.ts`, the verifier finding nothing in what it gives; the sweep's `plainBuild` row holds it to the unoptimized program over the corpus.
 
 ### Add a Definition instruction kind
 

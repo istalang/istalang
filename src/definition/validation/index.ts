@@ -117,7 +117,9 @@ function codeIssues(
   });
   issues.push(...partIssues(scope, (pc, instruction) => atInstruction(where, pc, instruction)));
   const last = instructions.at(-1);
-  if (last !== undefined && !endsBlock(last)) {
+  if (last === undefined) {
+    issues.push(`${where}: it has no instruction to run.`);
+  } else if (!endsBlock(last)) {
     issues.push(`${where}: its last instruction, ${last.kind}, runs off the end.`);
   }
   if (entry.spans.length !== instructions.length) {
@@ -136,6 +138,8 @@ function codeIssues(
  * signature reads; or holding a pass's items, as many for each slot one pass counter reads.
  */
 function dictionaryIssues({ dictionaries, functions }: Definition): readonly string[] {
+  // Each entry's, read once however many instances share it.
+  const usesOf = new Map<number, readonly SlotUse[]>();
   return dictionaries.flatMap(({ function: shared, items }, at) => {
     const where = `dictionary ${String(at)}`;
     const entry = functions[shared];
@@ -150,14 +154,15 @@ function dictionaryIssues({ dictionaries, functions }: Definition): readonly str
       );
     }
     const passCounts = new Map<number, number>();
-    return entry.instructions.flatMap((each) =>
-      operandsOf(each).slots.flatMap((use) => {
-        const issue = slotIssue(items, use, passCounts);
-        return issue === undefined
-          ? []
-          : [`${where}: ${entry.name} reads slot ${String(use.slot)} ${issue}.`];
-      }),
+    const uses = memo(usesOf, shared, () =>
+      entry.instructions.flatMap((each) => operandsOf(each).slots),
     );
+    return uses.flatMap((use) => {
+      const issue = slotIssue(items, use, passCounts);
+      return issue === undefined
+        ? []
+        : [`${where}: ${entry.name} reads slot ${String(use.slot)} ${issue}.`];
+    });
   });
 }
 

@@ -14,11 +14,12 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compileTests } from '../../compiler/compile.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
 import { packageRootOf } from '../../project/package-root.ts';
-import { loadProject } from '../../project/project.ts';
+import { loadProjectAfter } from '../../project/project.ts';
 import { findSources } from '../../project/sources.ts';
 import { realTime } from '../../runtime/clock.ts';
 import type { TestReport } from '../../runtime/testing/run-tests.ts';
@@ -67,7 +68,7 @@ export const defineTestCommand: CommandDefinition = (cli, { environment, exitWit
 async function testModules(
   paths: readonly string[],
   options: TestOptions,
-  environment: Pick<CliEnvironment, 'cwd' | 'write' | 'writeError'>,
+  environment: Pick<CliEnvironment, 'cwd' | 'write' | 'writeError' | 'snapshot'>,
 ): Promise<ExitCode> {
   const timeout = milliseconds.test(options.timeout) ? BigInt(options.timeout) : undefined;
   if (timeout === undefined || timeout === 0n) {
@@ -77,7 +78,8 @@ async function testModules(
     return exitCodes.couldNotRun;
   }
   const sideRunner = await loadedSideRunner(options.constantFuel);
-  const { program, unloadable } = testProgramOf(environment.cwd, paths, sideRunner);
+  const { cwd, snapshot } = environment;
+  const { program, unloadable } = testProgramOf(cwd, paths, sideRunner, snapshot);
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
@@ -135,15 +137,17 @@ function reportOf({ title, outcome }: TestReport): string {
 
 /**
  * The program of the test modules `paths` name in `cwd`, the package's own without any, as `ista
- * test` loads it, and what it couldn't load, a path naming nothing among them.
+ * test` loads it, its check starting from `snapshot`'s, and what it couldn't load, a path naming
+ * nothing among them.
  */
 export function testProgramOf(
   cwd: string,
   paths: readonly string[],
   sideRunner: SideProgramRunner,
+  snapshot?: Program,
 ) {
   const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
-  const { program, unloadable } = loadProject(cwd, found.modules, { sideRunner });
+  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, { sideRunner });
   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
   return { program, unloadable: [...missing, ...unloadable] };
 }

@@ -71,6 +71,11 @@ export function lineStartAt(text: string, offset: number): number {
   return start;
 }
 
+/** Whether only whitespace stands before `offset` on its line. */
+export function startsLine(text: string, offset: number): boolean {
+  return text.slice(lineStartAt(text, offset), offset).trim() === '';
+}
+
 /** Where the line holding `offset` ends: at the line break after it, or the text's end. */
 export function lineEndAt(text: string, offset: number): number {
   let end = offset;

@@ -13,10 +13,12 @@
  */
 
 import { join, resolve } from 'node:path';
+import { checkerOf } from '../compiler/compile.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
+import { stdBase } from '../stdlib/std-base.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';
 import { fileLoader, fileModuleOf, locateFile, type NoModule } from './file-loader.ts';
@@ -50,7 +52,7 @@ export interface ProjectOptions {
   readonly files?: ProjectFiles;
   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
   readonly std?: StdSources;
-  /** The program last loaded, whose unchanged trees the new one reuses: an editor's snapshot. */
+  /** The program last loaded, whose unchanged trees the new one reuses, an editor's snapshot; by default the std's (`stdBase`). */
   readonly previous?: Program | undefined;
   /** Roots no file holds, such as an editor's unsaved buffers, loaded beside the paths. */
   readonly buffers?: readonly LocatedModule[];
@@ -81,7 +83,7 @@ export function loadProject(
     files = diskFiles,
     root,
     std,
-    previous,
+    previous = stdBase(),
     buffers = [],
     packages: given,
     sideRunner,
@@ -142,6 +144,22 @@ export function loadProject(
     ],
     unloadable,
   };
+}
+
+/**
+ * The project `loadProject` gives, its check starting from that of the program `checked`: both
+ * halves of starting from a program, whose trees alone it would otherwise reuse. For a process
+ * checking many projects sharing modules; `checked` may be started from again.
+ */
+export function loadProjectAfter(
+  checked: Program | undefined,
+  cwd: string,
+  paths: readonly string[],
+  options: Omit<ProjectOptions, 'previous'>,
+): Project {
+  const project = loadProject(cwd, paths, { ...options, previous: checked });
+  checkerOf(project.program, { previous: checked, tentative: true });
+  return project;
 }
 
 /**

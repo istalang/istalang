@@ -17,8 +17,8 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
-import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';

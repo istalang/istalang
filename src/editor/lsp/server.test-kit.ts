@@ -4,7 +4,8 @@
  * connection the library itself is built on.
  *
  * Clients are shut down once their test file is done (test/teardowns.ts), so one server can serve
- * every test of a file.
+ * every test of a file, but for one a kit keeps for every file of its worker (`startedClient`): it
+ * holds nothing outside the process, which ends it.
  * A client never sends `exit`, which would end the test's process, as the protocol has it end the
  * server's.
  *
@@ -97,9 +98,20 @@ export function sharedClient<Client extends TestClient>(
  */
 export async function connectedClient(
   root: string,
+  capabilities?: ClientCapabilities,
+  sideRunner?: SideProgramRunner,
+): Promise<TestClient> {
+  const { client, stop } = await startedClient(root, capabilities, sideRunner);
+  whenFileDone(stop);
+  return client;
+}
+
+/** `connectedClient`, its server running until `stop`, whichever file is running. */
+export async function startedClient(
+  root: string,
   capabilities: ClientCapabilities = {},
   sideRunner: SideProgramRunner = testSideRunner,
-): Promise<TestClient> {
+): Promise<{ readonly client: TestClient; readonly stop: () => Promise<void> }> {
   const toServer = new PassThrough();
   const toClient = new PassThrough();
   serveLanguage(
@@ -111,11 +123,11 @@ export async function connectedClient(
     new StreamMessageReader(toClient),
     new StreamMessageWriter(toServer),
   );
-  whenFileDone(async () => {
+  const stop = async () => {
     await connection.sendRequest(ShutdownRequest.type);
     connection.dispose();
     toServer.end();
-  });
+  };
   const waiting = new Map<string, DiagnosticsWait[]>();
   connection.onNotification(PublishDiagnosticsNotification.type, ({ uri, diagnostics }) => {
     for (const { resolve } of waiting.get(uri)?.splice(0) ?? []) {
@@ -143,7 +155,7 @@ export async function connectedClient(
     versions.set(uri, version);
     return version;
   };
-  return {
+  const client: TestClient = {
     connection,
     initialized,
     open: (uri, text) =>
@@ -175,6 +187,7 @@ export async function connectedClient(
       return Array.isArray(reply) ? reply : (reply?.items ?? []);
     },
   };
+  return { client, stop };
 }
 
 /** Semantic tokens as LSP encodes them, five numbers each relative to the token before, decoded. */

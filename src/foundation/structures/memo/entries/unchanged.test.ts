@@ -1,7 +1,7 @@
 /**
  * What standing entries cost and keep, beyond answering as entries computed afresh
- * (entries.test.ts): an input is read and compared once a revision, one no longer there to read isn't read,
- * and a key's notes are read once whichever revision made the entries under it.
+ * (entries.test.ts): an input is compared once a revision, one no longer there to
+ * read isn't read, and a key's notes are read once whichever revision made the entries under it.
  */
 
 import fc from 'fast-check';
@@ -59,7 +59,7 @@ function graphRevision(graph: readonly Node[], previous?: Entries<string>) {
 }
 
 describe('unchanged entries', () => {
-  it('read and compare an input once a revision, however many entries read it', () => {
+  it('compare an input once a revision, and read it once more to compute, however many read it', () => {
     let compared = 0;
     let read = 0;
     const revision = (previous?: Entries<string>, asked = keys) => {
@@ -85,7 +85,39 @@ describe('unchanged entries', () => {
     const second = revision(first.entries, [...keys, 4]);
     expect(second.answers.slice(0, keys.length)).toEqual(first.answers);
     expect(compared).toBe(1);
-    expect(read).toBe(2);
+    // For the first revision, to compare, and to compute the key the first wasn't asked for.
+    expect(read).toBe(3);
+  });
+
+  it('compare an input once in each of two revisions made from one and asked by turns', () => {
+    const inputs = [0, 1, 2, 3, 4];
+    let compared = 0;
+    const revision = (previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const input = entries.input({
+        name: 'input',
+        read: (at: number) => at,
+        equal: (first, second) => {
+          compared += 1;
+          return first === second;
+        },
+      });
+      const shared = entries.table<'shared', number>({
+        name: 'shared',
+        compute: () => inputs.reduce((sum, at) => sum + input(at), 0),
+      });
+      const readers = entries.table<number, number>({
+        name: 'readers',
+        compute: (key) => shared.get('shared') + key,
+      });
+      return { entries, readers };
+    };
+    const base = revision();
+    const answers = keys.map((key) => base.readers.get(key));
+    const revisions = [revision(base.entries), revision(base.entries)];
+    const byTurns = keys.map((key) => revisions.map(({ readers }) => readers.get(key)));
+    expect(byTurns).toEqual(answers.map((answer) => [answer, answer]));
+    expect(compared).toBe(revisions.length * inputs.length);
   });
 
   it('read no input past one that changed', () => {

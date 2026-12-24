@@ -38,7 +38,6 @@
  */
 
 import { withPushed } from '../../../foundation/structures/collections/stack.ts';
-import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 import {
   type BracketOpener,
@@ -53,6 +52,7 @@ import {
   blockBracesRegion,
   blockRegion,
   bracketRegion,
+  breaksBefore,
   entered,
   type LineRegionShape,
   listRegion,
@@ -61,26 +61,17 @@ import {
   topLevelRegion,
   unbracketedRegion,
 } from './regions.ts';
-import { endsAngleList, type Indentation, lineHeadOf, restAfterAngle, tokenAt } from './tokens.ts';
-
-/** What stands in for the next token where a line break ends the current construct. */
-interface LineBreak {
-  readonly kind: 'lineBreak';
-  /** Empty, just after the last token consumed. */
-  readonly span: Span;
-}
-
-export type CursorToken = Token | LineBreak;
+import { type CursorMark, LastReading } from './states.ts';
+import {
+  type CursorToken,
+  endsAngleList,
+  type Indentation,
+  lineHeadOf,
+  restAfterAngle,
+  tokenAt,
+} from './tokens.ts';
 
 export type CursorKind = CursorToken['kind'];
-
-interface CursorMark {
-  readonly goalMark: number | undefined;
-  readonly index: number;
-  readonly remainder: Token | undefined;
-  readonly regionStart: number;
-  readonly blockEnd: number | undefined;
-}
 
 export class Cursor {
   readonly #tokens: readonly Token[];
@@ -95,6 +86,7 @@ export class Cursor {
   /** The `=` left of a `>=` whose `>` closed type arguments; it stands at `#index`. */
   #remainder: Token | undefined;
   readonly #origin: number;
+  readonly #lastRead = new LastReading((index) => this.#tokenAt(index));
   readonly inTemplateValue: boolean;
 
   /**
@@ -120,7 +112,10 @@ export class Cursor {
 
   /** The next token, or a line break that ends the current construct. */
   get token(): CursorToken {
-    return this.#tokenAt(this.#index);
+    // A slash the grammar is still to interpret may yet read otherwise (`#goals`).
+    return this.#goals === undefined
+      ? this.#lastRead.at(this.#index, this.#current, this.#remainder)
+      : this.#tokenAt(this.#index);
   }
 
   get kind(): CursorKind {
@@ -158,6 +153,9 @@ export class Cursor {
 
   /** The token `ahead` positions further on; a line break or the end hides all beyond it. */
   peek(ahead: number): CursorToken {
+    if (ahead === 0) {
+      return this.token;
+    }
     for (let offset = 0; offset < ahead; offset += 1) {
       const index = this.#index + offset;
       if (this.#breaksLine(index) || this.#rawAt(index).kind === 'end') {
@@ -413,9 +411,7 @@ export class Cursor {
         this.#readAt(index),
       );
     }
-    return (
-      index > region.start && (region.lineBreaks === 'end' || region.lineBreaks === 'separate')
-    );
+    return breaksBefore(index, region);
   }
 
   /** Where the bracket whose region starts at `start` ends if no closer matches it. */

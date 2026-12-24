@@ -38,6 +38,7 @@ import {
   manifestOfReading,
   type SchemaValue,
 } from '../../packages/schema/manifest-check.ts';
+import { stdBase } from '../../stdlib/std-base.ts';
 import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
 import { fileLoader, locateFile } from '../file-loader.ts';
 import { lockFileName, manifestFileName, rootLock, rootManifest } from '../package-root.ts';
@@ -121,12 +122,15 @@ function schemaProgram(
   loader: ModuleLoader,
   constantChecks: readonly ConstantCheck[],
 ): Program {
-  return buildProgram({
-    roots: [module],
-    ...stdEnvironment([loader]),
-    constantChecks,
-    dataModules: [module.id],
-  });
+  return buildProgram(
+    {
+      roots: [module],
+      ...stdEnvironment([loader]),
+      constantChecks,
+      dataModules: [module.id],
+    },
+    stdBase(),
+  );
 }
 
 /**

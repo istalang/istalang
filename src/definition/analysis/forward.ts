@@ -10,10 +10,15 @@
  *   so an issue a first, partial visit found never stands.
  * - **A conditional write** (`taken`) reaches its label with a state of its own: going on past it,
  *   the instruction's other successors see the plain one.
+ * - **Instructions run in passes over their positions** (structures/graphs/settling.ts): lowering
+ *   lays code out with a path's meeting after what leads to it, so only a loop's run again.
  * - **Joining** is the rules': a state reached anew is judged again; where paths reaching one
  *   instruction can't be joined, the join names why, beside the instruction they came from.
  */
 
+import { TypedFastBitSet } from 'typedfastbitset';
+import { joinBits } from '../../foundation/structures/collections/bits.ts';
+import { visitUntilSettled } from '../../foundation/structures/graphs/settling.ts';
 import { type Instruction, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, type RegisterEntry, transientKeysOf } from '../tables/functions.ts';
@@ -45,24 +50,28 @@ export function forwardAnalysis<State>(
   entry: State,
   rules: ForwardRules<State>,
 ): { readonly states: readonly (State | undefined)[]; readonly issues: readonly string[] } {
-  const states: (State | undefined)[] = code.instructions.map(() => undefined);
-  states[0] = entry;
+  // Validation reads code of no instruction, and code whose control may go on past its last one.
+  const inCode = (at: number) => at in code.instructions;
+  const states = code.instructions.map((_, at): State | undefined =>
+    at === 0 ? entry : undefined,
+  );
   const issuesAt = new Map<number, readonly string[]>();
-  const pending = [0];
-  for (let pc = pending.pop(); pc !== undefined; pc = pending.pop()) {
+  visitUntilSettled([...code.instructions.keys()], [0].filter(inCode), (pc, wait) => {
     const before = states[pc];
     const subject = code.instructions[pc];
     if (before !== undefined && subject !== undefined) {
       const { after, found, taken } = rules.judge(subject, before);
-      const joins = successorsOf(subject, pc).flatMap((next) =>
-        joinedInto(next, next === taken?.to ? taken.after : after, { states, pending, rules }),
-      );
+      const joins = successorsOf(subject, pc)
+        .filter(inCode)
+        .flatMap((next) =>
+          joinedInto(next, next === taken?.to ? taken.after : after, { states, wait, rules }),
+        );
       issuesAt.set(pc, [
         ...found.map((message) => `at ${String(pc)} (${subject.kind}): ${message}`),
         ...joins,
       ]);
     }
-  }
+  });
   const issues = [...issuesAt.entries()]
     .toSorted(([first], [second]) => first - second)
     .flatMap(([, found]) => found);
@@ -82,33 +91,25 @@ export interface FlagStep {
 }
 
 /**
+ * The registers a fact holds of at one instruction, as readers see it: a bit per register, since a
+ * large entry has thousands of each, and an analysis keeps a set for every instruction.
+ */
+export type RegisterSet = Pick<TypedFastBitSet, 'has' | 'intersects' | typeof Symbol.iterator>;
+
+/**
  * Whether each register may carry a flag where each instruction of `code` runs: set on some path
- * reaching it and not cleared since, from `initial`, paths joined by union; none for an
+ * reaching it and not cleared since, from those of `initial`, paths joined by union; none for an
  * instruction no path reaches. Every per-register "may" fact over a code entry is one `step`.
  */
 export function mayFlagged(
   code: CodeFunction,
-  initial: readonly boolean[],
-  step: (subject: Instruction, before: readonly boolean[]) => FlagStep,
+  initial: Iterable<Register>,
+  step: (subject: Instruction, before: RegisterSet) => FlagStep,
 ): {
-  readonly states: readonly (readonly boolean[] | undefined)[];
+  readonly states: readonly (RegisterSet | undefined)[];
   readonly issues: readonly string[];
 } {
-  const flagged = (
-    before: readonly boolean[],
-    clear: readonly Register[],
-    set: readonly Register[],
-  ) => {
-    const after = [...before];
-    for (const register of clear) {
-      after[register] = false;
-    }
-    for (const register of set) {
-      after[register] = true;
-    }
-    return after;
-  };
-  return forwardAnalysis<readonly boolean[]>(code, initial, {
+  return forwardAnalysis<TypedFastBitSet>(code, new TypedFastBitSet(initial), {
     judge: (subject, before) => {
       const { clear = [], set, taken, found = [] } = step(subject, before);
       return {
@@ -118,15 +119,43 @@ export function mayFlagged(
           taken === undefined ? undefined : { after: flagged(before, [], taken.set), to: taken.to },
       };
     },
-    join: (known, arriving) =>
-      arriving.some((flag, register) => flag && known[register] !== true)
-        ? { state: known.map((flag, register) => flag || arriving[register] === true) }
-        : { state: known },
+    join: (known, arriving) => {
+      if (arriving.difference_size(known) === 0) {
+        return { state: known };
+      }
+      const state = known.clone();
+      joinBits(state, arriving);
+      return { state };
+    },
   });
 }
 
+/** `before` less `clear`, with `set`: `before` itself, which states share, where that changes nothing. */
+function flagged(
+  before: TypedFastBitSet,
+  clear: readonly Register[],
+  set: readonly Register[],
+): TypedFastBitSet {
+  if (
+    set.every((register) => before.has(register)) &&
+    clear.every((register) => set.includes(register) || !before.has(register))
+  ) {
+    return before;
+  }
+  const after = before.clone();
+  for (const register of clear) {
+    if (after.has(register)) {
+      after.remove(register);
+    }
+  }
+  for (const register of set) {
+    after.add(register);
+  }
+  return after;
+}
+
 /**
- * Joins `arriving` into what `next` starts with, queueing `next` to be judged again where that
+ * Joins `arriving` into what `next` starts with, `next` waiting to be judged again where that
  * changed it; why the paths disagree, if they do.
  */
 function joinedInto<State>(
@@ -134,11 +163,11 @@ function joinedInto<State>(
   arriving: State,
   {
     states,
-    pending,
+    wait,
     rules,
   }: {
     readonly states: (State | undefined)[];
-    readonly pending: number[];
+    readonly wait: (at: number) => void;
     readonly rules: ForwardRules<State>;
   },
 ): readonly string[] {
@@ -146,7 +175,7 @@ function joinedInto<State>(
   const { state, issue } = known === undefined ? { state: arriving } : rules.join(known, arriving);
   if (state !== known) {
     states[next] = state;
-    pending.push(next);
+    wait(next);
   }
   return issue === undefined ? [] : [`at ${String(next)}: ${issue}`];
 }

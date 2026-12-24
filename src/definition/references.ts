@@ -11,20 +11,18 @@
  *   is, never visited. A recursive schema is taken to hold one.
  * - **Unchanged parts are shared:** an object or array is copied only where a reference inside it
  *   changes, and an absent optional field stays absent.
- * - **A union's value picks its branch** as Avro's does (formats/avro/branches.ts), so a union the
+ * - **A union's value picks its branch** as a format's does (formats/branches.ts), so a union the
  *   codec can write is one this walks.
  */
 
 import type { z } from 'zod';
-import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
+import { branchChooser, discriminatorOf, unionBranches } from './formats/branches.ts';
+import type { ZodSchema } from './formats/zod-schema.ts';
 import { label, register } from './operands.ts';
 import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
 import { type InstanceReference, instanceReference } from './tables/instance-reference.ts';
 import { closure } from './values/on-disk.ts';
 import type { ClosureOf } from './values/values.ts';
-
-/** A zod schema of any kind, as the walk reads it. */
-type ZodSchema = z.core.$ZodType;
 
 /** A kind of table a Definition refers into. */
 export type ReferenceKind = 'function' | 'type' | 'constant' | 'module' | 'dictionary';

@@ -13,6 +13,7 @@
 
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
+import { rootCopy } from '../foundation/language/names/package-paths.ts';
 import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
@@ -28,7 +29,7 @@ import {
   type CheckProgramOptions,
   checkProgram,
 } from './checker/wiring/program/program-checking.ts';
-import { compiledByUse } from './compiled-by-use.ts';
+import { compiledByUse, diagnosticsUsedIn } from './compiled-by-use.ts';
 import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
   type DescribedModule,
@@ -47,7 +48,7 @@ import {
 } from './module-diagnostics.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
-import type { ModuleId } from './program/module-ids.ts';
+import { type ModuleId, packageOfModule } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
 import type { Program } from './program/program.ts';
 import { isMain } from './syntax/declarations/function-roles.ts';
@@ -82,10 +83,11 @@ const diagnosed = new WeakMap<Program, ReadonlyMap<ModuleId, ModuleDiagnostics>>
 const diagnosedModules = new WeakMap<Program, Map<ModuleId, ModuleDiagnostics>>();
 
 /**
- * Every module's diagnostics from every phase, in load order. A module the toolchain ships is
- * checked whole once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile:
- * a compile reports in it what checking the program's own modules reached, the bodies they use,
- * unless the program names it as a root, as `ista check` on a std source does (project/).
+ * Every module's diagnostics from every phase, in load order. The root package's modules are
+ * checked whole, and any the program names as a root, as `ista check` on a std source does
+ * (project/). A dependency's or the std's are checked whole by their own package's check or tests
+ * (stdlib/std-modules.test.ts): here, only the code the modules checked whole use, by a build's
+ * rules, so a mistake in a dependency's code the program never uses doesn't fail a check.
  */
 export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
   return memo(
@@ -99,30 +101,50 @@ export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnost
 export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostics {
   const modules = memo(diagnosedModules, program, () => new Map<ModuleId, ModuleDiagnostics>());
   return memo(modules, id, () => {
-    const checked = [
-      ...checkedDiagnosticsOf(program, id),
-      ...constantCheckDiagnostics(program, id),
-    ];
-    return moduleDiagnostics(program, id, checked);
+    const inConstants = constantCheckDiagnostics(program, id);
+    if (checkedWhole(program, id)) {
+      const checked = checkerOf(program).diagnosticsOf(id);
+      return moduleDiagnostics(program, id, [...checked, ...inConstants]);
+    }
+    const checked = memo(checkedElsewhere, program, () => checkedBeyondWhole(program));
+    return checked(id, inConstants);
   });
 }
 
+/** Reports what checking a program's whole modules finds in another, `inConstants` beside it. */
+type CheckedElsewhere = (
+  id: ModuleId,
+  inConstants: ReturnType<typeof constantCheckDiagnostics>,
+) => ModuleDiagnostics;
+
+const checkedElsewhere = new WeakMap<Program, CheckedElsewhere>();
+
 /**
- * The checker's diagnostics of module `id`: all of them for one checked whole, else what checking
- * the modules checked whole reached in it.
+ * What the modules `program` checks whole use of the others. With no dependency, those are the
+ * std's, no item of which is checked by rule, so what checking the whole ones reached is all there
+ * is, found again after an edit only where the edit changed something. Rejected: following what they
+ * use there too, which walks the whole program again on every edit, a fifth of the editor sweeps.
  */
-function checkedDiagnosticsOf(program: Program, id: ModuleId) {
+function checkedBeyondWhole(program: Program): CheckedElsewhere {
   const checker = checkerOf(program);
-  if (checkedWhole(program, id)) {
-    return checker.diagnosticsOf(id);
+  const whole = [...program.modules].filter(([id]) => checkedWhole(program, id));
+  const others = [...program.modules].filter(([id]) => !checkedWhole(program, id));
+  if (others.every(([, { isStd }]) => isStd)) {
+    const from = whole.map(([id]) => id);
+    return (id, inConstants) =>
+      moduleDiagnostics(program, id, [...checker.diagnosticsReachedIn(id, from), ...inConstants]);
   }
-  const whole = [...program.modules.keys()].filter((module) => checkedWhole(program, module));
-  return checker.diagnosticsReachedIn(id, whole);
+  const used = checker.usedCode();
+  used.useReachable(
+    ...whole.flatMap(([, { tree }]) => tree.root.items.filter((item) => item.kind !== 'Invalid')),
+  );
+  const checked = used.diagnostics();
+  return (id, inConstants) => diagnosticsUsedIn(program, id, { used, checked, inConstants });
 }
 
-/** Whether a compile checks module `id` whole: any but a std module the program names no root (`diagnose`). */
+/** Whether a check checks module `id` whole: the root package's own, and any the program names a root. */
 function checkedWhole(program: Program, id: ModuleId): boolean {
-  return !programModule(program, id).isStd || program.roots.includes(id);
+  return packageOfModule(id) === rootCopy || program.roots.includes(id);
 }
 
 /**

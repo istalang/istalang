@@ -133,12 +133,13 @@ const rules: Readonly<Record<string, Rule>> = {
   'opens a language server or workspace for the editor sweeps in their slices alone': {
     allowed: ['src/editor/lsp/editor-corpus.sweep.ts'],
     found: firstOf(
-      /\b(?:connectedClient|sharedClient|sharedCorpusClient|serveLanguage)\(/u,
+      /\b(?:connectedClient|startedClient|sharedClient|sharedCorpusClient|serveLanguage)\(/u,
       /\bnew Workspace\(/u,
     ),
     banned: [
       'const client = sharedCorpusClient();',
       'await connectedClient(corpus.directory)',
+      'const { client } = await startedClient(corpus.directory);',
       'const workspace = new Workspace(projectProgramLoader(root));',
     ],
     reads: (path) => path.startsWith('src/editor/') && path.endsWith('.sweep.ts'),

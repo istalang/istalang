@@ -8,8 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
+import { diagnose } from '../../compiler/compile.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
-import { ista } from '../cli.test-kit.ts';
+import { ista, istaWith } from '../cli.test-kit.ts';
+import { loadedSideRunner } from '../compile-entry.ts';
+import { testProgramOf } from './test.ts';
 
 /** A line reporting one test: its mark, then its title. */
 const testLine = /^[✓✗-] /u;
@@ -244,5 +247,27 @@ describe('ista test', () => {
       run.out.split('\n').filter((line) => testLine.test(line) && !line.startsWith('✓ ')),
     ).toEqual([]);
     expect(run.code).toBe(0);
+  });
+
+  it("starts from a snapshot's checks, never from what another fuel computed", async () => {
+    const source = [
+      passingModule('a'),
+      'fn counted(n: Int) -> Int:',
+      '  let sum = 0',
+      '  for i in 0..n:',
+      '    sum += i',
+      '  sum',
+      'const big = counted(20_000)',
+      'fn uses() -> Int: big',
+    ].join('\n');
+    const root = project({ 'a.test.ista': source });
+    const { program } = testProgramOf(root, [], await loadedSideRunner());
+    diagnose(program);
+    const fromSnapshot = (...args: readonly string[]) =>
+      istaWith({ localRepositories: true, snapshot: program }, root, 'test', ...args);
+    expect((await fromSnapshot()).code).toBe(0);
+    const cold = await ista(root, 'test', '--constant-fuel', '50');
+    expect(cold.err).toContain('error 5972');
+    expect(await fromSnapshot('--constant-fuel', '50')).toEqual(cold);
   });
 });

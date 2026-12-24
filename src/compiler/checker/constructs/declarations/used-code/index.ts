@@ -19,6 +19,11 @@
  *   there wait alike.
  * - **Endless instantiation is judged over every function run so far**, before lowering makes an
  *   instance: following one never ends (expansion/functions.ts).
+ * - **A check uses a dependency's code by what may run** (`useReachable`), lowering nothing: what
+ *   used items call, every function they name, any over a type used that a member's name may mean, and
+ *   every one a trait could call on such a type, as a disposal, a conversion to `any` or a codec does. What
+ *   it can't tell unused counts as used, a type the language or the std gives among it: it may
+ *   report a mistake a build wouldn't meet, never pass one it would.
  * - **The std's items are never checked by rule**, as no compile checks the std whole; what checking
  *   the program's own items finds there is reported, whichever item it stands in.
  * - Every note is read once, over one set of walked entries, so checking item by item costs what
@@ -26,8 +31,8 @@
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
@@ -51,6 +56,7 @@ import type { KeyedDeclaration } from '../../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../../surface/used-code.ts';
 import type { Expansion } from '../expansion/functions.ts';
 import type { NotedChecks } from '../noted-checks/index.ts';
+import { declaredItemsIn } from './declared-items.ts';
 import {
   isMistakenText,
   itemAt,
@@ -103,7 +109,13 @@ export class UsedCode implements UsedCodeQueries {
   readonly #mistaken = new Set<Declaration>();
   /** The functions items used run, at any depth, whose instantiations are known to end. */
   readonly #run = new Set<FunctionDeclaration>();
+  /** The functions items used name, which a build uses only where lowering asks for them. */
+  readonly #functionsNamed = new Set<FunctionDeclaration>();
+  /** The names items used give members, any of which may be a function's. */
+  readonly #membersNamed = new Set<string>();
   readonly #textMistakes = new Map<ModuleId, readonly TextMistake[]>();
+  /** The modules whose items are checked as they are used: all but the std's. */
+  readonly #byUse: readonly ModuleId[];
   readonly #choices: UnreadChoices;
   /** What the constants used ran, to be used with them. */
   #constantsRan: UsedItem[] = [];
@@ -118,15 +130,30 @@ export class UsedCode implements UsedCodeQueries {
     this.#program = program;
     this.#checks = checks;
     const modules = [...program.modules.keys()];
-    this.#choices = new UnreadChoices(
-      checks.checker,
-      modules,
-      modules.filter((module) => !this.#isStd(module)),
-    );
+    this.#byUse = modules.filter((module) => !this.#isStd(module));
+    this.#choices = new UnreadChoices(checks.checker, modules, this.#byUse);
   }
 
   readonly use = (...declarations: readonly (KeyedDeclaration | Declaration)[]): void => {
     this.#useWhole(declarations.map((declaration) => this.#itemOf(declaration)));
+  };
+
+  readonly useReachable = (...declarations: readonly Declaration[]): void => {
+    const declared = declaredItemsIn(this.#checks.checker, this.#byUse);
+    // A type the language or the std gives may be used with no item naming it.
+    const mayBeUsed = (type: SyntaxNode | undefined) =>
+      type === undefined || this.#isUsed(type) || !declared.holds(type);
+    let pending: readonly (KeyedDeclaration | Declaration)[] = declarations;
+    while (pending.length > 0) {
+      this.use(...pending);
+      const witnesses = this.#choices.witnessesOver(mayBeUsed);
+      const members = [...this.#membersNamed]
+        .flatMap(declared.functionsNamed)
+        .filter((each) => this.#choices.isOver(this.#itemOf(each).module, each, mayBeUsed));
+      pending = [...this.#run, ...this.#functionsNamed, ...members, ...witnesses].filter(
+        (each) => !this.#used.has(this.#itemOf(each).item),
+      );
+    }
   };
 
   /** Uses `items`, and everything using them uses in turn. */
@@ -169,12 +196,10 @@ export class UsedCode implements UsedCodeQueries {
   };
 
   readonly diagnostics = () => {
-    const used: ReadonlySet<SyntaxNode> = this.#used;
-    const isUsed = (node: SyntaxNode) => used.has(node);
     for (
-      let passed = this.#choices.passedOver(isUsed);
+      let passed = this.#choices.passedOver(this.#isUsed);
       passed.length > 0;
-      passed = this.#choices.passedOver(isUsed)
+      passed = this.#choices.passedOver(this.#isUsed)
     ) {
       this.#useWhole(passed);
     }
@@ -186,6 +211,9 @@ export class UsedCode implements UsedCodeQueries {
     }
     return this.#placed(this.#found);
   };
+
+  readonly #isUsed = (node: SyntaxNode): boolean =>
+    (this.#used as ReadonlySet<SyntaxNode>).has(node);
 
   readonly diagnosticsBeside = () => this.#placed([...this.#beside.values()].flat());
 
@@ -290,6 +318,12 @@ export class UsedCode implements UsedCodeQueries {
         named.set(entity, node.text);
       }
     }
+    for (const each of [...named.keys()].flatMap(overloadsOf)) {
+      this.#functionsNamed.add(each);
+    }
+    for (const each of members) {
+      this.#membersNamed.add(each);
+    }
     // A member's name may be a function's, called as a method.
     const called = [...members].flatMap((name) =>
       this.#choices
@@ -353,6 +387,11 @@ export class UsedCode implements UsedCodeQueries {
       ]),
     );
   }
+}
+
+/** The functions `entity` names. */
+function overloadsOf(entity: Entity): readonly FunctionDeclaration[] {
+  return entity.kind === 'functions' ? entity.overloads : [];
 }
 
 /** The node declaring what `entity` names; none for what is no item, and for functions (the banner). */

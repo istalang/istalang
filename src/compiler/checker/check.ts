@@ -109,8 +109,8 @@ export interface Checker {
   /** Every diagnostic of checking `module`, which checks all of its declarations. */
   readonly diagnosticsOf: (module: ModuleId) => readonly Diagnostic<Span, ModuleId>[];
   /**
-   * The diagnostics in `module` that checking each module of `from` whole reached: what those
-   * modules use of it, checked no further than that use.
+   * The diagnostics in `module` that checking each module of `from` whole reached: no rule over
+   * whole items of `module` is run, so it is for the std's modules, which their own tests check.
    */
   readonly diagnosticsReachedIn: (
     module: ModuleId,

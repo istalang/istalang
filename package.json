@@ -78,11 +78,11 @@
     "profile:analyze": "node scripts/profile/analyze.ts",
     "profile:allocations": "node scripts/profile/allocations.ts",
     "profile:suite": "vitest run --project quick --config scripts/profile/suite-profile.config.ts",
-    "verify": "npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run build && npm run test:std && npm run site",
+    "verify": "npm run build && npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run test:std && npm run site",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
-    "cohesion": "if command -v tsm >/dev/null; then tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
-    "citations": "if command -v tsm >/dev/null; then stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }; else echo 'citations: skipped, no tsm on PATH'; fi",
+    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion",
+    "citations": "stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
@@ -90,6 +90,7 @@
     "site": "npm run build --workspace website"
   },
   "devDependencies": {
+    "@arash16/tsm": "0.1.1",
     "@biomejs/biome": "2.6.2",
     "@types/node": "22.20.5",
     "@types/semver": "7.8.0",

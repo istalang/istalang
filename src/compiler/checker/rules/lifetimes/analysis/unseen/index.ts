@@ -64,7 +64,8 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
   if (call?.unseen === true && call.confined !== true) {
     analysis.unseen = true;
   }
-  const { reached, held, all } = unseenReach(analysis, state, call);
+  const { reached, all } = unseenReach(analysis, state, call);
+  const held = heldByWords(analysis, state, call);
   if (call?.openingsNoted !== true) {
     noteUnseenOpenings(analysis, state, call);
   }
@@ -90,10 +91,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
   }
 }
 
-/**
- * What code nobody sees may reach (`reached`), those of it it may only read (`held`), and whether it
- * reaches everything escaped (`all`).
- */
+/** What code nobody sees may reach (`reached`), and whether it reaches everything escaped (`all`). */
 function unseenReach(analysis: BodyAnalysis, state: FlowState, call: UnseenCall | undefined) {
   const all =
     call === undefined ||
@@ -104,7 +102,7 @@ function unseenReach(analysis: BodyAnalysis, state: FlowState, call: UnseenCall 
       ...(call === undefined ? [] : accessFrom(analysis, state, call)),
     ].filter((node) => analysis.nodes.isTracked(node) && state.reach.isLive(node)),
   );
-  return { reached, held: heldByWords(analysis, state, call), all };
+  return { reached, all };
 }
 
 /** Notes what code nobody sees may open of the state it reaches (copy-openings/index.ts). */

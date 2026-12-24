@@ -3,9 +3,6 @@
   // `vscode` is the editor's own module, given to the VS Code client at run time (its types come
   // from @types/vscode), so no package can list it.
   "ignoreDependencies": ["vscode"],
-  // `tsm` (ts-refactor) is a global tool, not a dependency: `npm run cohesion` runs it when it is on
-  // PATH and skips the scan otherwise.
-  "ignoreBinaries": ["tsm"],
   // A scenario's host module is loaded by its path, as `ista run --host` loads one.
   "ignoreFiles": ["test/golden/scenarios/*.host.mjs"],
   "workspaces": {

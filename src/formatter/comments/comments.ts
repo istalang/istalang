@@ -11,7 +11,7 @@
 
 import { builders, utils } from 'prettier/doc';
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
-import { lineMapOf, lineStartAt, splitLines } from '../../foundation/text/line-map.ts';
+import { lineMapOf, splitLines, startsLine } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 
@@ -37,11 +37,10 @@ export interface CommentsOf {
 /** `comment` as its source shows it. */
 export function describeComment(source: SourceText, comment: Comment): PlacedComment {
   const { text } = source;
-  const lineStart = lineStartAt(text, comment.span.start);
   return {
     span: comment.span,
     text: textOf(source, comment.span),
-    ownLine: text.slice(lineStart, comment.span.start).trim() === '',
+    ownLine: startsLine(text, comment.span.start),
     blankBefore: hasBlankLine(text, whitespaceStart(text, comment.span.start), comment.span.start),
     blankAfter: hasBlankLine(text, comment.span.end, whitespaceEnd(text, comment.span.end)),
   };

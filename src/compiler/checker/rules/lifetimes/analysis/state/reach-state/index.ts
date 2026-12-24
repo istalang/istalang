@@ -21,55 +21,51 @@
  *   types (via.ts); a pair derived through one is through it too (`through`), and a cell's every
  *   pair is through it. Any other way of adding a pair makes it plain for good. The copy demands
  *   read the trace (../../copy-openings/holders.ts).
+ * - **Related by the row** (traced-row.ts): what an update adds to a node it adds at once, not a
+ *   pair at a time.
  * - Mutable, so one operation's update is no copy; the runner copies at each block's start
  *   (`clone`), and paths join by union.
  */
 
 import type { NodeId } from '../node-numbering.ts';
-import { type Allowed, anything } from './allowed.ts';
+import { type Allowed, AllowedRows, anything } from './allowed.ts';
 import { NodeNumbering } from './node-numbering.ts';
-import { NodeRelation } from './node-relation.ts';
-import { holdVia, TracedRelation } from './traced-relation.ts';
-import { type Trace, through, throughCell, type Via } from './via.ts';
+import { Relations } from './relations.ts';
+import { holdVia, type TracedRelation } from './traced-relation.ts';
+import { eitherRow, rowOf, rowThrough, rowWithin, type TracedRow } from './traced-row.ts';
+import { type Trace, through, type Via } from './via.ts';
 
 export class ReachState {
   readonly #numbering: NodeNumbering;
-  readonly #reach: TracedRelation;
-  readonly #alias: TracedRelation;
-  readonly #share: TracedRelation;
-  readonly #wholes: NodeRelation;
-  readonly #moved: NodeRelation;
+  readonly #relations: Relations;
   readonly #escaped = new Set<NodeId>();
   readonly #leaked = new Set<NodeId>();
   readonly #live = new Set<NodeId>();
 
-  readonly #allowed: Allowed;
+  readonly #allowed: AllowedRows;
 
-  /** A state relating nothing; its copies and joins share `numbering`, one per analysis. */
-  constructor(allowed: Allowed = anything, numbering = new NodeNumbering()) {
-    this.#allowed = allowed;
+  /** Its copies and joins share `numbering` and what its types allow, one of each per analysis. */
+  private constructor(numbering: NodeNumbering, allowed: AllowedRows) {
     this.#numbering = numbering;
-    this.#reach = new TracedRelation(numbering);
-    this.#alias = new TracedRelation(numbering);
-    this.#share = new TracedRelation(numbering);
-    this.#wholes = new NodeRelation(numbering);
-    this.#moved = new NodeRelation(numbering);
+    this.#allowed = allowed;
+    this.#relations = new Relations(numbering, allowed);
+  }
+
+  /** A state of an analysis's own, relating nothing. */
+  static relatingNothing(allowed: Allowed = anything): ReachState {
+    const numbering = new NodeNumbering();
+    return new ReachState(numbering, new AllowedRows(allowed, numbering));
   }
 
   clone(): ReachState {
-    const copy = new ReachState(this.#allowed, this.#numbering);
+    const copy = new ReachState(this.#numbering, this.#allowed);
     copy.join(this);
     return copy;
   }
 
-  /** Joins `other`, a state of the same analysis, in; whether anything was added. */
-  join(other: ReachState): boolean {
-    const before = this.size();
-    this.#reach.join(other.#reach);
-    this.#alias.join(other.#alias);
-    this.#share.join(other.#share);
-    this.#wholes.join(other.#wholes);
-    this.#moved.join(other.#moved);
+  /** Joins `other`, a state of the same analysis, in. */
+  join(other: ReachState): void {
+    this.#relations.join(other.#relations);
     for (const each of other.#escaped) {
       this.#escaped.add(each);
     }
@@ -79,21 +75,11 @@ export class ReachState {
     for (const each of other.#live) {
       this.#live.add(each);
     }
-    return this.size() !== before;
   }
 
   /** How many facts the state holds; it only grows along a path's joins. */
   size(): number {
-    return (
-      this.#reach.size() +
-      this.#alias.size() +
-      this.#share.size() +
-      this.#wholes.size() +
-      this.#moved.size() +
-      this.#escaped.size +
-      this.#leaked.size +
-      this.#live.size
-    );
+    return this.#relations.size() + this.#escaped.size + this.#leaked.size + this.#live.size;
   }
 
   isLive(node: NodeId): boolean {
@@ -118,15 +104,15 @@ export class ReachState {
   }
 
   reaches(from: NodeId, to: NodeId): boolean {
-    return this.#reach.has(from, to);
+    return this.#relations.reach.has(from, to);
   }
 
   aliases(first: NodeId, second: NodeId): boolean {
-    return first === second || this.#alias.has(first, second);
+    return first === second || this.#relations.alias.has(first, second);
   }
 
   shares(first: NodeId, second: NodeId): boolean {
-    return first === second || this.#share.has(first, second);
+    return first === second || this.#relations.share.has(first, second);
   }
 
   /**
@@ -138,7 +124,7 @@ export class ReachState {
     return (
       this.aliases(value, whole) ||
       this.reaches(value, whole) ||
-      [whole, ...this.aliasesOf(whole)].some((each) => this.#wholes.has(value, each)) ||
+      [whole, ...this.aliasesOf(whole)].some((each) => this.#relations.wholes.has(value, each)) ||
       (this.shares(value, whole) && !this.reaches(whole, value))
     );
   }
@@ -146,16 +132,11 @@ export class ReachState {
   /** `part` may be read out of `whole`: of what `whole` and its aliases are, and were read out of. */
   addWhole(part: NodeId, whole: NodeId): void {
     for (const each of [whole, ...this.aliasesOf(whole)]) {
-      if (each !== part && this.#allowed.whole(each)) {
-        this.#wholes.add(part, each);
+      if (each !== part && this.#allowed.allowsWhole(each)) {
+        this.#relations.wholes.add(part, each);
       }
-      this.#carry(part, each);
+      this.#relations.carry(part, each);
     }
-  }
-
-  /** `node` comes to reach or hold `other`: what that was read out of, `node` holds some of. */
-  #carry(node: NodeId, other: NodeId): void {
-    this.#wholes.addAllOf(node, other);
   }
 
   /** Whether `value` may reach or be what `holder` holds directly: writing it in closes a cycle. */
@@ -176,38 +157,36 @@ export class ReachState {
 
   /** What `first` shares with `second` through (via.ts); none where plain. */
   sharedVia(first: NodeId, second: NodeId): Via {
-    return this.#share.viaOf(first, second);
+    return this.#relations.share.viaOf(first, second);
   }
 
   /** What `from` reaches `to` through (via.ts); none where plain. */
   reachedVia(from: NodeId, to: NodeId): Via {
-    return this.#reach.viaOf(from, to);
+    return this.#relations.reach.viaOf(from, to);
   }
 
   #holdVia(holder: NodeId, node: NodeId): Via {
-    return holdVia({ alias: this.#alias, reach: this.#reach }, holder, node);
+    return holdVia(this.#relations, holder, node);
   }
 
   /** The nodes `node` may reach. */
   reachedFrom(node: NodeId): readonly NodeId[] {
-    return this.#reach.targets(node);
+    return this.#relations.reach.targets(node);
   }
 
   /** The nodes `node` may alias. */
   aliasesOf(node: NodeId): readonly NodeId[] {
-    return this.#alias.targets(node);
+    return this.#relations.alias.targets(node);
   }
 
   /** The nodes `node` may share with. */
   sharesOf(node: NodeId): readonly NodeId[] {
-    return this.#share.targets(node);
+    return this.#relations.share.targets(node);
   }
 
   /** Ends `node`'s value: it relates to nothing, and is no longer live. */
   kill(node: NodeId): void {
-    for (const relation of [this.#reach, this.#alias, this.#share, this.#wholes, this.#moved]) {
-      relation.delete(node);
-    }
+    this.#relations.delete(node);
     this.#escaped.delete(node);
     this.#leaked.delete(node);
     this.#live.delete(node);
@@ -220,48 +199,40 @@ export class ReachState {
   }
 
   addReach(from: NodeId, to: NodeId, via?: Via): void {
-    if ((from !== to || this.#live.has(from)) && this.#allowed.reach(from, to)) {
-      const traced = this.#throughCells(via, from);
-      this.#reach.add(from, to, traced);
-      this.addShare(from, to, traced);
-      this.#carry(from, to);
-    }
+    this.#relations.addReach(from, to, { live: this.#live.has(from), via });
   }
 
-  /** `via`, and through each of `nodes` that is a captured variable's cell (via.ts). */
-  #throughCells(via: Via, ...nodes: readonly NodeId[]): Via {
-    const cells = nodes.filter((node) => this.#allowed.cell(node));
-    return cells.length === 0 ? via : through(via, ...cells.map(throughCell));
+  #addReachRow(from: NodeId, row: TracedRow): void {
+    this.#relations.addReachRow(from, row, this.#live.has(from));
   }
 
   addAlias(first: NodeId, second: NodeId, via?: Via): void {
-    if (this.#aliased(first, second, via)) {
-      this.#carry(second, first);
+    if (this.#relations.addAlias(first, second, via)) {
+      this.#relations.carry(second, first);
     }
-  }
-
-  /**
-   * `first` and `second` alias, and `first` holds some of what `second` was read out of, where
-   * their types let them alias; whether they did.
-   */
-  #aliased(first: NodeId, second: NodeId, via?: Via): boolean {
-    if (first === second || !this.#allowed.alias(first, second)) {
-      return false;
-    }
-    const traced = this.#throughCells(via, first, second);
-    this.#alias.add(first, second, traced);
-    this.#alias.add(second, first, traced);
-    this.addShare(first, second, traced);
-    this.#carry(first, second);
-    return true;
   }
 
   addShare(first: NodeId, second: NodeId, via?: Via): void {
-    if (first !== second && this.#allowed.share(first, second)) {
-      const traced = this.#throughCells(via, first, second);
-      this.#share.add(first, second, traced);
-      this.#share.add(second, first, traced);
-    }
+    this.#relations.addShare(first, second, via);
+  }
+
+  /**
+   * `each` comes to reach `reached`, `value` or what it holds or reaches, and to share with what it
+   * shares with, all through `premise` too: what a write of `value` relates a holder to (link.ts).
+   */
+  addWritten(
+    each: NodeId,
+    value: NodeId,
+    { reached, premise }: { readonly reached: readonly NodeId[]; readonly premise: Via },
+  ): void {
+    const { alias, reach, share } = this.#relations;
+    const held = [alias.row(value), reach.row(value)].reduce(
+      eitherRow,
+      rowOf(this.#relations.bitsOf([value]), undefined),
+    );
+    this.#addReachRow(each, rowThrough(rowWithin(held, this.#relations.bitsOf(reached)), premise));
+    this.addShare(each, value, premise);
+    this.#relations.addShareRow(each, rowThrough(share.row(value), premise));
   }
 
   /** `into` is a copy of `from`: one value, related as it is. */
@@ -276,16 +247,16 @@ export class ReachState {
 
   /** Whether `part` was read out of `whole`, or out of what was read out of it. */
   isReadOutOf(part: NodeId, whole: NodeId): boolean {
-    return this.#wholes.has(part, whole);
+    return this.#relations.wholes.has(part, whole);
   }
 
   /** What `value` may have been moved out of (the banner). */
   movedOutOf(value: NodeId): readonly NodeId[] {
-    return this.#moved.targets(value);
+    return this.#relations.moved.targets(value);
   }
 
   moveOut(value: NodeId, whole: NodeId): void {
-    this.#moved.add(value, whole);
+    this.#relations.moved.add(value, whole);
   }
 
   /**
@@ -298,14 +269,14 @@ export class ReachState {
       .filter((each) => each !== into && this.#live.has(each))
       .filter((each) => !(this.reaches(each, from) || this.aliases(each, from)));
     for (const each of reached) {
-      this.addReach(into, each, this.#reach.viaOf(from, each));
-      this.addAlias(into, each, this.#reach.viaOf(from, each));
+      this.addReach(into, each, this.#relations.reach.viaOf(from, each));
+      this.addAlias(into, each, this.#relations.reach.viaOf(from, each));
     }
     for (const each of shared) {
-      this.addReach(each, into, this.#share.viaOf(from, each));
-      this.addShare(into, each, this.#share.viaOf(from, each));
+      this.addReach(each, into, this.#relations.share.viaOf(from, each));
+      this.addShare(into, each, this.#relations.share.viaOf(from, each));
     }
-    this.#moved.add(into, from);
+    this.#relations.moved.add(into, from);
   }
 
   /** `into` holds directly what `part` holds directly, as a struct or array made of it does. */
@@ -317,24 +288,19 @@ export class ReachState {
   /** What `into` gets of `part`'s relations when it holds what `part` holds directly. */
   #contained(into: NodeId, part: NodeId, apart?: ReadonlySet<NodeId>): void {
     const kept = (each: NodeId) => apart?.has(each) !== true;
+    const rowIn = (relation: TracedRelation) =>
+      this.#relations.rowWithout(relation.row(part), apart ?? new Set());
     // `into` takes what each alias was read out of before any alias takes `into`'s, so every alias
     // gets the same, whatever order they come in.
-    const aliased = this.aliasesOf(part)
-      .filter(kept)
-      .filter((each) => this.#aliased(into, each, this.#alias.viaOf(part, each)));
-    for (const each of aliased) {
-      this.#carry(each, into);
+    for (const each of this.#relations.addAliasRow(into, rowIn(this.#relations.alias))) {
+      this.#relations.carry(each, into);
     }
-    for (const each of this.reachedFrom(part).filter(kept)) {
-      this.addReach(into, each, this.#reach.viaOf(part, each));
-    }
+    this.#addReachRow(into, rowIn(this.#relations.reach));
     for (const each of [...this.#live].filter((live) => kept(live) && this.reaches(live, part))) {
-      this.addReach(each, into, this.#reach.viaOf(each, part));
+      this.addReach(each, into, this.#relations.reach.viaOf(each, part));
     }
-    for (const each of this.sharesOf(part).filter(kept)) {
-      this.addShare(into, each, this.#share.viaOf(part, each));
-    }
-    this.#moved.addAllOf(into, part);
+    this.#relations.addShareRow(into, rowIn(this.#relations.share));
+    this.#relations.moved.addAllOf(into, part);
     if (this.#escaped.has(part)) {
       this.#escaped.add(into);
     }
@@ -346,15 +312,9 @@ export class ReachState {
    */
   hold(into: NodeId, part: NodeId, via?: Via): void {
     this.addReach(into, part, via);
-    for (const each of this.reachedFrom(part)) {
-      this.addReach(into, each, through(via, this.#reach.viaOf(part, each)));
-    }
-    for (const each of this.aliasesOf(part)) {
-      this.addReach(into, each, through(via, this.#alias.viaOf(part, each)));
-    }
-    for (const each of this.sharesOf(part)) {
-      this.addShare(into, each, through(via, this.#share.viaOf(part, each)));
-    }
+    this.#addReachRow(into, rowThrough(this.#relations.reach.row(part), via));
+    this.#addReachRow(into, rowThrough(this.#relations.alias.row(part), via));
+    this.#relations.addShareRow(into, rowThrough(this.#relations.share.row(part), via));
   }
 
   /**
@@ -364,7 +324,7 @@ export class ReachState {
    */
   share(into: NodeId, node: NodeId, via?: Via): void {
     this.addShare(into, node, via);
-    this.#carry(into, node);
+    this.#relations.carry(into, node);
     for (const each of this.#live) {
       if (each !== into && (this.reaches(each, node) || this.aliases(each, node))) {
         this.addShare(into, each, through(via, this.#holdVia(each, node)));
@@ -390,14 +350,14 @@ export class ReachState {
     this.addReach(from, into);
     this.addWhole(into, from);
     for (const each of reached) {
-      this.addReach(into, each, this.#reach.viaOf(from, each));
-      this.addAlias(into, each, this.#reach.viaOf(from, each));
+      this.addReach(into, each, this.#relations.reach.viaOf(from, each));
+      this.addAlias(into, each, this.#relations.reach.viaOf(from, each));
     }
     for (const each of sharing) {
-      this.addReach(each, into, this.#share.viaOf(each, from));
+      this.addReach(each, into, this.#relations.share.viaOf(each, from));
     }
     for (const each of shared) {
-      this.addShare(into, each, this.#share.viaOf(from, each));
+      this.addShare(into, each, this.#relations.share.viaOf(from, each));
     }
     if (this.#escaped.has(from)) {
       this.#escaped.add(into);

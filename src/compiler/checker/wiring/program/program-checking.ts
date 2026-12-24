@@ -36,7 +36,8 @@ export function startFrom(program: Program, from: () => Program): void {
 export interface CheckProgramOptions {
   /**
    * An earlier snapshot, whose checker's entries this one takes over, if that checker was made,
-   * wherever what they read answers alike (incremental-checking.md §1).
+   * wherever what they read answers alike (incremental-checking.md §1). One made with another
+   * `evaluatorOf` gives none: what it holds of constants' calls is its evaluator's answer.
    */
   readonly previous?: Program | undefined;
   readonly tentative?: CheckerOptions['tentative'];
@@ -58,7 +59,11 @@ export function checkProgram(
     if (program.sideRunner !== undefined && evaluatorOf === undefined) {
       unreachable("A program with a side runner is checked through compile.ts's `checkerOf`.");
     }
-    const options = { ...takenOver(program, { previous, tentative }), observe, evaluatorOf };
+    const options = {
+      ...takenOver(program, { previous, tentative, evaluatorOf }),
+      observe,
+      evaluatorOf,
+    };
     return { checker: new ProgramChecker(program, options), evaluatorOf };
   });
   if (evaluatorOf !== undefined && made.evaluatorOf !== evaluatorOf) {
@@ -70,10 +75,14 @@ export function checkProgram(
 /** The checker `program`'s takes over from, and whether that one keeps its own previous. */
 function takenOver(
   program: Program,
-  { previous, tentative }: Pick<CheckProgramOptions, 'previous' | 'tentative'>,
+  { previous, tentative, evaluatorOf }: Omit<CheckProgramOptions, 'observe'>,
 ): Pick<CheckerOptions, 'previous' | 'tentative'> {
+  const madeAlike = (other: Program | undefined) => {
+    const made = other && checkers.get(other);
+    return made?.evaluatorOf === evaluatorOf ? made?.checker : undefined;
+  };
   const start = previous === undefined ? starts.get(program)?.() : undefined;
   return start === undefined
-    ? { previous: previous && checkers.get(previous)?.checker, tentative }
-    : { previous: checkers.get(start)?.checker, tentative: true };
+    ? { previous: madeAlike(previous), tentative }
+    : { previous: madeAlike(start), tentative: true };
 }

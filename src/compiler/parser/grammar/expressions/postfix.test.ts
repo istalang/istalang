@@ -50,6 +50,14 @@ describe('type arguments (§8.1)', () => {
     ['a < B > (c)', `(Call (TypeApplication a [${named('B')}]) [c])`],
     ['a + f<T>(x)', `(Binary a + (Call (TypeApplication f [${named('T')}]) [x]))`],
     ['xs.map<Int>(f)', `(Call (TypeApplication (MemberAccess xs map) [${named('Int')}]) [f])`],
+    [
+      'f().map<Int>(g)',
+      `(Call (TypeApplication (MemberAccess (Call f []) map) [${named('Int')}]) [g])`,
+    ],
+    [
+      'xs[0].map<Int>(g)',
+      `(Call (TypeApplication (MemberAccess (Index xs 0) map) [${named('Int')}]) [g])`,
+    ],
     ['a < 1 > (b)', '(Call (TypeApplication a [(LiteralType 1)]) [b])'],
     ['a < -1 > (b)', '(Call (TypeApplication a [(LiteralType (Unary - 1))]) [b])'],
     [
@@ -81,6 +89,12 @@ describe('type arguments (§8.1)', () => {
     ['(a < 1) > (c)', '(Binary (Parenthesized (Binary a < 1)) > (Parenthesized c))'],
     ['a < 1.5 > (c)', '(ChainedComparison [a 1.5 (Parenthesized c)] [< >])'],
     ['a < b + c > (d)', '(ChainedComparison [a (Binary b + c) (Parenthesized d)] [< >])'],
+    ['f() < B > (c)', '(ChainedComparison [(Call f []) B (Parenthesized c)] [< >])'],
+    [
+      'f().a < b > (c)',
+      '(ChainedComparison [(MemberAccess (Call f []) a) b (Parenthesized c)] [< >])',
+    ],
+    ['f(g().a < B, C > d)', '(Call f [(Binary (MemberAccess (Call g []) a) < B) (Binary C > d)])'],
     ['f() < b > (c)', '(ChainedComparison [(Call f []) b (Parenthesized c)] [< >])'],
     ['a < b > (c)', '(ChainedComparison [a b (Parenthesized c)] [< >])'],
     ['a < b | c > (d)', '(ChainedComparison [a (Binary b | c) (Parenthesized d)] [< >])'],

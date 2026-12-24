@@ -67,6 +67,13 @@ const version = 1;
 export const legendFormat = defineFormat('istalang-legend', version, legend);
 
 const legends = new WeakMap<ProgramKeys, Legend>();
+const legendTexts = new WeakMap<Legend, string>();
+
+/** The text a store keeps of a program's legend, written once however many runtimes deploy it. */
+export function legendTextOf(tables: RunTables, keys: ProgramKeys): string {
+  const its = legendOf(tables, keys);
+  return memo(legendTexts, its, () => legendFormat.write(its));
+}
 
 /** The legend of the program of `tables` and `keys`. */
 export function legendOf(tables: RunTables, keys: ProgramKeys): Legend {

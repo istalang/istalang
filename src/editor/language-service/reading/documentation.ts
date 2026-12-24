@@ -19,7 +19,8 @@ import type { Denotation } from '../../../compiler/checker/surface/denotation.ts
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
-import { lineMapOf } from '../../../foundation/text/line-map.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
+import { lineMapOf, startsLine } from '../../../foundation/text/line-map.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { declaringNameOf, declaringNodeOf } from './declaring-node.ts';
 import { importedModule } from './namespaces.ts';
@@ -71,23 +72,34 @@ const commentMark = /^# ?/u;
 /** The comments of `tree` right above `node` (banner), one line each. */
 export function commentsAbove(tree: SyntaxTree, node: SyntaxNode): string | undefined {
   const { source } = tree;
-  const lines = lineMapOf(source);
-  const ownLine = (offset: number) => {
-    const { line } = lines.positionAt(offset);
-    return textOf(source, { start: lines.lineSpan(line).start, end: offset }).trim() === '';
-  };
   const { start } = extentIn(tree, node);
-  if (!ownLine(start)) {
+  if (!startsLine(source.text, start)) {
     return undefined;
   }
-  const byLine = new Map(
-    tree.comments
-      .filter(({ span }) => ownLine(span.start))
-      .map(({ span }) => [lines.positionAt(span.start).line, textOf(source, span)]),
-  );
+  const byLine = ownLineComments(tree);
   const block: string[] = [];
-  for (let line = lines.positionAt(start).line - 1; byLine.has(line); line -= 1) {
+  for (let line = lineMapOf(source).positionAt(start).line - 1; byLine.has(line); line -= 1) {
     block.unshift((byLine.get(line) ?? '').replace(commentMark, ''));
   }
   return block.length === 0 ? undefined : block.join('\n');
+}
+
+const ownLines = new WeakMap<SyntaxTree, ReadonlyMap<number, string>>();
+
+/**
+ * The comments of `tree` on a line of their own, by line, read once a tree: a completion list asks
+ * what documents each declaration it offers.
+ */
+function ownLineComments(tree: SyntaxTree): ReadonlyMap<number, string> {
+  const { source, comments } = tree;
+  return memo(
+    ownLines,
+    tree,
+    () =>
+      new Map(
+        comments
+          .filter(({ span }) => startsLine(source.text, span.start))
+          .map(({ span }) => [lineMapOf(source).positionAt(span.start).line, textOf(source, span)]),
+      ),
+  );
 }

@@ -11,6 +11,7 @@ import { LoweredMistake } from './lowering/declared-types.ts';
 import {
   asInRelease,
   hasErrors,
+  type ModuleDiagnostics,
   moduleDiagnostics,
   type ProgramDiagnostics,
 } from './module-diagnostics.ts';
@@ -86,12 +87,29 @@ function usedDiagnostics(
   return new Map(
     [...program.modules.keys()].map((id) => [
       id,
-      moduleDiagnostics(
-        program,
-        id,
-        [...(checked.get(id) ?? []), ...constantDiagnosticsOf(id)],
-        (span) => used.covers(id, span),
-      ),
+      diagnosticsUsedIn(program, id, { used, checked, inConstants: constantDiagnosticsOf(id) }),
     ]),
+  );
+}
+
+/**
+ * Module `id`'s diagnostics of the code `used` holds: those among `checked`, the checker's there,
+ * and `inConstants`, what the app's checks of its constants report.
+ */
+export function diagnosticsUsedIn(
+  program: Program,
+  id: ModuleId,
+  {
+    used,
+    checked,
+    inConstants,
+  }: {
+    readonly used: Pick<UsedCode, 'covers'>;
+    readonly checked: ReturnType<UsedCode['diagnostics']>;
+    readonly inConstants: readonly Diagnostic<Span, ModuleId>[];
+  },
+): ModuleDiagnostics {
+  return moduleDiagnostics(program, id, [...(checked.get(id) ?? []), ...inConstants], (span) =>
+    used.covers(id, span),
   );
 }

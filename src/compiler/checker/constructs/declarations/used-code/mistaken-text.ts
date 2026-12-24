@@ -6,6 +6,9 @@
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { lastIndexAtMost } from '../../../../../foundation/structures/collections/sorted.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import type { Span } from '../../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import { isModuleDirective } from '../../../../syntax/declarations/module-directives.ts';
@@ -48,11 +51,23 @@ export function itemHolding(
 
 /** The item of `tree` holding `offset`: any but its imports and re-exports. */
 export function itemAt(tree: SyntaxTree, offset: number): Declaration | undefined {
-  return tree.root.items.find((item): item is Declaration => {
-    if (item.kind === 'Invalid' || isModuleDirective(item)) {
-      return false;
-    }
-    const { start, end } = extentIn(tree, item);
-    return start <= offset && offset < end;
-  });
+  const extents = extentsIn(tree);
+  const found = extents[lastIndexAtMost(extents, ({ start }) => start, offset)];
+  return found !== undefined && offset < found.end ? found.item : undefined;
+}
+
+/** An item, and what of its tree's text it covers. */
+interface ItemExtent extends Span {
+  readonly item: Declaration;
+}
+
+const extentsOfTrees = new WeakMap<SyntaxTree, readonly ItemExtent[]>();
+
+/** The items of `tree` but its imports and re-exports, in the order they stand. */
+function extentsIn(tree: SyntaxTree): readonly ItemExtent[] {
+  return memo(extentsOfTrees, tree, () =>
+    tree.root.items.flatMap((item) =>
+      item.kind === 'Invalid' || isModuleDirective(item) ? [] : [{ item, ...extentIn(tree, item) }],
+    ),
+  );
 }

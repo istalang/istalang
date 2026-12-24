@@ -27,7 +27,7 @@ import { ReachState } from './reach-state/index.ts';
  */
 export function entryState(analysis: BodyAnalysis): FlowState {
   const { nodes } = analysis;
-  const reach = new ReachState(allowedBy(nodes, analysis.context.facts.pairs));
+  const reach = ReachState.relatingNothing(allowedBy(nodes, analysis.context.facts.pairs));
   const tracked = nodes.inputs.filter(
     (slot) => slot.input.kind !== 'invocation' && nodes.isTracked(slot.node),
   );

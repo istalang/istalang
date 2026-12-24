@@ -40,7 +40,7 @@ export function through(...premises: readonly Via[]): Via {
 }
 
 /** What one pair is through, by two ways of relating it, neither plain: either's. */
-export function joined(first: Trace, second: Trace): Trace {
+function joined(first: Trace, second: Trace): Trace {
   return {
     clones: new Set([...first.clones, ...second.clones]),
     cells: new Set([...first.cells, ...second.cells]),

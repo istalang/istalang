@@ -22,7 +22,13 @@ import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { isReceiverMatch, type Matching } from '../../matching.ts';
-import { fillingOf, loweredTypes, type Ranging, sameMember } from '../../settling/fillings.ts';
+import {
+  type Filling,
+  fillingOf,
+  loweredTypes,
+  type Ranging,
+  sameMember,
+} from '../../settling/fillings.ts';
 import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds/index.ts';
@@ -134,8 +140,20 @@ export class VariableBinding {
     return this.#added(upper, this.#target.store.relate(lower, upper));
   }
 
-  /** Bounds `variable` exactly by `given`; `Never` bounds nothing but is noted. */
+  /**
+   * Bounds `variable` exactly by `given`; `Never` bounds nothing but is noted. A variable and the
+   * parameter ranging over literals it must be, as an array literal's items and the `K` of
+   * `Array<K>`, bound each other instead, so the parameter is given the literals written and
+   * settles first (../../settling/settle-order.ts).
+   */
   equal(variable: OpenKey, given: Type): boolean {
+    if (given.kind === 'variable' && this.#givesLiterals(variable, given.variable)) {
+      const { store } = this.#target;
+      return this.#added(
+        variable,
+        store.relate(given.variable, variable) && store.relate(variable, given.variable),
+      );
+    }
     if (isPrimitive(given, 'Never') && !isPack(openKeyType(variable))) {
       this.metNever(variable);
       return true;
@@ -174,6 +192,16 @@ export class VariableBinding {
       default:
         return joinOf(types, joining);
     }
+  }
+
+  /** Whether one of `first` and `second` ranges over literals, the other giving it what it holds. */
+  #givesLiterals(first: OpenKey, second: OpenKey): boolean {
+    return this.rangesOverLiterals(first) !== this.rangesOverLiterals(second);
+  }
+
+  /** Whether `variable` keeps the literals it is given, ranging over some or one of them. */
+  rangesOverLiterals(variable: OpenKey): boolean {
+    return this.#rangingOf(variable) !== 'anyType';
   }
 
   /** What the type parameter `variable` stands for ranges over (../../settling/fillings.ts). */
@@ -219,12 +247,32 @@ export class VariableBinding {
   }
 
   /**
-   * What `given` fills `variable` with (../../settling/fillings.ts), several members noted as such.
+   * `bound`, which a variable below hands `variable`, as it fills it: a member parameter by the
+   * member it is, so `base(id(x))` for an `x: 1` and a `T in Int | String` gives `T` the `Int`
+   * `base(x)` does. One that fills it with nothing is handed as it is, for settling to refuse.
    */
+  handed(variable: OpenKey, bound: LowerBound): LowerBound {
+    if (this.#memberUnionOf(variable) === undefined) {
+      return bound;
+    }
+    const filling = this.#fillingOf(variable, bound.type);
+    return filling.kind === 'fills' ? { ...bound, type: filling.type, fresh: false } : bound;
+  }
+
+  /** The type `given` fills `variable` with (`#fillingOf`), several members noted as such. */
   #filling(variable: OpenKey, given: Type): Type | undefined {
+    const filling = this.#fillingOf(variable, given);
+    if (filling.kind === 'severalMembers') {
+      this.#target.notes.severalGiven(variable, given);
+    }
+    return filling.kind === 'fills' ? filling.type : undefined;
+  }
+
+  /** What `given` fills `variable` with (../../settling/fillings.ts). */
+  #fillingOf(variable: OpenKey, given: Type): Filling {
     const { fitting } = this.#target;
     const union = this.#memberUnionOf(variable);
-    const filling = fillingOf(
+    return fillingOf(
       variable,
       given,
       union === undefined
@@ -232,10 +280,6 @@ export class VariableBinding {
         : substitute(union, this.#target.tentative(openKeysIn(union)), fitting),
       fitting,
     );
-    if (filling.kind === 'severalMembers') {
-      this.#target.notes.severalGiven(variable, given);
-    }
-    return filling.kind === 'fills' ? filling.type : undefined;
   }
 
   /** The union a member parameter's variable stands for one member of, as the variable carries it. */

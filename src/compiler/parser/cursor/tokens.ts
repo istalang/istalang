@@ -1,6 +1,7 @@
 /** Lookahead over the scanned prefix. Both a completed file and a grammar-directed scan keep a
  * flat token list, with an end token for lookahead past the input. */
 import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
+import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 
 export interface Indentation {
@@ -8,6 +9,16 @@ export interface Indentation {
   readonly unclosedEnds: ReadonlyMap<number, number>;
   readonly columnOf: (token: Token) => number;
 }
+
+/** What stands in for the next token where a line break ends the current construct. */
+interface LineBreak {
+  readonly kind: 'lineBreak';
+  /** Empty, just after the last token consumed. */
+  readonly span: Span;
+}
+
+/** What the next token reads as where the cursor stands. */
+export type CursorToken = Token | LineBreak;
 
 /** Whether `kind` ends the line: a line break, or the end of the text, which ends its last line. */
 export function endsLine(kind: TokenKind | 'lineBreak'): boolean {

@@ -61,7 +61,7 @@ const tests = [
 
 /**
  * FormBuilder's schema type tests are checked by tsc, never run: `form-spec.test.ts` holds forms
- * that must type-check or fail to (test/examples.slow.test.ts).
+ * that must type-check or fail to (test/examples/form-builder.slow.test.ts).
  */
 const typeTests = ['examples/FormBuilder/form-builder/schema/**'];
 

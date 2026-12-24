@@ -1,0 +1,12 @@
+#@ spec: §8.1
+# Type arguments after a member of a value that names no function are a mistake there, as after a
+# name (5508), and those a method can't take are the call's.
+
+struct Source { n: Int }
+fn typed<T>(self: Source, value: T) -> T: value
+fn make() -> Source: Source{n: 1}
+
+fn field() -> Int: make().n<Int>
+#~^ 5508 `make().n`
+fn method() -> Int: make().typed<Int, String>(1)
+#~^ 5020 `make().typed<Int, String>(1)`

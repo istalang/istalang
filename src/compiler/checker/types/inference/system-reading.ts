@@ -49,6 +49,11 @@ export interface SystemReading {
   readonly boundsOf: (variable: OpenKey) => VariableBounds;
   /** The variables `variable` is related to (system/bounding/bounds/index.ts). */
   readonly relatedOf: (variable: OpenKey) => Related;
+  /**
+   * Whether `variable` stands for a parameter ranging over literals, some or one of them, which keeps
+   * those it is given (settling/fillings.ts `Ranging`).
+   */
+  readonly rangesOverLiterals: (variable: OpenKey) => boolean;
   /** The type `lower` bounds of `variable` join to (settling/fillings.ts). */
   readonly join: (
     variable: OpenKey,
@@ -406,6 +411,7 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     join: reading.join,
     fallbackOf: reading.fallbackOf,
     relatedOf: reading.relatedOf,
+    rangesOverLiterals: reading.rangesOverLiterals,
   };
 }
 

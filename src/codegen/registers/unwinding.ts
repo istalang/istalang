@@ -75,7 +75,7 @@ function unwoundRegisters(
     states[at] !== undefined && mayPanic(code, subject) ? [states[at]] : [],
   );
   return code.registers.flatMap((_, register) =>
-    lends.has(register) || (owning(register) && panicking.some((state) => state[register] === true))
+    lends.has(register) || (owning(register) && panicking.some((state) => state.has(register)))
       ? [register]
       : [],
   );

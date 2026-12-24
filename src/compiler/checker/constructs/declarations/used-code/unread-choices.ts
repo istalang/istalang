@@ -37,6 +37,9 @@ interface NamedWitness {
   readonly module: ModuleId;
 }
 
+/** Whether a type is used, given what declares it, if anything does. */
+type IsTypeUsed = (declaration: SyntaxNode | undefined) => boolean;
+
 export class UnreadChoices {
   readonly #checker: Reading;
   readonly #witnesses: () => readonly NamedWitness[];
@@ -67,11 +70,20 @@ export class UnreadChoices {
       : [];
   }
 
+  /** The functions a trait may call on a type `isUsed` holds, given what declares it, if anything. */
+  witnessesOver(isUsed: IsTypeUsed): readonly FunctionDeclaration[] {
+    return this.#witnesses().flatMap(({ item, module }) =>
+      this.isOver(module, item, isUsed) ? [item] : [],
+    );
+  }
+
   /** The witnesses of the types `isUsed` holds that a mistake in their signature passes over. */
   passedOver(isUsed: (node: SyntaxNode) => boolean): readonly NamedWitness[] {
     return this.#witnesses().filter(
       ({ item, module }) =>
-        !isUsed(item) && this.#isOver(module, item, isUsed) && this.#hasMistakenHead(module, item),
+        !isUsed(item) &&
+        this.isOver(module, item, (node) => node !== undefined && isUsed(node)) &&
+        this.#hasMistakenHead(module, item),
     );
   }
 
@@ -118,11 +130,7 @@ export class UnreadChoices {
    * Whether `item` is a method or a static function of a type `isUsed` holds, whatever name its
    * `self` is written by, or a method of any type its type parameter may be.
    */
-  #isOver(
-    module: ModuleId,
-    item: FunctionDeclaration,
-    isUsed: (node: SyntaxNode) => boolean,
-  ): boolean {
+  isOver(module: ModuleId, item: FunctionDeclaration, isUsed: IsTypeUsed): boolean {
     const owner =
       item.owner === undefined ? undefined : this.#checker.bindings.entityOf(module, item.owner);
     if (owner?.kind === 'type' && owner.declaration !== undefined && isUsed(owner.declaration)) {
@@ -132,7 +140,8 @@ export class UnreadChoices {
     const over = self === undefined ? [] : membersOf(self.type);
     return over.some(
       (type) =>
-        type.kind === 'parameter' || (type.kind === 'nominal' && isUsed(type.entity.declaration)),
+        type.kind === 'parameter' ||
+        isUsed(type.kind === 'nominal' ? type.entity.declaration : undefined),
     );
   }
 

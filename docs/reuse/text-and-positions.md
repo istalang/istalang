@@ -22,6 +22,7 @@ tags: [reuse, text, spans, positions, code-points]
 - write a position one-based, `line:column`, or `module:line:column` as traces, diagnostics and a program's interface spell it → `positionText`, `locationText` (`src/foundation/text/locations.ts`); never a template of your own
 - measure a line break (`\r\n`, `\n`, `\r`) at a UTF-16 offset → `lineBreakLength` (`src/foundation/text/line-map.ts`)
 - find where the line holding an offset starts or ends, with no line map → `lineStartAt`, `lineEndAt` (`src/foundation/text/line-map.ts`)
+- ask whether only whitespace stands before an offset on its line → `startsLine` (`src/foundation/text/line-map.ts`)
 - split a text into its lines, without their line breaks → `splitLines` (`src/foundation/text/line-map.ts`)
 - count the spaces a line or text opens with, or the indentation of the line holding an offset → `leadingSpaceCount`, `indentationAt` (`src/foundation/text/line-map.ts`); never a regex of your own, nor `offset - column` for a line start
 - split a string into its Unicode code points → `codePoints` (`src/foundation/text/code-points.ts`)

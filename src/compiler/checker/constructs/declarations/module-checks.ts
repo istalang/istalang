@@ -16,11 +16,11 @@
  * which reads the hints worded for them (rules/annotations/hints/) once the check is done.
  *
  * That entry keeps the diagnostics the check reached in every module, by module, not only its own:
- * whoever checks some modules no further than others use them, as a compile does the std's, asks
- * what the checks of those others reached there (`diagnosticsReachedIn`).
+ * a check of a program with no dependencies asks what checking its modules reached in the std's
+ * (`diagnosticsReachedIn`), which an edit leaves standing where it changed nothing under it.
  *
  * A build checks no module whole, but the items it uses (used-code/index.ts), by the same
- * rules.
+ * rules; a check checks a program's dependencies so.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';

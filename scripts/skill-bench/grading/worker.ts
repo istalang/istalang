@@ -4,7 +4,7 @@
  *
  * - **It stays up between answers.** The app base links the example app's whole kit, whose check takes
  *   most of a minute; an answer changes only the package's own few modules, so each program takes the
- *   kit's results from the base's (`checkerOf`'s `previous`, as an editor does), in about a second.
+ *   kit's results from the base's (`loadProjectAfter`), in about a second.
  * - **It is the tests' host for the one constant the kit reads,** the installation's time zone, UTC here: a
  *   test mocks a host's functions, but nothing replaces a host's constant (§18).
  * - **It is a process of its own** because an answer may never end, and only a process can be stopped.
@@ -13,11 +13,11 @@
 import process, { exit } from 'node:process';
 import { loadedSideRunner } from '../../../src/cli/compile-entry.ts';
 import { reportDiagnostics } from '../../../src/cli/report.ts';
-import { checkerOf, compileTests, diagnose } from '../../../src/compiler/compile.ts';
+import { compileTests, diagnose } from '../../../src/compiler/compile.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
-import { loadProject } from '../../../src/project/project.ts';
+import { loadProject, loadProjectAfter } from '../../../src/project/project.ts';
 import { findProjectSources } from '../../../src/project/sources.ts';
 import { realTime } from '../../../src/runtime/clock.ts';
 import { withHost } from '../../../src/runtime/host/boundary/host-natives.ts';
@@ -56,9 +56,7 @@ async function answered(request: Request): Promise<Response> {
 
 /** The program of `modules` of the package in `folder`, or of every one, checked over the base's. */
 function programOf(folder: string, modules = findProjectSources(folder)): Program {
-  const { program } = loadProject(folder, modules, { previous: base, sideRunner });
-  checkerOf(program, { previous: base });
-  return program;
+  return loadProjectAfter(base, folder, modules, { sideRunner }).program;
 }
 
 function checked(program: Program): Checked {

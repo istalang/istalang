@@ -35,7 +35,7 @@ export function keptAt(code: CodeFunction): (at: number) => readonly Register[] 
           const subject = at(position);
           const { letGo } = effectOf(code, subject);
           const empty = (register: Register) =>
-            letGo.includes(register) && owning[position]?.[register] !== true;
+            letGo.includes(register) && owning[position]?.has(register) !== true;
           return operandsOf(subject).read.filter((register) => !empty(register));
         },
         writes: (position) => writtenGoingOn(code, at(position)),

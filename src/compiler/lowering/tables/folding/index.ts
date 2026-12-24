@@ -27,13 +27,13 @@
  * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
  *   keeps no state per instance has none, its members one instance. A transient is such state, and
  *   so is an ista entry's frame, which a snapshot persists and another build resumes by its own
- *   instance's key and fingerprint. Folding again without them can only make more operands alike,
- *   so it stops once every class left needs its own.
+ *   instance's key and fingerprint. A class going without can only make its callers' operands
+ *   alike, so it is they that are asked again (`carryingOf`), and the program is folded once.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
-import { type ClosureTarget, referencesIn, renumbered } from '../../../../definition/references.ts';
+import { referencesIn, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import {
   type Dictionary,
@@ -54,12 +54,11 @@ import {
   tables,
   type UnnumberedDefinition,
 } from '../../../../definition/tables/index.ts';
-import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
-import { type InstanceOf, instancesOf } from './instances.ts';
+import { closuresOf, type InstanceOf, instanceOfClosure } from './instances.ts';
 import { sharedOf } from './operands.ts';
 import { allAlike, type Sharing } from './sharing.ts';
 import { type Unfolded, type UnfoldedFunction, unfoldedTables } from './unfolded.ts';
@@ -98,23 +97,56 @@ export function folded(
       ? unreachable('An entry run with no closure runs no field loop at run time.')
       : carries;
   };
-  let carrying = classes.filter((members) => members.length > 1 || carriesItems(members[0]));
-  for (;;) {
-    const pass = foldedBy(unfolded, classes, { carrying, numbering });
-    const reading = carrying.filter(
-      (members) =>
-        carriesItems(members[0]) || needsItsDictionary(members, pass.shared.get(members)),
-    );
-    if (reading.length === carrying.length) {
-      return numberedByKey(pass, keys);
-    }
-    carrying = reading;
-  }
+  const itemed = new Set(classes.filter(([own]) => carriesItems(own)));
+  const sharing = classes.filter((members) => members.length > 1 && !itemed.has(members));
+  const carrying = carryingOf(unfolded, classes, { itemed, sharing }, numbering);
+  return numberedByKey(foldedBy(unfolded, classes, { carrying, numbering }), keys);
 }
 
-/** Whether `members`, sharing an entry as `shared` says, each need a dictionary (the banner). */
-function needsItsDictionary(members: FoldClass, shared: ClassEntry | undefined): boolean {
-  const { entry, items } = shared ?? unreachable('An entry per class.');
+/**
+ * The classes whose members each need a dictionary: the `itemed`, which carry items of their own,
+ * and those left of the `sharing`, of several members each, once every one needing none is dropped.
+ * Dropping one changes only what its callers read, so they alone are asked again.
+ */
+function carryingOf(
+  unfolded: Unfolded,
+  classes: readonly FoldClass[],
+  {
+    itemed,
+    sharing,
+  }: { readonly itemed: ReadonlySet<FoldClass>; readonly sharing: readonly FoldClass[] },
+  numbering: EntryNumbering,
+): ReadonlySet<FoldClass> {
+  const carrying = new Set([...itemed, ...sharing]);
+  const closureOf = closuresOf(classes, carrying);
+  const classOf = new Map(sharing.flatMap((each) => each.map((member) => [member, each])));
+  const callers = new Map<FoldClass, Set<FoldClass>>();
+  const needsItsOwn = (members: FoldClass) => {
+    const instanceOf: InstanceOf = (entry) => {
+      const called = classOf.get(entry);
+      if (called !== undefined) {
+        memo(callers, called, () => new Set<FoldClass>()).add(members);
+      }
+      return instanceOfClosure(closureOf(entry));
+    };
+    return needsItsDictionary(members, classEntry(unfolded, members, { instanceOf, numbering }));
+  };
+  // A caller added while it waits is asked once, after all it waits behind; iterating reaches it.
+  const asked = new Set(sharing);
+  for (const members of asked) {
+    asked.delete(members);
+    if (carrying.has(members) && !needsItsOwn(members)) {
+      carrying.delete(members);
+      for (const caller of callers.get(members) ?? []) {
+        asked.add(caller);
+      }
+    }
+  }
+  return carrying;
+}
+
+/** Whether `members`, sharing `entry`, each need a dictionary (the banner). */
+function needsItsDictionary(members: FoldClass, { entry, items }: ClassEntry): boolean {
   const keepsState =
     entry.kind === 'code' &&
     (transientKeysOf(entry).size > 0 || (members.length > 1 && entry.mode === 'ista'));
@@ -136,18 +168,10 @@ function foldedBy(
   {
     carrying,
     numbering,
-  }: { readonly carrying: readonly FoldClass[]; readonly numbering: EntryNumbering },
+  }: { readonly carrying: ReadonlySet<FoldClass>; readonly numbering: EntryNumbering },
 ): FoldPass {
-  const instances = instancesOf(carrying);
-  const sharedBy = new Map(
-    classes.flatMap(([own, ...others]) => others.map((member) => [member, own])),
-  );
-  const closureOf = (entry: FunctionId): ClosureTarget =>
-    instances.get(entry) ?? { function: sharedBy.get(entry) ?? entry };
-  const instanceOf: InstanceOf = (entry) => {
-    const { function: running, dictionary } = closureOf(entry);
-    return instanceRunning(running, dictionary);
-  };
+  const closureOf = closuresOf(classes, carrying);
+  const instanceOf: InstanceOf = (entry) => instanceOfClosure(closureOf(entry));
   const named = renumbered(unfoldedTables, unfolded, {
     instance: {
       reference: (reference) =>
@@ -168,20 +192,19 @@ function foldedBy(
       ...fingerprintOf(numbering, own),
       ...sharingOf(named, members, numbering),
     };
-    shared.set(members, { ...folding, entry: instances.has(own) ? folding.entry : alone });
+    shared.set(members, { ...folding, entry: carrying.has(members) ? folding.entry : alone });
     for (const [at, member] of members.entries()) {
-      const instance = instances.get(member);
-      if (instance !== undefined) {
+      const { dictionary } = closureOf(member);
+      if (dictionary !== undefined) {
         const items = folding.items.map(
           (column) => column[at] ?? unreachable('An item per member.'),
         );
-        dictionaries[instance.dictionary] = {
+        dictionaries[dictionary] = {
           function: own,
           ...dictionaryOf(named.functions[member], items),
           ...fingerprintOf(numbering, member),
         };
-        dictionaryKeys[instance.dictionary] =
-          numbering.keys[member] ?? unreachable('A key per entry.');
+        dictionaryKeys[dictionary] = numbering.keys[member] ?? unreachable('A key per entry.');
       }
     }
   }

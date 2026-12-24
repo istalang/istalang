@@ -7,6 +7,7 @@
 
 import type { Readable, Writable } from 'node:stream';
 import type { Command } from 'commander';
+import type { Program } from '../compiler/program/program.ts';
 
 export interface CliEnvironment {
   /** The directory `ista` runs in, from which the package root is found (project/package-root.ts). */
@@ -28,6 +29,11 @@ export interface CliEnvironment {
    * otherwise allows only for repositories the root names: tests reach every one they make that way.
    */
   readonly localRepositories: boolean;
+  /**
+   * A program checked already, whose trees and checks `ista test`'s start from where nothing changed:
+   * a process running many commands over one project.
+   */
+  readonly snapshot?: Program | undefined;
 }
 
 /** What a command's exit code says. */

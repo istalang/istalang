@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
+import { relatedReported } from '../../check.test-kit.ts';
 import { codes, demandsOf, none, orders } from './copies.test-kit.ts';
 
 // The copy demands (proposal 25B, rule 2) on second holders: the proposal's example, a lent
@@ -18,6 +19,18 @@ describe('a second holder of a value a write copies', () => {
   ys.push(4)
   xs.push(5)`),
     ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
+  it('names one write that copies whatever order the writes were analysed in', () => {
+    const source = `fn f(c: Bool) -> Int:
+  let xs = [1, 2, 3]
+  let ys = xs
+  if c:
+    ys.push(4)
+  ys.push(5)
+  xs.length()`;
+    expect(demandsOf(source)).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+    expect(relatedReported(source)).toEqual([[], ['ys.push(4)']]);
   });
 
   it('is no error once the first lets go, or with a clone', () => {

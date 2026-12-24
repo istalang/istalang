@@ -30,7 +30,7 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import type { Bound, LowerBound, VariableBounds } from '../variable-bounds.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */
-type Filling =
+export type Filling =
   | { readonly kind: 'fills'; readonly type: Type }
   | { readonly kind: 'none' }
   | { readonly kind: 'severalMembers' };

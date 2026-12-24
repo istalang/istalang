@@ -6,13 +6,12 @@
  * - **Bits, not sets.** The analysis's relations run dense, most live values reaching most others,
  *   and every write adds a row's worth of pairs that mostly hold already, at each pass over a loop:
  *   a bit set again, or a row joined into another, costs a word, where a set pays a hash per pair.
- * - **A row stays as wide as its highest bit needs.** The bitset widens itself to twice the width
- *   of a wider row joined into it, so two rows joined into each other in turn would keep doubling;
- *   a row a join widened is trimmed back.
+ * - **A row stays as wide as its highest bit needs** (structures/collections/bits.ts).
  * - A row lists its nodes in the order they were numbered.
  */
 
 import { TypedFastBitSet } from 'typedfastbitset';
+import { joinBits } from '../../../../../../../foundation/structures/collections/bits.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { NodeNumbering } from './node-numbering.ts';
 
@@ -47,7 +46,7 @@ export class NodeRelation {
     const row = this.#rowOf(into);
     const own = this.#numbering.numberOf(into);
     const had = own !== undefined && row.has(own);
-    joinRow(row, source);
+    joinBits(row, source);
     if (own !== undefined && !had && row.has(own)) {
       row.remove(own);
     }
@@ -70,8 +69,23 @@ export class NodeRelation {
   /** Adds every pair of `other`, a relation over the same numbering. */
   join(other: NodeRelation): void {
     for (const [node, source] of other.#rows) {
-      joinRow(this.#rowOf(node), source);
+      joinBits(this.#rowOf(node), source);
     }
+  }
+
+  /** What `from` relates to, as bits by the numbering, its own: a reader changes none. */
+  row(from: NodeId): TypedFastBitSet | undefined {
+    return this.#rows.get(from);
+  }
+
+  /** Relates `from` to each of `bits`, by the numbering. */
+  addRow(from: NodeId, bits: TypedFastBitSet): void {
+    joinBits(this.#rowOf(from), bits);
+  }
+
+  /** The nodes that may relate to any. */
+  sources(): Iterable<NodeId> {
+    return this.#rows.keys();
   }
 
   /** How many pairs it holds. */
@@ -91,14 +105,5 @@ export class NodeRelation {
     const row = new TypedFastBitSet();
     this.#rows.set(from, row);
     return row;
-  }
-}
-
-/** Joins `source` into `row`, which stays as wide as its highest bit needs (the banner). */
-function joinRow(row: TypedFastBitSet, source: TypedFastBitSet): void {
-  const widens = row.words.length < source.words.length;
-  row.union(source);
-  if (widens) {
-    row.trim();
   }
 }

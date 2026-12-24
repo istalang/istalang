@@ -1,0 +1,36 @@
+#@ spec: §5.2
+#@ spec: §11.2
+# A loop's key over a key set's fields is one of those keys, each of them a key of the struct the set
+# is of, so it fills a member parameter of that struct's keys (§8.1), inferred or written, and so
+# does one over a difference, over a key set of a key set, and over a set of written literals.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Row { id: Int, name: String, email: String }
+fn row() -> Row: Row{id: 1, name: "a", email: "e"}
+
+fn read<R: { [_]: Stringable }, K in keyof(R)>(row: R, key: K) -> String: `${key}=${row[key]}`
+fn named<R: {}, K in keyof(R)>() -> String: K
+
+fn inferred<R: { [_]: Stringable }, K: keyof(R)>(row: R, ...keys: Array<K>) -> Array<String>:
+  [for F in keyof(Pick<R, K>): read(row, F)]
+fn written<R: {}, K: keyof(R)>(row: R, ...keys: Array<K>) -> Array<String>:
+  [for F in keyof(Pick<R, K>): named<R, F>()]
+fn left<R: {}, K: keyof(R)>(row: R, ...keys: Array<K>) -> Array<String>:
+  [for F in keyof({ [G in keyof(R) - K]: R[G] }): named<R, F>()]
+fn omitted<R: { id: Int }>(row: R) -> Array<String>:
+  [for F in keyof(Omit<R, "id">): named<R, F>()]
+fn nested<R: {}, K: keyof(R), L: K>(row: R, all: Array<K>, ...keys: Array<L>) -> Array<String>:
+  [for F in keyof(Pick<R, L>): named<R, F>()]
+fn ofLiterals<K: "id" | "name">(...keys: Array<K>) -> Array<String>:
+  [for F in keyof({ [G in K]: Int }): named<Row, F>()]
+
+@Suite{"a key set's members"}
+fn suite() -> Array<Test>: [
+  test("fill a member parameter, inferred", fn(): assertEq(inferred(row(), "id", "name"), ["id=1", "name=a"]))
+  test("fill a member parameter, written", fn(): assertEq(written(row(), "id", "name"), ["id", "name"]))
+  test("fill it from a difference", fn(): assertEq(left(row(), "id"), ["email", "name"]))
+  test("fill it from a difference by a literal", fn(): assertEq(omitted(row()), ["email", "name"]))
+  test("fill it from a key set of a key set", fn(): assertEq(nested<Row, "id" | "name", "id">(row(), ["id", "name"], "id"), ["id"]))
+  test("fill it from a set of literals", fn(): assertEq(ofLiterals("name"), ["name"]))
+]

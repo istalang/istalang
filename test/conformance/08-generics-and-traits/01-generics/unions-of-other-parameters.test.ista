@@ -1,0 +1,28 @@
+#@ spec: §6.1
+# A member parameter's union may name another parameter, so which member an argument is waits for
+# what the call's other arguments give it (§8.1): they are taken alike in either order.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Row { id: Int, name: String }
+
+fn id<U>(x: U) -> U: x
+fn before<R, T in R | String>(x: T, r: R) -> T: x
+fn after<R, T in R | String>(r: R, x: T) -> T: x
+fn items<R, T in R | String>(xs: Array<T>, r: R) -> Array<T>: xs
+fn listed<R, T in R | String>(x: T, rs: Array<R>) -> T: x
+fn field<R: {}, K in keyof(R)>(key: K, row: R) -> R[K]: row[key]
+
+fn literals() -> Array<Int>: [before(1, 2), after(2, 1), before(x: 1, r: 2)]
+fn declared(x: 1) -> Array<Int>: [before(x, 2), before(id(x), 2), after(2, id(x)), listed(id(x), [2])]
+fn otherMember() -> String: before("s", 2)
+fn collections() -> Array<Int>: [...items([1], 2), listed(1, [2])]
+fn key(row: Row) -> (Int, String): (field("id", row), field("name", row))
+
+@Suite{"unions of other parameters"}
+fn suite() -> Array<Test>: [
+  test("a literal", fn(): assertEq((literals(), otherMember()), ([1, 1, 1], "s")))
+  test("a declared literal's base", fn(): assertEq(declared(1), [1, 1, 1, 1]))
+  test("beside a collection", fn(): assertEq(collections(), [1, 1]))
+  test("a key of a later argument", fn(): assertEq(key(Row{id: 1, name: "a"}), (1, "a")))
+]

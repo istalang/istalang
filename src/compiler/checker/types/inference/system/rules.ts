@@ -135,6 +135,7 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
     same: sameNormalForm,
     isOpen: ops.isOpen,
     notesRefused: (variable, use) => ops.binding().notesRefused(variable, use),
+    handed: (variable, bound) => ops.binding().handed(variable, bound),
     matchedAgainst: ops.matchedAgainst,
     constrain: (found, expected, relating) =>
       under(relatingMatch(relating), () => atomic(() => ops.constrain(found, expected))),

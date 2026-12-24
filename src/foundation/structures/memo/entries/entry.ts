@@ -1,7 +1,7 @@
 /**
  * One result of a revision (index.ts) and the table it belongs to: what the entry read, in the
  * order it read it, with each answer; what it noted; and where it stands in Tarjan's search for
- * cycles. What an entry answers and what notes it reached are read off that record, here.
+ * cycles. What an entry answers is read off that record here, the notes it reached in notes.ts.
  */
 
 import type { Equality } from '../../equality.ts';
@@ -39,8 +39,19 @@ export interface Input {
   readonly equal: Equality<unknown>;
 }
 
+/**
+ * What a revision last found of an entry or an input read: whether it answers there as it did
+ * (unchanged.ts). It is stamped here with the revision's number, not kept in a map: an edit judges
+ * hundreds of thousands, and a map of them cost more than judging.
+ */
+interface Judged {
+  /** The number of the revision that judged it last; 0 before any. */
+  judgedBy: number;
+  isAlike: boolean;
+}
+
 /** An input's answer to some arguments: one object a revision, logged by every entry it computes. */
-export interface InputRead {
+export interface InputRead extends Judged {
   readonly kind: 'input';
   readonly input: string;
   readonly args: readonly unknown[];
@@ -52,7 +63,7 @@ export type Read<Note> =
   | InputRead
   | { readonly kind: 'notes'; readonly notes: readonly Note[] };
 
-export interface Entry<Note> {
+export interface Entry<Note> extends Judged {
   /** Its table's name: every later revision an entry stands in has a table of its own by it. */
   readonly table: string;
   readonly key: unknown;
@@ -122,58 +133,4 @@ export function standInOf<Note>(
         `An entry of '${name}' was reached again while it computed, and the table has no stand-in.`,
       )
     : entry.value;
-}
-
-/** The notes of `entry` and of every entry it read, transitively, each entry once. */
-export function notesFrom<Note>(entry: Entry<Note>): readonly Note[] {
-  return [...entry.notes, ...notesOfReads(entry)];
-}
-
-/**
- * The notes of `entry` and of every entry it read, transitively, but for those of entries `walked`
- * holds, which it adds each entry it reaches to: walks sharing one set cost what one walk does.
- */
-export function unwalkedNotes<Note>(entry: Entry<Note>, walked: WalkedEntries): readonly Note[] {
-  const notes: Note[] = [];
-  const pending = [entry];
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    if (!walked.has(next)) {
-      walked.add(next);
-      notes.push(...next.notes);
-      pending.push(...next.reads);
-    }
-  }
-  return notes;
-}
-
-/** The entries walks sharing it have reached (`unwalkedNotes`). */
-export type WalkedEntries = Set<object>;
-
-/** How many walks of notes have started, each one's number stamped on the entries it reaches. */
-let walks = 0;
-
-/**
- * The notes of every entry `entry` read, transitively, each entry once, its own left out. An entry
- * reached is stamped with the walk's number rather than kept in a set: a walk reaches thousands of
- * entries, and a walk runs to its end before another starts.
- */
-export function notesOfReads<Note>(entry: Entry<Note>): readonly Note[] {
-  walks += 1;
-  const walk = walks;
-  entry.walk = walk;
-  const pending = [...entry.reads];
-  const notes: Note[] = [];
-  for (const read of pending) {
-    read.walk = walk;
-  }
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    notes.push(...next.notes);
-    for (const read of next.reads) {
-      if (read.walk !== walk) {
-        read.walk = walk;
-        pending.push(read);
-      }
-    }
-  }
-  return notes;
 }

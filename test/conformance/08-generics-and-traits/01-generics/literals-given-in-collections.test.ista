@@ -1,0 +1,59 @@
+#@ spec: §5.2
+# A parameter within a union of literals takes the literals it was given, written ones kept and
+# joined (§8.1, rule 3), written in an array or a map, nested, in a struct's field, through another
+# call, or in an `if`'s branches among an array's items. A member parameter takes the one member they
+# all are, a literal type whose base is a member as that base, however it reaches the parameter.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+type Status = "draft" | "sent" | "failed"
+struct Row { id: Int, name: String }
+struct Box<T> { value: T }
+
+fn keys<R: {}, K: keyof(R)>(row: R, all: Array<K>) -> Array<K>: all
+fn some<T: Status>(all: Array<T>) -> Array<T>: all
+fn optional<T: Status>(all: Array<T?>) -> Array<T?>: all
+fn nested<T: Status>(all: Array<Array<T>>) -> Array<Array<T>>: all
+fn keyed<T: Status>(all: Map<T, Int>) -> Map<T, Int>: all
+fn boxed<T: Status>(box: Box<T>) -> T: box.value
+fn id<U>(x: U) -> U: x
+fn alone<T: Status>(x: T) -> Array<T>: [x]
+fn member<T in Status>(all: Array<T>) -> Array<T>: all
+fn based<T in Int | String>(all: Array<T>) -> Array<T>: all
+fn base<T in Int | String>(x: T) -> T: x
+fn unboxed<T in Int | String>(box: Box<T>) -> T: box.value
+fn pair<U>(a: U, b: U) -> Array<U>: [a, b]
+
+fn row() -> Row: Row{id: 1, name: "a"}
+fn severalKeys() -> Array<"id" | "name">: keys(row(), ["id", "name"])
+fn oneKey() -> Array<"id">: keys(row(), ["id"])
+fn repeated() -> Array<"draft">: some(["draft", "draft"])
+fn declared(s: "sent") -> Array<"draft" | "sent">: some([s, "draft"])
+fn spread(xs: Array<"draft">) -> Array<"draft" | "sent">: some([...xs, "sent"])
+fn optionals() -> Array<"draft"?>: optional(["draft", none])
+fn rows() -> Array<Array<"draft" | "sent">>: nested([["draft"], ["sent"]])
+fn entries() -> Map<"draft", Int>: keyed(["draft": 1])
+fn field() -> "draft": boxed(Box{value: "draft"})
+fn through() -> Array<"draft">: alone(id("draft"))
+fn branches(c: Bool) -> Array<"id" | "name">: keys(row(), [if c: "id" else: "name"])
+fn members() -> Array<"draft">: member(["draft", "draft"])
+fn bases() -> Array<Int>: based([1, 2])
+fn alike(c: Bool) -> Int: some([if c: "draft" else: "draft"]).length()
+fn paired() -> Int: some(pair("draft", "sent")).length()
+fn declaredBases(x: 1, c: Bool) -> Array<Int>:
+  [base(x), base(id(x)), unboxed(Box{value: x}), based([x])[0], based(id([x]))[0], base(if c: x else: x), based(pair(x, 2))[1]]
+fn keyBases() -> Array<String>: [for F in keyof(Row): base(id(F))]
+
+@Suite{"literals given in collections"}
+fn suite() -> Array<Test>: [
+  test("an array's, to a key set", fn(): assertEq((severalKeys(), oneKey()), (["id", "name"], ["id"])))
+  test("an array's, to a union", fn(): assertEq((repeated(), declared("sent"), spread(["draft"])), (["draft", "draft"], ["sent", "draft"], ["draft", "sent"])))
+  test("beside none", fn(): assertEq(optionals(), ["draft", none]))
+  test("nested arrays'", fn(): assertEq(rows(), [["draft"], ["sent"]]))
+  test("a map's keys", fn(): assertEq(entries()["draft"], 1))
+  test("a field's, and through a call", fn(): assertEq((field(), through()), ("draft", ["draft"])))
+  test("an if's branches", fn(): assertEq((branches(true), branches(false)), (["id"], ["name"])))
+  test("agreeing with nothing expected", fn(): assertEq((alike(true), paired()), (1, 2)))
+  test("a declared literal's base, to a member parameter", fn(): assertEq((declaredBases(1, true), keyBases()), ([1, 1, 1, 1, 1, 1, 2], ["id", "name"])))
+  test("to a member parameter", fn(): assertEq((members(), bases()), (["draft", "draft"], [1, 2])))
+]

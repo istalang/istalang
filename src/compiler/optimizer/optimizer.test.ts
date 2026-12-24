@@ -2,7 +2,7 @@
  * What the optimizer makes of code written by hand, one transformation's case each, every result
  * verified; and what it does to a compiled program: nothing more on a second run. That the order of
  * entries changes nothing holds by construction (each entry is optimized alone) and over the corpus
- * (test/sweep std-reuse, lowering a program's entries in another order).
+ * (test/sweep compile-order, lowering a program's entries in another order).
  */
 
 import { describe, expect, it } from 'vitest';

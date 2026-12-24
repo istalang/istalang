@@ -9,7 +9,7 @@
  *   on the order keys were built in; it reads back as a plain object (kinds/record-type.ts), so a
  *   decoded value is what the toolchain builds.
  * - A literal takes no bytes (kinds/constant-type.ts); a union picks its branch by the value
- *   (branches.ts), and an optional is a union whose null is the absent value.
+ *   (../branches.ts), and an optional is a union whose null is the absent value.
  * - A bigint is its two's complement as Avro bytes (kinds/bigint-type.ts), so an Int of any size is
  *   written; `unknown` is its canonical JSON text (kinds/json-type.ts); a tuple is a record of its
  *   items (kinds/tuple-type.ts); a custom schema declares its form (forms.ts).
@@ -17,9 +17,10 @@
 
 import avsc from 'avsc/etc/browser/avsc-types.js';
 import type { z } from 'zod';
+import { branchChooser, discriminatorOf, unionBranches } from '../branches.ts';
+import { onlyLiteral, type ZodSchema } from '../zod-schema.ts';
 import { avscBuffer } from './avsc-buffers.ts';
-import type { AvroSchema, ForSchemaOptions, ZodSchema } from './avsc-types.ts';
-import { branchChooser, discriminatorOf, onlyLiteral, unionBranches } from './branches.ts';
+import type { AvroSchema, ForSchemaOptions } from './avsc-types.ts';
 import { customForm } from './forms.ts';
 import { BigintType } from './kinds/bigint-type.ts';
 import { ConstantType } from './kinds/constant-type.ts';

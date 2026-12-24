@@ -24,9 +24,14 @@ import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { type Edit, insertion } from '../../../foundation/text/edits.ts';
-import { indentationAt, lineEndAt, lineStartAt } from '../../../foundation/text/line-map.ts';
+import {
+  indentationAt,
+  lineEndAt,
+  lineStartAt,
+  startsLine,
+} from '../../../foundation/text/line-map.ts';
 import { encloses, type Span } from '../../../foundation/text/span.ts';
-import { getterSignatureFor, signatureOf } from '../signatures/signatures.ts';
+import { getterSignatureFor, signatureFor } from '../signatures/signatures.ts';
 import { importsFor } from './import-edits.ts';
 import type { Fix, FixSite } from './quick-fix.ts';
 
@@ -54,7 +59,7 @@ export const declareMissingMembers: Fix<readonly unknown[]> = (_, { span }, site
     switch (member.kind) {
       case 'function': {
         const { declaration: required, substitution } = member;
-        const { label } = signatureOf(checker, required, { self, substitution }, { naming });
+        const { label } = signatureFor(checker, required, { self, substitution }, { naming });
         stubs.push(`${label}: todo()`);
         break;
       }
@@ -123,7 +128,7 @@ function fieldEdits(
     const { start } = spanIn(tree, associated.span);
     const before = text.slice(lineStartAt(text, start), start);
     return [
-      before.trim() === ''
+      startsLine(text, start)
         ? insertion(start, fields.map((field) => `${field}\n${before}`).join(''))
         : insertion(start, fields.map((field) => `${field}, `).join('')),
     ];

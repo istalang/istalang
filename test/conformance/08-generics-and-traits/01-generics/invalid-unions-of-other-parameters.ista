@@ -1,0 +1,20 @@
+# A member parameter's union naming another parameter is judged with what the call's other arguments
+# give it, whichever order they are written in (§8.1).
+
+struct Row { id: Int, name: String }
+
+fn id<U>(x: U) -> U: x
+fn before<R, T in R | String>(x: T, r: R) -> T: x
+fn after<R, T in R | String>(r: R, x: T) -> T: x
+fn field<R: {}, K in keyof(R)>(key: K, row: R) -> R[K]: row[key]
+
+fn outside() -> Bool: before(true, 2)
+#~^ 5131 `true`
+fn outsideAfter() -> Bool: after(2, true)
+#~^ 5131 `true`
+fn through(x: Bool) -> Bool: before(id(x), 2)
+#~^ 5131 `before(id(x), 2)`
+fn several(x: Int | String) -> Int | String: before(x, 2)
+#~^ 5130 `x`
+fn noKey(row: Row) -> Int: field("nope", row)
+#~^ 5131 `"nope"`

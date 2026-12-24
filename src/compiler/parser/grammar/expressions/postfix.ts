@@ -18,9 +18,9 @@
  * or literal after them is parsed for real, so errors there are reported rather than turning the
  * whole thing back into a comparison.
  *
- * Type arguments attach only to a name or a qualified name (§3.1), and so does a struct literal's
- * `{` after them, where the name is cased as a type's. Nothing else can stand before them, so the
- * parser never needs to know what a name means.
+ * Type arguments attach only to a name or a member of anything, `make().typed<Int>()` as
+ * `s.typed<Int>()`, and a struct literal's `{` after them only to a qualified name (§3.1) cased as a
+ * type's. Nothing else can stand before them, so the parser never needs to know what a name means.
  *
  * `x->f` is `(*x).f` (§10.2), so it is read as that: a member access on a `Dereference` of `x`.
  * `x?->f` reads through an optional the same way, as a link of an optional chain (§10.4).
@@ -38,7 +38,7 @@ import type { Call, CallArgument } from '../../../syntax/expressions/calls/index
 import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import { type Identifier, isWrittenName } from '../../../syntax/tree/node.ts';
+import { type Identifier, isWrittenName, lastName } from '../../../syntax/tree/node.ts';
 import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
@@ -90,8 +90,8 @@ export function parseCommittedTypeApplication(
 }
 
 /**
- * `left`, a name, given the type arguments `parse` reads, and the struct literal's body after them
- * if one follows; undefined for another `left`, or where `parse` reads none.
+ * `left`, a name or a member, given the type arguments `parse` reads, and the struct literal's body
+ * after them if one follows; undefined for another `left`, or where `parse` reads none.
  */
 function appliedName(
   parser: Parser,
@@ -101,15 +101,12 @@ function appliedName(
   if (left.kind !== 'Identifier' && left.kind !== 'MemberAccess') {
     return undefined;
   }
-  const path = qualifiedPath(left);
-  if (path === undefined) {
-    return undefined;
-  }
   const typeArguments = parse();
   if (typeArguments === undefined) {
     return undefined;
   }
-  if (atPostfix(parser, '{') && casedAsType(path.at(-1)?.text ?? '')) {
+  const path = qualifiedPath(left);
+  if (path !== undefined && atPostfix(parser, '{') && casedAsType(lastName(path).text)) {
     return parseStructLiteralBody(
       parser,
       namedTypeFrom(parser, path, typeArguments),

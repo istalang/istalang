@@ -111,6 +111,8 @@ export interface SettlingView {
    * (system/bounding/bounds/index.ts).
    */
   readonly relatedOf: (parameter: OpenKey) => Related;
+  /** Whether `parameter` keeps the literals it is given (../system-reading.ts). */
+  readonly rangesOverLiterals: (parameter: OpenKey) => boolean;
 }
 
 /** Rule 4's choice for a parameter: the upper bound it settled on, over the lower bounds it had. */

@@ -24,12 +24,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { diagnose } from '../../src/compiler/compile.ts';
-import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { Files } from '../../src/compiler/program/program.test-kit.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
-import { loadProject } from '../../src/project/project.ts';
-import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { combinedGenerations } from '../conformance/combinations/programs.ts';
 import {
   chapterOf,
@@ -42,7 +39,7 @@ import {
 } from '../conformance/harness/tree.ts';
 import { formBuilder, sampleForms } from '../form-builder.ts';
 import { specCode, specExamples } from '../spec-examples.ts';
-import type { ProgramRun, SuiteProject } from './pipeline/index.ts';
+import { loadedAt, type ProgramRun, type SuiteProject } from './pipeline/index.ts';
 import { type Scenario, scenarios } from './scenarios.ts';
 
 export interface ProgramSubject extends ProgramRun {
@@ -153,6 +150,9 @@ function batchedSubjects(
   return programs.map(({ key, subject }) => ({ ...subject, batched: { unit, key } }));
 }
 
+/** Where each spec example's module lies in the conformance directory. */
+const specExamplePath = 'example.ista';
+
 function specExampleSubjects(): ProgramSubject[] {
   const places = new Map<string, number>();
   return specExamples.flatMap(({ document, section, code, form, elided }) => {
@@ -170,18 +170,14 @@ function specExampleSubjects(): ProgramSubject[] {
     }
     const name = `${key} #${place}`;
     return [
-      { kind: 'program', name, directory: conformanceDirectory, path: 'example.ista', text: code },
+      { kind: 'program', name, directory: conformanceDirectory, path: specExamplePath, text: code },
     ];
   });
 }
 
 /** Whether `code` checks clean as a module of its own, a whole program rather than a part of one. */
 function checksAlone(code: string): boolean {
-  const id = projectModuleId('example');
-  const { program } = loadProject(conformanceDirectory, [], {
-    buffers: [{ id, label: 'example.ista', read: () => code }],
-    sideRunner: testSideRunner,
-  });
+  const { program } = loadedAt(conformanceDirectory, specExamplePath, code);
   return ![...diagnose(program).values()].some(({ diagnostics }) => diagnostics.some(isError));
 }
 

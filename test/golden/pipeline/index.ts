@@ -14,6 +14,7 @@
 
 import { join } from 'node:path';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
+import { overCheckedStd } from '../../../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
@@ -39,6 +40,7 @@ import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
 import type { HolderTestMode } from '../../../src/runtime/run/holders/lifetimes/index.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
+import { stdAlone } from '../../../src/stdlib/std-base.ts';
 import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
 /** A program to run: its module's text, at `path` in `directory`, and its host's module if any. */
@@ -70,11 +72,34 @@ export interface Compiled {
  */
 export type Prepare = (program: Program, module: ModuleId) => void;
 
-/** What a compile may choose: what is done first to the program, and the starts it keeps. */
+/** What a compile may choose: the starts it keeps. */
 interface CompileChoices {
-  readonly prepare?: Prepare;
   /** The only starts kept, as `ista build --start` names them. */
   readonly starts?: readonly string[];
+}
+
+/** The module `text` at `path` in `directory` and the program it loads into, over the checked std. */
+export function loadedAt(directory: string, path: string, text: string) {
+  return overCheckedStd(testSideRunner, (std) => loadedOver(std, directory, path, text));
+}
+
+/**
+ * What `loadedAt` gives, over a std parsed for it alone and a checker taking over nothing: a program
+ * to prepare, since identities are numbered per process by their nodes, so what is done to it comes
+ * before anything numbered the std's (../../sweep/checks/compile-order.ts).
+ */
+export function loadedApart(directory: string, path: string, text: string) {
+  return loadedOver(stdAlone(), directory, path, text);
+}
+
+function loadedOver(previous: Program, directory: string, path: string, text: string) {
+  const id = moduleIdIn(join(directory, path), directory);
+  const { program } = loadProject(directory, [], {
+    buffers: [{ id, label: path, read: () => text }],
+    sideRunner: testSideRunner,
+    previous,
+  });
+  return { program, id };
 }
 
 /**
@@ -86,24 +111,22 @@ export function compiledAt(
   directory: string,
   path: string,
   text: string,
-  { prepare, starts }: CompileChoices = {},
+  { starts }: CompileChoices = {},
 ): Compiled | { readonly problem: string } {
-  const id = moduleIdIn(join(directory, path), directory);
-  const { program } = loadProject(directory, [], {
-    buffers: [{ id, label: path, read: () => text }],
-    sideRunner: testSideRunner,
-  });
-  prepare?.(program, id);
+  const { program, id } = loadedAt(directory, path, text);
   const compilation = compileProgram(program, id, { starts });
   if (compilation.kind === 'compiled') {
     return { program, entry: id, definition: compilation.definition };
   }
-  const [error] = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-    diagnostics.filter(isError),
-  );
+  const [error] = errorsOf(program);
   return {
     problem: error === undefined ? compilation.kind : `error ${error.code}: ${error.message}`,
   };
+}
+
+/** The errors `program`'s modules report. */
+export function errorsOf(program: Program) {
+  return [...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics.filter(isError));
 }
 
 /** A host's externs, and the calls they were given, in order, as observation lines. */
@@ -205,7 +228,7 @@ export function encodedDefinitionOf(definition: Definition): EncodedDefinition {
 /** `definition` as a world runs it, its tables and its build, once however many ask. */
 export function worldProgramOf(definition: Definition): WorldProgram {
   return memo(worldPrograms, definition, () => ({
-    ...keyedTablesOf(encodedDefinitionOf(definition)),
+    ...keyedTablesOf({ definition }),
     code: compiledInProcess(definition),
   }));
 }

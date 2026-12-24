@@ -36,7 +36,7 @@ export function ista(cwd: string, ...args: string[]): Promise<Run> {
 
 /** Runs `ista` as `ista` does, with the environment's package-manager trust as `options` say. */
 export async function istaWith(
-  options: Pick<CliEnvironment, 'localRepositories'>,
+  options: Pick<CliEnvironment, 'localRepositories' | 'snapshot'>,
   cwd: string,
   ...args: string[]
 ): Promise<Run> {

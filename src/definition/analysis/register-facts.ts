@@ -2,8 +2,8 @@
  * What a code entry's instructions say of its registers alone, whatever their types: what each
  * instruction reads and writes, which registers no transformation may touch, where each is
  * written, and what is live after each instruction. The optimizer (compiler/optimizer/entry-facts.ts)
- * and codegen's register names (codegen/registers/names.ts) both read these, so the rules a merge
- * and a shared name rest on are one.
+ * and codegen's register names (codegen/registers/names.ts) both read these, so a merge and a
+ * shared name rest on one liveness.
  *
  * - **Reads and writes are `operandsOf`'s,** the one classification: a let-go and a `return`'s
  *   `releasing` read what they name, so a register a later let-go still names is live, and a slot
@@ -16,11 +16,15 @@
  * - Derived once per entry object (each edit makes a new one), never kept beside it.
  */
 
+import { TypedFastBitSet } from 'typedfastbitset';
+import { joinBits } from '../../foundation/structures/collections/bits.ts';
+import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf, writtenGoingOn } from '../instructions/effects.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, lendRegistersOf, transientKeysOf } from '../tables/functions.ts';
+import type { RegisterSet } from './forward.ts';
 import { liveBefore, type RegisterUses } from './liveness.ts';
 
 export interface RegisterFacts {
@@ -31,7 +35,7 @@ export interface RegisterFacts {
   readonly uses: RegisterUses;
   readonly pinned: ReadonlySet<Register>;
   /** The registers some path from just after instruction `at` reads before writing them. */
-  readonly liveAfter: (at: number) => ReadonlySet<Register>;
+  readonly liveAfter: (at: number) => RegisterSet;
   /** The positions writing each register. */
   readonly writers: (register: Register) => readonly number[];
   /** Whether a label names position `at`: control may enter it other than from the one before. */
@@ -44,11 +48,13 @@ const factsOf = new WeakMap<CodeFunction, RegisterFacts>();
 export function registerFactsOf(code: CodeFunction): RegisterFacts {
   return memo(factsOf, code, () => {
     const uses = usesOf(code);
+    // Read of few of an entry's versions, and most of what its facts cost.
+    let liveAfter: RegisterFacts['liveAfter'] | undefined;
     const writers = new Map<Register, number[]>();
     const labels = new Set<number>();
     code.instructions.forEach((subject, at) => {
       for (const register of operandsOf(subject).written) {
-        writers.set(register, [...(writers.get(register) ?? []), at]);
+        addToGroup(writers, register, at);
       }
       for (const label of operandsOf(subject).labels) {
         labels.add(label);
@@ -59,7 +65,10 @@ export function registerFactsOf(code: CodeFunction): RegisterFacts {
       given: code.parameters.length + code.captures.length,
       uses,
       pinned: pinnedOf(code),
-      liveAfter: liveAfterIn(code, liveBefore(code, uses)),
+      liveAfter: (at) => {
+        liveAfter ??= liveAfterIn(code, liveBefore(code, uses));
+        return liveAfter(at);
+      },
       writers: (register) => writers.get(register) ?? [],
       labelled: (at) => labels.has(at),
     };
@@ -73,41 +82,27 @@ export function registerFactsOf(code: CodeFunction): RegisterFacts {
  */
 export function liveAfterIn(
   code: CodeFunction,
-  live: readonly ReadonlySet<Register>[],
-): (at: number) => ReadonlySet<Register> {
+  live: readonly TypedFastBitSet[],
+): (at: number) => RegisterSet {
+  const unions = new Map<number, TypedFastBitSet>();
   return (at) => {
     const subject = code.instructions[at];
-    const found = new Set<Register>();
-    for (const next of subject === undefined ? [] : successorsOf(subject, at)) {
-      for (const register of live[next] ?? []) {
-        found.add(register);
-      }
+    const [next, ...others] = subject === undefined ? [] : successorsOf(subject, at);
+    const first = next === undefined ? undefined : live[next];
+    if (first === undefined || others.length === 0) {
+      return first ?? none;
     }
-    return found;
+    return memo(unions, at, () => {
+      const found = first.clone();
+      for (const other of others) {
+        joinBits(found, live[other] ?? none);
+      }
+      return found;
+    });
   };
 }
 
-/**
- * The registers some write of `written` finds live after it, but the one at `except`: what one
- * register written while another is live must keep apart from it, as a merge or a shared name would
- * lose the other's value.
- */
-export function liveAtWritesOf(
-  facts: RegisterFacts,
-  written: Register,
-  except?: number,
-): ReadonlySet<Register> {
-  const found = new Set<Register>();
-  for (const at of facts.writers(written)) {
-    if (at !== except) {
-      for (const other of facts.liveAfter(at)) {
-        found.add(other);
-      }
-    }
-  }
-  found.delete(written);
-  return found;
-}
+const none = new TypedFastBitSet();
 
 /** What each instruction of `code` reads and writes, as liveness counts them (the banner). */
 function usesOf(code: CodeFunction): RegisterUses {
