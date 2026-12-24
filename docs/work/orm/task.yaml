@@ -2,6 +2,9 @@ phases:
   - id: p1
     title: Operators that record
     worktree: own
+  - id: p1b
+    title: Programs with arguments and hosts
+    worktree: own
   - id: p2a
     title: A write that happens once
     worktree: own
@@ -19,9 +22,9 @@ phases:
     worktree: own
   - id: p4b
     title: Running
-    needs: [p2b, p4a]
+    needs: [p1b, p2b, p4a]
     worktree: own
   - id: p5
     title: Migrations
-    needs: [p4a]
+    needs: [p1b, p4a]
     worktree: own

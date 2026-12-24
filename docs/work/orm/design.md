@@ -25,9 +25,9 @@ examples/orm/
     expressions/  Expr, expr, its operators, aggregates, Patch, the escape hatch
     statements/   sources (table, query, join), query, insert, update, delete
     running/      Database, Tx, once-only writes, errors
-    migrations/   comparing two schemas, SQL of a change
-  shop/           a small app using it: its schema and one durable workflow
-  host/           TypeScript: the externs over a driver, sqlite/, postgres/, migrate (a command)
+    migrations/   comparing two schemas, SQL of a change, `migrate`: generate and apply
+    host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts`
+  shop/           a small app using it: its schema, `migrate.ista` and one durable workflow
 ```
 
 ## 2. Schema
@@ -239,6 +239,8 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
   told it failed, would write again under a new key. To limit the wait, race it in a `select`; the write may then
   still have happened. What decides is the failure the transaction itself recorded, never what the block returned. Other
   errors are the caller's.
+- **Under `ista run`** the host module reads the database from `DATABASE_URL`, `sqlite:` or `postgres:`, whose scheme picks
+  the driver. A real app's host gives its own.
 - **At start** the host connects once and looks for `_orm_done`, so a wrong address or a missing migration stops the
   program rather than a write waiting on it. An instance with a write waiting stays saved and goes on at the next start.
 - **Reads, and live code,** get those errors at once. Live code has no key to try again with: `Tx.commit()` gives
@@ -283,9 +285,19 @@ interface Connection {
 
 - **`changes(from: Schema, to: Schema)`** is a pure Ista function giving a list of typed changes, and
   `sqlOf(changes, dialect)` their SQL, over the `createTable(info, dialect)` that tests use too.
-- **`migrate generate`** reads the `Schema` constant from the build (`--const`), and runs a small Ista
-  program of the library, through `istalang/live`, that compares it with the saved `schema.json` and
-  gives the SQL. It writes `<n>_<name>.sql` and the new `schema.json`.
+- **All in Ista.** An app has one program, which imports its own schema:
+
+  ```ista
+  # migrate.ista
+  from '/lib/orm/migrations/migrate' import migrate
+  from './schema' import schema
+  live async fn main(args: Array<String>): await migrate(schema, args)
+  ```
+
+  It is run as `ista run migrate -- generate` and `ista run migrate -- apply` (§8.3). TypeScript gives it only the
+  driver (§6) and three externs: read a text file, write one, list a folder.
+- **`migrate generate`** never opens a database: it compares the schema given with the saved `schema.json`, and writes
+  `<n>_<name>.sql` and the new `schema.json`.
 - **`migrate apply`** creates `_orm_done` and `_orm_migrations` where missing, then runs each file not yet
   in `_orm_migrations` in a transaction of its own that first takes the lock (SQLite's `begin
   immediate`, Postgres's `pg_advisory_xact_lock`) and looks again. It refuses when an applied file was
@@ -362,6 +374,32 @@ couldn't read `team` as present
   needs no `let`. By `&`, it is as today.
 - `x.k += v` is `x.k = x.k + v`, as today.
 
+### 8.3 Programs: arguments, and a host each
+
+`ista run` gives a program the clock, timers, random, the log and its store; all else is an extern a host module
+implements. A manifest says which, per program:
+
+```ista
+programs:
+  "main": Program{main: "/pkg/main", hosts: ["/lib/orm/host/database.ts"]}
+  "migrate": Program{main: "/pkg/migrate", hosts: ["/lib/orm/host/database.ts", "/lib/orm/host/files.ts"]}
+  "report": Program{main: "/pkg/report"}     # no host: no database, no files
+```
+
+- **`programs`** becomes `Map<String, Program>`, `struct Program { main: String, hosts: Array<String> = [] }`: one shape,
+  no bare path beside it.
+- **A host module** is a file of the root package or of one it links, named by its path as an import names one, with its
+  extension. It keys its externs as its own package sees them (`/pkg/running/externs.execute(…)`), and `ista run` reads
+  them under that package's mount. Two modules implementing one extern are an error.
+- **Only what is listed is loaded,** and only by `ista run`: linking a package runs none of its JavaScript. A program that
+  reaches an extern none of its hosts implements doesn't start, and the error names the extern. This bounds what the
+  Ista code can call; the module itself is ordinary JavaScript, not sandboxed.
+- **`--host <module>`** stands in for the list, as a test needs. A built program's host is chosen as today.
+- **Arguments:** what follows `--` is given to `main`, which may take `args: Array<String>`; giving any to one that
+  takes none is an error.
+
+Rejected: a host for a whole package, which gives every program what one needs; a `/bin` root, since `programs` does it.
+
 Key lists (`pick: ["id", "name"]`) and constants need nothing more: main infers them (`research/language-probes.md`).
 
 ## Decisions (human, 2026-12-24)
@@ -382,6 +420,7 @@ Key lists (`pick: ["id", "name"]`) and constants need nothing more: main infers 
 - **D9** A durable write keeps trying while the database is down, rather than return an error that may hide a commit (§5).
 - **D10** `@Table` and `@Column` name what the database calls it; the default is snake case. No annotation for a former
   name: the saved schema knows it, and `--rename` says the rest.
+- **D11** The migration logic is Ista's, TypeScript only what Ista can't do. A program declares its own hosts.
 
 Lead's defaults, open to the human: a plain `Bool` as a condition, rather than an `everything`; SQLite and
 Postgres both in v1; the meaning of each type in SQL, no `/`, the alias numbering and the once-only protocol

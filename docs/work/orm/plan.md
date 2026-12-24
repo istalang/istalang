@@ -14,12 +14,12 @@ state: [design.md](design.md). What was tried: [research/](research/). Embedded 
 
 ## Process
 
-Seven phases. Two start at once: P1 changes the compiler, and P2a builds the riskiest part, a write that happens once,
-which doesn't need it. P2b then adds conditions and queries, after both, while P4a adds Postgres.
+Eight phases. Three start at once: P1 changes the compiler, P1b `ista run` and the manifest, and P2a builds the riskiest part, a write that happens once,
+which needs neither. P2b then adds conditions and queries, after P1 and P2a, while P4a adds Postgres.
 P3, P4b and P5 then run together.
 
-Folders: P2b and then P3 own `expressions/` and `statements/`; P4a `host/postgres/`; P4b
-`running/`, both drivers and `shop/`; P5 `migrations/` and `host/migrate/`. The seam of `design.md` §6, the dialect table and the crossing forms (§4)
+Folders: P2b and then P3 own `expressions/` and `statements/`; P4a `library/host/postgres/`; P4b
+`running/`, both drivers and `shop/`; P5 `migrations/` and `library/host/files.ts`. The seam of `design.md` §6, the dialect table and the crossing forms (§4)
 are P2a's, and so is the one function of `Tx` that runs a `Statement` and reads its rows, over which every other is a
 line or two: P2b adds a query's in a file of its own, `running/queries.ista`. A change to any goes through the lead,
 who tells the others.
@@ -45,6 +45,18 @@ change, the skill, the site's page on operators, `docs/reuse`.
   - a type declaring none of them behaves as before: no existing test's expectation changes;
   - no operand is checked twice for its operator's sake; checking the std and the examples takes no measurably longer;
   - go to definition on a recorded operator reaches its function, as on `+`.
+
+## P1b · Programs with arguments and hosts
+
+`design.md` §8.3: `/std/package`'s `Program`, `ista run`, `main`'s `args`. Spec §13.2, §17.1 and §17.3, the skill, the site.
+
+- **Acceptance:**
+  - `ista run migrate -- a --b=c` gives `main` those texts as written; a `main` taking none given any is an error;
+  - a program gets the externs of its own hosts, a linked package's under its mount, however deep; another program of the same
+    manifest reaching one it doesn't list doesn't start, naming the extern;
+  - no file of a linked package's JavaScript is loaded for a program not listing it, nor by `check`, `build`, `test` or the editor;
+  - each is an error at its place in the manifest: a host path naming no file, one in no linked package, two hosts implementing one extern;
+  - `--host` replaces the list; every manifest in the repo is moved to `Program`.
 
 ## P2a · A write that happens once
 
@@ -114,13 +126,15 @@ runs beside P3, so its tests and the shop write with `insert`.
   - a block ignoring a failed statement's error, and going on, leaves the database unchanged and gets that error;
   - an `Err`, a panic and a cancelled job each leave the database unchanged and the connection free;
   - P2b's property against Ista's own conditions holds on Postgres;
-  - the shop's workflow runs under `ista run --host` on SQLite, by a command in the README.
+  - with only `DATABASE_URL` set, the shop's workflow runs by `ista run` on SQLite, as the README says.
 
 ## P5 · Migrations
 
 `design.md` §7.
 
 - **Acceptance**, on SQLite and on Postgres alike:
+  - `ista run migrate -- generate` and `-- apply` work in the shop; `generate` opens no database, and no TypeScript of this
+    phase does more than read, write or list files;
   - for generated pairs of schemas, migrating A to B gives the database that creating B does, as the
     database describes itself, and rows keep every column both have;
   - rebuilding a table others refer to, with rows, `on delete cascade` included, keeps every row of both;
