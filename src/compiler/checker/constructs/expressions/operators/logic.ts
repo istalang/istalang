@@ -189,6 +189,7 @@ function joinedOutcomes(
     ? { whenTrue: right.whenTrue, whenFalse: narrowing.join([left.whenFalse, right.whenFalse]) }
     : { whenTrue: narrowing.join([left.whenTrue, right.whenTrue]), whenFalse: right.whenFalse };
 }
+
 /** The type of a value of one of `types`, or a `Bool`, which `and`, `or` and `not` give (§10.2). */
 function eitherOf(context: BodyContext, types: readonly Type[]): Type {
   return unionOf([boolType, ...types], context.checker.typeRules);

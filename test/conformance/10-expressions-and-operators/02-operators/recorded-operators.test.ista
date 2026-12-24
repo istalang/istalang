@@ -68,6 +68,7 @@ fn recorded() -> Array<Test>: [
   test("teach the right side what a Bool on the left does", facts)
   test("read a literal as one", literals)
   test("record on an enum, and over a type parameter", others)
+  test("check each side once, however deep they nest", nested)
   test("compare in generic code", generic)
 ]
 
@@ -203,3 +204,79 @@ fn generic():
   assertEq(_same(a, a), true)
   assertEq(_same(a, b), false)
   assertEq([a, b].includes(b), true)
+
+fn nested():
+  const deep = (
+    p and
+      (
+        p or
+          (
+            true and
+              not (
+                p or
+                  (
+                    p and
+                      (
+                        true and
+                          not (
+                            p and
+                              (
+                                p or
+                                  (
+                                    true and
+                                      not (
+                                        p or
+                                          (
+                                            p and
+                                              (
+                                                true and
+                                                  not (
+                                                    p and
+                                                      (
+                                                        p or
+                                                          (
+                                                            true and
+                                                              not (
+                                                                p or
+                                                                  (
+                                                                    p and
+                                                                      (
+                                                                        true and
+                                                                          not (
+                                                                            p and
+                                                                              (
+                                                                                p or
+                                                                                  (
+                                                                                    true and
+                                                                                      not (
+                                                                                        p or
+                                                                                          (
+                                                                                            p and
+                                                                                              (
+                                                                                                true and
+                                                                                                  not p
+                                                                                              )
+                                                                                          )
+                                                                                      )
+                                                                                  )
+                                                                              )
+                                                                          )
+                                                                      )
+                                                                  )
+                                                              )
+                                                          )
+                                                      )
+                                                  )
+                                              )
+                                          )
+                                      )
+                                  )
+                              )
+                          )
+                      )
+                  )
+              )
+          )
+      )
+  )
+  assertEq(_of(deep).length() > 24, true)
