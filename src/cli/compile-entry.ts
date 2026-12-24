@@ -21,6 +21,7 @@ import {
   compileProgram,
   type DescribedBuild,
   diagnose,
+  type ProgramMain,
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
@@ -69,7 +70,7 @@ export function compiledEntry(
 ):
   | ({
       readonly definition: Definition;
-      readonly main: Extract<ReturnType<typeof compileProgram>, { kind: 'compiled' }>['main'];
+      readonly main: ProgramMain | undefined;
       readonly described?: DescribedBuild;
     } & LoadedEntry)
   | Stopped {

@@ -175,7 +175,7 @@ export function formattingOf(program: Program, id: ModuleId) {
 type Compilation = { readonly diagnostics: ProgramDiagnostics } & Compiled;
 
 /** A program's `main`, as whoever starts it needs to know it. */
-interface ProgramMain {
+export interface ProgramMain {
   /** Whether it takes the program's arguments, an `Array<String>`. */
   readonly takesArguments: boolean;
 }

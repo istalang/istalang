@@ -136,6 +136,11 @@ export const packageDiagnostics = defineDiagnostics('packages', {
     message: (path: string) =>
       `'${path}' lies in a package linked from Git, whose JavaScript is never vendored nor run: write a host in this package, or link that one by \`Source.Path\`.`,
   },
+  nestedHost: {
+    code: 6031,
+    message: (path: string) =>
+      `'${path}' belongs to a package of its own, whose folder holds a package.ista: link it by \`Source.Path\` and name the file under its mount.`,
+  },
   repeatedExtern: {
     code: 6030,
     message: (path: string, other: string, extern: string) =>

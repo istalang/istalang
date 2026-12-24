@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { externKey, type KeyParameter, type KeyType } from './extern-key.ts';
+import { externKey, type KeyParameter, type KeyType, keyTypeText } from './extern-key.ts';
 import { respelledKey } from './key-reading.ts';
 
 const moduleName = fc.constantFrom('/pkg/a', '/pkg/z/order.gen', '/lib/x/y', '/lib/x:/lib/b/deep');
@@ -15,13 +15,14 @@ const typeName = fc
   .map(([module, name]) => `${module}.${name}`);
 const fieldName = fc.constantFrom('id', '_at', 'größe');
 
-/** Types as keys spell them, but for one beside a function in a union, whose text says too little. */
+/** Types as keys spell them, each union's and meet's parts of another kind, as the checker builds them. */
 const { type: keyTypes } = fc.letrec<{ type: KeyType; named: KeyType }>((tie) => {
   const types = fc.array(tie('type'), { maxLength: 3 });
-  const several = fc.array(
-    tie('type').filter(({ kind }) => kind !== 'function' && kind !== 'any' && kind !== 'union'),
-    { minLength: 2, maxLength: 3 },
-  );
+  const several = (operator: KeyType['kind']) =>
+    fc.array(
+      tie('type').filter(({ kind }) => kind !== operator),
+      { minLength: 2, maxLength: 3 },
+    );
   return {
     named: fc.record({
       kind: fc.constant('named' as const),
@@ -51,12 +52,12 @@ const { type: keyTypes } = fc.letrec<{ type: KeyType; named: KeyType }>((tie) =>
       fc
         .array(tie('named'), { minLength: 1, maxLength: 2 })
         .map((traits): KeyType => ({ kind: 'any', traits })),
-      several.map((members): KeyType => ({ kind: 'union', members })),
-      several.map((parts): KeyType => ({ kind: 'meet', parts })),
+      several('union').map((members): KeyType => ({ kind: 'union', members })),
+      several('meet').map((parts): KeyType => ({ kind: 'meet', parts })),
       fc.record({
         kind: fc.constant('difference' as const),
-        of: tie('named'),
-        minus: tie('named'),
+        of: tie('type'),
+        minus: tie('type'),
       }),
     ),
   };
@@ -131,6 +132,20 @@ describe("an extern's key", () => {
         expect(respelledKey(key, moved)).toBe(expected);
       }),
     );
+  });
+
+  it('tells a function giving a union from a function beside what the union holds', () => {
+    const fn = (result: KeyType): KeyType => ({ kind: 'function', parameters: [], result });
+    const [a, b] = ['/pkg/a.A', '/pkg/a.B'].map(
+      (name): KeyType => ({ kind: 'named', name, arguments: [] }),
+    ) as [KeyType, KeyType];
+    const texts = [
+      fn({ kind: 'union', members: [a, b] }),
+      { kind: 'union', members: [fn(a), b] } as const,
+      { kind: 'any', traits: [a, b] } as const,
+      { kind: 'meet', parts: [{ kind: 'any', traits: [a] }, b] } as const,
+    ].map(keyTypeText);
+    expect(new Set(texts).size).toBe(texts.length);
   });
 
   it("is a constant's name alone", () => {

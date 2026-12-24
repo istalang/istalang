@@ -49,7 +49,7 @@ const lockModule: SchemaModule<Lock> = {
 };
 
 /** Why a program's host names no file to load. */
-export type NoHost = 'missingHost' | 'unlinkedHost' | 'gitHost';
+export type NoHost = 'missingHost' | 'nestedHost' | 'unlinkedHost' | 'gitHost';
 
 /** What a manifest is checked against beyond its own values. */
 interface ManifestSurroundings {

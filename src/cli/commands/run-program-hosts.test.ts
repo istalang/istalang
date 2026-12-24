@@ -8,18 +8,14 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { git } from '../../packages/graph/packages.test-kit.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
-import {
-  gitLink,
-  lockedOf,
-  lockTextOf,
-  manifest,
-} from '../../project/packages/packages.test-kit.ts';
+import { lockedOf, lockTextOf, manifest } from '../../project/packages/packages.test-kit.ts';
 import { ista, type Run } from '../cli.test-kit.ts';
 import { app, host, listing, ormLinks, ormLocks, usesOrm } from '../hosts/linked-orm.test-kit.ts';
 
-const main = 'Program{main: "/pkg/main", hosts: ["/data/orm/host/db.mjs"]}';
-const report = 'Program{main: "/pkg/report"}';
+const main = { main: '/pkg/main', hosts: ['/data/orm/host/db.mjs'] };
+const report = { main: '/pkg/report', hosts: [] };
 const ormResult: Run = { code: 0, out: '"orm open:file pool:3 tt drained:q"\n', err: '' };
 
 describe("a program's hosts", () => {
@@ -30,7 +26,7 @@ describe("a program's hosts", () => {
   it('may be several, of the root package too, and TypeScript', async () => {
     const root = app(
       {
-        main: 'Program{main: "/pkg/both", hosts: ["/data/orm/host/db.mjs", "/pkg/host/own.ts"]}',
+        main: { main: '/pkg/both', hosts: ['/data/orm/host/db.mjs', '/pkg/host/own.ts'] },
       },
       {
         'both.ista': [
@@ -50,7 +46,7 @@ describe("a program's hosts", () => {
   });
 
   it("are the program's alone: another reaching their externs doesn't start, naming them", async () => {
-    const root = app({ main, other: 'Program{main: "/pkg/main"}', report });
+    const root = app({ main, other: { main: '/pkg/main', hosts: [] }, report });
     const other = await ista(root, 'run', 'other');
     expect(other).toMatchObject({ code: 1, out: '' });
     expect(other.err).toContain('/data/orm/db.open(/data/orm/db.Url)');
@@ -142,9 +138,8 @@ describe("a mistake in a program's hosts", () => {
       {},
       {
         'package.ista': listing(
-          { main: `Program{main: "/pkg/main", hosts: ["/data/orm/host/db.mjs", "${path}"]}` },
-          ...ormLinks,
-          gitLink('/lib/router', 'github.com/o/router'),
+          { main: { main: '/pkg/main', hosts: ['/data/orm/host/db.mjs', path] } },
+          { ...ormLinks, '/lib/router': git('github.com/o/router', 'v1') },
         ),
         'package-lock.ista': lockTextOf([...ormLocks, ['/lib/router', lockedOf(router)]]),
         [`${vendored}/package.ista`]: manifest(router.name, router.version),
@@ -158,7 +153,7 @@ describe("a mistake in a program's hosts", () => {
     ['naming no file', '/data/orm/host/gone.mjs', 6027],
     ['naming no path', 'host.mjs', 6027],
     ['named relative to the manifest', './packages/orm/host/db.mjs', 6027],
-    ["of another package's folder", '/pkg/packages/orm/host/db.mjs', 6027],
+    ["of another package's folder", '/pkg/packages/orm/host/db.mjs', 6031],
     ['of a vendored folder', `/pkg/${vendored}/host.mjs`, 6027],
     ['in a package not linked', '/lib/gone/host.mjs', 6028],
     ['in a package linked from Git', '/lib/router/host.mjs', 6029],
@@ -174,7 +169,7 @@ describe("a mistake in a program's hosts", () => {
   it('is reported by a run at the later of two implementing one extern, starting nothing', async () => {
     const root = app(
       {
-        main: 'Program{main: "/pkg/main", hosts: ["/data/orm/host/db.mjs", "/pkg/again.mjs"]}',
+        main: { main: '/pkg/main', hosts: ['/data/orm/host/db.mjs', '/pkg/again.mjs'] },
       },
       {
         'again.mjs': host({ '/data/orm/db.attach(/data/orm:/lib/pool/pool.Pool)': "() => ''" }),

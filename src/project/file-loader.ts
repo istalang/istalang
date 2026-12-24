@@ -24,7 +24,7 @@
 import { relative, resolve } from 'node:path';
 import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
-import { modulePlaceOf } from '../foundation/language/names/import-paths.ts';
+import { type ModulePlace, modulePlaceOf } from '../foundation/language/names/import-paths.ts';
 import { rootCopy } from '../foundation/language/names/package-paths.ts';
 import {
   sourceExtension,
@@ -33,7 +33,7 @@ import {
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
-import { copyHolding, type PackageLayout } from './packages/package-layout.ts';
+import { type CopyFolder, copyHolding, type PackageLayout } from './packages/package-layout.ts';
 import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
 
 /**
@@ -158,21 +158,39 @@ export function moduleIdOfFile(file: string, place: ProjectPlace): ModuleId | un
 /** Where the file of the module `id` is at `place`; undefined for a module of no copy it has. */
 function whereIs(id: ModuleId, place: ProjectPlace): ModuleFile | undefined {
   const location = modulePlaceOf(id);
-  const copy =
-    location === undefined || location.copy === rootCopy
-      ? undefined
-      : place.packages.copies.get(location.copy);
-  const folder = location?.copy === rootCopy ? place.root : copy?.folder;
-  if (location === undefined || folder === undefined) {
+  const at = location === undefined ? undefined : fileAt(location, place);
+  if (location === undefined || at === undefined) {
     return;
   }
-  const path = `${location.path.join('/')}${sourceExtension}`;
   return {
-    folder,
-    path,
-    file: `${resolve(folder, ...location.path)}${sourceExtension}`,
-    ...(copy === undefined ? {} : { vendored: copy.files }),
+    folder: at.folder,
+    path: `${location.path.join('/')}${sourceExtension}`,
+    file: `${at.file}${sourceExtension}`,
+    ...(at.copy === undefined ? {} : { vendored: at.copy.files }),
   };
+}
+
+/** The file at a place of the project, in the folder of the copy holding it. */
+interface PlacedFile {
+  readonly file: string;
+  readonly folder: string;
+  /** The dependency's copy holding it; undefined for the root's own. */
+  readonly copy: CopyFolder | undefined;
+}
+
+/**
+ * The file `path` of `copy` in the project at `place`, by its name as `path` ends in it; undefined for
+ * a copy the project doesn't have.
+ */
+export function fileAt(
+  { copy, path }: ModulePlace,
+  { root, packages }: ProjectPlace,
+): PlacedFile | undefined {
+  const dependency = copy === rootCopy ? undefined : packages.copies.get(copy);
+  const folder = copy === rootCopy ? root : dependency?.folder;
+  return folder === undefined
+    ? undefined
+    : { file: resolve(folder, ...path), folder, copy: dependency };
 }
 
 /**

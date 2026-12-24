@@ -27,7 +27,6 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { Command } from 'commander';
 import { encodeDefinition } from '../../definition/definition.ts';
-import { FormatError } from '../../definition/formats/format.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { realTime } from '../../runtime/clock.ts';
 import type { HostReports } from '../../runtime/host/binding.ts';
@@ -36,7 +35,6 @@ import type { DeployedProgram } from '../../runtime/host/entries/programs.ts';
 import type { Runtime } from '../../runtime/host/index.ts';
 import type { Advanced } from '../../runtime/instance-state.ts';
 import { freshSeed } from '../../runtime/random-draws.ts';
-import { Refusal } from '../../runtime/refusal.ts';
 import { type InstanceStore, memoryStore } from '../../runtime/store.ts';
 import {
   type CliEnvironment,
@@ -53,6 +51,7 @@ import {
 import { directoryStore } from '../directory-store.ts';
 import { hostExternsOf } from '../hosts/program-hosts.ts';
 import { logLine } from '../log-lines.ts';
+import { unlessRefused } from '../report.ts';
 
 interface RunOptions extends ConstantFuelOption {
   readonly store?: string;
@@ -184,14 +183,14 @@ function errorStreamReports(environment: CliEnvironment): RunReports {
 }
 
 /** Starts `definition`'s `main` with `given`, its arguments as JSON; the exit code. */
-async function start(
+function start(
   session: Session,
   definition: Definition,
   given: readonly unknown[],
   options: RunOptions,
 ): Promise<ExitCode> {
   const { runtime, environment } = session;
-  const outcome = await unlessRefused(environment, async () => {
+  const running = async () => {
     const deployed = runtime.deploy(encodeDefinition(definition));
     const name = randomUUID();
     if (options.store !== undefined) {
@@ -200,8 +199,11 @@ async function start(
     const { externs } = session;
     const started = deployed.start(name, { externs, arguments: given });
     return finish(session, deployed, await untilIdle(session, started));
+  };
+  return unlessRefused(running, (message) => {
+    environment.writeError(`ista: ${message}\n`);
+    return exitCodes.problems;
   });
-  return outcome ?? exitCodes.problems;
 }
 
 /**
@@ -254,24 +256,4 @@ function waitsOf(runtime: Runtime, store: InstanceStore): string {
       : [];
   });
   return where.length === 0 ? '' : `, at ${where.join(', ')}`;
-}
-
-/**
- * What `action` gives; undefined after reporting a refusal it raised (runtime/refusal.ts), such as
- * a Definition the runtime can't run or an outcome without a JSON form yet. Anything else the
- * runtime throws is a bug in the toolchain and propagates with its stack.
- */
-async function unlessRefused<Result>(
-  environment: CliEnvironment,
-  action: () => Promise<Result>,
-): Promise<Result | undefined> {
-  try {
-    return await action();
-  } catch (error) {
-    if (!(error instanceof Refusal || error instanceof FormatError)) {
-      throw error;
-    }
-    environment.writeError(`ista: ${error.message}\n`);
-    return undefined;
-  }
 }

@@ -24,7 +24,7 @@ import { app } from './linked-orm.test-kit.ts';
 
 /** The app linking `orm`, its interface's packages, and what `orm`'s own host module exports. */
 async function builtApp() {
-  const root = app({ main: 'Program{main: "/pkg/main"}' });
+  const root = app({ main: { main: '/pkg/main', hosts: [] } });
   const built = await ista(root, 'build', '--out', 'app.mjs', '--interface', 'app.json');
   if (built.code !== 0) {
     throw new Error(built.err);

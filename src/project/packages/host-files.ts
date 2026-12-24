@@ -5,21 +5,16 @@
  *
  * - A host is a file of the root package or of one in the root's own repository (`Source.Path`). A
  *   package fetched from Git vendors, hashes and trusts Istalang source alone (§13.2), so none of
- *   its JavaScript is there to run; nor is a file in the folder of another package nested in one,
- *   `vendor/` included, one of its own (../package-root.ts).
+ *   its JavaScript is there to run; nor is a file in the folder of another package nested in one a
+ *   file of its own (../package-root.ts), which is to be linked first.
  * - Finding a file loads nothing: checking a manifest says whether it is there, and only `ista run`
- *   loads what the program it runs lists (cli/host-module.ts).
+ *   loads what the program it runs lists (cli/hosts/program-hosts.ts).
  */
 
-import { join } from 'node:path';
-import {
-  importPathOf,
-  placeOfImport,
-  resolvedImportPath,
-} from '../../foundation/language/names/import-paths.ts';
-import { type CopyPath, rootCopy, stdCopy } from '../../foundation/language/names/package-paths.ts';
+import { importedPlace, importPathOf } from '../../foundation/language/names/import-paths.ts';
+import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import type { NoHost } from '../../packages/schema/manifest-check.ts';
-import type { ProjectPlace } from '../file-loader.ts';
+import { fileAt, type ProjectPlace } from '../file-loader.ts';
 import { holdsManifestIn, packageFileOf, rootManifest } from '../package-root.ts';
 import type { ProjectFiles } from '../project-files.ts';
 
@@ -32,29 +27,26 @@ export interface HostFile {
 /** The file of the host the root's manifest names `path`, of the project at `place`; or why none is. */
 export function hostFileOf(
   path: string,
-  { root, packages }: Pick<ProjectPlace, 'root' | 'packages'>,
+  place: ProjectPlace,
   files: ProjectFiles,
 ): HostFile | NoHost {
   const written = importPathOf(path);
-  const target =
-    written?.kind === 'absolute' ? resolvedImportPath(rootManifest, written) : undefined;
-  if (target === undefined || (target.kind === 'place' && target.copy === stdCopy)) {
+  if (written?.kind !== 'absolute') {
     return 'missingHost';
   }
-  const at = placeOfImport(target, packages.mounts);
-  if (at === undefined) {
+  const named = importedPlace(written, rootManifest, place.packages.mounts);
+  const at = named === undefined ? undefined : fileAt(named, place);
+  if (named === undefined || at === undefined) {
     return 'unlinkedHost';
   }
-  const copy = packages.copies.get(at.copy);
+  const { file, folder, copy } = at;
   if (copy?.source === 'git') {
     return 'gitHost';
   }
-  const folder = at.copy === rootCopy ? root : copy?.folder;
-  if (folder === undefined) {
-    return 'unlinkedHost';
+  if (!files.isFile(file)) {
+    return 'missingHost';
   }
-  const file = join(folder, ...at.path);
-  return files.isFile(file) && packageFileOf(file, folder, holdsManifestIn(files)) === 'own'
-    ? { file, copy: at.copy }
-    : 'missingHost';
+  return packageFileOf(file, folder, holdsManifestIn(files)) === 'nested'
+    ? 'nestedHost'
+    : { file, copy: named.copy };
 }

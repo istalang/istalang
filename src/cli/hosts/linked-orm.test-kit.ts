@@ -4,19 +4,26 @@
  * (commands/run-program-hosts.test.ts) and under a host of one's own (mounted-externs.test.ts).
  */
 
+import {
+  folder,
+  manifest as rootManifest,
+  symlink,
+} from '../../packages/graph/packages.test-kit.ts';
 import type { Locked } from '../../packages/lock.ts';
+import type { PackageProgram, Source } from '../../packages/manifest.ts';
+import { manifestText } from '../../packages/schema/codec/manifest.ts';
 import { lockTextOf, manifest, pathLockedOf } from '../../project/packages/packages.test-kit.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 
 const pathLink = (mount: string, dir: string) => `"${mount}": Source.Path(dir: "${dir}")`;
 
-/** A manifest listing `programs`, each a `Program`'s text by its name, beside its `links`. */
-export function listing(programs: Readonly<Record<string, string>>, ...links: string[]): string {
-  const written = Object.entries(programs).map(([name, program]) => `    "${name}": ${program}`);
-  return `${manifest('github.com/acme/app', '1.0.0', ...links)}  programs:\n${written.join('\n')}\n`.replace(
-    'import Package,',
-    'import Package, Program,',
-  );
+/** The root's manifest, listing `programs` by name beside its `links`. */
+export function listing(
+  programs: Readonly<Record<string, PackageProgram>>,
+  links: Readonly<Record<string, Source>>,
+): string {
+  const root = rootManifest('github.com/acme/app', '1.0.0', links);
+  return manifestText({ ...root, ista: '*', programs: new Map(Object.entries(programs)) });
 }
 
 /** A host module implementing `externs`, by key, which leaves a mark in its folder as it loads. */
@@ -80,11 +87,11 @@ const orm = {
   'packages/forms/form.ista': 'struct Form { title: String }\n',
 };
 
-export const ormLinks = [
-  pathLink('/data/orm', 'packages/orm'),
-  pathLink('/ui/forms', 'packages/forms'),
-  '"/data/orm:/lib/forms": Source.Symlink(path: "/ui/forms")',
-];
+export const ormLinks = {
+  '/data/orm': folder('packages/orm'),
+  '/ui/forms': folder('packages/forms'),
+  '/data/orm:/lib/forms': symlink('/ui/forms'),
+};
 
 export const ormLocks: readonly (readonly [string, Locked])[] = [
   ['/data/orm', pathLockedOf('github.com/acme/orm', '1.0.0', 'packages/orm')],
@@ -96,11 +103,11 @@ export const usesOrm = "from '/data/orm/db' import all\nlive async fn main() -> 
 
 /** The app linking `orm`, its manifest listing `programs`, with `files` beside. */
 export function app(
-  programs: Readonly<Record<string, string>>,
+  programs: Readonly<Record<string, PackageProgram>>,
   files: Readonly<Record<string, string>> = {},
 ): string {
   return tempProject({
-    'package.ista': listing(programs, ...ormLinks),
+    'package.ista': listing(programs, ormLinks),
     'package-lock.ista': lockTextOf(ormLocks),
     'main.ista': usesOrm,
     'report.ista': 'live async fn main() -> Int: 7\n',

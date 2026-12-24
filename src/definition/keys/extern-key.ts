@@ -132,7 +132,7 @@ export function keyTypeText(type: KeyType): string {
     case 'literal':
       return type.text;
     case 'union':
-      return type.members.map(keyTypeText).sort().join(' | ');
+      return type.members.map(memberText).sort().join(' | ');
     case 'meet':
       return type.parts.map(operandText).sort().join(' & ');
     case 'difference':
@@ -149,9 +149,14 @@ export function functionKeyHead(persistence: Persistence | undefined): string {
   return `${persistence === undefined ? '' : `${persistence} `}fn(`;
 }
 
+/** A type beside `|` as a key spells it: a function in parentheses, whose result the rest would join. */
+function memberText(type: KeyType): string {
+  return type.kind === 'function' ? `(${keyTypeText(type)})` : keyTypeText(type);
+}
+
 /**
  * A type beside `&` or `-` as a key spells it: in parentheses where its own operator or arrow would
- * read as part of the whole, so two types never share a key. This is the keys' own rule beside the
+ * read as part of the whole, so two types never share a key, and one reads back (key-reading.ts). This is the keys' own rule beside the
  * checker's type text, which keys can't import and which may change its wording; keep them apart.
  */
 function operandText(type: KeyType): string {
@@ -159,6 +164,7 @@ function operandText(type: KeyType): string {
   return type.kind === 'union' ||
     type.kind === 'meet' ||
     type.kind === 'difference' ||
+    type.kind === 'any' ||
     type.kind === 'function'
     ? `(${text})`
     : text;

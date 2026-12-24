@@ -8,8 +8,6 @@
  *   The key is read into its types and written by the same functions that write every key.
  * - A bare name (`Int`, a type parameter's `T`, `true`, `-1`) reads as a parameter whichever it was,
  *   since keys spell all three as they stand.
- * - What a function's type gives reads as far as it goes, as its text says no more: a key spells
- *   a union beside a function without parentheses.
  */
 
 import { type KeyParameter, type KeyType, keyParametersText } from './extern-key.ts';

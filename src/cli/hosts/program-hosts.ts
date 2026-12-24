@@ -25,10 +25,9 @@ import { hostFileOf } from '../../project/packages/host-files.ts';
 import { diskFiles } from '../../project/project-files.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
-import { Refusal } from '../../runtime/refusal.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../command.ts';
 import type { LoadedEntry } from '../compile-entry.ts';
-import { reportDiagnostics } from '../report.ts';
+import { reportDiagnostics, unlessRefused } from '../report.ts';
 import { loadHostModule } from './host-module.ts';
 
 type ProgramExterns = { readonly externs: HostExterns } | { readonly exit: ExitCode };
@@ -48,8 +47,7 @@ export async function hostExternsOf(
   }
   const hosts = entry.listed?.hosts ?? [];
   const loads = await Promise.all(hosts.map((host) => listedExterns(entry, host)));
-  const externs: Record<string, HostExterns[string]> = {};
-  const implementing = new Map<string, string>();
+  const implementing = new Map<string, { host: string; extern: HostExterns[string] }>();
   for (const [index, host] of hosts.entries()) {
     const loaded = loads[index] ?? unreachable('Every host listed was loaded.');
     if (typeof loaded === 'string') {
@@ -58,13 +56,13 @@ export async function hostExternsOf(
     for (const [key, extern] of Object.entries(loaded)) {
       const other = implementing.get(key);
       if (other !== undefined) {
-        return repeated(entry, { index, host, other, key }, environment);
+        return repeated(entry, { index, host, other: other.host, key }, environment);
       }
-      implementing.set(key, host);
-      externs[key] = extern;
+      implementing.set(key, { host, extern });
     }
   }
-  return { externs };
+  const externs = [...implementing].map(([key, { extern }]) => [key, extern] as const);
+  return { externs: Object.fromEntries(externs) };
 }
 
 /** The externs of `host`, as the manifest of `entry`'s package names it, keyed as the program's are; or why it has none. */
@@ -83,14 +81,10 @@ async function listedExterns(
   if (found.copy === rootCopy) {
     return loaded.externs;
   }
-  try {
-    return mountedExterns(loaded.externs, found.copy, heldPackages(program));
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return `${found.file}: ${error.message}`;
-    }
-    throw error;
-  }
+  return unlessRefused(
+    () => mountedExterns(loaded.externs, found.copy, heldPackages(program)),
+    (message) => `${found.file}: ${message}`,
+  );
 }
 
 function unfit(problem: string, environment: CliEnvironment): ProgramExterns {

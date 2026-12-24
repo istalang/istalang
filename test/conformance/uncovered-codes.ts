@@ -76,6 +76,7 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [6028, hostModules],
   [6029, hostModules],
   [6030, hostModules],
+  [6031, hostModules],
   // 15-concurrency
   // 16-lifetimes-and-disposal
   // 17-programs-and-the-host
