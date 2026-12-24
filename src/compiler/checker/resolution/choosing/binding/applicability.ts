@@ -37,6 +37,7 @@ import type { Substitution } from '../../../types/parts/substitution.ts';
 import { fillsPack } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { awaitsUnion } from './awaited-unions.ts';
 import {
   type ArgumentSlot,
   argumentSlotsOf,
@@ -145,7 +146,8 @@ export function takenBy(
     (equal) => {
       const matching = { inference, equal };
       const matchPacks = () => packInapplicability(takes, binding, callArguments, matching);
-      return judgedArguments(callArguments, { slots, packed, matchPacks, ...matching });
+      const awaits = awaitsUnion(takes, fitting);
+      return judgedArguments(callArguments, { slots, packed, matchPacks, awaits, ...matching });
     },
     (result) => !('kind' in result),
   );
@@ -259,15 +261,18 @@ interface BoundArguments extends ArgumentMatching {
   readonly slots: ReadonlyMap<number, ArgumentSlot>;
   readonly packed: ReadonlySet<number>;
   readonly matchPacks: () => Inapplicability | undefined;
+  /** Whether a slot is matched after the others, for what they give (awaited-unions.ts). */
+  readonly awaits: (slot: ArgumentSlot | undefined) => boolean;
 }
 
 /**
  * Why the arguments don't fit `signature`'s parameters, matching them for inference meanwhile, or
  * the arguments that fit only as a relation not yet decided (`Inference.waits`).
  * Arguments with types of their own are matched first, in any order, so what inference finds
- * doesn't depend on where a placeholder stands; then a pack's, which take what those found; and
- * last the placeholders of what the call's scope checks once it knows what is expected of it
- * (wiring/body/scopes/constraint-scope/index.ts), each refusing a parameter it can't be a value of.
+ * doesn't depend on where a placeholder stands; then a pack's, which take what those found; then
+ * the placeholders of what the call's scope checks once it knows what is expected of it
+ * (wiring/body/scopes/constraint-scope/index.ts), each refusing a parameter it can't be a value of;
+ * and last, in the same order, those of the slots awaiting what all of these give (`awaits`).
  */
 function judgedArguments(
   callArguments: readonly CallArgument[],
@@ -283,8 +288,11 @@ function judgedArguments(
       misfits.push(judgement);
     }
   };
-  /** Judges the arguments a pack doesn't take that `isJudged` picks. */
-  const judged = (isJudged: (argument: CallArgument) => boolean): Inapplicability | undefined => {
+  /** Judges the arguments a pack doesn't take that `isJudged` picks, by whether their slots await. */
+  const judged = (
+    awaiting: boolean,
+    isJudged: (argument: CallArgument) => boolean,
+  ): Inapplicability | undefined => {
     // Indexed rather than over `entries()`: this runs for every argument of every candidate.
     for (let index = 0; index < callArguments.length; index += 1) {
       const argument = callArguments[index];
@@ -293,7 +301,8 @@ function judgedArguments(
         argument !== undefined &&
         !bound.packed.has(index) &&
         argument.spreadsStruct !== true &&
-        isJudged(argument)
+        isJudged(argument) &&
+        bound.awaits(bound.slots.get(index)) === awaiting
           ? judgedArgument(index, argument, bound)
           : 'fits';
       if (typeof judgement === 'object' && 'kind' in judgement) {
@@ -303,10 +312,14 @@ function judgedArguments(
     }
     return undefined;
   };
+  const hasPlaceholder = (argument: CallArgument) => isPlaceholder(argument.type);
+  const isTyped = (argument: CallArgument) => !hasPlaceholder(argument);
   const refused =
-    judged((argument) => !isPlaceholder(argument.type)) ??
+    judged(false, isTyped) ??
     bound.matchPacks() ??
-    judged((argument) => isPlaceholder(argument.type));
+    judged(false, hasPlaceholder) ??
+    judged(true, isTyped) ??
+    judged(true, hasPlaceholder);
   if (refused !== undefined) {
     return refused;
   }

@@ -12,6 +12,7 @@
  * an `x: 1` nothing.
  */
 
+import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey } from '../../type/index.ts';
@@ -19,6 +20,7 @@ import {
   hasBounds,
   joining,
   mentionedBy,
+  type Related,
   relativesOf,
   type VariableBounds,
 } from '../variable-bounds.ts';
@@ -93,24 +95,22 @@ function ownBoundedBelow(parameter: OpenKey, view: OrderView): readonly OpenKey[
  * an `if` in it and the parameter the array is given to, each settling from the one above.
  */
 function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
-  // Whether each variable reached is one of those; not, while its own are being read.
-  const leads = new Map<OpenKey, boolean>();
-  const reads = (each: OpenKey): boolean => {
-    const known = leads.get(each);
-    if (known !== undefined) {
-      return known;
-    }
-    leads.set(each, false);
-    const found =
-      view.rangesOverLiterals(each) ||
-      [...view.relatedOf(each).above.keys()].map(reads).includes(true);
-    leads.set(each, found);
-    return found;
-  };
-  if (view.rangesOverLiterals(key) || !reads(key)) {
+  if (view.rangesOverLiterals(key)) {
     return [];
   }
-  return [...leads].flatMap(([each, found]) => (found && each !== key ? [each] : []));
+  const above = reachedOver([key], 'above', view);
+  const ranging = [...above].filter(view.rangesOverLiterals);
+  const leading = ranging.length === 0 ? ranging : [...reachedOver(ranging, 'below', view)];
+  return leading.filter((each) => each !== key && above.has(each));
+}
+
+/** `from` and every variable reached from them through their relations on `side`. */
+function reachedOver(
+  from: readonly OpenKey[],
+  side: keyof Related,
+  view: OrderView,
+): ReadonlySet<OpenKey> {
+  return nodesReachedFrom(from, (each) => [...view.relatedOf(each)[side].keys()]);
 }
 
 /**
