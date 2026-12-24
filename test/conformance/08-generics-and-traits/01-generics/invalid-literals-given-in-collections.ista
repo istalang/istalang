@@ -1,0 +1,14 @@
+# Literals written in a collection reach the parameter as they are written (§8.1, rule 3), so one
+# outside its union is named (5134); a `String` beside them makes it a `String`, and a member
+# parameter takes no two members (5100).
+
+type Status = "draft" | "sent" | "failed"
+fn some<T: Status>(all: Array<T>) -> Int: all.length()
+fn member<T in Status>(all: Array<T>) -> Int: all.length()
+
+fn outside() -> Int: some(["draft", "nope"])
+#~^ 5134 `some(["draft", "nope"])`
+fn text(s: String) -> Int: some([s, "draft"])
+#~^ 5134 `some([s, "draft"])`
+fn several() -> Int: member(["draft", "sent"])
+#~^ 5100 `member(["draft", "sent"])`

@@ -359,6 +359,7 @@ export class ConstraintSystem {
       fixedOf: (variable) => this.fixedOf(variable),
       boundsOf: (variable) => this.#store.of(variable),
       relatedOf: (variable) => this.#store.relatedOf(variable),
+      rangesOverLiterals: (variable) => this.#binding.rangesOverLiterals(variable),
       join: (variable, lower, upper) => this.#binding.join(variable, lower, upper),
       fallbackOf: (variable) => this.#notes.fallbackOf(variable),
       refusedOf: (variable) => this.#notes.refusedUses.get(variable) ?? [],

@@ -2,7 +2,14 @@
  * The order settling takes a system's variables in (settle.ts `settleAll`): a variable settles
  * after those its bounds mention and those below it with bounds of their own, so a variable bounded
  * only through another settles from what that one settled to; those waiting on each other settle in
- * the order declared.
+ * the order declared. A literal of a collection given to a parameter within a union of literals
+ * settles the other way, after it (`givesLiteralsTo`): which literals to keep is the parameter's to
+ * say (§8.1 rule 3), so in `pick(row, ["id", "name"])` the items are the `K` they are given to.
+ * Settled first, they would agree on `String`, no longer telling which keys were written.
+ * Rejected: settling them first still, joined as the parameter above joins. What an agreement then
+ * widens (`Settling.widenJoin`), and what a declared literal gives a member parameter, would each
+ * need to know that parameter too: `[if c: "id" else: "id"]` gives a `String`, and `pair(x, 2)` for
+ * an `x: 1` nothing.
  */
 
 import type { Substitution } from '../../parts/substitution.ts';
@@ -16,6 +23,9 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';
+
+/** What the order reads of an inference. */
+type OrderView = Pick<SettlingView, 'boundsOf' | 'relatedOf' | 'rangesOverLiterals'>;
 
 /**
  * Which of `pending` settles next: the first whose bounds mention nothing pending and which either
@@ -40,6 +50,7 @@ export function nextToSettle(
   // none settles from what those it is related to settled to.
   const ready = (candidate: OpenKey) =>
     closed(candidate) &&
+    !givesLiteralsTo(candidate, view).some((other) => isPending(other, candidate)) &&
     (given.has(candidate) ||
       ((hasOwnBounds(view.boundsOf(candidate)) ||
         !relativesOf(view.relatedOf(candidate)).some((other) => isPending(other, candidate))) &&
@@ -70,22 +81,46 @@ function hasOwnBounds(bounds: VariableBounds): boolean {
  * The variables below `parameter` with bounds of their own, which it settles after, as they hand it
  * what they settle to.
  */
-function ownBoundedBelow(
-  parameter: OpenKey,
-  view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
-): readonly OpenKey[] {
-  return [...view.relatedOf(parameter).below.keys()].filter((other) =>
-    hasOwnBounds(view.boundsOf(other)),
+function ownBoundedBelow(parameter: OpenKey, view: OrderView): readonly OpenKey[] {
+  return [...view.relatedOf(parameter).below.keys()].filter(
+    (other) => hasOwnBounds(view.boundsOf(other)) && givesLiteralsTo(other, view).length === 0,
   );
 }
 
 /**
- * What settling `parameter` waits on (`settleAll`): the variables its bounds mention, and those
- * below it with bounds of their own (`ownBoundedBelow`).
+ * What `key`, ranging over no literals itself, settles after: the variables ranging over some
+ * (`SettlingView.rangesOverLiterals`) it is below, and those between, as an array's item is between
+ * an `if` in it and the parameter the array is given to, each settling from the one above.
  */
-export function waitedOn(
-  parameter: OpenKey,
-  view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
-): readonly OpenKey[] {
-  return [...mentionedBy(view.boundsOf(parameter)), ...ownBoundedBelow(parameter, view)];
+function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
+  // Whether each variable reached is one of those; not, while its own are being read.
+  const leads = new Map<OpenKey, boolean>();
+  const reads = (each: OpenKey): boolean => {
+    const known = leads.get(each);
+    if (known !== undefined) {
+      return known;
+    }
+    leads.set(each, false);
+    const found =
+      view.rangesOverLiterals(each) ||
+      [...view.relatedOf(each).above.keys()].map(reads).includes(true);
+    leads.set(each, found);
+    return found;
+  };
+  if (view.rangesOverLiterals(key) || !reads(key)) {
+    return [];
+  }
+  return [...leads].flatMap(([each, found]) => (found && each !== key ? [each] : []));
+}
+
+/**
+ * What settling `parameter` waits on (`settleAll`): the variables its bounds mention, those below
+ * it with bounds of their own (`ownBoundedBelow`), and those it gives literals to.
+ */
+export function waitedOn(parameter: OpenKey, view: OrderView): readonly OpenKey[] {
+  return [
+    ...mentionedBy(view.boundsOf(parameter)),
+    ...ownBoundedBelow(parameter, view),
+    ...givesLiteralsTo(parameter, view),
+  ];
 }

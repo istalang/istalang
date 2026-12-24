@@ -6,7 +6,7 @@
 
 import type { TypedProducer } from '../../../../fitting/producer.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
-import type { BoundUse } from '../../../variable-bounds.ts';
+import type { BoundUse, LowerBound } from '../../../variable-bounds.ts';
 import type { BoundsRelating } from './bound-pairs.ts';
 
 /** What checking bounds against each other needs. */
@@ -26,6 +26,8 @@ export interface BoundRules {
    * failing (../binding.ts `notesRefused`), handed on to it or made on it.
    */
   readonly notesRefused: (variable: OpenKey, use: BoundUse) => boolean;
+  /** A lower bound handed to `variable` by one below it, as it fills it (../binding.ts `handed`). */
+  readonly handed: (variable: OpenKey, bound: LowerBound) => LowerBound;
   /**
    * The types each value `variable` is given is matched against, holding variables, as its call's
    * conditions say (../../../settling/condition-bounds.ts).

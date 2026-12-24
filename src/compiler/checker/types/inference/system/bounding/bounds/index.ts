@@ -183,7 +183,7 @@ export class BoundStore {
     const made = this.relatedOf(lower).above.get(upper);
     const handed: BoundUse =
       use.role === 'lower'
-        ? { role: 'lower', bound: handedAcross(use.bound, made) }
+        ? { role: 'lower', bound: this.#rules.handed(upper, handedAcross(use.bound, made)) }
         : { role: use.role, bound: handedAcross(use.bound, made) };
     const target = use.role === 'lower' ? upper : lower;
     return (

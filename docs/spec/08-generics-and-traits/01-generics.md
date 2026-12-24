@@ -45,6 +45,7 @@ fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>:
   | `first([1, 2])`, `fn first<T: Int?>(xs: Array<T>)` | `T = Int` (rule 3) |
   | `tag("draft")`, `fn tag<T: Status>(s: T) -> Box<T>` | `Box<"draft">` (rule 3) |
   | `pick("draft", "sent")`, `fn pick<T: Status>(a: T, b: T) -> T` | `T = "draft" \| "sent"` (rule 3) |
+  | `all(["draft", "sent"])`, `fn all<T: Status>(xs: Array<T>) -> T` | `T = "draft" \| "sent"` (rule 3) |
   | `upcast(1)`, `fn upcast<U, T: U>(t: T) -> U` | `T = Int`, `U = Int` |
   | `make()`, `fn make<T: Int?>() -> Array<T>` | error asking for the type argument: no bound but its own |
   | `const xs: Array<Int?> = make()` | `T = Int?`, from the expected type |
