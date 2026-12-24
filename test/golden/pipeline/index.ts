@@ -220,7 +220,7 @@ export function encodedDefinitionOf(definition: Definition): EncodedDefinition {
 /** `definition` as a world runs it, its tables and its build, once however many ask. */
 export function worldProgramOf(definition: Definition): WorldProgram {
   return memo(worldPrograms, definition, () => ({
-    ...keyedTablesOf(encodedDefinitionOf(definition)),
+    ...keyedTablesOf({ definition }),
     code: compiledInProcess(definition),
   }));
 }

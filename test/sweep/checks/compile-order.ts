@@ -9,8 +9,9 @@
  *   kept (src/compiler/lowering/tables/std/std-lowering.ts);
  * - its pending entries lowered last first.
  *
- * It encodes as the program's compile does, by hash, so the check reads no layout. Where it doesn't,
- * the failure says which of the three alone shows, and names its file (../swept.ts
+ * It encodes to the bytes the program's compile does, so the check reads no layout. A program's
+ * identity (src/definition/run/program-identity.ts) would show less: it reads no entry's code. Where
+ * they differ, the failure says which of the three alone shows, and names its file (../swept.ts
  * `heldNamingItsFile`).
  */
 
@@ -19,9 +20,10 @@ import { numberBackwards } from '../../../src/compiler/compile.test-kit.ts';
 import { type LoweringOptions, lowerStarts } from '../../../src/compiler/lowering/lower.ts';
 import { StdLowering } from '../../../src/compiler/lowering/tables/std/std-lowering.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
+import { definitionBytes } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
-import { encodedDefinitionOf, type Prepare } from '../../golden/pipeline/index.ts';
+import type { Prepare } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import {
   type Check,
@@ -57,8 +59,8 @@ const alone: Readonly<Record<string, Twin>> = {
   'the order entries were lowered in': { lowering: lowered(() => lastFirst) },
 };
 
-function hashOf(subject: ProgramSubject, { lowering, prepare }: Twin): string {
-  return encodedDefinitionOf(optimize(reloweredOf(subject, lowering, prepare))).hash;
+function bytesOf(subject: ProgramSubject, { lowering, prepare }: Twin): Uint8Array {
+  return definitionBytes(optimize(reloweredOf(subject, lowering, prepare)));
 }
 
 /**
@@ -69,13 +71,16 @@ export function unoptimizedTwinOf(subject: ProgramSubject): Definition {
   return reloweredOf(subject, turnedRound.lowering, turnedRound.prepare);
 }
 
-const turnedHashes = new WeakMap<Definition, string>();
+const turnedBytes = new WeakMap<Definition, Uint8Array>();
 
 function alike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   return heldNamingItsFile(subject, (each) => {
-    const { hash } = encodedOf(each);
-    if (memo(turnedHashes, unoptimizedTwinOf(each), () => hashOf(each, turnedRound)) !== hash) {
-      const shown = Object.entries(alone).filter(([, twin]) => hashOf(each, twin) !== hash);
+    const { bytes } = encodedOf(each);
+    const turned = memo(turnedBytes, unoptimizedTwinOf(each), () => bytesOf(each, turnedRound));
+    if (Buffer.compare(turned, bytes) !== 0) {
+      const shown = Object.entries(alone).filter(
+        ([, twin]) => Buffer.compare(bytesOf(each, twin), bytes) !== 0,
+      );
       expect.fail(
         `The Definition shows ${shown.map(([what]) => what).join(' and ') || 'these only together'}.`,
       );
