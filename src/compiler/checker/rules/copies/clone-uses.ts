@@ -112,8 +112,8 @@ export function handsItsSourceOn(
         copy.runsBefore({ block, index }, at) &&
         // A call's result holding it is one more holder it was given (`heldInResult`).
         [
-          ...keptValuesOf(copy, summaryAt, operation),
-          ...heldInResult(copy, summaryAt, operation),
+          ...keptValuesOf({ copy, summaryAt }, operation),
+          ...heldInResult({ copy, summaryAt }, operation),
         ].some(({ value }) => copy.sourceOf(value) === source),
     ),
   );

@@ -381,7 +381,7 @@ function keptBy(
   operation: Operation,
   holder: ValueId,
 ): readonly ValueId[] {
-  return keptValuesOf(copy, summaryAt, operation).flatMap(({ value, into }) =>
+  return keptValuesOf({ copy, summaryAt }, operation).flatMap(({ value, into }) =>
     (into.kind === 'value' && into.value === holder) ||
     (into.kind === 'kept' && into.root === holder)
       ? [value]

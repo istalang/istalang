@@ -41,6 +41,12 @@ import type { CopyFlow } from './flow-facts.ts';
 import { argumentRoot, rootOf } from './flow-values.ts';
 import { holdsArgument } from './result-arguments.ts';
 
+/** What reading a flow's keeps takes: the flow, and what its calls do. */
+export interface CopyReading {
+  readonly copy: CopyFlow;
+  readonly summaryAt: SummaryAt;
+}
+
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =
   | { readonly kind: 'value'; readonly value: ValueId }
@@ -66,8 +72,7 @@ export interface KeptValue {
  * their own); none a `clone`'s, which only shares.
  */
 export function heldInResult(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
+  { copy, summaryAt }: CopyReading,
   operation: Operation,
 ): readonly KeptValue[] {
   if (operation.op !== 'call') {
@@ -83,8 +88,7 @@ export function heldInResult(
 
 /** Every value `operation` puts into a holder (the banner's "into what"). */
 export function keptValuesOf(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
+  { copy, summaryAt }: CopyReading,
   operation: Operation,
 ): readonly KeptValue[] {
   switch (operation.op) {
@@ -301,7 +305,7 @@ export function keepsByPosition(copy: CopyFlow, summaryAt: SummaryAt) {
   return memo(keptByPosition, copy, () =>
     copy.flow.blocks.flatMap(({ operations }, block) =>
       operations.flatMap((operation, index) =>
-        keptValuesOf(copy, summaryAt, operation).map((kept) => ({
+        keptValuesOf({ copy, summaryAt }, operation).map((kept) => ({
           ...kept,
           position: { block, index },
         })),

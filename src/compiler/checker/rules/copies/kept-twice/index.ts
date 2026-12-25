@@ -39,7 +39,13 @@ import type { Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type ForwardRule, runForward } from '../../flow/solve.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { heldInResult, type KeptIn, type KeptValue, keptValuesOf } from '../keeps.ts';
+import {
+  type CopyReading,
+  heldInResult,
+  type KeptIn,
+  type KeptValue,
+  keptValuesOf,
+} from '../keeps.ts';
 import {
   isPlaceOf,
   type Named,
@@ -58,15 +64,16 @@ export function keptTwiceSites(
   { summaryAt }: { readonly summaryAt: SummaryAt },
 ): readonly NodeOf<string>[] {
   const { flow } = copy;
+  const reading: CopyReading = { copy, summaryAt };
   const sites: NodeOf<string>[] = [];
   const keeping = (reporting: boolean): ForwardRule<Known> => ({
     join: (states) => joined(states),
     settled: (earlier, later) => countOf(later) === countOf(earlier),
     enter: (state) => joined([state]),
     operation: (operation, known) => {
-      keptAfter({ copy, summaryAt }, known, operation, {
-        puts: keptValuesOf(copy, summaryAt, operation),
-        given: heldInResult(copy, summaryAt, operation),
+      keptAfter(reading, known, operation, {
+        puts: keptValuesOf(reading, operation),
+        given: heldInResult(reading, operation),
         report: reporting ? (site) => sites.push(site) : undefined,
       });
       return known;
@@ -89,12 +96,6 @@ export function keptTwiceSites(
     }
   });
   return sites;
-}
-
-/** The flow and what its calls do, which naming a value reads. */
-interface Reading {
-  readonly copy: CopyFlow;
-  readonly summaryAt: SummaryAt;
 }
 
 /** What is known at a position (the banner). */
@@ -137,7 +138,7 @@ function countOf({ held, written, named }: Known): number {
  * What `value` names now: a variable its own value, and whatever value it was written whole from
  * names; a temporary what it was given as.
  */
-function namedBy({ copy }: Reading, known: Known, value: ValueId): readonly Named[] {
+function namedBy({ copy }: CopyReading, known: Known, value: ValueId): readonly Named[] {
   const given = [...(known.named.get(value)?.values() ?? [])];
   return copy.flow.values[value]?.kind === 'variable'
     ? [
@@ -163,7 +164,7 @@ const valueHolder = (value: ValueId | undefined) => `value:${String(value)}`;
  * nothing for a `clone`'s value, a holder of its own, or one holding no node.
  */
 function takenFrom(
-  reading: Reading,
+  reading: CopyReading,
   known: Known,
   value: ValueId,
 ): { readonly names: readonly Named[]; readonly held: readonly Named[] } {
@@ -177,7 +178,7 @@ function takenFrom(
 }
 
 /** What `value` may hold now: what it names, a variable's value or a part of one, and what it keeps. */
-function heldBy(reading: Reading, known: Known, value: ValueId): readonly Named[] {
+function heldBy(reading: CopyReading, known: Known, value: ValueId): readonly Named[] {
   const { names, held } = takenFrom(reading, known, value);
   return [...names, ...held];
 }
@@ -186,7 +187,7 @@ function heldBy(reading: Reading, known: Known, value: ValueId): readonly Named[
  * What the items of `value`, a collection, may hold: what was kept in it, and of what it names
  * some part, an item being one, where an item may hold a node.
  */
-function itemsOf(reading: Reading, known: Known, value: ValueId): readonly Named[] {
+function itemsOf(reading: CopyReading, known: Known, value: ValueId): readonly Named[] {
   const { names, held } = takenFrom(reading, known, value);
   return [...(reading.copy.itemsMayHoldNodes(value) ? names.map(somePartOf) : []), ...held];
 }
@@ -198,7 +199,7 @@ function itemsOf(reading: Reading, known: Known, value: ValueId): readonly Named
  * of them, and a summary doesn't tell that from a pair of both.
  */
 function keptAfter(
-  reading: Reading,
+  reading: CopyReading,
   known: Known,
   operation: Operation,
   {
@@ -257,7 +258,7 @@ function keptAfter(
  * (`written`) is no keep beside itself.
  */
 function putEach(
-  reading: Reading,
+  reading: CopyReading,
   known: Known,
   puts: readonly KeptValue[],
   {
