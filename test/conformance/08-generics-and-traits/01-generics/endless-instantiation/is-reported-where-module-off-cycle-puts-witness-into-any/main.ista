@@ -1,0 +1,4 @@
+# is reported where a module on no cycle puts in the witness: no other module's check reads it
+from './mid' import Counter, start
+fn started() -> Int: start(Counter{next: Counter{next: none}})
+#~^ 5111 `Counter{next: none}`

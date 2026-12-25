@@ -66,6 +66,7 @@ import { isComputed } from '../../types/type/computed/computed-types.ts';
 import { isSimpleMark, kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import { ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { boundNominalEntityOf } from '../../types/written/names/named-types.ts';
+import { constantCodeOf } from '../flow/function-code.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 
 /**
@@ -171,9 +172,7 @@ export function checkConstantKinds(
   declaration: VariableDeclaration | ContextConstantDeclaration,
 ): void {
   const isContext = declaration.kind === 'ContextConstantDeclaration';
-  const body = isContext
-    ? checker.contextConstants.bodyOf(declaration)
-    : checker.constantBodyOf(declaration);
+  const body = constantCodeOf(checker, declaration);
   const own = isContext ? kindType(checker.typeRules, 'ista') : simpleMark;
   const holder = isContext ? `'${declaration.name.text}'` : 'a constant';
   if (body !== undefined) {

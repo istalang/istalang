@@ -1,0 +1,7 @@
+# is reported where a module's constant puts into an `any` the witness another module's call grows
+from './lib' import Loop, run
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(held, x)
+#~^ 5111 `run(held, x)`
+const held: any(Loop) = Counter{n: 1}
+#~^ 5111 `Counter{n: 1}`

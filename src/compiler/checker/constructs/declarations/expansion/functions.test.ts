@@ -3,7 +3,8 @@
  * a type argument built from the caller's own parameter and the callee leads back to the caller.
  * Checking a module stays lazy: it never checks the body of a generic function it can't reach.
  * A check and a build report it at the same calls, also where one module's witness closes a cycle
- * another module's calls grow, and where a constant's call is what reaches it.
+ * another module's calls grow, where a constant's call is what reaches it, and where the
+ * requirement is called on an `any`, whose witness the value put into it carries.
  */
 
 import fc from 'fast-check';
@@ -91,11 +92,19 @@ const crossCalls = fc.array(
   { maxLength: 8 },
 );
 
+/** How a runner takes the `Loop` it calls: a type parameter bound by it, or a value of `any`. */
+type Taking = 'bound' | 'any';
+
 /**
- * A library of runners generic over a `Loop` and a program meeting `Loop`, making `made`: the
- * witness calls runners, and `main` runs every function, so a build judges what a check does.
+ * A library of runners over a `Loop`, each `taking` it, and a program meeting `Loop`, making
+ * `made`: the witness calls runners, and `main` runs every function, so a build judges what a
+ * check does.
  */
-function crossModuleProgram(made: readonly CrossCall[]): { main: string; lib: string } {
+function crossModuleProgram(
+  made: readonly CrossCall[],
+  taking: Taking = 'bound',
+): { main: string; lib: string } {
+  const head = taking === 'bound' ? '<S: Loop, X>(s: S, x: X)' : '<X>(s: any(Loop), x: X)';
   const body = (from: CrossCall['from'], self: string) =>
     made
       .filter((call) => call.from === from)
@@ -106,7 +115,7 @@ function crossModuleProgram(made: readonly CrossCall[]): { main: string; lib: st
         return `  const c${index} = ${call}`;
       });
   const runners = Array.from({ length: runnerCount }, (_, index) => [
-    `fn r${index}<S: Loop, X>(s: S, x: X) -> Int:`,
+    `fn r${index}${head} -> Int:`,
     ...body(index, 's'),
     '  1',
   ]);
@@ -218,8 +227,8 @@ describe('endless instantiation', () => {
     timeout: longTestTimeout,
   }, () => {
     fc.assert(
-      fc.property(crossCalls, (made) => {
-        const program = stdProgramOf(crossModuleProgram(made));
+      fc.property(crossCalls, fc.constantFrom<Taking>('bound', 'any'), (made, taking) => {
+        const program = stdProgramOf(crossModuleProgram(made, taking));
         const checked = endlessIn(diagnose(program));
         expect(checked.length > 0).toBe(growsEndlessly(made));
         expect(endlessBuilding(program)).toEqual(checked);
@@ -228,19 +237,23 @@ describe('endless instantiation', () => {
         numRuns: 60,
         // A cycle only the program's witness closes, grown by a call of the library's alone.
         examples: [
-          [
+          ...(['bound', 'any'] as const).flatMap((taking): [readonly CrossCall[], Taking][] => [
             [
-              { from: 0, to: 'requirement', expanding: true },
-              { from: 'witness', to: 0, expanding: false },
+              [
+                { from: 0, to: 'requirement', expanding: true },
+                { from: 'witness', to: 0, expanding: false },
+              ],
+              taking,
             ],
-          ],
-          [
             [
-              { from: 0, to: 1, expanding: true },
-              { from: 'witness', to: 0, expanding: false },
-              { from: 1, to: 'requirement', expanding: false },
+              [
+                { from: 0, to: 1, expanding: true },
+                { from: 'witness', to: 0, expanding: false },
+                { from: 1, to: 'requirement', expanding: false },
+              ],
+              taking,
             ],
-          ],
+          ]),
         ],
       },
     );
@@ -258,6 +271,67 @@ describe('endless instantiation', () => {
       checked: at,
       built: at,
     });
+  });
+
+  /** A requirement called on an `any`, growing, and a `Counter` to put in. */
+  const dispatching = [
+    'trait Loop { fn step<X>(self: Self, x: X) -> Int }',
+    'fn run<X>(s: any(Loop), x: X) -> Int: s.step([x])',
+    'struct Counter { n: Int }',
+  ];
+
+  /** Programs whose cycle comes back through a value put into an `any`, by who puts it in. */
+  const putIntoAny = {
+    'the witness itself': [
+      'fn step<X>(self: Counter, x: X) -> Int: run(self, x)',
+      'live async fn main() -> Int: run(Counter{n: 1}, 1)',
+    ],
+    'a constant alone': [
+      'const held: any(Loop) = Counter{n: 1}',
+      'fn step<X>(self: Counter, x: X) -> Int: run(held, x)',
+      'live async fn main() -> Int: run(held, 1)',
+    ],
+    "a constant, reached by another constant's call": [
+      'const held: any(Loop) = Counter{n: 1}',
+      'fn step<X>(self: Counter, x: X) -> Int: run(held, x)',
+      'const got = run(held, 1)',
+      'live async fn main() -> Int: got',
+    ],
+    'a function its type parameter stands for the value in': [
+      'fn wrap<T: Loop, X>(t: T, x: X) -> Int: run(t, x)',
+      'fn step<X>(self: Counter, x: X) -> Int: wrap(self, x)',
+      'live async fn main() -> Int: wrap(Counter{n: 1}, 1)',
+    ],
+    "a function reading it off a struct condition's field, called by a constant": [
+      'struct Wrap { loop: Counter }',
+      'fn wrap<S: { loop: Loop }>(s: S) -> any(Loop): s.loop',
+      'const held = wrap(Wrap{loop: Counter{n: 1}})',
+      'fn step<X>(self: Counter, x: X) -> Int: run(held, x)',
+      'live async fn main() -> Int: run(held, 1)',
+    ],
+  };
+
+  it.each(Object.entries(putIntoAny))(
+    'is reported by a check and by a build where a requirement is called on an any put in by %s',
+    (_by, lines) => {
+      const main = [...dispatching, ...lines].join('\n');
+      const program = stdProgramOf({ main }, undefined, undefined, testSideRunner);
+      const at = [`/pkg/main ${main.indexOf('s.step([x])')}: s.step([x])`];
+      expect({ checked: endlessIn(diagnose(program)), built: endlessBuilding(program) }).toEqual({
+        checked: at,
+        built: at,
+      });
+    },
+  );
+
+  it('builds a requirement called on an any whose witnesses never come back', () => {
+    const main = [
+      ...dispatching,
+      'const held: any(Loop) = Counter{n: 1}',
+      'fn step<X>(self: Counter, x: X) -> Int: 1',
+      'live async fn main() -> Int: run(held, 1)',
+    ].join('\n');
+    expect(compileProgram(stdProgramOf({ main }), idOf('main')).kind).toBe('compiled');
   });
 
   it('names the call growing a cycle where it is reported at the call closing it', () => {

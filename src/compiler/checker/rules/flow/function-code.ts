@@ -15,10 +15,13 @@ import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FlowChecker } from '../../surface/body/checked-body.ts';
+import type { TopConstant } from '../../surface/calls/expansion-run.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { DefaultFlow, FunctionFlows } from '../../surface/flow/function-flows.ts';
 
 type CodeReader = Pick<CheckerContext, 'bodyOf' | 'defaultsOf'>;
+
+type ConstantReader = Pick<CheckerContext, 'constantBodyOf' | 'contextConstants'>;
 
 type FlowReader = FlowChecker & CodeReader & Pick<CheckerContext, 'inputs' | 'moduleOf'>;
 
@@ -38,6 +41,16 @@ export function codeBodiesOf(
 ): readonly CheckedBody[] {
   const body = hasBody(declaration) ? checker.bodyOf(declaration) : undefined;
   return [body, checker.defaultsOf(declaration)].filter((each) => each !== undefined);
+}
+
+/** The checked initializer of `constant`, a top-level `const`'s or a context constant's. */
+export function constantCodeOf(
+  checker: ConstantReader,
+  constant: TopConstant,
+): CheckedBody | undefined {
+  return constant.kind === 'ContextConstantDeclaration'
+    ? checker.contextConstants.bodyOf(constant)
+    : checker.constantBodyOf(constant);
 }
 
 /** The flows of `checker`'s functions, each an entry (the banner). */

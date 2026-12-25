@@ -56,6 +56,7 @@ import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
 import type { KeyedDeclaration } from '../../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../../surface/used-code.ts';
 import type { Expansion } from '../expansion/functions.ts';
+import { makersOf } from '../expansion/makers.ts';
 import type { NotedChecks } from '../noted-checks/index.ts';
 import { declaredItemsIn } from './declared-items.ts';
 import {
@@ -242,7 +243,7 @@ export class UsedCode implements UsedCodeQueries {
    * items holding a call that never does, to be used, being on a cycle `items` run.
    */
   #checkExpansion(items: readonly Declaration[]): UsedItem[] {
-    return [...this.#run.add(functionsOf({ items }))].map(([caller, diagnostics]) => {
+    return [...this.#run.add(makersOf(items))].map(([caller, diagnostics]) => {
       const expanding = this.#itemOf(caller);
       const { module } = expanding;
       this.#sort(diagnostics.map((diagnostic) => ({ kind: 'diagnostic', module, diagnostic })));

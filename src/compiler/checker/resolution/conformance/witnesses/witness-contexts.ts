@@ -19,15 +19,14 @@ import { callsMadeWith } from '../../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import {
-  conversionsOf,
+  conversionsPutBy,
   type PutWitness,
   witnessesPutIn,
 } from '../../../types/fitting/any-conversions.ts';
 import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { metRequirements } from '../../../types/traits/met-requirements.ts';
-import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
+import { metRequirements, putRequirement } from '../../../types/traits/met-requirements.ts';
 import type { FieldMember, TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
@@ -90,13 +89,11 @@ function usesMadeWith(
  */
 function entryUses(checker: CheckerContext, bodies: readonly CheckedBody[]): readonly WitnessUse[] {
   return bodies.flatMap((body) =>
-    body.madeFits().flatMap(({ site, step: { from, to, fit } }) =>
-      conversionsOf(checker, { from, into: to, fit }).flatMap((conversion) =>
-        // One not named here, a type parameter's, is chosen by the call instantiating the body,
-        // whose witnesses `callUses` judges.
-        (witnessesPutIn(checker, conversion) ?? []).flatMap((put) =>
-          putUses(checker, { site, type: conversion.member, put }),
-        ),
+    conversionsPutBy(checker, body).flatMap(({ site, conversion }) =>
+      // One not named here, a type parameter's, is chosen by the call instantiating the body,
+      // whose witnesses `callUses` judges.
+      (witnessesPutIn(checker, conversion) ?? []).flatMap((put) =>
+        putUses(checker, { site, type: conversion.member, put }),
       ),
     ),
   );
@@ -107,15 +104,10 @@ function putUses(
   checker: CheckerContext,
   { site, type, put }: Pick<WitnessUse, 'site' | 'type'> & { readonly put: PutWitness },
 ): readonly WitnessUse[] {
-  const { traitBound, position, witness } = put;
-  const required = requiredFunctionsOf(checker, traitBound.trait)[position];
-  if (witness.kind !== 'call' || required === undefined) {
-    return [];
-  }
-  return [
-    { site, type, traitBound, required, witness: witness.call },
-    ...usesMadeWith(checker, site, witness.call),
-  ];
+  const met = putRequirement(checker, put);
+  return met === undefined
+    ? []
+    : [{ site, type, ...met }, ...usesMadeWith(checker, site, met.witness)];
 }
 
 /** The first field `use`'s witness, inferred, reads that its requirement's context doesn't give. */

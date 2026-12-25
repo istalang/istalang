@@ -9,6 +9,7 @@ import { type TypeBinder, typeParametersOf } from '../../../../syntax/declaratio
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
@@ -19,10 +20,11 @@ export interface Edge extends ArgumentEdge {
   readonly caller: FunctionDeclaration;
   readonly callee: FunctionDeclaration;
   /**
-   * The function whose code holds the call: `caller` itself, or, for an edge from a requirement to
-   * its witness, the one whose call chooses the witness.
+   * The declaration whose code holds the call: `caller` itself, or, for an edge from a requirement
+   * to its witness, the function or constant whose call or conversion into an `any` chooses the
+   * witness.
    */
-  readonly maker: FunctionDeclaration;
+  readonly maker: RunCode;
 }
 
 /** An edge, at the call that makes it. */
@@ -55,7 +57,7 @@ export const sameReported = sameItems<Reported>(
  * where it is reported.
  */
 export function closedBy(
-  judged: ReadonlySet<FunctionDeclaration>,
+  judged: ReadonlySet<RunCode>,
   reached: readonly Edge[],
   growing: readonly Edge[],
   componentOf: (node: TypeBinder) => TypeBinder | undefined,

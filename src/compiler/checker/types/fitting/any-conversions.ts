@@ -8,7 +8,8 @@
  */
 
 import type { Checker } from '../../check.ts';
-import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import { isKeyedFit, type ValueSite, type WrittenFit } from '../../surface/body/checked-fit.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { isKnown } from '../parts/knowing.ts';
@@ -67,6 +68,24 @@ export function witnessesPutIn(
     put.every(({ witness }) => witness.kind !== 'call' || witness.call.kind === 'function') &&
     (put.length > 0 || isKnown(member));
   return named ? put : undefined;
+}
+
+/** A value `body` puts into an `any`, and the site putting it there. */
+export interface SitedConversion {
+  readonly site: ValueSite;
+  readonly conversion: Conversion;
+}
+
+/** Each value `body`'s conversions put into an `any` (§8.3), where it is fitted. */
+export function conversionsPutBy(
+  rules: PartRules,
+  body: Pick<CheckedBody, 'madeFits'>,
+): readonly SitedConversion[] {
+  return body
+    .madeFits()
+    .flatMap(({ site, step: { from, to, fit } }) =>
+      conversionsOf(rules, { from, into: to, fit }).map((conversion) => ({ site, conversion })),
+    );
 }
 
 /** The values a value of `from` fitted to `to` as `fit` says puts into an `any`. */

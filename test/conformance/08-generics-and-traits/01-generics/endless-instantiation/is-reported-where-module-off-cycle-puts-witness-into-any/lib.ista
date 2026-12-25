@@ -1,0 +1,2 @@
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+fn again<X>(s: (any(Loop))?, x: X) -> Int: if s is None: 0 else: s.step([x])
