@@ -23,6 +23,8 @@ export default defineConfig([
     entry: [
       'src/cli/main.ts',
       'src/runtime/host/index.ts',
+      'src/runtime/host/binding.ts',
+      'src/hosting/host.ts',
       'src/stdlib/natives.ts',
       'src/formatter/format.ts',
       'src/documentation/index.ts',

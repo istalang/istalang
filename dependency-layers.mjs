@@ -162,6 +162,8 @@ export const layers = {
   runtime: ['definition', 'foundation/text', 'codegen'],
   // The runtime library of a built program: the run, over the code built with it.
   live: ['foundation/text', 'definition', 'runtime', 'stdlib'],
+  // A host's loop around the runtime, which a browser runs too: no Node built-in.
+  hosting: ['definition', 'runtime', 'stdlib'],
   codegen: ['definition'],
 };
 
