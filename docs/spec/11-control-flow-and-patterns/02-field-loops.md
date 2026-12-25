@@ -2,7 +2,7 @@
 description: for key, value in ...x and for K in keyof(S): targets, checking per field, passes; read before changing field loops
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-21
 tags: [language, spec]

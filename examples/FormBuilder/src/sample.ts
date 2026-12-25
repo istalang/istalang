@@ -5,7 +5,7 @@
  * derived from the program, never spelled.
  */
 
-import type { LiveProgram } from 'istalang/live';
+import type { LiveProgram } from 'ista/live';
 import type { LucideIcon } from 'lucide-react';
 import type { FormStart, Sources } from '../form-builder/renderer/form-session.ts';
 import { library } from './library.ts';

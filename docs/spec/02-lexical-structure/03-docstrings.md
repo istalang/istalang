@@ -2,7 +2,7 @@
 description: where docstrings stand and how their text lays out; read before changing docstrings
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-11-23
 tags: [language, spec]

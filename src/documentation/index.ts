@@ -1,5 +1,5 @@
 /**
- * Istalang code in documentation, `istalang/documentation`: what anyone writing about the language
+ * Ista code in documentation, `ista/documentation`: what anyone writing about the language
  * asks of the compiler, so a page never shows code nobody checked, colours it by a guess, or
  * describes a module by hand.
  *

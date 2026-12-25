@@ -7,8 +7,8 @@
 import { join } from 'node:path';
 import { stderr } from 'node:process';
 import { getRequestListener } from '@hono/node-server';
-import { realTime } from 'istalang/clock';
-import { memoryStore } from 'istalang/store';
+import { realTime } from 'ista/clock';
+import { memoryStore } from 'ista/store';
 import type { Connect } from 'vite';
 import { loadBuild } from './host/build/on-disk.ts';
 import { createBackend } from './platform/backend.ts';

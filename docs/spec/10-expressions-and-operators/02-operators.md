@@ -2,7 +2,7 @@
 description: operators as functions and traits, operators a type records rather than decides, shared-struct access, comparison chains, membership, keyed indexing and members, slicing, equality, powers, bitwise operators, mixed-type operators; read before changing operators
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-25
 tags: [language, spec]

@@ -10,8 +10,8 @@ tags: [examples, orm, sql, durable]
 
 # orm
 
-A typed ORM written in Istalang, over SQLite and Postgres, for durable workflows. `library/` is the package, linked as `/lib/orm`;
-`shop/` is a small app using it. Every condition, table and statement is Istalang, and so are both dialects' SQL; `library/host/`
+A typed ORM written in Ista, over SQLite and Postgres, for durable workflows. `library/` is the package, linked as `/lib/orm`;
+`shop/` is a small app using it. Every condition, table and statement is Ista, and so are both dialects' SQL; `library/host/`
 is the only TypeScript, a driver passing text and cells.
 
 ## Starting

@@ -16,11 +16,11 @@
  *   server, so a second server would only repeat it.
  * - **The landing page** lists the pages as links written into `index.html` at serve and build time
  *   (`<!-- examples -->`): plain HTML, needing no script of its own.
- * - **The browser shims** (`browserConfig`): `istalang/live` needs Node's `buffer` and `util` in a
+ * - **The browser shims** (`browserConfig`): `ista/live` needs Node's `buffer` and `util` in a
  *   browser (its Definition encoding, avsc, uses them; src/live/browser-bundle.test.ts), so their
  *   browser ports are aliased by name. `util`'s port reads `process.env.NODE_DEBUG` as it loads, the
  *   one `process` read on avsc's path, so that is defined rather than a whole `process` shimmed.
- * - `istalang` is linked from the repository's root, above this folder; Vite's default `fs.allow`,
+ * - `ista` is linked from the repository's root, above this folder; Vite's default `fs.allow`,
  *   the workspace root, already lets the dev server serve it.
  */
 
@@ -68,7 +68,7 @@ function examplesPlugin(root: string): Plugin {
     }
   };
   return {
-    name: 'istalang-examples',
+    name: 'ista-examples',
     transformIndexHtml: {
       order: 'pre',
       handler: (html, { path }) =>
@@ -81,7 +81,7 @@ function examplesPlugin(root: string): Plugin {
   };
 }
 
-/** What every page needs to run in a browser: React, Tailwind, and `istalang/live`'s shims. */
+/** What every page needs to run in a browser: React, Tailwind, and `ista/live`'s shims. */
 export const browserConfig: UserConfig = {
   plugins: [react(), tailwindcss()],
   resolve: { alias: { buffer: 'buffer/', util: 'util/' } },

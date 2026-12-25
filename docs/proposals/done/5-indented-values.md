@@ -2,7 +2,7 @@
 description: proposal 5 of docs/proposals, for indented values — struct, map and array values written as indented blocks, the value-side mirror of the indented field block — with recursive aliases, `json.Json` redefined as a recursive union, `,` as the one list separator, with `;` only between statements, patterns as parameters, and line breaks separating the items of every bracketed list, with parenthesized import lists and import renames; the decided rules, what changes in behaviour and power, the spec edits and implementation notes; fifth in order, after the unions, literal types and computed types it builds on; read before specifying or implementing any of them
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-06
 last_updated: 2026-11-06
 tags: [proposal, language, syntax, types, stdlib, json]
@@ -328,7 +328,7 @@ Otherwise, each new form takes over syntax that is a compile error today, and to
 - Imports of many names broken over lines, and imported names renamed, so two modules' exports of one name can meet in one module without a namespace.
 
 **Not gained.**
-- **YAML-compatible source.** An Istalang file is no YAML document, and a YAML document is no Istalang. In declarations the right side of `:` is a type, values hold names, and YAML's indicator characters are Istalang operators.
+- **YAML-compatible source.** An Ista file is no YAML document, and a YAML document is no Ista. In declarations the right side of `:` is a type, values hold names, and YAML's indicator characters are Ista operators.
 - **YAML syntax left out:** block scalars `|` and `>` (multi-line templates serve), `null` and `~`, anchors and aliases in source (spreads serve), and unquoted String values.
 - **Where an indented value can't go:** inside brackets; as a body's last line, which is a label; with anything after it, such as a method call after its block.
 - **Indented forms left out:** maps whose keys aren't Strings; nested items on one line (`- - 1`); items at their key's own column, as YAML allows.
@@ -431,7 +431,7 @@ Otherwise, each new form takes over syntax that is a compile error today, and to
    - **The repository's sources: a one-off scripted rewrite through the project's own scanner** (`src/compiler/scanner/scan.ts`), run before the grammar changes, then `ista fmt`. It covers:
      - `src/stdlib/`, `test/` and its corpus, `examples/` and the form builder;
      - the spec's examples;
-     - the Istalang sources held in the string and template literals of `*.test.ts` and `*.test-kit.ts`.
+     - the Ista sources held in the string and template literals of `*.test.ts` and `*.test-kit.ts`.
 
      It rewrites only a `;` between two entries of a field, variant, trait-member or constraint list, writing `,`. A `;` between statements is left as it is.
 9. **Parameter patterns.**

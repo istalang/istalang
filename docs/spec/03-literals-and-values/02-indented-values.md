@@ -2,7 +2,7 @@
 description: structs, maps and arrays written as indented blocks: where they open, their entries and items, what each builds; read before changing indented values
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-19
 tags: [language, spec]

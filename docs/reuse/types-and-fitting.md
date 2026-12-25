@@ -2,7 +2,7 @@
 description: building, comparing, substituting, printing and fitting checker types, well-known types, patterns and flow — read before working with Type
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-24
 last_updated: 2026-12-25
 tags: [reuse, checker, types, fitting, variance, patterns, flow]

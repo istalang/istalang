@@ -1,5 +1,5 @@
 /**
- * The skill benchmark: how well models write Istalang, taught by one text or another
+ * The skill benchmark: how well models write Ista, taught by one text or another
  * (docs/work/language-docs/design.md). `npm run skill-bench -- <command>`:
  *
  * - `verify [task…]`: whether the tasks measure what they say (verify-tasks.ts); no model is asked. No test runs

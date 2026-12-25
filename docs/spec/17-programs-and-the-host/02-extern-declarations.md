@@ -2,7 +2,7 @@
 description: extern functions, constants and structs, host handles, disposable host types, marks of externs, host-resolved futures; read before changing the host boundary's declarations
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-17
 tags: [language, spec]

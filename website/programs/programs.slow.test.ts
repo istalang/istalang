@@ -34,7 +34,7 @@ describe.each(packages)('%s', (name) => {
 
 /** A folder a program saves in, gone after the test. */
 function newStore(): string {
-  const store = mkdtempSync(join(tmpdir(), 'istalang-program-'));
+  const store = mkdtempSync(join(tmpdir(), 'ista-program-'));
   onTestFinished(() => rmSync(store, { recursive: true, force: true }));
   return store;
 }

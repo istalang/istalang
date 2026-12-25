@@ -2,7 +2,7 @@
 description: reserved and contextual words, declaration-head modifiers and their order, built-in type names; read before adding a keyword or a modifier
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-21
 tags: [language, spec]

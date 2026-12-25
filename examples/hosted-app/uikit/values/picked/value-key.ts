@@ -8,7 +8,7 @@
  * - A pick goes back as the value itself (`valueOfKey`), never the key.
  */
 
-import { encodeJson } from 'istalang/json';
+import { encodeJson } from 'ista/json';
 
 /** A value as the key a collection or an input takes. */
 export const valueKey = (value: unknown): string => encodeURIComponent(encodeJson(value));

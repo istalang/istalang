@@ -2,7 +2,7 @@
 description: Result, ? propagation, Error traces, bugs versus expected failures, panic; read before changing error handling or panics
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-09
 last_updated: 2026-12-18
 tags: [language, spec]

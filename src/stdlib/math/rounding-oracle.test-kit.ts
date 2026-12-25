@@ -1,6 +1,6 @@
 /**
  * decimal.js as the oracle of rounding (a dev dependency only): the std's numbers and roundings
- * are written in Istalang, and tests hold them to an independent implementation.
+ * are written in Ista, and tests hold them to an independent implementation.
  */
 
 import { Decimal } from 'decimal.js';

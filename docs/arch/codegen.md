@@ -15,7 +15,7 @@ which each run instantiates over itself (docs/arch/runtime.md), so the code is m
 program and shared by every run (`run/compiled/instantiation.ts`). A built module writes the body as
 a function of the module (`build/built-module.ts`), so a browser parses it with the module and evaluates
 no text; a host in process makes it with `new Function` (`run/compiled/in-process.ts`). The runtime
-library a browser loads (`istalang/live`) reaches no emitter, only the calling convention. Lowering
+library a browser loads (`ista/live`) reaches no emitter, only the calling convention. Lowering
 made every decision (ir-first design, target shape); codegen writes what each instruction says and
 nothing else.
 

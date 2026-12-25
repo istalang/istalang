@@ -2,7 +2,7 @@
 description: union precedence, set semantics, collapse under substitution, optionals, conversion into a union, building from the expected type, when unions are inferred; read before changing union typing
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-21
 tags: [language, spec]

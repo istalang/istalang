@@ -10,7 +10,7 @@
  *   its variant, compared by its `_type`, in the app whose code asks.
  */
 
-import type { Clock } from 'istalang/clock';
+import type { Clock } from 'ista/clock';
 import type { HostExterns } from '../../host/executor/externs.ts';
 import { type Role, registryOf } from '../slots/registry.ts';
 import { tableStore } from './tables.ts';

@@ -1,5 +1,5 @@
 /**
- * The runtime library's entry, `istalang/live`: a built program's module (`ista build`)
+ * The runtime library's entry, `ista/live`: a built program's module (`ista build`)
  * default-exports `program(…)` over its run tables, as definition/run/run-tables.ts embeds them,
  * and its code, which a host starts as any host starts a program (runtime/program.ts), on the std's
  * natives.

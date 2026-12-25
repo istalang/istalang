@@ -2,7 +2,7 @@
 description: tuples, one-element conversion, destructuring declarations and assignments; read before changing tuples or destructuring
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-24
 last_updated: 2026-12-18
 tags: [language, spec]

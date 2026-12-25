@@ -1,4 +1,4 @@
-// generate.ts — turns a form's JSON (form-spec.ts) into its Istalang module.
+// generate.ts — turns a form's JSON (form-spec.ts) into its Ista module.
 //
 // It never parses an expression. Expressions are pasted into closures; the only text handling is
 // splitting paths on ".", finding the ${…} spans of a Template (to pass their values to
@@ -12,7 +12,7 @@
 //   each scope variable a node's scope (forms/model.ista), a group's read field by field through
 //   its keyed `index`, so every read is tracked;
 //   for the form, its opening on a graph of its own and the entry points its hosts start.
-// The Istalang formatter lays the text out, so the generated module is canonical. It imports the
+// The Ista formatter lays the text out, so the generated module is canonical. It imports the
 // runtime by module path: `/pkg/…` when the form lies in this library's package, else under the
 // mount the caller gives, as a package importing this library sees it.
 // The JSON is checked against schema/form-spec.ts first (validate.ts), so a mistake is reported at
@@ -20,7 +20,7 @@
 //
 // The parts: validate.ts (the schema check), document.ts (the JSON read), model.ts (one node per
 // path), model-types.ts (each unit's model types), emitter.ts and view-gen.ts (each unit's views),
-// module.ts (the whole module), with widgets.ts and istalang-text.ts beneath them.
+// module.ts (the whole module), with widgets.ts and ista-text.ts beneath them.
 //
 //   node generate.ts order.form.json [--library /lib/forms/form-builder] > order.gen.ista
 
@@ -29,7 +29,7 @@ import { basename, dirname, relative, resolve } from 'node:path';
 import { generate } from './module.ts';
 import { schemaErrors } from './validate.ts';
 
-/** The folder of the Istalang package holding `path`: the nearest one with a package.ista. */
+/** The folder of the Ista package holding `path`: the nearest one with a package.ista. */
 function packageOf(path: string): string | undefined {
   for (let dir = resolve(path); ; dir = dirname(dir)) {
     if (existsSync(resolve(dir, 'package.ista'))) return dir;

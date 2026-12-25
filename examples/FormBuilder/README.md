@@ -11,13 +11,13 @@ tags: [form-builder, example]
 # FormBuilder
 
 One example of the examples package (`../README.md`), which hosts its page at `/FormBuilder/`, and
-one Istalang package (`package.ista`, so `/pkg/` is this folder, wherever an `ista` command runs in
+one Ista package (`package.ista`, so `/pkg/` is this folder, wherever an `ista` command runs in
 it). It has two parts:
 
 - `form-builder/` is the library another package takes. Nothing in it imports from `src/`.
-  - `docs/`: the spec (`form-builder-spec.md`), and how far Istalang carries it (`ista-alignment.md`).
+  - `docs/`: the spec (`form-builder-spec.md`), and how far Ista carries it (`ista-alignment.md`).
   - `schema/`: the form JSON's TypeScript types, with their type tests.
-  - `generator/`: a form's JSON to its Istalang module.
+  - `generator/`: a form's JSON to its Ista module.
   - `computed/`: the derived-values graph.
   - `forms/`: the runtime.
   - `renderer/`: a React frontend for any served form (`serveForm` starts a built form's browser
@@ -60,7 +60,7 @@ and has Tailwind scan the renderer's components.
 - Dark mode is a `.dark` class on an ancestor, which the consumer sets (here, the app's toggle).
 - Fonts are the consumer's; reduced motion turns the renderer's animations off.
 
-A browser runs a built form through `istalang/live`, which needs Node's `buffer` and `util`
+A browser runs a built form through `ista/live`, which needs Node's `buffer` and `util`
 shimmed: `vite.config.ts` aliases their browser ports.
 
 The root's `test/examples/form-builder.slow.test.ts` runs the checks, suites, generation and typecheck, plus the

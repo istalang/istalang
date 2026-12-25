@@ -2,7 +2,7 @@
 description: let and const, block scope, explicit holders, transient variables, context constants; read before changing variables or their lifetimes
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-05
 tags: [language, spec]

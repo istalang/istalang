@@ -37,17 +37,17 @@ const firstSessions: ReadonlyMap<string, FormSession> = new Map(
 
 const appTexts = {
   brand: 'Form Builder',
-  badge: 'Istalang',
+  badge: 'Ista',
   live: 'Running live in your browser',
   headline: 'Forms that think for themselves.',
   pitch:
-    'Each form is a JSON spec compiled to Istalang: its rules, validation, lookups and computed values run right here, in the page.',
+    'Each form is a JSON spec compiled to Ista: its rules, validation, lookups and computed values run right here, in the page.',
   picker: 'Sample forms',
   submitted: 'Submitted',
   submittedHint: 'The run ended with the form’s whole value:',
   startOver: 'Start over',
   noneBuilt: 'No sample form is built: run `npm run FormBuilder:prepare`.',
-  footer: 'Built with Istalang, React, Tailwind and Motion.',
+  footer: 'Built with Ista, React, Tailwind and Motion.',
 } as const;
 
 const rise = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } } as const;

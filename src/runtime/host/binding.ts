@@ -1,7 +1,7 @@
 /**
  * The host binding (ir-first design, decision 10): what a host binds every program it runs to, in
  * one shape for a host's runtime (index.ts), a single start of a program (runtime/program.ts, and
- * `istalang/live` through it) and a test's world (testing/test-world.ts).
+ * `ista/live` through it) and a test's world (testing/test-world.ts).
  *
  * - **Per entry.** Each host call that runs code (a start, an activation, a retry, a termination)
  *   gives what it binds of its own in one shape, `HostEntry`: its externs, which the binding never

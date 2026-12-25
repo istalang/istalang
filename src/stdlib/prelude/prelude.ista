@@ -1402,7 +1402,7 @@ fn iterate(self: Range) -> fn() -> Step<Int>:
   const first, count = bounds
   _cursor(count, fn position: first + position * step)
 
-# The cursor takes an optional count. Istalang supplies none in the open case and wraps the
+# The cursor takes an optional count. Ista supplies none in the open case and wraps the
 # bounded count in the other, so each path reads the range once and natives return only ints.
 extern fn _first(self: Range) -> Int
 extern fn _boundedSteps(self: Range) -> (Int, Int)

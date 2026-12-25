@@ -2,7 +2,7 @@
 description: String, Int and Bool literals as types: when a literal has one, fitting, agreeing values; read before changing literal types
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-18
 tags: [language, spec]

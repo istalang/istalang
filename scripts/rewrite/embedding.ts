@@ -1,6 +1,6 @@
 /**
- * Istalang text some file holds, and how the file spells it: the one map from an edit of the
- * Istalang text to the edit of the file that makes it, whatever kind of file holds the text.
+ * Ista text some file holds, and how the file spells it: the one map from an edit of the
+ * Ista text to the edit of the file that makes it, whatever kind of file holds the text.
  *
  * A source is joined from pieces. A spelled piece is text the file writes out, and records, for
  * each boundary between its characters, the file offset where that boundary falls; an escape that
@@ -36,7 +36,7 @@ interface Spelling {
   readonly spell: Spell;
 }
 
-/** Istalang text a file holds. */
+/** Ista text a file holds. */
 export interface Embedding {
   /** The file offset the source starts at, which reports point to. */
   readonly at: number;

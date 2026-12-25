@@ -2,7 +2,7 @@
 description: lowering to Definition IR, interned tables, function instances, calls, loops, places and synthesized code — read before changing lowering or IR
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-13
 last_updated: 2026-12-21
 tags: [reuse, lowering, definition, ir, instructions]

@@ -1,4 +1,4 @@
-# supplier.ista — hand-written logic, called from the supplier form's expressions. Istalang.
+# supplier.ista — hand-written logic, called from the supplier form's expressions. Ista.
 
 fn zipPattern(country: String) -> String:
   match country:

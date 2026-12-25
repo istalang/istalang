@@ -3,7 +3,7 @@
  * every start a host may start by its key. Node reads it from disk (on-disk.ts); a page bundles it.
  */
 
-import type { LiveProgram } from 'istalang/live';
+import type { LiveProgram } from 'ista/live';
 
 export interface Build {
   readonly program: LiveProgram;

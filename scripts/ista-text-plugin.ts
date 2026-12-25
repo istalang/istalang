@@ -11,12 +11,12 @@ import { readFileSync } from 'node:fs';
 
 const istaFile = /\.ista$/u;
 
-/** Whether the module at `id`, a path or URL, is an Istalang source. */
+/** Whether the module at `id`, a path or URL, is an Ista source. */
 export function isIstaFile(id: string): boolean {
   return istaFile.test(id);
 }
 
-/** The JavaScript module an Istalang source at `path` loads as: its text, as the default export. */
+/** The JavaScript module an Ista source at `path` loads as: its text, as the default export. */
 export function istaTextModule(path: string): string {
   return `export default ${JSON.stringify(readFileSync(path, 'utf8'))};`;
 }

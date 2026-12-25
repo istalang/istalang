@@ -3,7 +3,7 @@
 # for live code, the runtimes that run ista code in contexts, instances named by key in the host's
 # store.
 #
-# Jobs (§14) are Istalang over a context constant, with no state of the runtime's own. A context's
+# Jobs (§14) are Ista over a context constant, with no state of the runtime's own. A context's
 # jobs wait in an inbox, sent at the commit, and each stays among the unanswered until its result
 # commits. A runtime's live loop serves every instance it drives, each through calls into it: it
 # takes over the instance's jobs, takes them one by one and replies with each result, so a job

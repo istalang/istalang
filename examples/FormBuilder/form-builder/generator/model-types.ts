@@ -1,9 +1,9 @@
-// The Istalang types of one unit's model: a node per path as a Field, Group, List, Variant, a
+// The Ista types of one unit's model: a node per path as a Field, Group, List, Variant, a
 // mounted form's model or Dynamic, wrapped in Local and Hidden as its writers say. A list's row
 // and a variant's cases get named aliases, which the unit's section declares beside its model.
 
 import type { Uses } from './emitter.ts';
-import { declType, MODEL_TYPES, pascal } from './istalang-text.ts';
+import { declType, MODEL_TYPES, pascal } from './ista-text.ts';
 import { isHidden, type MNode, type Unit } from './model.ts';
 
 /** The model types of one unit, recording in `uses` what of the runtime they name. */
@@ -27,7 +27,7 @@ export class ModelTypes {
     return t.includes(' | ') ? `(${t})?` : `${t}?`;
   }
 
-  /** The Istalang type of a model node; `aliases` gets the row and case types it names. */
+  /** The Ista type of a model node; `aliases` gets the row and case types it names. */
   modelType(n: MNode, canon: string, aliases: string[]): string {
     const wrap = (t: string) => {
       let x = t;

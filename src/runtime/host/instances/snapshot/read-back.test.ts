@@ -111,7 +111,7 @@ describe('reading an instance back', () => {
     'refuses a v%i Definition before running or changing a waiting instance',
     async (version) => {
       // The version check runs before the host interprets any instruction or admits the bytes.
-      const previous = defineBinaryFormat('istalang-definition', version, tables).write(
+      const previous = defineBinaryFormat('ista-definition', version, tables).write(
         waitingProgram.definition,
       );
       const hash = contentHash(previous);
@@ -123,7 +123,7 @@ describe('reading an instance back', () => {
       const before = store.readSnapshot('p/1');
       const commits = store.commits.length;
       const definitions = store.definitions.length;
-      const refused = `istalang-definition version ${version} is not supported`;
+      const refused = `ista-definition version ${version} is not supported`;
       expect(() =>
         runtime.deploy({ definition: waitingProgram.definition, hash, bytes: previous }),
       ).toThrow(refused);

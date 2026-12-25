@@ -2,7 +2,7 @@
 description: blocks, comments, statement and list separators, indentation, line breaks, line continuation inside brackets, trailing commas, identifiers; read before changing the scanner, the parser's lists or the formatter's line breaking
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-12-16
 tags: [language, spec]

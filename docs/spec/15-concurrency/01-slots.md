@@ -2,7 +2,7 @@
 description: slots, their three operations and their one queue; read before changing slots
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-17
 tags: [language, spec]

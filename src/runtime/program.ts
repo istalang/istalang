@@ -1,7 +1,7 @@
 /**
  * Starting a compiled program's live code, as a host does (§17.3; ir-first design, decision 10): the
  * one host binding (host/binding.ts), with a store of the start's own, serves `ista build`'s output
- * (`istalang/live`) and the goldens as a host's runtime serves `ista run`.
+ * (`ista/live`) and the goldens as a host's runtime serves `ista run`.
  *
  * - A start is given the program's code, compiled once: a built program's when it was built
  *   (live/program.ts), a program in process by its caller (run/compiled/in-process.ts); so the

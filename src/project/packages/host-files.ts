@@ -4,7 +4,7 @@
  * extension, since a folder may hold a host in more than one language beside an `.ista` file.
  *
  * - A host is a file of the root package or of one in the root's own repository (`Source.Path`). A
- *   package fetched from Git vendors, hashes and trusts Istalang source alone (§13.2), so none of
+ *   package fetched from Git vendors, hashes and trusts Ista source alone (§13.2), so none of
  *   its JavaScript is there to run; nor is a file in the folder of another package nested in one a
  *   file of its own (../package-root.ts), which is to be linked first.
  * - Finding a file loads nothing: checking a manifest says whether it is there, and only `ista run`

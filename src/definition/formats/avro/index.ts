@@ -30,12 +30,12 @@ import { itemField, TupleType } from './kinds/tuple-type.ts';
 import { type UnionSchema, UnionType } from './kinds/union-type.ts';
 
 const logicalTypes = {
-  'istalang-bigint': BigintType,
-  'istalang-record': RecordType,
-  'istalang-constant': ConstantType,
-  'istalang-tuple': TupleType,
-  'istalang-json': JsonType,
-  'istalang-union': UnionType,
+  'ista-bigint': BigintType,
+  'ista-record': RecordType,
+  'ista-constant': ConstantType,
+  'ista-tuple': TupleType,
+  'ista-json': JsonType,
+  'ista-union': UnionType,
 };
 
 /** The values of a zod schema as Avro bytes, and back; each throws where they don't fit. */
@@ -100,9 +100,9 @@ class SchemaWalk {
       case 'number':
         return 'format' in def && def.format === 'safeint' ? 'long' : 'double';
       case 'bigint':
-        return { type: 'bytes', logicalType: 'istalang-bigint' };
+        return { type: 'bytes', logicalType: 'ista-bigint' };
       case 'unknown':
-        return { type: 'string', logicalType: 'istalang-json' };
+        return { type: 'string', logicalType: 'ista-json' };
       case 'custom':
         return customForm(schema);
       default:
@@ -121,7 +121,7 @@ class SchemaWalk {
       name: field,
       type: this.schemaOf(type),
     }));
-    const record: RecordSchema = { type: 'record', name, fields, logicalType: 'istalang-record' };
+    const record: RecordSchema = { type: 'record', name, fields, logicalType: 'ista-record' };
     return record as unknown as AvroSchema;
   }
 
@@ -130,12 +130,12 @@ class SchemaWalk {
       throw new TypeError('A zod tuple with rest items has no Avro form.');
     }
     const fields = items.map((item, at) => ({ name: itemField(at), type: this.schemaOf(item) }));
-    return { type: 'record', name: this.#name(), fields, logicalType: 'istalang-tuple' };
+    return { type: 'record', name: this.#name(), fields, logicalType: 'ista-tuple' };
   }
 
   #constant(constant: unknown): AvroSchema {
     const fields: [] = [];
-    const schema = { type: 'record', name: this.#name(), fields, logicalType: 'istalang-constant' };
+    const schema = { type: 'record', name: this.#name(), fields, logicalType: 'ista-constant' };
     return { ...schema, constant } as AvroSchema;
   }
 
@@ -144,7 +144,7 @@ class SchemaWalk {
     const union: UnionSchema = Object.assign(
       branches.map(({ derived }) => derived),
       {
-        logicalType: 'istalang-union',
+        logicalType: 'ista-union',
         branchOf: branchChooser(branches, discriminatorOf(schema)),
         nullValue: branches.some(({ bucket }) => bucket === 'absent') ? undefined : null,
       },

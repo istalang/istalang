@@ -2,7 +2,7 @@
 description: proposal 10 of docs/proposals, for moving running persistent work to new releases — a build holds every release and each frame runs its own release's code; frames move to a newer release at named `checkpoint`s and at a boundary `ista async fn`'s entry, their state moved by name and checked at compile time; `inline ista async fn`, a plain `ista fn` and an unmarked `async fn` run at their caller's release; `x is unassigned` for state an older release lacks, decided per compiled entry; migration files, diffs kept like SQL migrations from any release to a later one, that add checkpoints to old code, fill state, `restart` or `keep` a function; a committing `await` stands at statement level; replaces proposal 9's Versions and §14's Versioning; read before designing releases, deploys, frames, checkpoints, migration files or their tooling
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-10
 last_updated: 2026-12-15
 tags: [proposal, runtime, persistence, versions, upgrade, migration]

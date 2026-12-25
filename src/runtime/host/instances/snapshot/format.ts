@@ -253,4 +253,4 @@ export function endAlone({ encoder: _, ...snapshot }: Snapshot): Snapshot {
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
 const version = 14;
 
-export const snapshotFormat = defineFormat('istalang-snapshot', version, body);
+export const snapshotFormat = defineFormat('ista-snapshot', version, body);

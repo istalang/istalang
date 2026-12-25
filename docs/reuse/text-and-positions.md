@@ -2,7 +2,7 @@
 description: SourceText, UTF-16 spans, line/column maps, code points and time units — read before working with source text, spans, string indices or durations
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-13
 last_updated: 2026-12-15
 tags: [reuse, text, spans, positions, code-points]

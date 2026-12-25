@@ -1,5 +1,5 @@
 /**
- * The Istalang sources of a document, the spec's, a page or the skill: its fenced examples, read from
+ * The Ista sources of a document, the spec's, a page or the skill: its fenced examples, read from
  * the text in hand by the reader that checks them (src/documentation/), so the rewriter reaches
  * exactly the code that is checked, by the one rule that finds it.
  *

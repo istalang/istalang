@@ -35,7 +35,7 @@ interface Sources extends Folders {
 
 export function pagesLoader(): Loader {
   return {
-    name: 'istalang-docs',
+    name: 'ista-docs',
     load: async (context) => {
       const website = fileURLToPath(context.config.root);
       const folders: Sources = {

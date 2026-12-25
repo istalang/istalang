@@ -2,7 +2,7 @@
 description: proposal 24 of docs/proposals, not taken (transients stay; proposals 25A and 25B treat them as shared reaches) — context parameters, a `using(...)` clause on functions and function types filled from the caller's scope and provided by the prelude's `using(v) { ... }`, replacing `transient let` (proposal 13); resolution, lambdas, lowering and what it removes; read before designing values passed implicitly down a call tree, or touching transients
 owner: tech-lead
 status: archived
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-11
 last_updated: 2026-12-19
 tags: [proposal, language, functions, transient, context]

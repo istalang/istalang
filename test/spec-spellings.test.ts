@@ -1,5 +1,5 @@
 /**
- * The live docs (the spec, the documents Istalang is learned from, `docs/arch/`, `docs/reuse/`) hold no spelling or word
+ * The live docs (the spec, the documents Ista is learned from, `docs/arch/`, `docs/reuse/`) hold no spelling or word
  * proposal 22 removed, nor does what a user reads from the toolchain (the diagnostic catalogs and
  * the editor's code, whose messages are written beside it).
  *

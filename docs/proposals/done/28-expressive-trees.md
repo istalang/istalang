@@ -2,7 +2,7 @@
 description: proposal 28 of docs/proposals — requirements for writing typed trees of values tersely: type inference from the expected type into generic struct literals and collection items, callable structs chosen before their arguments are inferred, a trailing block after a struct literal, a match inside brackets, an interface that tells calls from references, and constant exports that carry types; requirements only, no design; read before changing inference, callable structs, trailing lambdas, match, or the program interface
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-16
 last_updated: 2026-12-16
 tags: [proposal, inference, syntax, interface]

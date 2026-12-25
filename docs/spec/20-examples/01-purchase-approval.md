@@ -2,7 +2,7 @@
 description: worked program: a purchase approval with reviews, reminders and verdicts; read for a whole program using the spec together
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-24
 tags: [language, spec]

@@ -196,7 +196,7 @@ function executed(
     });
   }
   statement.setReadBigInts(true);
-  // The library's types know no boolean, which SQLite has none of: Istalang sends 0 or 1.
+  // The library's types know no boolean, which SQLite has none of: Ista sends 0 or 1.
   const given = parameters as readonly Exclude<Cell, boolean>[];
   if (statement.columns().length === 0) {
     const { changes }: StatementResultingChanges = statement.run(...given);

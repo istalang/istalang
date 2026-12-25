@@ -2,7 +2,7 @@
 description: features deliberately left out of v0.1, and open questions; read before proposing a language feature
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-21
 tags: [language, spec]

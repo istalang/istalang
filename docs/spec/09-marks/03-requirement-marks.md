@@ -2,7 +2,7 @@
 description: marks on trait requirements and what meets them; read before changing marked trait requirements
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-16
 tags: [language, spec]

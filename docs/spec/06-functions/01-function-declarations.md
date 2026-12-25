@@ -2,7 +2,7 @@
 description: function heads, bodies and results, async functions, parameter immutability, parameter patterns, arguments, defaults, named and rest parameters, the `__caller` parameter and callers' keys; read before changing calls or parameters
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-25
 tags: [language, spec]

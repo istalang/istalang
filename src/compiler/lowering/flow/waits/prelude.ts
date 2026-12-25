@@ -1,7 +1,7 @@
 /**
  * Waiting, the one way lowering writes it (proposal 8, Rule 5; ir-first design, decision 6).
  *
- * Futures, resolvers and waits are the prelude's Istalang, so lowering writes calls into it around
+ * Futures, resolvers and waits are the prelude's Ista, so lowering writes calls into it around
  * the one instruction that waits:
  * - a wait of the running call (`_wait`), opened by a wait's first case;
  * - for each case, at its position, a shared value holding none of the case's type yet (`_caseInto`),

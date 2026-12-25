@@ -23,7 +23,7 @@ function exampleOf(page: string, name: string): string {
 
 /** `ista test` over a package of `files`, beside the shop's manifest; its report, pass or fail. */
 function tested(files: Readonly<Record<string, string>>): string {
-  const directory = mkdtempSync(join(tmpdir(), 'istalang-how-to-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ista-how-to-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   cpSync(join(import.meta.dirname, 'shop/package.ista'), join(directory, 'package.ista'));
   for (const [file, text] of Object.entries(files)) {

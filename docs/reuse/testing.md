@@ -2,7 +2,7 @@
 description: phase test kits, fast-check arbitraries, spec-example extractors, the conformance tree and its runner, and Definition fixtures — read before writing or editing tests
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-25
 last_updated: 2026-12-25
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]

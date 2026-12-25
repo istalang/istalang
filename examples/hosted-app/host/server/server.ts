@@ -13,7 +13,7 @@
 
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { decodeJson } from 'istalang/json';
+import { decodeJson } from 'ista/json';
 import { z } from 'zod';
 import { createExecutor, type Executor, type ExecutorOptions } from '../executor/executor.ts';
 import { peopleOf } from './people.ts';

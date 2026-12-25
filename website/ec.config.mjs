@@ -7,11 +7,11 @@
  */
 
 import { defineEcConfig } from '@astrojs/starlight/expressive-code';
-import { istalangCodeBlocks } from './src/code-blocks/istalang-plugin.ts';
+import { istaCodeBlocks } from './src/code-blocks/ista-plugin.ts';
 import { docsTheme } from './src/code-blocks/shiki-theme.ts';
 
 export default defineEcConfig({
-  plugins: [istalangCodeBlocks()],
+  plugins: [istaCodeBlocks()],
   themes: [docsTheme],
   shiki: { langAlias: { ista: 'txt' } },
   styleOverrides: {

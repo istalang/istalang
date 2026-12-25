@@ -2,7 +2,7 @@
 description: proposal 4 of docs/proposals, for computed types — associated types, struct constraints, mapped struct types, type `match`, field loops, struct comprehensions, rest in struct patterns and key types (`keyof S`, `s[k]`) — their syntax and the spec changes each needs; fourth in order, after the type names, structural shapes and union and literal types it builds on; read before specifying or implementing any of them
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-04
 last_updated: 2026-11-04
 tags: [proposal, language, types, syntax]

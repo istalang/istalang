@@ -2,7 +2,7 @@
 description: modules, exports, imports, paths, project sources, argument-dependent lookup, the prelude's names; read before changing imports or name lookup
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-28
 last_updated: 2026-12-25
 tags: [language, spec]

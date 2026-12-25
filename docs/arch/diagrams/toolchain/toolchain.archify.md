@@ -1,6 +1,6 @@
-# How is the Istalang toolchain built? {#istalang-toolchain}
+# How is the Ista toolchain built? {#ista-toolchain}
 
-Istalang is one layered package in which each phase is a memoized function of an immutable snapshot: **text → tokens → SyntaxTree → Program → Bindings → Checker → Definition → instance snapshots**.
+Ista is one layered package in which each phase is a memoized function of an immutable snapshot: **text → tokens → SyntaxTree → Program → Bindings → Checker → Definition → instance snapshots**.
 
 - `compile.ts` alone knows the phase order; each phase knows only its own input and output.[](source:compile)
 - Imports point only downward, and dependency-cruiser enforces every layer as an allow-list.[](source:cruiser)

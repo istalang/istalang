@@ -17,7 +17,7 @@ fn read<T: Parsable & Stringable>(text: String) -> String:
     case Err(error): error.code + ": " + error.message`;
 
 /** What the program giving the array of `lines`, each an expression giving a String, gives. */
-async function istalang(lines: readonly string[]): Promise<unknown> {
+async function ista(lines: readonly string[]): Promise<unknown> {
   return await mainGives('Array<String>', `[\n${lines.join('\n')}\n]`, declarations);
 }
 
@@ -48,7 +48,7 @@ describe('ISO 8601 times', () => {
       fc.asyncProperty(fc.array(jsTime, { minLength: 30, maxLength: 30 }), async (times) => {
         const lines = times.map((time) => `read<Time>(String(Time{value: ${time}}))`);
         const expected = times.map((time) => `ok ${new Date(Number(time)).toJSON()}`);
-        expect(await istalang(lines)).toEqual(expected);
+        expect(await ista(lines)).toEqual(expected);
       }),
       { numRuns: 3 },
     );
@@ -58,7 +58,7 @@ describe('ISO 8601 times', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(nearTime, { minLength: 40, maxLength: 40 }), async (texts) => {
         const lines = texts.map((text) => `read<Time>("${text}")`);
-        expect(await istalang(lines)).toEqual(
+        expect(await ista(lines)).toEqual(
           texts.map((text) => oracleRead(text, readTime, timeText, 'time')),
         );
       }),
@@ -84,7 +84,7 @@ describe('ISO 8601 times', () => {
       '2026-10-25T12:00:00+24:00',
       '2026-10-25 12:00:00Z',
     ];
-    expect(await istalang(texts.map((text) => `read<Time>("${text}")`))).toEqual(
+    expect(await ista(texts.map((text) => `read<Time>("${text}")`))).toEqual(
       texts.map((text) => oracleRead(text, readTime, timeText, 'time')),
     );
   });
@@ -96,7 +96,7 @@ describe('ISO 8601 times', () => {
       '+275760-09-13T00:00:00.000-01:00',
       '-271821-04-20T00:00:00.000+01:00',
     ];
-    expect(await istalang(texts.map((text) => `read<Time>("${text}")`))).toEqual([
+    expect(await ista(texts.map((text) => `read<Time>("${text}")`))).toEqual([
       'ok +275760-09-13T00:00:00.000Z',
       'ok -271821-04-20T00:00:00.000Z',
       "parse: '+275760-09-13T00:00:00.000-01:00' is not an ISO 8601 time.",
@@ -114,7 +114,7 @@ describe('ISO 8601 durations', () => {
     await fc.assert(
       fc.asyncProperty(durations, async (values) => {
         const lines = values.map((value) => `read<Duration>(String(Duration{value: ${value}}))`);
-        expect(await istalang(lines)).toEqual(values.map((value) => `ok ${durationText(value)}`));
+        expect(await ista(lines)).toEqual(values.map((value) => `ok ${durationText(value)}`));
       }),
       { numRuns: 3 },
     );
@@ -124,7 +124,7 @@ describe('ISO 8601 durations', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(nearDuration, { minLength: 40, maxLength: 40 }), async (texts) => {
         const lines = texts.map((text) => `read<Duration>("${text}")`);
-        expect(await istalang(lines)).toEqual(
+        expect(await ista(lines)).toEqual(
           texts.map((text) => oracleRead(text, readDuration, durationText, 'duration')),
         );
       }),
@@ -146,7 +146,7 @@ describe('ISO 8601 durations', () => {
     ];
     const refused = ['', 'P', 'PT', 'P1Y', 'P1M', 'P1W', 'PT0.0001S', 'P1DT', 'PT1H1H', '1H'];
     const each = [...texts, ...refused];
-    expect(await istalang(each.map((text) => `read<Duration>("${text}")`))).toEqual(
+    expect(await ista(each.map((text) => `read<Duration>("${text}")`))).toEqual(
       each.map((text) => oracleRead(text, readDuration, durationText, 'duration')),
     );
   });

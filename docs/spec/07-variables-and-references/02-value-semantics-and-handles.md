@@ -2,7 +2,7 @@
 description: values copied on assignment, passing and sending, and which types are handles; read before changing copying or identity
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-25
 last_updated: 2026-12-25
 tags: [language, spec]

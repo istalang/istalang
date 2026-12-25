@@ -2,7 +2,7 @@
 description: shapes, the conditions on stored fields — the `shape` declaration and inline braces, entries as conditions on a field's type, reads and writes through `S["x"]`, `exactly` entries, variance, structural conformance, implication; read before changing struct conditions, field access on type parameters, or mapped types over them
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-17
 tags: [language, spec, conditions, shapes]

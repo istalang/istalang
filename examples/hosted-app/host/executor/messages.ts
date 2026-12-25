@@ -3,7 +3,7 @@
  * opaque to the host, and the views the server moved to people's browsers.
  */
 
-/** A message between instances: its body is JSON as `istalang/json` gives it, integers `bigint`. */
+/** A message between instances: its body is JSON as `ista/json` gives it, integers `bigint`. */
 export interface Message {
   readonly to: string;
   readonly from: string;

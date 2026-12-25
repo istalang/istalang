@@ -2,7 +2,7 @@
 description: proposal 8 of docs/proposals, for the semantics of two kinds of code — `live` (its awaits wait in memory and never commit, as in other languages) and `ista` (every `await` commits) — data that is simple, live or ista, code marked with the data it may handle (unmarked code handles simple data only) and the one rule that keeps the two worlds apart, code generic over the kind, one `Future<T, K>` whose kind is always written, `delegate` for persistent code's effects, the `Awaitable` trait and its one-shot `Resolver`, and the deferred-call form `g f(args)` — the rules, behaviour and power changes, spec edits and implementation notes; replaces the earlier proposal 8 and keeps its one-type rule; the runtime that runs it natively is proposal 9; read before specifying or implementing any of it, or changing async functions, futures, select, externs or persistence
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-10
 last_updated: 2026-11-11
 tags: [proposal, language, async, persistence, functions]
@@ -235,7 +235,7 @@ Every backend implements these, and the compiler guarantees the rest:
 
 ## Why
 
-- **Two worlds, one rule.** Live code is async as every other language has it, and ista code the feature only Istalang has. One rule on the data code handles keeps them apart, the calls between them following from it, so a segment never waits in memory and commits whole: nothing has to check what lives across a commit, or what an effect is.
+- **Two worlds, one rule.** Live code is async as every other language has it, and ista code the feature only Ista has. One rule on the data code handles keeps them apart, the calls between them following from it, so a segment never waits in memory and commits whole: nothing has to check what lives across a commit, or what an effect is.
 - **Marks are privileges on headers.** What a function may handle reads from its header, and each body is checked alone. A helper that starts handling live data changes its own header, never its distant callers' validity.
 - **Code as data is simple.** Any code may hold and pass a function of any mark, for example to `delegate` (Rule 8); only running it needs the mark.
 - **Code generic over the kind.** Generic code passes through whatever its caller may handle, and a mark may be a type parameter, so library code, combinators and higher-order functions included, is written once for both worlds.

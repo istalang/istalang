@@ -2,7 +2,7 @@
 description: proposal 13 of docs/proposals, two language additions — `transient let` variables, one value per outermost call shared by a function's nested calls, and getters, `fn get name(self: T)`, methods read as fields; their rules, lifetimes, lowering and spec edits; read before designing or implementing either, or code that needs recursion-scoped state or values computed from fields
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-14
 last_updated: 2026-11-14
 tags: [proposal, language, getters, transient, variables]

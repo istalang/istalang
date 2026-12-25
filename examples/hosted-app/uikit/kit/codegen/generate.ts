@@ -18,7 +18,7 @@
  * - **A nullable prop** is a `Reactive<T?>` defaulting to none, so a value that comes and goes (an
  *   input's error) is a `State<T?>`; the kit draws it through its own overload (component.ista).
  *   An optional editable or action is an `Editable<T>?` or `Action<E>?`, left out as none.
- * - The Istalang formatter lays the text out, so a generated module is canonical. A generated module
+ * - The Ista formatter lays the text out, so a generated module is canonical. A generated module
  *   imports the kit, and the enums, by their path in the package (`/pkg/…`), wherever it lies.
  *
  *   node uikit/kit/codegen/generate.ts    (npm run hosted-app:generate)
@@ -27,7 +27,7 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
-import { formatText } from 'istalang/formatter';
+import { formatText } from 'ista/formatter';
 import { z } from 'zod';
 import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { istaNames } from '../ista-types.ts';

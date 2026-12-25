@@ -2,7 +2,7 @@
 description: worked program: the approver side of the purchase approval, a host-started run sending a verdict; read with 20.1
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-19
 tags: [language, spec]

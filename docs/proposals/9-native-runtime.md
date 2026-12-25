@@ -1,8 +1,8 @@
 ---
-description: proposal 9 of docs/proposals, a sketch of the native runtime — a program written entirely in Istalang, its own host, persisting through key-value stores it opens as `Runtime` values; persistent work runs in contexts, instances named by key, entered with `rt.call(key) f(args)` from live code and `runtime.call(key) f(args)` from ista code, each giving a `Call` that replaces `Instance`; per-context state as `ista const`; `spawn`, jobs' keys, the standard library it adds, and what is left to design; read before designing the native runtime or the standard library around it, or after proposal 8 to see where its runtime-side mechanisms went
+description: proposal 9 of docs/proposals, a sketch of the native runtime — a program written entirely in Ista, its own host, persisting through key-value stores it opens as `Runtime` values; persistent work runs in contexts, instances named by key, entered with `rt.call(key) f(args)` from live code and `runtime.call(key) f(args)` from ista code, each giving a `Call` that replaces `Instance`; per-context state as `ista const`; `spawn`, jobs' keys, the standard library it adds, and what is left to design; read before designing the native runtime or the standard library around it, or after proposal 8 to see where its runtime-side mechanisms went
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-10
 last_updated: 2026-12-15
 tags: [proposal, runtime, native, persistence, host]
@@ -12,16 +12,16 @@ tags: [proposal, runtime, native, persistence, host]
 
 A sketch, not a specification: it records the shape agreed so far, and leaves its details to later work. It builds on proposal 8, whose language semantics it doesn't change: `live` and `ista` code, the call rule between them, and `delegate`. How running work moves between releases is proposal 10's.
 
-Compiled to a native binary, a program is its own host. The developer writes everything in Istalang: the live `main` sets up the infrastructure, serves HTTP and the like, and opens the runtimes that run persistent work. Nothing has to be written in C++ or JavaScript, and the developer brings only a key-value store.
+Compiled to a native binary, a program is its own host. The developer writes everything in Ista: the live `main` sets up the infrastructure, serves HTTP and the like, and opens the runtimes that run persistent work. Nothing has to be written in C++ or JavaScript, and the developer brings only a key-value store.
 
 ## Layers
 
 | Layer | Written in | Provides |
 | --- | --- | --- |
 | OS primitives | the standard library, implemented by the native runtime | sockets, files, clock, event loop; the only externs left, `live`, or unmarked where pure |
-| App infrastructure | Istalang, live | `main`, HTTP, database drivers, the key-value store |
+| App infrastructure | Ista, live | `main`, HTTP, database drivers, the key-value store |
 | Runtime | `Runtime` values, opened in `main` | run persistent work in this process, one per store |
-| Workflows | Istalang, ista | `ista` functions, running in contexts |
+| Workflows | Ista, ista | `ista` functions, running in contexts |
 
 ## The store
 

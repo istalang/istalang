@@ -286,7 +286,7 @@ export default {
     // Tests, and the examples' gitignored build output (`build/`), which no layer rule is about.
     exclude: { path: [`\\.(${testCode.join('|')})\\.tsx?$`, '^examples/[^/]+/build/'] },
     doNotFollow: { path: 'node_modules' },
-    // The examples import `istalang`, a link to the root: kept as the package it is, never followed
+    // The examples import `ista`, a link to the root: kept as the package it is, never followed
     // into the build it resolves to.
     preserveSymlinks: true,
     // Subpaths resolve through a package's `exports`, as Node resolves them: some exist nowhere

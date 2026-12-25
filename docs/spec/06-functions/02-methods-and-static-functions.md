@@ -2,7 +2,7 @@
 description: methods and self, static dispatch, static functions on types; read before changing method calls
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-16
 tags: [language, spec]

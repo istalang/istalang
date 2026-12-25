@@ -2,7 +2,7 @@
 description: proposal 2 of docs/proposals, for structural anonymous struct types — named structs stay nominal, anonymous ones compare by shape, aliases name shapes, nominal values fit equal shapes — the rules, what changes in behaviour and power, the spec edits and implementation notes; second in order, since mapped struct types in proposal 4 become plain shapes once it lands, which drops their identity rules; read before specifying or implementing it
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-04
 last_updated: 2026-11-04
 tags: [proposal, language, types, checker, lowering]

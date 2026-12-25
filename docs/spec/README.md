@@ -2,7 +2,7 @@
 description: index of the Ista language specification (draft v0.1), the source of truth for language behaviour: one folder per chapter, one file per section (`00-` holds a chapter without sections), § numbers as cross-referenced; read it to find the section for a rule, website/src/content/docs/ to learn the language
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-05
 tags: [language, spec, index]

@@ -2,7 +2,7 @@
 description: structs: construction, field defaults, associated types, anonymous, mapped and key types, spread fields, field order, recursion, getters; read before changing struct typing, anonymous structs or keyof
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-12-21
 tags: [language, spec]

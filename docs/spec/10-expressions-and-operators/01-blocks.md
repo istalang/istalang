@@ -2,7 +2,7 @@
 description: blocks as expressions, block expressions, one-line bodies, continuing an if; read before changing blocks or bodies
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-16
 tags: [language, spec]

@@ -1,6 +1,6 @@
 /**
  * How a live start ends (§17.3), as the runtime gives it and its callers read it: a host
- * (`istalang/live`), the build's side programs (side-programs.ts), the goldens. A finished start
+ * (`ista/live`), the build's side programs (side-programs.ts), the goldens. A finished start
  * keeps the value its function returned beside the JSON its start encoded, so a caller in process
  * reads the value itself; a failure is typed (foundation/language/run-failure.ts).
  */

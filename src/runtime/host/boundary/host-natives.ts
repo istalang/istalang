@@ -29,7 +29,7 @@
  * - One shape for every host (§17.3): an extern takes its arguments spread, as JavaScript calls
  *   any function, then what it is told about the call (`HostCall`), which a host needing no
  *   resolver or instance leaves off. So an `ista run --host` module's default export, an
- *   `istalang/live` start's externs and a host runtime's are the same objects, never adapted.
+ *   `ista/live` start's externs and a host runtime's are the same objects, never adapted.
  *   The call's place is after the arguments, so a host function with an optional or rest last
  *   parameter receives it there, and a wrapper of externs passes it on as the last argument.
  *   Rejected: the arguments as one array before the call, which a `--host` module, spec §17.3's

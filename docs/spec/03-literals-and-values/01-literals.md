@@ -2,7 +2,7 @@
 description: string, template, tagged-template, multi-line, number, collection, spread, tuple, range, struct and variant literals, and duration literals; read before changing a literal's syntax or meaning
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-11-24
 tags: [language, spec]

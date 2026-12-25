@@ -3,6 +3,6 @@ from '/std/package' import Lock, Locked, Pinned
 const lock = Lock:
   packages:
     "/lib/orm": Locked:
-      name: "github.com/istalang/istalang/examples/orm/library"
+      name: "github.com/istalang/ista/examples/orm/library"
       version: "0.1.0"
       source: Pinned.Path(dir: "../library")

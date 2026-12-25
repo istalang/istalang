@@ -31,9 +31,9 @@ const { definition } = compiledEncoded(
   ].join('\n'),
 );
 
-/** The import of `istalang/live`'s `program`, under whatever local name minifying gave it. */
+/** The import of `ista/live`'s `program`, under whatever local name minifying gave it. */
 const programImport =
-  /import\s*\{\s*program(?:\s+as\s+(?<local>[\w$]+))?\s*\}\s*from\s*["']istalang\/live["'];?/u;
+  /import\s*\{\s*program(?:\s+as\s+(?<local>[\w$]+))?\s*\}\s*from\s*["']ista\/live["'];?/u;
 
 const defaultExport = /export\s+default\s+/u;
 

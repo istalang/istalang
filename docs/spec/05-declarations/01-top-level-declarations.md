@@ -2,7 +2,7 @@
 description: what a program's top level may hold and which values top-level constants may compute; read before adding a kind of declaration
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-12-21
 tags: [language, spec]

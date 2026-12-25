@@ -2,7 +2,7 @@
 description: the Definition (compiled program, IR v4, persisted as avsc bytes v25) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-14
 last_updated: 2026-12-25
 tags: [definition, ir, lowering, avro]
@@ -40,7 +40,7 @@ The toolchain's own output is trusted: encoded once, never read back or validate
 | Lifetimes | **Instructions**: parameters are borrowed but a `mut` or `esc` one, which its call hands over, and a last use is a move, so most holds never appear; `copy` holds, `clone`'s marked by its cause for a test build's check (proposal 25B, rule 3), `letGo` lets go, places write in place where unique. The verifier fails a dropped or doubled hold, a read past a last use, and a borrow outliving its source. | A runtime that discovers holders by walking: it costs as much as the heap is large. |
 | Generics | **Compiled per instantiation, then folded** (spec §8.1): every instance is lowered concretely, so every call has one target; then instances of one declaration (and their lambdas) whose lowered code is equal up to operands that agree in representation (registers held alike) fold into one shared entry (`lowering/tables/folding/`). Each differing operand reads a slot of the running entry's dictionary (Dictionaries): a type id, a variant number, a switch's order of targets, a constant, a callee instance. Code that differs otherwise doesn't fold, so sharing is correct by construction. A generic extern's instances fold whatever their types (Externs). Test builds (every entry rebindable) and entries named for a purpose don't fold. | Runtime type descriptors and dispatch; an entry per type argument everywhere, which compiled the prelude's waiting code once per awaited type; sharing per JS lifetime class (plain, in-place, counted), which a native backend, holding an `Int`, a `Float` and a handle in registers of their own, couldn't run; sharing before lowering by stand-in types, which needed a checker analysis of what code reads of each parameter and crashed where lowering decided by a stand-in's shape. |
 | Trait objects | **An enum per `any` type**, one variant per type converted into it; a call through a trait switches to that type's function, on the value a `&` receiver refers to. | A vtable carried with each value. |
-| Calls | **One function table**; an extern is an entry naming its native by key and its signature. Natives speak primitives, get every capability the run has (typed by those they use) and hold what they keep themselves: optionals, `Result`s and enums are built by Istalang wrappers. | Separate extern tables and natives knowing program layouts; capabilities and keeps per extern, which no binding read: a native is written per backend, so its holds and needs are its own. |
+| Calls | **One function table**; an extern is an entry naming its native by key and its signature. Natives speak primitives, get every capability the run has (typed by those they use) and hold what they keep themselves: optionals, `Result`s and enums are built by Ista wrappers. | Separate extern tables and natives knowing program layouts; capabilities and keeps per extern, which no binding read: a native is written per backend, so its holds and needs are its own. |
 | Defaults | **Computed by the callee's prologue**: a parameter left out arrives absent (`given`). | Caller-computed defaults or a sentinel value. |
 | Starts | **`starts[{key, function, encode, target, runs}]`**: `function` decodes the arguments from `Json` and calls the root, giving an async one's future unawaited; `encode` writes the outcome as `Json`, called the moment it settles, so a run ends when its root returns (spec §18), and is absent only on a build's side call no codec writes, which a host never starts; `target` is the instance a function value of the start runs, an entry or, where instances share a folded entry, its dictionary, so `runtime.keyOf` finds a value's key by the instance it runs, never its body, which a generic function's instances share (§19.2), whatever function type holds it; the table is in key order, so it never shows the order lowering listed the starts in; `runs` says where: live or simple code as a `run` of its own, ista code called into a `context` (spec §17.3), stored since a plain `ista fn`'s entry is simple code. | A start awaiting the root then encoding: readied work would run between. |
 | Encoding | **avsc binary, its type derived from the zod schema's in-memory side**: records in shape order, literals in no bytes, unions by JS type, then by literal tag or by the field one branch alone requires, an `Int` its two's complement as bytes (any size), a float a double, an extern payload its canonical JSON. One Definition gives one byte string. | Canonical JSON (lossless-json): larger, and reading it ran zod and a parser over every value; a hand-written Avro schema beside the zod one. |
@@ -214,7 +214,7 @@ the code holds them where it uses them (docs/arch/codegen.md), and what only tra
 code's debug information.
 
 A built module (`ista build`) embeds them as a literal of its code (`embeddedOf`), in the envelope
-of format `istalang-run-tables` (v10) with the program's identity (Legend), which is its version. As code, they reach a browser compressed as the rest of the module
+of format `ista-run-tables` (v10) with the program's identity (Legend), which is its version. As code, they reach a browser compressed as the rest of the module
 does (binary as base64 text compresses far worse) and are parsed with it: a start runs no decoder of its own (B264: the engine parsing a literal is slower than `JSON.parse`),
 and `embeddedTables` checks their format and version alone. A host
 deploying a Definition runs the same projection, known by the same identity (`keyedTablesOf`).
@@ -229,7 +229,7 @@ generic one's key spells its type arguments (`/pkg/m.wrap<Int>(Int)`).
 ## Legend
 
 A snapshot names functions, types, dictionaries and `park`s by number. A program's **legend**
-(`definition/run/legend.ts`, format `istalang-legend`) says what each number means, so another
+(`definition/run/legend.ts`, format `ista-legend`) says what each number means, so another
 build can read the snapshot: each function's and dictionary's key, fingerprint and captures by name
 and type, an ista entry's `park`s by site and keep keys, each type's key and its rows by field and
 variant name, with what completes an older value of it, and each context constant's type. It derives from the run tables and the **program's
@@ -351,7 +351,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Annotations (§5.5) | `annotations` on functions and fields; `@Waypoint` becomes the `waypoint` of the `park` an `await` or `select` stops at |
 | `await` (§14) | a call of the prelude's `_wait` on the running call, then `_caseResolver` for case 0, handed to the operand's `onAwait` (the implicit call the checker recorded) and let go of, then `_parking(wait)` and `park`, which commits first (`lowering/flow/waits/prelude.ts`); synthesized code awaiting a future calls the prelude's `onAwait` alike |
 | `runtime.commit()` (§19.2) | an already-resolved future, awaited |
-| Slots and their operations (§15.1) | library code: `Slot<T>` is the prelude's Istalang, over futures and resolvers |
+| Slots and their operations (§15.1) | library code: `Slot<T>` is the prelude's Ista, over futures and resolvers |
 | Inbox, `futures`, `rpc`, `fanout` (§19.2, §15.3) | library code over slots and resolvers: an `Inbox<T>` is a shared struct of one slot, each message a `put` queued on it, and `receive` is the slot's `take`; `futures.first` is a struct whose `onAwait` registers a `Resolver.at` of its resolver on each future, and has no extern |
 | Trailing lambda `g { … }`, `g fn(x): …`, `g f(args)` (§6.5) | a call of `g` given the lambda as its argument for its last parameter, where the checker's binding places it; the lambda is lowered as any lambda, all of it run when `g` calls it, a block's `it` its one parameter |
 | `hold onExit f(x)` (§16) | ordinary calls of `lifetimes.onExit` and `lifetimes.op_call` with §6.5 closures. Release of the resulting `Deferred` calls its declared disposer. |

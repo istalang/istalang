@@ -2,7 +2,7 @@
 description: call, struct, literal, alternative, array, range, referring-name and type patterns, ruled-out cases, patterns on unions and any values, remaining types, is outside match; read before changing pattern matching
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-21
 last_updated: 2026-12-18
 tags: [language, spec]

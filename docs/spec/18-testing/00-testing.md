@@ -2,7 +2,7 @@
 description: test modules, suites, setups, mocking, fake time and queues, driving instances, waypoints, the test runner; read before changing testing or ista test
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-25
 tags: [language, spec]

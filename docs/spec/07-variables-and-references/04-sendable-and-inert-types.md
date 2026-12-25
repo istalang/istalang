@@ -2,7 +2,7 @@
 description: which types may leave an instance (Sendable) and which reach no disposable (Inert); read before changing sendability or inertness
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-17
 last_updated: 2026-12-17
 tags: [language, spec]

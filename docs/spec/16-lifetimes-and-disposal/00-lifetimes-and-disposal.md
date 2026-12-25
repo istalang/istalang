@@ -2,7 +2,7 @@
 description: disposables, holders, must-use values, drop, disposal order and cycles, weak references, graceful disposal and onExit; read before changing lifetimes or disposal
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-18
 tags: [language, spec]

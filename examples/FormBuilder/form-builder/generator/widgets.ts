@@ -1,5 +1,5 @@
 // The widget registry, as the generator needs it, and the runtime modules a generated module imports.
-// enum: the Istalang enum; variant: its variant; ui: ui props with their Istalang types;
+// enum: the Ista enum; variant: its variant; ui: ui props with their Ista types;
 // provides: context variables the widget adds; childUi: what it reads from ui.parent.
 
 export interface WidgetInfo {

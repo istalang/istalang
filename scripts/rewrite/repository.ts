@@ -1,5 +1,5 @@
 /**
- * Where the repository's Istalang sources are: each kind of file that holds them, the files of each
+ * Where the repository's Ista sources are: each kind of file that holds them, the files of each
  * kind, and how a file of the kind holds its sources. A new kind of file is one entry here.
  *
  * - `.ista` modules under `src/`, `test/`, `examples/`, `website/programs/` and the skill benchmark's

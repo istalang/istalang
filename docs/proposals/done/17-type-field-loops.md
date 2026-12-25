@@ -2,7 +2,7 @@
 description: proposal 17 of docs/proposals, field loops over a type — `for K in keyof S` in loops and in array and struct comprehensions, running once per field of a type with no value to read, `K` a member parameter the loop declares, read in expressions as its key, and static functions called through a field's type, `S[K].make(…)`; so generic code builds a struct from its type alone; rules, what it takes, spec edits and the decisions; read before designing or implementing it, or a library that constructs values from a struct type (factories, defaults, schemas)
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-15
 last_updated: 2026-11-15
 tags: [proposal, language, field-loops, comprehensions, keys, generics, statics, forms]
@@ -28,7 +28,7 @@ to loop over: the fields of `S` are known, but not reachable without an `S`.
   }
   ```
 
-- **Elsewhere:** a default value or blank record for any struct; a decoder written in Istalang
+- **Elsewhere:** a default value or blank record for any struct; a decoder written in Ista
   for any struct, each field from its own codec; a schema listing a type's fields and their types
   for a form or a table, with no example value to read them from.
 

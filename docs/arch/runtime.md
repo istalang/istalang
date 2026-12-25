@@ -11,7 +11,7 @@ tags: [runtime, run, snapshot, durability, lifetimes, futures]
 # The run
 
 Compiled code (docs/arch/codegen.md) runs on one runtime, `src/runtime/run/`, whatever host starts it:
-`ista run`, `ista test`, a built module (`istalang/live`) or an embedding host. There is no
+`ista run`, `ista test`, a built module (`ista/live`) or an embedding host. There is no
 interpreter; a live run is a run that never commits.
 
 ## One run per instance
@@ -52,7 +52,7 @@ timer's (`time.at`; the timers due at one instant settle as one event, in the or
 (`run/executions/settling.ts`). The other primitives are park and unpark of an execution, `_later` (enqueue a
 closure call), weak references, cells, stopping a disposed call and, in a test build, function
 slots, which the testing library makes its mocks of.
-Everything above them is Istalang in the prelude:
+Everything above them is Ista in the prelude:
 
 - **Futures** are run objects carrying what waits on them as the prelude keeps it, a `_Waiters`
   record made as something first comes to wait (`_waitersMade`, the `_wait` primitive): the
@@ -104,7 +104,7 @@ Everything above them is Istalang in the prelude:
   Reads at the head are one event and a take after them the next, so a `select` the reads decide
   has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@Keeps` (below).
 - **Instance ends** cross as a plain `(Array<R>, String, String)` ending; `Instance.result()` and
-  `runtime._ended` are Istalang wrappers making the `Result`. No native builds an optional, a
+  `runtime._ended` are Ista wrappers making the `Result`. No native builds an optional, a
   `Result` or an enum: natives speak primitives (decision 8; `stdlib/values/results.ts`).
 - **Outcome encoders.** An `Instance<T>` type entry carries `encoder`, the entry of `T`'s codec
   writing it, where one does (lowering's type table). An instance spawned as one calls it, in the
@@ -242,7 +242,7 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 In a Definition built to run tests (spec §18), the run's one mocking primitive: a function value
 bound to a function-table entry's slot runs in place of the entry's calls. The testing library
 makes its mocks of it (testing.ista): `mock` binds a replacement recording its calls, a `Mock`'s
-`dispose` unbinds it, and `calls()` reads what it recorded, all Istalang.
+`dispose` unbinds it, and `calls()` reads what it recorded, all Ista.
 
 - An instance's bindings (`Slots`) stack per entry: the newest wins, and unbinding one, in any
   order, brings back the one before. The snapshot keeps them (`bindings`), each function held by
@@ -328,7 +328,7 @@ snapshot another program runs is `translated` into its terms.
 - `index.ts`: `createRuntime(binding)`, a binding without externs, gives `deploy`, `retry`,
   `terminate`, `inspect` and `programOf`. A program's identity is a Definition's or a built module's
   alike (definition.md, "Legend"); a Definition is read, validated and compiled in process
-  once per identity and written to the store under it, and a built module (`istalang/live`'s
+  once per identity and written to the store under it, and a built module (`ista/live`'s
   `compiled`) is taken as it is, known until the runtime ends. Either's legend is written too.
 - **A world per host call** (`hosting.ts`): each call that runs code runs in a world of its own over
   the shared store, bound to the externs it gives, so nothing of it outlives the call but what it

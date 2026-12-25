@@ -2,7 +2,7 @@
 description: JSON codecs at the boundary, declared and derived codecs, stable references, the JSON mapping; read before changing what crosses to the host or json
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-17
 tags: [language, spec]

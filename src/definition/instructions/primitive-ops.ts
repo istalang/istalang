@@ -5,7 +5,7 @@
  *
  * Each is the standard extern it stands for (`primitiveOfExtern`), which lowering replaces by the
  * operation: the extern keeps its declaration, so operators resolve like any call, and has no
- * native. Mixed operands (`Int + Float`) are Istalang overloads over `Float.from`, so every
+ * native. Mixed operands (`Int + Float`) are Ista overloads over `Float.from`, so every
  * operation takes operands of one type.
  *
  * - `Int` is unbounded; `div` truncates toward zero and `op_remainder` takes the

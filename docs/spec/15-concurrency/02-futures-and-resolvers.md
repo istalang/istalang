@@ -2,7 +2,7 @@
 description: futures, their producers, resolvers, positions, events and callbacks; read before changing waits or resolution order
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-03
 tags: [language, spec]

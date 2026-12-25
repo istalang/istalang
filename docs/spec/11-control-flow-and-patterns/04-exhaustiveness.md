@@ -2,7 +2,7 @@
 description: when a match covers its subject's type; read before changing exhaustiveness checking
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-21
 last_updated: 2026-11-26
 tags: [language, spec]

@@ -2,7 +2,7 @@
 description: proposal 3 of docs/proposals, for union and literal types — `A | B`, `T?` as `T | None`, `"draft" | "sent"`, `Bool` as `true | false` — the decided rules, what changes in behaviour and power, the spec edits and implementation notes (unions lower as enums); third in order, after the type patterns of proposal 1 and the shapes of proposal 2 it matches on, and before proposal 4, whose keys are literal types; read before specifying or implementing it
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-04
 last_updated: 2026-11-04
 tags: [proposal, language, types, patterns, lowering]

@@ -2,7 +2,7 @@
 description: enums, variants as functions and function values, building only by call, qualified names; read before changing enums or variants
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-17
 tags: [language, spec]

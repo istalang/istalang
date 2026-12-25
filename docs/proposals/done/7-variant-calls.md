@@ -2,7 +2,7 @@
 description: proposal 7 of docs/proposals, for building values the way other languages do — an enum variant declared with its fields in parentheses as a function's parameters are, defaults and a rest included, a function of its enum, called (`Ok(v)`, arguments in field order or by name) and named as a value (`xs.map(Result.Ok)`) as any function is, and taken apart the same way (`case Ok(v)`), only so (braces neither build nor take one apart), and why a variant is a function and not a type — the rules, behaviour and power changes, spec edits, implementation notes and the questions left to the human; read before specifying or implementing any of them
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-08
 last_updated: 2026-11-08
 tags: [proposal, language, enums, patterns, functions]
@@ -10,7 +10,7 @@ tags: [proposal, language, enums, patterns, functions]
 
 # Proposal: variant calls
 
-A way to build a value that people and agents write from other languages and Istalang refused (`docs/review/guessed-forms.md`): an enum variant declared and called like a function. A variant with fields is a function of its enum: it is called, and named as a value, as any function is, and only so: braces neither build nor take apart a variant. The human decided every rule below, including that a variant is declared in parentheses, never braces; **Decisions** lists the choices that settled its open points. Section numbers refer to `docs/spec.md`.
+A way to build a value that people and agents write from other languages and Ista refused (`docs/review/guessed-forms.md`): an enum variant declared and called like a function. A variant with fields is a function of its enum: it is called, and named as a value, as any function is, and only so: braces neither build nor take apart a variant. The human decided every rule below, including that a variant is declared in parentheses, never braces; **Decisions** lists the choices that settled its open points. Section numbers refer to `docs/spec.md`.
 
 ```ista
 enum Node:

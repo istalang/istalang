@@ -67,7 +67,7 @@ export type ProgramKeys = z.output<typeof programKeys>;
 const version = 3;
 
 /** The keys' canonical text, which a program's identity covers. */
-export const programKeysFormat = defineFormat('istalang-program-keys', version, programKeys);
+export const programKeysFormat = defineFormat('ista-program-keys', version, programKeys);
 
 /** The keys of `definition` (the banner). */
 export function programKeysOf(definition: Definition): ProgramKeys {

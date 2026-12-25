@@ -2,7 +2,7 @@
 description: shared structs: handles built with new, read through -> and *, identity, disposal, Shared<T>; read before changing shared structs
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-17
 tags: [language, spec]

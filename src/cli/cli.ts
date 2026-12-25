@@ -56,7 +56,7 @@ export async function runCli(
 ): Promise<ExitCode> {
   let exitCode: ExitCode = exitCodes.clean;
   const cli = new Command('ista')
-    .description('Toolchain for Istalang')
+    .description('Toolchain for Ista')
     .version(toolchainVersion())
     .exitOverride()
     .configureOutput({

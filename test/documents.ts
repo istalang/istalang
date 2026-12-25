@@ -1,5 +1,5 @@
 /**
- * The documents people and agents learn Istalang from, whose every `ista` example is checked: the
+ * The documents people and agents learn Ista from, whose every `ista` example is checked: the
  * README, the skill's and the site's pages. The spec has a list of its own (spec-examples.ts), since
  * it may show code nothing checks and its examples have goldens.
  *
