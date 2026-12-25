@@ -12,8 +12,8 @@ import { memo } from '../../../../../../../foundation/structures/memo/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { NodeNumbering } from './node-numbering.ts';
 import { NodeRelation } from './node-relation.ts';
-import { sourcesOf, type TracedRow, type TraceSource, traceOf } from './traced-row.ts';
-import { through, unrelated, type Via } from './via.ts';
+import type { TracedRow } from './traced-row.ts';
+import { type TraceSource, through, unrelated, type Via } from './via.ts';
 
 export class TracedRelation {
   readonly #all: NodeRelation;
@@ -36,7 +36,7 @@ export class TracedRelation {
     if (!this.#all.has(from, to) || this.#plain.has(from, to)) {
       return undefined;
     }
-    return traceOf(
+    return new Set(
       [...this.#through].flatMap(([source, relation]) => (relation.has(from, to) ? [source] : [])),
     );
   }
@@ -66,7 +66,7 @@ export class TracedRelation {
     if (via === undefined) {
       this.#plain.add(from, to);
     }
-    for (const source of sourcesOf(via)) {
+    for (const source of via ?? unrelated) {
       this.#on(source).add(from, to);
     }
   }

@@ -33,7 +33,7 @@ import { NodeNumbering } from './node-numbering.ts';
 import { Relations } from './relations.ts';
 import { holdVia, type TracedRelation } from './traced-relation.ts';
 import { eitherRow, rowOf, rowThrough, rowWithin, type TracedRow } from './traced-row.ts';
-import { type Trace, through, type Via } from './via.ts';
+import { isByTypes, type Trace, through, type Via } from './via.ts';
 
 export class ReachState {
   readonly #numbering: NodeNumbering;
@@ -153,6 +153,12 @@ export class ReachState {
       return false;
     }
     return this.#holdVia(holder, node) ?? 'plain';
+  }
+
+  /** Whether `holder` holds `node` by types alone (via.ts). */
+  heldByTypes(holder: NodeId, node: NodeId): boolean {
+    const held = this.heldBy(holder, node);
+    return held !== 'plain' && held !== false && isByTypes(held);
   }
 
   /** What `first` shares with `second` through (via.ts); none where plain. */

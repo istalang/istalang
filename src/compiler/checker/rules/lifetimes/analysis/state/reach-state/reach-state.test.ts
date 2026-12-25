@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { ReachState } from './index.ts';
 import { link } from './link.ts';
-import { throughCell } from './via.ts';
+import { cellsOn, throughCell, throughClone } from './via.ts';
 
 const [whole, part, held, copy, read] = [0, 1, 2, 3, 4] as const;
 
@@ -76,7 +76,7 @@ describe('a captured variable held through its cell', () => {
     const reach = captured();
     const cellsOf = (holder: number) => {
       const holding = reach.heldBy(holder, 1);
-      return holding === 'plain' || holding === false ? holding : [...holding.cells];
+      return holding === 'plain' || holding === false ? holding : cellsOn(holding);
     };
     expect([cellsOf(2), cellsOf(3)]).toEqual([[0], [0]]);
   });
@@ -97,7 +97,7 @@ describe('a pair held plainly after a trace', () => {
     }
     reach.addReach(middle, value, throughCell(cell));
     reach.addReach(middle, value);
-    const clone = { clones: new Set([cell]), cells: new Set<number>(), byTypes: false };
+    const clone = throughClone(cell);
     reach.hold(holder, middle, clone);
     expect(reach.heldBy(holder, value)).toEqual(clone);
   });

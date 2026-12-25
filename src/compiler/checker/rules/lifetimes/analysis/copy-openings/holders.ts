@@ -30,7 +30,7 @@ import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
 import { readsBehindHandle } from '../state/paths.ts';
-import type { Via } from '../state/reach-state/via.ts';
+import { cellsOn, clonesOn, isByTypes, type Via } from '../state/reach-state/via.ts';
 import type { OpeningBase } from './copy-record.ts';
 import type { Located } from './index.ts';
 
@@ -143,7 +143,7 @@ function clonesAlone(via: Via, asState: boolean): ReadonlySet<NodeId> | undefine
   if (via === undefined) {
     return undefined;
   }
-  return via.cells.size > 0 || (via.byTypes && !asState) ? 'none' : via.clones;
+  return cellsOn(via).length > 0 || (isByTypes(via) && !asState) ? 'none' : clonesOn(via);
 }
 
 /**

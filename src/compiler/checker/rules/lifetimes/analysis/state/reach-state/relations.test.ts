@@ -11,7 +11,7 @@ import { NodeNumbering } from './node-numbering.ts';
 import { Relations } from './relations.ts';
 import { TracedRelation } from './traced-relation.ts';
 import { eitherRow, rowThrough, type TracedRow } from './traced-row.ts';
-import { byTypes, through, throughCell, type Via } from './via.ts';
+import { byTypes, through, throughCell, throughClone, type Via } from './via.ts';
 
 // Node ids span negatives (globals) and a range wider than one word.
 const nodes: readonly NodeId[] = [-2, -1, 0, 1, 2, 3, 40, 41];
@@ -22,7 +22,7 @@ const anyVia: fc.Arbitrary<Via> = fc.oneof(
   fc.constant(undefined),
   fc.constant(byTypes),
   anyNode.map(throughCell),
-  anyNode.map((node) => ({ clones: new Set([node]), cells: new Set<NodeId>(), byTypes: false })),
+  anyNode.map(throughClone),
 );
 
 const anyStep = fc.record({

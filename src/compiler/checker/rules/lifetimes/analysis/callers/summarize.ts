@@ -192,7 +192,7 @@ function effectOf(
   ) {
     return undefined;
   }
-  const typed = (node: NodeId) => heldByTypes(reach, from.node, node);
+  const typed = (node: NodeId) => reach.heldByTypes(from.node, node);
   const effect = (inside: boolean, lands: Effect['lands'], byTypes: boolean): Effect => ({
     from: from.input,
     to: to.input,
@@ -210,12 +210,6 @@ function effectOf(
   // `from` comes to reach what `to` holds: something read out of it, or sharing with it.
   const carried = reach.reachedFrom(from.node).filter((node) => reach.carriedBy(node, to.node));
   return carried.length > 0 ? effect(true, 'behind', carried.every(typed)) : undefined;
-}
-
-/** Whether `holder` holds `node` by types alone (../state/reach-state/via.ts). */
-function heldByTypes(reach: ReachState, holder: NodeId, node: NodeId): boolean {
-  const held = reach.heldBy(holder, node);
-  return held !== 'plain' && held !== false && held.byTypes;
 }
 
 /**
