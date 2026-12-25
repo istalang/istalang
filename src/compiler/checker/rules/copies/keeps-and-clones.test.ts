@@ -118,6 +118,48 @@ fn f(before: Array<M>, values: Array<Int>) -> Array<M>: [
     ).toEqual(none);
   });
 
+  it('is an error through a variable or a holder written twice, on any path', () => {
+    const f = (body: string) =>
+      demandsOf(
+        `fn f(a: Array<Int>, c: Bool) -> Array<Array<Array<Int>>>:\n${body.replaceAll(/^/gmu, '  ')}\n`,
+      ).codes;
+    expect(
+      f(
+        'let row = a\nrow = [1]\nlet grid = [[row]]\nconst inner = [row]\nif c: grid.push(inner)\ngrid',
+      ),
+    ).toEqual([codes.twice]);
+    expect(f('let grid = [[a]]\nlet inner = [a]\ninner = [a]\ngrid.push(inner)\ngrid')).toEqual([
+      codes.twice,
+    ]);
+    expect(
+      f('let grid = [[a]]\nlet inner = [a]\ninner = [[1]][0]\ngrid.push(inner)\ngrid'),
+    ).toEqual([]);
+  });
+
+  it('is no error for one of two arguments a call gives back', () => {
+    expect(
+      demandsOf(`fn pick<T>(c: Bool, a: T, b: T) -> T: if c: a else: b
+fn f(ys: Array<Int>) -> Array<Int>: pick(false, ys, ys)`),
+    ).toEqual(none);
+  });
+
+  it('is no error for a variable kept each pass that held another value before the loop', () => {
+    expect(
+      demandsOf(`struct Step { before: Array<Int>, after: Array<Int> }
+fn next(xs: Array<Int>) -> Array<Int>?: if xs.length() < 3: [...xs, 1] else: none
+fn f(before: Array<Int>) -> Array<Step>:
+  let steps: Array<Step> = []
+  let state = before
+  for _ in 0..3:
+    match next(state):
+      case None: return steps
+      case after:
+        steps.push(Step{before: state, after})
+        state = after
+  steps`),
+    ).toEqual(none);
+  });
+
   it('is no error for a variable written again each pass, kept each pass', () => {
     expect(
       demandsOf(`fn next(xs: Array<Int>) -> Array<Int>: [xs.length()]
