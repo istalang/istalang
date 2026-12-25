@@ -21,8 +21,8 @@ interface NativeFutures {
 
 /**
  * How a host fills the future its extern gives: once, with its value, which arrives as a turn of
- * its own; or by failing it, which panics the run; unless the future was disposed first, which
- * cancels it and calls the host's `onCancel` callbacks. Every panic it makes carries the trace of
+ * its own; or by failing it, which panics the run; unless the future was disposed first, or
+ * its run ended, which cancels it, a value filled that the run hasn't taken included, and calls the host's `onCancel` callbacks. Every panic it makes carries the trace of
  * where the extern was called.
  */
 export interface HostFilling {

@@ -27,6 +27,7 @@ import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
+import type { RunFailure } from '../../../foundation/language/run-failure.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type {
   Advanced,
@@ -37,6 +38,7 @@ import type {
 } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import { Future } from '../../run/objects/future.ts';
+import type { Run } from '../../run/run.ts';
 import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
@@ -183,9 +185,24 @@ function* starting(
     const encoded = json === undefined ? undefined : { outcome: json, text: encodeJson(json) };
     return { end: { kind: 'finished', value: kept, encoded }, logs };
   } catch (error) {
-    return { end: { kind: 'failed', failure: run.traces.failureOf(error) }, logs };
+    const failure = run.traces.failureOf(error);
+    endFailed(world, run, failure);
+    return { end: { kind: 'failed', failure }, logs };
   } finally {
     world.endLive(run);
+  }
+}
+
+/** Ends `run`, which failed. A host value its host then fails to release is told with `failure`, which is never lost. */
+function endFailed(world: DurableWorld, run: Run, failure: RunFailure): void {
+  try {
+    world.endLive(run);
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `A run failed, and its host then failed to release what it held (${why}): ${failureMessage(failure)}\n${failure.trace}`,
+      { cause: error },
+    );
   }
 }
 

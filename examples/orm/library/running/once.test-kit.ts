@@ -9,36 +9,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ManualClock } from '../../../../src/runtime/clock.ts';
 import { recordingStore } from '../../../../src/runtime/runtime.test-kit.ts';
 import type { Driver } from '../host/driver.ts';
-import { type Unreliable, unreliable } from '../host/unreliable.test-kit.ts';
-import { created, gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { lost, once, type Unreliable, unreliable } from '../host/unreliable.test-kit.ts';
+import { gives, runtimeOver } from '../library.test-kit.ts';
+import { err, ok, storedIn, usersProgram } from './users.test-kit.ts';
 
-const program = programOf(`
-from '/std/runtime' import * as runtime
-from './schema/annotations' import PrimaryKey, Unique
-from './schema/table' import generated, Schema, tableOf
-from './sql/creation' import createTables
-from './expressions/expr' import expr
-from './statements/insert' import insert
-from './statements/query' import asc, query
-from './running/done' import librarySchema
-from './sql/errors' import DbError
-from './running/externs' import execute
-from './running/database' import db
-from './running/once' import attempt, Attempt
-from './running/transactions' import Tx
-
-struct User { @PrimaryKey id: Int, @Unique email: String }
-const users = tableOf<User>().generated("id")
-const schema = Schema.of([users])
-${created}
-live async fn create() -> Result<Unit, DbError>:
-  const tx = (await _created(librarySchema, schema))?
-  await tx.commit()
-
-live async fn stored() -> Result<Array<User>, DbError>:
-  const tx = (await Tx.open(db))?
-  await tx.all(query(from: users, orderBy: expr { [asc(it.email)] }))
-
+const program = usersProgram(`
 ista async fn _signUp(email: String) -> Result<User?, DbError>:
   await db.first(insert(into: users, row: struct{email}))
 live async fn signUp(email: String) -> Result<User?, DbError>:
@@ -48,6 +23,15 @@ ista const _signingUp = _signUp("ada@x")
 ista async fn _signedUp() -> Result<User?, DbError>: await _signingUp
 live async fn signedUp() -> Result<User?, DbError>:
   await runtime.run("sign-up") _signedUp()
+
+ista async fn _steps() -> Result<Int, DbError>:
+  (await db.transaction {
+    (await it.run(insert(into: users, row: struct{email: "ada@x"})))?
+    await it.run(insert(into: users, row: struct{email: "bo@x"}))
+  })?
+  (await db.run(insert(into: users, row: struct{email: "cy@x"})))?
+  await db.run(insert(into: users, row: struct{email: "di@x"}))
+live async fn steps() -> Result<Int, DbError>: await runtime.run("steps") _steps()
 
 ista async fn _both(second: String, bySession: Bool) -> Result<String, DbError>:
   await db.transaction {
@@ -82,9 +66,6 @@ ista async fn _committing() -> Result<Unit, DbError>:
   }
 live async fn committing() -> Result<Unit, DbError>: await runtime.run(runtime.id()) _committing()
 
-live async fn _inserted(tx: Tx, email: String) -> Result<User?, DbError>:
-  await tx.first(insert(into: users, row: struct{email}))
-
 live async fn twice() -> Array<Attempt<User?>>:
   const first = attempt(db, "key") { await _inserted(it, "ada@x") }
   const second = attempt(db, "key") { await _inserted(it, "ada@x") }
@@ -94,27 +75,9 @@ live async fn sideBySide() -> Array<Attempt<User?>>:
   const first = attempt(db, "a") { await _inserted(it, "ada@x") }
   const second = attempt(db, "b") { await _inserted(it, "bo@x") }
   [await first, await second]
-
-live async fn afterCommit() -> Result<User?, DbError>:
-  const tx = (await Tx.open(db))?
-  (await tx.commit())?
-  await _inserted(tx, "ada@x")
-
-live async fn letGo() -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  _ = (await _inserted(tx, "ada@x"))?
-  Ok(())
 `);
 
-const ok = (value: unknown) => ({ _type: 'Ok', value });
-const err = (error: unknown) => ({ _type: 'Err', error });
 const settled = (result: unknown) => ({ _type: 'Settled', result });
-
-/** A user as a write gives it back or as it is stored. */
-interface User {
-  readonly id: number;
-  readonly email: string;
-}
 
 /** A database a test may break. */
 interface TestDatabase {
@@ -141,10 +104,7 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
   let driver: Unreliable;
   let test: ReturnType<typeof runtimeOver>;
 
-  const stored = async () => {
-    const { value } = (await gives(testOver(), program, 'stored')) as { value: readonly User[] };
-    return value;
-  };
+  const stored = () => storedIn(testOver(), program);
   const storedEmails = async () => (await stored()).map(({ email }) => email);
   /** What the write gives that stored `ada@x`, the one user there; throws where it isn't. */
   const adaOnce = async () => {
@@ -158,6 +118,19 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
   /** A runtime over the database, of a process of its own unless given the `store` of another. */
   const testOver = (store = recordingStore()) =>
     runtimeOver(driver, { store, clock: new ManualClock() });
+
+  /** Signs up in a process of `store` that dies as its commit happens, which it never hears of: its start never ends. */
+  const dying = (store: ReturnType<typeof recordingStore>) =>
+    new Promise<void>((died) => {
+      driver.interrupt = once(({ call }) => call === 'commit', {
+        when: 'after',
+        by: () => {
+          died();
+          return new Promise(() => undefined);
+        },
+      });
+      gives(testOver(store), program, 'signedUp').catch(() => undefined);
+    });
 
   beforeEach(async () => {
     database = await made();
@@ -175,24 +148,15 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
       expect(result).toEqual(await adaOnce());
     });
 
-    it.each([{ when: 'before' as const }, { when: 'after' as const }])(
-      'goes on once a connection lost $when its commit and a database then down are back',
-      async ({ when }) => {
-        driver.loses = { when, thenRefuses: 2 };
-        const before = driver.asked;
-        const result = await signUp({ crashEveryAwait: true });
-        expect(driver.asked).toBe(before + 4);
-        expect(result).toEqual(await adaOnce());
-      },
-    );
+    it('after another of its workflow, each happens once, crashing at every await', async () => {
+      const result = await gives(test, program, 'steps', { crashEveryAwait: true });
+      expect(result).toEqual(ok(1));
+      expect(await storedEmails()).toEqual(['ada@x', 'bo@x', 'cy@x', 'di@x']);
+    });
 
     it('committed as its process died, goes on at the next start while the database is down', async () => {
       const store = recordingStore();
-      driver.dies = true;
-      const committed = driver.asked;
-      // The process that dies: its commit happens and nothing hears of it, so its start never ends.
-      gives(testOver(store), program, 'signedUp').catch(() => undefined);
-      await expect.poll(() => driver.asked > committed && !driver.dies).toBe(true);
+      await dying(store);
       driver.refuse = 3;
       const next = testOver(store);
       const result = await gives(next, program, 'signedUp', { instance: 'next' });
@@ -202,15 +166,15 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
 
     it(`committed as its process died, goes on past ${outage}`, async () => {
       const store = recordingStore();
-      driver.dies = true;
-      const committed = driver.asked;
-      gives(testOver(store), program, 'signedUp').catch(() => undefined);
-      await expect.poll(() => driver.asked > committed && !driver.dies).toBe(true);
+      await dying(store);
       const mend = await database.breakDown();
       const refusals = 3;
       const last = driver.asked + refusals;
       // The clock never waits, so the database is back where it is asked for.
-      driver.hears = (asked) => (asked === last + 1 ? mend() : undefined);
+      driver.interrupt = once(({ call }) => call === 'connect' && driver.asked > last, {
+        when: 'before',
+        by: mend,
+      });
       const result = await gives(testOver(store), program, 'signedUp', { instance: 'next' });
       expect(driver.asked).toBeGreaterThan(last);
       expect(result).toEqual(await adaOnce());
@@ -257,7 +221,12 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
     });
 
     it('tries again after the database failed it, though its block answers with its own error', async () => {
-      driver.breaksAt = 'into "user"';
+      driver.interrupt = once(({ text }) => text.includes('into "user"'), {
+        when: 'before',
+        by: () => {
+          throw lost('unavailable');
+        },
+      });
       expect(await gives(test, program, 'hiding')).toEqual(ok('stored'));
       expect(await storedEmails()).toEqual(['ada@x']);
     });
@@ -291,21 +260,6 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
       const [ada, bo] = await stored();
       expect([ada?.email, bo?.email]).toEqual(['ada@x', 'bo@x']);
       expect(results).toEqual([settled(ok(ada)), settled(ok(bo))]);
-    });
-  });
-
-  describe(`a transaction of live code on ${name}`, () => {
-    it('takes no statement after its commit', async () => {
-      expect(await gives(test, program, 'afterCommit')).toMatchObject({
-        _type: 'Err',
-        error: { _type: 'Invalid' },
-      });
-      expect(await stored()).toEqual([]);
-    });
-
-    it('let go of uncommitted, stores nothing', async () => {
-      expect(await gives(test, program, 'letGo')).toEqual(ok(null));
-      expect(await stored()).toEqual([]);
     });
   });
 }

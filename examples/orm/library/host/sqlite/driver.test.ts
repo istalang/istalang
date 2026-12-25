@@ -1,22 +1,16 @@
 /** The SQLite driver on real files: what every driver promises, how two writers of a process take turns, and its files. */
 
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
-import { whenTestDone } from '../../../../../test/teardowns.ts';
 import { databasePath } from '../../library.test-kit.ts';
 import { failing, testDriver } from '../driver.test-kit.ts';
 import { sqliteDriver } from './driver.ts';
+import { newDrivers } from './files.test-kit.ts';
 
 testDriver({
   name: 'SQLite',
-  database: () => {
-    const path = databasePath();
-    return Promise.resolve(() => {
-      const driver = sqliteDriver(path);
-      whenTestDone(() => driver.close());
-      return driver;
-    });
-  },
+  database: () => Promise.resolve(newDrivers()),
   int: 'integer',
   mark: (position) => `?${position}`,
   constraints: {
@@ -59,6 +53,42 @@ describe('a transaction', () => {
     await Promise.all(waiting);
     expect(order).toEqual(['0 began', '1 was let go of', '2 began']);
   });
+});
+
+it.each([0, 1, 2, 3, 4, 5])(
+  'hands its turn on, let go of %i microtasks after it was to begin',
+  async (microtasks) => {
+    const driver = newDrivers()();
+    const [first, second] = await Promise.all([driver.connect(), driver.connect()]);
+    const beginning = first.begin().catch(() => undefined);
+    for (let passed = 0; passed < microtasks; passed += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: each is one turn of the microtask queue.
+      await Promise.resolve();
+    }
+    await first.release();
+    await beginning;
+    await second.begin();
+    await second.commit();
+  },
+);
+
+it('waits for another process without stopping its own', async () => {
+  const path = databasePath();
+  const [mine, other] = await Promise.all([
+    sqliteDriver(path).connect(),
+    sqliteDriver(path).connect(),
+  ]);
+  await other.begin();
+  let began = false;
+  const beginning = mine.begin().then(() => {
+    began = true;
+  });
+  // The event loop turns while it waits, or the other could never commit.
+  await delay(50);
+  expect(began).toBe(false);
+  await other.commit();
+  await beginning;
+  await mine.commit();
 });
 
 describe('a file', () => {

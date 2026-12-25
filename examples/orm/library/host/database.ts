@@ -29,7 +29,10 @@ type Externs = Readonly<Record<string, (...arguments_: never[]) => unknown>>;
 
 /** What the runtime tells an extern about its call, as far as `connect` asks: whether anyone still waits for it. */
 interface Call {
-  readonly resolver: () => { readonly tryResolve: (value: unknown) => boolean };
+  readonly resolver: () => {
+    readonly tryResolve: (value: unknown) => boolean;
+    readonly onCancel: (callback: () => void) => void;
+  };
 }
 
 /** The program's databases by name: `main` is its `extern db`, any other an extern it declares itself. */
@@ -49,12 +52,13 @@ export function databaseExterns(databases: Databases): Externs {
       if (driver === undefined) {
         throw new Error(`The host has no database named '${name}'.`);
       }
-      const { tryResolve } = call.resolver();
+      const { tryResolve, onCancel } = call.resolver();
       const outcome = await outcomeOf(async () => sessions.opened(await driver.connect()));
-      // A connection made for a caller gone meanwhile has nobody to let it go.
-      if (!tryResolve(outcome) && outcome._type === 'Ok') {
-        sessions.release(outcome.value as string);
+      if (outcome._type === 'Ok') {
+        // Told at once where its caller is gone already, or later where it goes before it got the session.
+        onCancel(() => sessions.release(outcome.value as string));
       }
+      tryResolve(outcome);
     },
     [`${module}.begin(${module}.Session)`]: (handle: string) =>
       sessions.over(handle, ({ connection }) => connection.begin()),

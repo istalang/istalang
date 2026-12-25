@@ -8,6 +8,9 @@ const package = Package:
   links:
     "/lib/orm": Source.Path(dir: "../library")
   programs:
+    "main": Program:
+      main: "/pkg/main"
+      hosts: ["/lib/orm/host/environment.ts"]
     "migrate": Program:
       main: "/pkg/migrate"
       hosts: ["/lib/orm/host/environment.ts", "/lib/orm/host/files.ts"]

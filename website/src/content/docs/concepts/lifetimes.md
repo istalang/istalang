@@ -88,4 +88,6 @@ ista async fn forgetful(id: String) -> Int:
 
 :::caution[Watch out]
 A [panic](/concepts/errors-and-panics/) is no way out of a block. The instance freezes with everything it holds, because it may be retried. The cleanup runs only if someone ends the instance.
+
+A panic in live code ends its run instead, since nothing retries one. What it held of its host, such as a connection, is given back, and no other cleanup runs.
 :::

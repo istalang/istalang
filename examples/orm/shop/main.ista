@@ -1,0 +1,115 @@
+# A purchase that outlives its process: it prices what is wanted, waits for the payment, and writes the order once.
+#
+#   DATABASE_URL=sqlite:shop.db ista run migrate -- apply
+#   DATABASE_URL=sqlite:shop.db ista run --store saved
+#
+# Stop it while it waits and run it again: it goes on where it was. Once it is done, a run prints the same receipt, since
+# `saved` keeps the purchase; a new folder begins another.
+
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/lib/orm/expressions/expr' import expr
+from '/lib/orm/running/database' import db
+from '/lib/orm/sql/errors' import DbError
+from '/lib/orm/statements/insert' import Conflict, insert
+from '/lib/orm/statements/query' import query
+from '/std/decimal' import Decimal
+from './schema' import customers, orderLines, orders, products
+
+struct Wanted { product: String, quantity: Int }
+
+struct Receipt { order: Int, total: Decimal }
+
+ista async fn buy(email: String, wanted: Array<Wanted>) -> Result<Receipt?, DbError>:
+  """Sells what is `wanted`, once it is paid; `none` where the shop has no such product."""
+  const Priced{total, lines} = match (await _priced(wanted))?:
+    case None: return Ok(none)
+    case priced: priced
+  log.info("Waiting for the payment", struct{total})
+  # Stands for a payment provider, which a real shop asks in a job and hears from through its host.
+  await time.delay(2s)
+  const order = await db.transaction {
+    # Replacing a customer by the same one gives the row there is, new or not.
+    const customer = (
+      await it.all(
+        insert(
+          into: customers
+          row: struct{email}
+          onConflict: Conflict.Replace(["email"])
+        )
+      )
+    )?[0]
+    const placed = (
+      await it.all(
+        insert(
+          into: orders
+          row: struct{customerId: customer.id, state: "paid"}
+        )
+      )
+    )?[0]
+    _ = (
+      await it.run(
+        insert(
+          into: orderLines
+          rows: [
+            for struct{productId, quantity} in lines: struct{
+              orderId: placed.id
+              productId
+              quantity
+            }
+          ]
+        )
+      )
+    )?
+    Ok(placed.id)
+  }
+  Ok(Receipt{order: order?, total})
+
+struct Priced:
+  total: Decimal
+  lines: Array<{ productId: Int, quantity: Int }>
+
+ista async fn _priced(wanted: Array<Wanted>) -> Result<Priced?, DbError>:
+  const names = wanted.map { it.product }
+  const found = (
+    await db.all(
+      query(pick: ["id", "name", "price"], from: products, where: expr { it.name in names })
+    )
+  )?
+  let total: Decimal = 0
+  let lines: Array<{ productId: Int, quantity: Int }> = []
+  for Wanted{product, quantity} in wanted:
+    match found.find { it.name == product }:
+      case None: return Ok(none)
+      case struct{id, price}:
+        total += price * quantity
+        lines.push(struct{productId: id, quantity})
+  Ok(Priced{total, lines})
+
+ista async fn _stocked() -> Result<Int, DbError>:
+  await db.run(
+    insert(
+      into: products
+      rows: [
+        struct{name: "lamp", price: 19.90, inStock: 12}
+        struct{name: "chair", price: 45, inStock: 4}
+      ]
+      onConflict: Conflict.Skip
+    )
+  )
+
+# Begun once and kept with the rest, so the run after a crash waits for the same purchase.
+ista const _purchase = _demo()
+ista async fn _demo() -> Result<Receipt?, DbError>:
+  _ = (await _stocked())?
+  await buy("ada@example.com", [
+    Wanted{product: "lamp", quantity: 2}
+    Wanted{product: "chair", quantity: 1}
+  ])
+
+ista async fn _bought() -> Result<Receipt?, DbError>:
+  await _purchase
+
+live async fn main() -> Result<Receipt?, DbError>:
+  await runtime.run("purchase") _bought()
