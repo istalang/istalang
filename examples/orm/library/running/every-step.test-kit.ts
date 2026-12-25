@@ -16,7 +16,7 @@ import {
   type Unreliable,
   unreliable,
 } from '../host/unreliable.test-kit.ts';
-import { gives, runtimeOver } from '../library.test-kit.ts';
+import { gives, runtimeOver, startOf } from '../library.test-kit.ts';
 import { err, ok, storedIn, usersProgram } from './users.test-kit.ts';
 
 const program = usersProgram(`
@@ -184,9 +184,8 @@ export function testEveryStep({ name, drivers }: TestedDatabase): void {
       { how: 'Fails', kind: 'finished' },
       { how: 'Panics', kind: 'panicked' },
     ])('that $how writes nothing, and stands in no way of the next', async ({ how, kind }) => {
-      const start = program.definition.starts.find(({ key }) => key.includes('.ending('));
       const ended = await startToEnd(testOver(driver), program, {
-        function: start?.key ?? '',
+        function: startOf(program, 'ending'),
         arguments: ['ada@x', { _type: how }],
       });
       expect(ended.kind).toBe(kind);

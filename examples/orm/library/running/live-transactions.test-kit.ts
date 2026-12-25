@@ -43,6 +43,22 @@ live async fn unsaid() -> Result<Array<User>, DbError>:
   const tx = (await Tx.open(db))?
   await tx.all(query(from: users, limit: -1))
 
+live async fn afterCommit() -> Result<User?, DbError>:
+  const tx = (await Tx.open(db))?
+  (await tx.commit())?
+  await _inserted(tx, "ada@x")
+
+live async fn letGo() -> Result<Unit, DbError>:
+  const tx = (await Tx.open(db))?
+  _ = (await _inserted(tx, "ada@x"))?
+  Ok(())
+
+live async fn leaving() -> Result<Unit, DbError>:
+  const opening = Tx.open(db)
+  if db.name == "main": panic("mine")
+  const tx = (await opening)?
+  await tx.commit()
+
 live async fn misshapen() -> Result<Array<Note>, DbError>:
   const tx = (await Tx.open(db))?
   (await execute(tx.session, "insert into \\"note\\" (id, tags) values (1, '{\\"a\\": 1}')", []))?
@@ -79,6 +95,36 @@ export function testLiveTransactions({ name, drivers, impatient }: TestedDatabas
       const result = await start('inserted', 'ada@x');
       expect([result]).toEqual((await stored()).map(ok));
       await expect.poll(() => driver.held).toBe(0);
+    });
+
+    it('takes no statement after its commit', async () => {
+      expect(await start('afterCommit')).toMatchObject({ error: { _type: 'Invalid' } });
+      expect(await stored()).toEqual([]);
+    });
+
+    it('whose connection is still made as its program panics, gives it back', async () => {
+      // Those that made the tables, which Postgres takes a trip or two to give back.
+      await expect.poll(() => driver.held).toBe(0);
+      const reached = Promise.withResolvers<void>();
+      const goingOn = Promise.withResolvers<void>();
+      driver.interrupt = once(({ call }) => call === 'connect', {
+        when: 'after',
+        by: () => {
+          reached.resolve();
+          return goingOn.promise;
+        },
+      });
+      const leaving = start('leaving');
+      await expect(leaving).rejects.toThrow('mine');
+      await reached.promise;
+      expect(driver.held).toBe(1);
+      goingOn.resolve();
+      await expect.poll(() => driver.held).toBe(0);
+    });
+
+    it('let go of uncommitted, stores nothing', async () => {
+      expect(await start('letGo')).toEqual(ok(null));
+      expect(await stored()).toEqual([]);
     });
 
     it.each([

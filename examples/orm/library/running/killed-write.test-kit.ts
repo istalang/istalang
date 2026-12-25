@@ -17,7 +17,7 @@ import { decodeJson } from '../../../../src/definition/formats/codec.ts';
 import { whenFileDone } from '../../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { driverAt } from '../host/environment.ts';
-import { gives, runtimeOver } from '../library.test-kit.ts';
+import { gives, runtimeOver, startOf } from '../library.test-kit.ts';
 import { ok, storedIn, usersProgram } from './users.test-kit.ts';
 import type { WriterRequest } from './writer-process.test-kit.ts';
 
@@ -65,7 +65,7 @@ export function testKilledWrites(name: string, newDatabase: () => string | Promi
   whenFileDone(() => rmSync(directory, { recursive: true, force: true }));
   const definition = join(directory, 'program.bin');
   writeFileSync(definition, definitionBytes(program.definition));
-  const start = program.definition.starts.find(({ key }) => key.includes('.signedUp('))?.key ?? '';
+  const start = startOf(program, 'signedUp');
   let made = 0;
 
   /** What a new database with its tables, and a new store, are, for the processes given them. */

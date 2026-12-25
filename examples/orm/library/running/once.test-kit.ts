@@ -66,16 +66,6 @@ live async fn sideBySide() -> Array<Attempt<User?>>:
   const first = attempt(db, "a") { await _inserted(it, "ada@x") }
   const second = attempt(db, "b") { await _inserted(it, "bo@x") }
   [await first, await second]
-
-live async fn afterCommit() -> Result<User?, DbError>:
-  const tx = (await Tx.open(db))?
-  (await tx.commit())?
-  await _inserted(tx, "ada@x")
-
-live async fn letGo() -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  _ = (await _inserted(tx, "ada@x"))?
-  Ok(())
 `);
 
 const settled = (result: unknown) => ({ _type: 'Settled', result });
@@ -255,21 +245,6 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
       const [ada, bo] = await stored();
       expect([ada?.email, bo?.email]).toEqual(['ada@x', 'bo@x']);
       expect(results).toEqual([settled(ok(ada)), settled(ok(bo))]);
-    });
-  });
-
-  describe(`a transaction of live code on ${name}`, () => {
-    it('takes no statement after its commit', async () => {
-      expect(await gives(test, program, 'afterCommit')).toMatchObject({
-        _type: 'Err',
-        error: { _type: 'Invalid' },
-      });
-      expect(await stored()).toEqual([]);
-    });
-
-    it('let go of uncommitted, stores nothing', async () => {
-      expect(await gives(test, program, 'letGo')).toEqual(ok(null));
-      expect(await stored()).toEqual([]);
     });
   });
 }
