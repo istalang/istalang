@@ -368,6 +368,8 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly noteCheck: (module: ModuleId, check: NotedCheck) => void;
   /** Runs the checks noted for `module` by the entry computing now and by everything it read. */
   readonly checkNoted: (module: ModuleId) => void;
+  /** Runs the check `note` asked for, read by the entry computing now. */
+  readonly runNotedCheck: (note: CheckNote) => void;
 }
 
 /** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */

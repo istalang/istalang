@@ -18,10 +18,11 @@
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
 import type { CheckedClean } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, itemHolding, textMistakesIn } from '../used-code/mistaken-text.ts';
 
@@ -32,6 +33,7 @@ export function checkedCleanOf(
   constant: VariableDeclaration,
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
+  const reached = new ReachedMistakes(checker);
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     const item = itemHolding(checker, declaring, node);
     if (item === undefined) {
@@ -45,18 +47,65 @@ export function checkedCleanOf(
     if (isBody && node.kind === 'FunctionDeclaration') {
       checker.checkItem(declaring, item);
       // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
-      checker.checkNoted(declaring);
-      checker.checkNoted(module);
+      reached.checkNoted([declaring, module]);
     }
-    return !(
-      isMistakenText(textMistakesIn(checker, declaring), item) ||
-      checker.entries
-        .notesReached()
-        .some((note) => note.kind === 'diagnostic' && isError(note.diagnostic))
-    );
+    return !(isMistakenText(textMistakesIn(checker, declaring), item) || reached.any());
   };
   return {
     named: (declaring, node) => isClean(declaring, node, false),
     read: (declaring, node) => isClean(declaring, node, true),
   };
+}
+
+/**
+ * The errors the entry computing now has reached, and the checks noted there not run yet. Lowering
+ * asks after each of a call's many functions, so each entry's notes are taken once.
+ */
+class ReachedMistakes {
+  readonly #checker: CheckerContext;
+  /** The errors of the entries it read. */
+  readonly #errors: CheckerNote[] = [];
+  /** The checks not run yet, by the module they stand in. */
+  readonly #checks = new Map<ModuleId, Set<CheckNote>>();
+  readonly #ran = new Set<CheckNote>();
+
+  constructor(checker: CheckerContext) {
+    this.#checker = checker;
+  }
+
+  /** Whether the entry computing now, or one it read, holds an error. */
+  any(): boolean {
+    this.#take();
+    return this.#errors.length > 0 || this.#checker.entries.notesMade().some(isErrorNote);
+  }
+
+  /** Runs the checks noted in `modules`, any noted while running them included. */
+  checkNoted(modules: readonly ModuleId[]): void {
+    const pending = () => {
+      this.#take();
+      return modules.flatMap((module) => [...(this.#checks.get(module) ?? [])]);
+    };
+    for (let notes = pending(); notes.length > 0; notes = pending()) {
+      for (const note of notes) {
+        this.#ran.add(note);
+        this.#checks.get(note.module)?.delete(note);
+        this.#checker.runNotedCheck(note);
+      }
+    }
+  }
+
+  #take(): void {
+    const { entries } = this.#checker;
+    const read = entries.newNotesRead();
+    this.#errors.push(...read.filter(isErrorNote));
+    for (const note of [...entries.notesMade(), ...read]) {
+      if (note.kind === 'check' && !this.#ran.has(note)) {
+        memo(this.#checks, note.module, () => new Set<CheckNote>()).add(note);
+      }
+    }
+  }
+}
+
+function isErrorNote(note: CheckerNote): boolean {
+  return note.kind === 'diagnostic' && isError(note.diagnostic);
 }

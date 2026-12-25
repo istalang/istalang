@@ -301,17 +301,12 @@ export class ConstantChecks {
 
   /** How `declaration`, of `module`, computes a call: as data, without running code, or run (calls.ts). */
   #callsIn(module: ModuleId, declaration: VariableDeclaration): ConstantCalls {
+    const checkedClean = checkedCleanOf(this.#seams.checker, module, declaration);
     return this.#seams.checker.inputs.isDataModule(module)
       ? { kind: 'data' }
       : {
           kind: 'run',
-          run: (call, instance, args) =>
-            this.#run(
-              call,
-              instance,
-              args,
-              checkedCleanOf(this.#seams.checker, module, declaration),
-            ),
+          run: (call, instance, args) => this.#run(call, instance, args, checkedClean),
         };
   }
 

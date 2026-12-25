@@ -59,7 +59,13 @@ import {
   type Table,
   type TableOptions,
 } from './entry.ts';
-import { notesFrom, notesOfReads, unwalkedNotes, type WalkedEntries } from './notes.ts';
+import {
+  newNotesOfReads,
+  notesFrom,
+  notesOfReads,
+  unwalkedNotes,
+  type WalkedEntries,
+} from './notes.ts';
 import { UnchangedEntries } from './unchanged.ts';
 
 /** One kind of result, by key, computed once in its revision. */
@@ -224,6 +230,19 @@ export class Entries<Note> {
     return notes;
   }
 
+  /**
+   * The notes of every entry the entry computing now has read, but for those an earlier call in it
+   * gave: how an entry asking after each of many reads is given each note once. One of a cycle not
+   * closed yet may be given again.
+   */
+  newNotesRead(): readonly Note[] {
+    const running = this.#current();
+    running.notesGiven ??= new Set();
+    const notes = newNotesOfReads(running, running.notesGiven);
+    running.log.push({ kind: 'newNotes', notes });
+    return notes;
+  }
+
   #current(): Entry<Note> {
     return this.#running.at(-1) ?? unreachable('A note was made or read outside every entry.');
   }
@@ -315,6 +334,7 @@ export class Entries<Note> {
       reads: new Set(),
       log: [],
       inputsRead: undefined,
+      notesGiven: undefined,
       notes: [],
       order: this.#started,
       lowest: this.#started,
@@ -356,6 +376,7 @@ export class Entries<Note> {
       this.#running.pop();
       entry.running = false;
       entry.inputsRead = undefined;
+      entry.notesGiven = undefined;
     }
     if (reader !== undefined) {
       reader.lowest = Math.min(reader.lowest, entry.lowest);
@@ -384,6 +405,7 @@ export class Entries<Note> {
     }
     entry.reads.clear();
     entry.log.length = 0;
+    entry.notesGiven = undefined;
     return false;
   }
 
@@ -402,6 +424,8 @@ export class Entries<Note> {
       }
       case 'notes':
         return sameNotes(read.notes, this.#readNotes());
+      case 'newNotes':
+        return sameNotes(read.notes, this.newNotesRead());
       default: {
         const unhandled: never = read;
         return unhandled;

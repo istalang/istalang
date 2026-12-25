@@ -30,6 +30,27 @@ export function unwalkedNotes<Note>(entry: Entry<Note>, walked: WalkedEntries): 
 /** The entries walks sharing it have reached (`unwalkedNotes`). */
 export type WalkedEntries = Set<object>;
 
+/**
+ * The notes of every entry `entry` read, transitively, but for those `given` holds, which it adds
+ * each entry it reaches to; one still open may make notes yet, so it is given each time.
+ */
+export function newNotesOfReads<Note>(
+  entry: Entry<Note>,
+  given: Set<Entry<Note>>,
+): readonly Note[] {
+  const reached = new Set<Entry<Note>>([entry]);
+  const pending = [...entry.reads];
+  const notes: Note[] = [];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (!(given.has(next) || reached.has(next))) {
+      (next.open ? reached : given).add(next);
+      notes.push(...next.notes);
+      pending.push(...next.reads);
+    }
+  }
+  return notes;
+}
+
 /** How many walks of notes have started, each one's number stamped on the entries it reaches. */
 let walks = 0;
 
