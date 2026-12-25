@@ -37,7 +37,7 @@ import { type Wakes, wakes } from './wakes.ts';
 type Panic = Extract<InstanceState, { kind: 'panicked' }>;
 
 /** What a host hears of its instances; each is optional. */
-export interface HostReport {
+interface HostReport {
   /** The log records an activation committed. */
   readonly logs?: (records: readonly LogRecord[]) => void;
   /** `instance` panicked, and stays frozen until it is retried or ended. */
