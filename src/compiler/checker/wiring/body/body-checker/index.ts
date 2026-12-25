@@ -27,7 +27,6 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { namesImplicitParameter } from '../../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
@@ -38,11 +37,10 @@ import type { Identifier, Invalid, NodeOf } from '../../../../syntax/tree/node.t
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { freshPartOf } from '../../../constructs/agreement/placeholders.ts';
-import { implicitParameterUse } from '../../../constructs/closures/blocks.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
-import { noteCallerRead, ownProvided } from '../../../constructs/closures/provided-contexts.ts';
+import { ownProvided } from '../../../constructs/closures/provided-contexts.ts';
 import { ReturnScope } from '../../../constructs/closures/returns.ts';
 import { Desugarings } from '../../../constructs/desugaring/index.ts';
 import { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
@@ -100,6 +98,7 @@ import { variableReportingOf } from '../scopes/undecided.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
+import { usedEntity } from './name-uses.ts';
 import { bodyNarrowing } from './narrowing.ts';
 import { BodyRoots } from './roots.ts';
 
@@ -393,18 +392,7 @@ export class BodyChecker implements BodyContext {
     return entityInBody({ checker: this.checker, module: this.module, body: this }, name);
   }
 
-  useEntity(name: Identifier): Entity | undefined {
-    // A use of `it` is where checking chooses what it means (§6.5).
-    const entity =
-      namesImplicitParameter(name) && this.chosenEntityOf(name) === undefined
-        ? implicitParameterUse(this, name)
-        : this.entityOf(name);
-    if (entity?.kind === 'variable') {
-      this.functions.noteUse(this, name, entity);
-      noteCallerRead(this, name, entity);
-    }
-    return entity;
-  }
+  readonly useEntity = (name: Identifier) => usedEntity(this, name);
 
   fieldPasses(
     header: FieldLoopHeader,
