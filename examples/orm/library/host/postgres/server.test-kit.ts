@@ -17,6 +17,8 @@ import { type PostgresOptions, postgresDriver } from './driver.ts';
 export interface PostgresServer {
   /** The address of a new, empty database. */
   readonly newDatabase: () => Promise<string>;
+  /** Gives drivers of one, each as another process has its own, closed with the test. */
+  readonly newDrivers: () => Promise<() => Driver>;
   /** A driver of one, closed `when` its user is done, a test by default. */
   readonly newDriver: (
     options?: PostgresOptions & { readonly when?: (cleanup: () => unknown) => void },
@@ -66,6 +68,14 @@ export async function postgresServer(): Promise<PostgresServer> {
       const driver = postgresDriver(await newDatabase(), options);
       when(() => driver.close());
       return driver;
+    },
+    newDrivers: async () => {
+      const url = await newDatabase();
+      return () => {
+        const driver = postgresDriver(url);
+        whenTestDone(() => driver.close());
+        return driver;
+      };
     },
     stop: () => cluster.stop(),
     start: () => cluster.start(),

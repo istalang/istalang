@@ -1,4 +1,4 @@
-from '/std/package' import Package, Source
+from '/std/package' import Package, Program, Source
 
 const package = Package:
   name: "github.com/istalang/istalang/examples/orm/shop"
@@ -7,3 +7,7 @@ const package = Package:
   license: "UNLICENSED"
   links:
     "/lib/orm": Source.Path(dir: "../library")
+  programs:
+    "main": Program:
+      main: "/pkg/main"
+      hosts: ["/lib/orm/host/environment.ts"]
