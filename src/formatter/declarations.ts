@@ -69,12 +69,14 @@ function typeDeclarationDoc(
   items: readonly SyntaxNode[],
 ): builders.Doc {
   const clause = headClauseOf(node);
+  // What a head asserts is left out of normalized code (`Printer.printsAssertions`).
+  const printed = clause?.word !== 'implements' || printer.printsAssertions ? clause : undefined;
   return spacedDeclaration(
     node,
     annotated(printer, node, [
       head,
       named(printer, node.name, node.typeParameters),
-      clause === undefined ? '' : [` ${clause.word} `, printer.print(clause.condition)],
+      printed === undefined ? '' : [` ${printed.word} `, printer.print(printed.condition)],
       members(printer, node, items),
     ]),
   );

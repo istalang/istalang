@@ -79,6 +79,17 @@ describe('normalizedCode', () => {
     );
   });
 
+  it('leaves out what a type’s head asserts, and keeps what a trait’s extends', () => {
+    const plain = codeOf('struct Version { major: Int }\n');
+    expect(codeOf('struct Version implements Comparable & Stringable { major: Int }\n')).toBe(plain);
+    expect(codeOf('enum Level implements Stringable { Low, High }\n')).toBe(
+      codeOf('enum Level { Low, High }\n'),
+    );
+    expect(codeOf('trait Ordered extends Comparable { fn rank(self: Self) -> Int }\n')).not.toBe(
+      codeOf('trait Ordered { fn rank(self: Self) -> Int }\n'),
+    );
+  });
+
   it('tells structure apart', () => {
     const inside = codeOf('fn f(x: Bool):\n  if x:\n    g()\n    h()\n');
     const outside = codeOf('fn f(x: Bool):\n  if x:\n    g()\n  h()\n');
