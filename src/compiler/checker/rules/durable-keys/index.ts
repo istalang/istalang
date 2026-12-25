@@ -169,7 +169,7 @@ export class DurableKeys implements DurableKeyQueries {
       if (node.kind === 'Annotation') {
         return this.#annotationKey(module, node, ties);
       }
-      const nested = this.#asNested(node);
+      const nested = asNested(node);
       if (nested !== undefined) {
         return this.#nestedKey(module, nested, ties);
       }
@@ -318,13 +318,6 @@ export class DurableKeys implements DurableKeyQueries {
     return type === undefined ? '?' : this.#callerType(type);
   }
 
-  /** `node`, where it is a lambda or a local function, whatever caller's body declares it. */
-  #asNested(node: Keyed): Nested | undefined {
-    return node.kind === 'Lambda' || (node.kind === 'FunctionDeclaration' && node.isLocal)
-      ? node
-      : undefined;
-  }
-
   /** The innermost caller holding `node`, itself aside. */
   #callerOf(module: ModuleId, node: SyntaxNode): Keyed | undefined {
     const tree = this.#tree(module);
@@ -352,6 +345,13 @@ export class DurableKeys implements DurableKeyQueries {
   #tree(module: ModuleId): SyntaxTree {
     return this.#checker.inputs.treeOf(module);
   }
+}
+
+/** `node`, where it is a lambda or a local function, whatever caller's body declares it. */
+function asNested(node: Keyed): Nested | undefined {
+  return node.kind === 'Lambda' || (node.kind === 'FunctionDeclaration' && node.isLocal)
+    ? node
+    : undefined;
 }
 
 /** The written node `node` stands for, and its part in its sugar (`DurableKeyQueries.written`). */
