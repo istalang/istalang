@@ -25,9 +25,22 @@ struct Tx:
 
 live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
   """Starts a transaction on `db`, for live code: `const tx = (await Tx.open(db))?`."""
-  const session = (await externs.connect(db.name))?
-  (await externs.begin(session))?
-  Ok(Tx{session, dialect: db.dialect})
+  const tx = (await Tx.connected(db))?
+  (await tx.begin())?
+  Ok(tx)
+
+live async fn Tx.connected(db: Database) -> Result<Tx, DbError>:
+  """A connection whose transaction hasn't begun: until `begin`, each statement on it is one of its own."""
+  Ok(
+    Tx{
+      session: (await externs.connect(db.name))?
+      dialect: db.dialect
+    }
+  )
+
+live async fn begin(self: Tx) -> Result<Unit, DbError>:
+  """Starts the transaction of a connection, once."""
+  await externs.begin(self.session)
 
 live async fn commit(self: Tx) -> Result<Unit, DbError>:
   """Makes the transaction's changes last. `Uncertain` where the connection was lost meanwhile: they may have."""

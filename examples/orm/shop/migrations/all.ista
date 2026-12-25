@@ -1,0 +1,6 @@
+# Every migration of the shop.
+
+from '/lib/orm/migrations/operations' import Migration
+from './m0001_initial' import migration as m0001
+
+const migrations: Array<Migration> = [m0001]

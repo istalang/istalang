@@ -1,0 +1,8 @@
+# The shop's migrations as a command: `ista run migrate -- apply` (README, "Migrations").
+
+from '/lib/orm/migrations/migrate' import migrate
+from './migrations/all' import migrations
+from './schema' import schema
+
+live async fn main(args: Array<String>):
+  await migrate(schema, migrations, args)

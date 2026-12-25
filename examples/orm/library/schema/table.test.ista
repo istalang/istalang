@@ -285,7 +285,7 @@ struct Texts:
   since: Time
 
 ista async fn refusals():
-  assertRefused(await expectPanic(fn(): tableOf<Keyless>()), "it has no @PrimaryKey")
+  assertRefused(await expectPanic(fn(): tableOf<Keyless>()), "it has no primary key")
   assertRefused(
     await expectPanic(fn(): tableOf<TwoKeys>().generated("id"))
     "only as the whole primary key"
@@ -398,7 +398,7 @@ ista async fn schemaRefusals():
   assertEq(Schema.of([tableOf<ToTeam>(), team, tableOf<ToCode>()]).tables.length(), 3)
   assertRefused(
     await expectPanic(fn(): Schema.of([tableOf<ToTeam>()]))
-    "refers to team.id, a table not in the schema"
+    "refers to team.id, a table that isn't there"
   )
   assertRefused(
     await expectPanic(fn(): Schema.of([team, tableOf<ToText>()]))
@@ -411,7 +411,7 @@ ista async fn schemaRefusals():
   assertRefused(await expectPanic(fn(): Schema.of([team, team])), "two tables named 'team'")
   assertRefused(
     await expectPanic(fn(): Schema.of([tableOf<Twice>()]))
-    "two indexes named 'twice_name_key'"
+    "it has the index 'twice_name_key' twice"
   )
   assertRefused(
     await expectPanic(fn(): Schema.of([tableOf<Left>(), tableOf<Right>()]))

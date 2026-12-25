@@ -1,0 +1,89 @@
+# Applies migrations, each in a transaction of its own that records it too, so one is applied whole or not at all.
+#
+# - Two that apply at once: each transaction waits for the other's (SQLite's own beginning does, a lock on Postgres), then
+#   looks again at what is applied, and starts over where that changed meanwhile.
+# - A migration's statements are written from the tables the database has, after those it was given, never after all that
+#   come before in order: of two branches merged, one may be applied, and a table SQLite rebuilds would lose the columns it
+#   added.
+# - SQLite minding no reference (statements.ista) is said before the transaction begins, for within one it does nothing,
+#   and ends with the connection, which no one else is given.
+
+from '/std/json' import * as json
+from '../running/database' import Database
+from '../running/externs' import Answer, execute, failureOf
+from '../running/transactions' import Tx
+from '../sql/dialects' import formsOf
+from '../sql/errors' import DbError, spelled
+from './applied' import appliedIn, createApplied, recordApplied
+from './operations' import Migration
+from './plan' import Plan, planOf, stateAfter, Work
+
+enum _Turn:
+  Applied(name: String)
+  # Another applied some meanwhile.
+  Overtaken
+  Done
+
+live async fn apply(
+  db: Database
+  migrations: Array<Migration>
+  told: live fn(String) -> Unit
+) -> Result<Unit, String>:
+  """Applies each of `migrations`, given in order, that `db` lacks, telling the name of each as it is applied."""
+  while true:
+    match (await _next(db, migrations))?:
+      case Applied(name): told(name)
+      case Overtaken: ()
+      case Done: return Ok(())
+
+live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn, String>:
+  const tx = _said(await Tx.connected(db))?
+  const known = _said(await appliedIn(tx))?
+  const has = known ?? []
+  const next = match migrations.find { it.name not in has }:
+    case None: return Ok(_Turn.Done)
+    case found: found
+  const before = stateAfter(migrations.filter { it.name in has })?
+  const plan = planOf(next, before, db.dialect)?
+  if plan.unminded:
+    _ = _said(await execute(tx.session, "pragma foreign_keys = off", []))?
+  _said(await tx.begin())?
+  if formsOf(db.dialect).migrationLock is String as lock:
+    _ = _said(await execute(tx.session, lock, []))?
+  if _said(await appliedIn(tx))? != known:
+    return Ok(_Turn.Overtaken)
+  if known == none: _said(await createApplied(tx))?
+  match await _done(tx, plan):
+    case Err(why):
+      return Err(`${next.name} failed, and nothing of it is applied: ${why}.`)
+    case Ok(...): ()
+  _said(await recordApplied(tx, next.name))?
+  match await tx.commit():
+    case Ok(...): Ok(_Turn.Applied(next.name))
+    case Err(error):
+      Err(`${next.name} failed as it was committed: ${spelled(error)}.`)
+
+live async fn _done(tx: Tx, plan: Plan) -> Result<Unit, String>:
+  for each in plan.works:
+    match each:
+      case Statement(text):
+        if await execute(tx.session, text, []) is Err(error):
+          return Err(`${spelled(error)}, at ${text}`)
+      case Own(work):
+        if await work(tx.lent()) is Err(error):
+          return Err(spelled(error))
+        # One it ignored is the transaction's all the same.
+        if failureOf(tx.session) is DbError as error:
+          return Err(spelled(error))
+  if plan.unminded:
+    const Answer{rows} = _said(await execute(tx.session, "pragma foreign_key_check", []))?
+    if rows.length() > 0:
+      return Err(
+        `rows of ${json.stringify(rows[0][0])} refer to rows of ${json.stringify(rows[0][2])} that aren't there`
+      )
+  Ok(())
+
+fn _said<T>(result: Result<T, DbError>) -> Result<T, String>:
+  match result:
+    case Ok(value): Ok(value)
+    case Err(error): Err(`${spelled(error)}.`)

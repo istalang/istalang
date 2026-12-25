@@ -140,6 +140,9 @@
         "**/*.host.mjs",
         "examples/vite.config.ts",
         "examples/FormBuilder/form-builder/renderer/built-program.d.ts",
+        // Host modules, which `ista run` takes by their default export.
+        "examples/orm/library/host/environment.ts",
+        "examples/orm/library/host/files.ts",
         // Stands in for `fast-check`, whose default export every test imports.
         "test/fast-check.ts"
       ],
@@ -162,8 +165,9 @@
       "linter": { "rules": { "style": { "useNamingConvention": "off" } } }
     },
     {
-      // The one module reading how a run was started, which its workers inherit.
-      "includes": ["test/nightly.ts"],
+      // The one module reading how a run was started, which its workers inherit; and the ORM's host module,
+      // which reads its database's address there.
+      "includes": ["test/nightly.ts", "examples/orm/library/host/environment.ts"],
       "linter": { "rules": { "style": { "noProcessEnv": "off" } } }
     },
     {

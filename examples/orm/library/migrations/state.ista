@@ -1,0 +1,169 @@
+# What the tables should be after some migrations, found by replaying them: nothing else says it, so it can't disagree with
+# them. `Sql` and `Run` change none of it.
+
+from '../schema/references' import unheld
+from '../schema/soundness' import clashing, unsound
+from '../schema/shapes' import (
+  ColumnInfo, columnNamed, IndexInfo, Reference, TableColumn
+  TableShape, widens
+)
+from './operations' import Op
+
+type State = Array<TableShape>
+
+fn stepped(state: State, esc op: Op) -> Result<State, String>:
+  """The tables after `op`, or why it can't be done to them."""
+  const next = match op:
+    case CreateTable(table): [...state, _sound(table)?]
+    case DropTable(name):
+      _ = tableNamed(state, name)?
+      state.filter { it.name != name }
+    case RenameTable(from, to):
+      _ = tableNamed(state, from)?
+      const renamed = _changed(state, from) {
+        Ok(TableShape{...it, name: to})
+      }?
+      _referring(renamed) {
+        if it.table == from: Reference{...it, table: to} else: it
+      }
+    case AddColumn(table, column):
+      if not column.column.optional and column.default == none and not column.generated:
+        return Err(
+          `the rows of ${table} need a value for '${column.column.name}': give it a default or make it optional`
+        )
+      _changed(state, table) {
+        Ok(TableShape{...it, columns: [...it.columns, column]})
+      }?
+    case DropColumn(table, name):
+      _changed(state, table) { _without(it, name) }?
+    case RenameColumn(table, from, to):
+      const renamed = _changed(state, table) { _renamed(it, from, to) }?
+      _referring(renamed) {
+        if it == Reference{table, column: from}:
+          Reference{table, column: to}
+        else: it
+      }
+    case AlterColumn(table, column):
+      _changed(state, table) { _altered(it, column) }?
+    case AddIndex(table, index):
+      _changed(state, table) {
+        Ok(TableShape{...it, indexes: [...it.indexes, index]})
+      }?
+    case DropIndex(table, index):
+      _changed(state, table) { _unindexed(it, index) }?
+    case Sql(...) | Run(...): state
+  match clashing(next):
+    case None: Ok(next)
+    case why: Err(`it would leave ${why}`)
+
+fn tableNamed(state: State, name: String) -> Result<TableShape, String>:
+  match state.find { it.name == name }:
+    case None: Err(`there is no table ${name}`)
+    case found: Ok(found)
+
+fn unsettled(state: State) -> String?:
+  """What a migration can't leave `state` with: a reference that can't hold, between two of its operations as may be."""
+  for table in state:
+    for each in table.columns:
+      if each.references is Reference as to and unheld(each, to, state) is String as why:
+        return `${table.name}.${each.column.name} refers to ${to.table}.${to.column}, ${why}`
+  none
+
+# `state` with the table `name` as `change` makes it, if that is one.
+fn _changed(
+  state: State
+  name: String
+  change: fn(TableShape) -> Result<TableShape, String>
+) -> Result<State, String>:
+  const found = tableNamed(state, name)?
+  const made = _sound(change(found)?)?
+  Ok(
+    state.map {
+      if it.name == name: made else: it
+    }
+  )
+
+fn _sound(table: TableShape) -> Result<TableShape, String>:
+  match unsound(table):
+    case None: Ok(table)
+    case why: Err(`${table.name} can't be a table: ${why}`)
+
+fn _referring(state: State, change: fn(Reference) -> Reference) -> State:
+  state.map(
+    fn table: TableShape{
+      ...table
+      columns: table.columns.map(
+        fn each: TableColumn{
+          ...each
+          references: match each.references:
+            case None: none
+            case to: change(to)
+        }
+      )
+    }
+  )
+
+fn columnOf(table: TableShape, name: String) -> Result<TableColumn, String>:
+  match table.columnNamed(name):
+    case None: Err(`${table.name} has no column '${name}'`)
+    case found: Ok(found)
+
+fn _without(table: TableShape, name: String) -> Result<TableShape, String>:
+  _ = columnOf(table, name)?
+  Ok(
+    TableShape{
+      ...table
+      columns: table.columns.filter { it.column.name != name }
+      indexes: table.indexes.filter { name not in it.columns }
+    }
+  )
+
+fn _renamed(table: TableShape, from: String, to: String) -> Result<TableShape, String>:
+  _ = columnOf(table, from)?
+  const names = fn(each: Array<String>): each.map {
+    if it == from: to else: it
+  }
+  Ok(
+    TableShape{
+      ...table
+      columns: table.columns.map(
+        fn each: TableColumn{
+          ...each
+          column: ColumnInfo{
+            ...each.column
+            name: names([each.column.name])[0]
+          }
+        }
+      )
+      primaryKey: names(table.primaryKey)
+      indexes: table.indexes.map(
+        fn each: IndexInfo{...each, columns: names(each.columns)}
+      )
+    }
+  )
+
+fn _altered(table: TableShape, column: TableColumn) -> Result<TableShape, String>:
+  const ColumnInfo{name, type} = column.column
+  const had = (columnOf(table, name)?).column
+  if type != had.type and not widens(had.type, type):
+    return Err(
+      `${table.name}.${name} can't come to hold another type without losing what it holds; add a column and fill it in a Run`
+    )
+  Ok(
+    TableShape{
+      ...table
+      columns: table.columns.map {
+        if it.column.name == name: column else: it
+      }
+    }
+  )
+
+fn _unindexed(table: TableShape, index: IndexInfo) -> Result<TableShape, String>:
+  if index not in table.indexes:
+    return Err(`${table.name} has no such index over ${index.columns.join(", ")}`)
+  Ok(
+    TableShape{
+      ...table
+      indexes: table.indexes.filter { it != index }
+    }
+  )

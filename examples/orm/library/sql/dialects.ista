@@ -9,6 +9,7 @@
 from '/std/json' import * as json, Json
 from '/std/time' import Time
 from '../schema/shapes' import ColumnType
+from './catalogs' import Catalog, postgresCatalog, sqliteCatalog
 
 enum Dialect { SQLite, Postgres }
 
@@ -25,6 +26,8 @@ struct ColumnForm:
   ofCell: inert fn(Json) -> Result<Json, String>
   # a constant's text, for a column's default: never for a value a program is given
   literal: inert fn(Json) -> String
+  # the SQL that makes one of this type of `expression`, which holds a type that widens to it (schema/shapes)
+  widened: inert fn(String) -> String
 
 struct DialectForms:
   """What a dialect says its own way."""
@@ -36,10 +39,15 @@ struct DialectForms:
   now: String
   # a counted column's next number, given for it in an insert
   nextCounted: String
-  # whether a reference is taken only to a column already unique, a table's own too
-  needsUniqueFirst: Bool
+  # whether a reference is a constraint of its own, taken once its target is there and unique, a table's own too; else it
+  # is said with its column, whatever is there
+  addsReferences: Bool
   # what ends a `create table`
   tableEnd: String
+  # what a transaction that migrates runs first, so that another waits for it; none where its beginning does that
+  migrationLock: String?
+  # how it is asked what tables it has
+  catalog: Catalog
 
 fn formsOf(dialect: Dialect) -> DialectForms:
   """What `dialect` says its own way."""
@@ -54,8 +62,10 @@ const _sqlite = DialectForms{
   counted: "primary key autoincrement"
   now: "(cast(round(unixepoch('subsec') * 1000) as integer))"
   nextCounted: "null"
-  needsUniqueFirst: false
+  addsReferences: false
   tableEnd: " strict"
+  migrationLock: none
+  catalog: sqliteCatalog
 }
 
 const _postgres = DialectForms{
@@ -65,8 +75,11 @@ const _postgres = DialectForms{
   # A `Time` has milliseconds, so what is stored is what is read back.
   now: "date_trunc('milliseconds', now())"
   nextCounted: "default"
-  needsUniqueFirst: true
+  addsReferences: true
   tableEnd: ""
+  # A number of the library's own, the letters of `orm`, held until the transaction ends.
+  migrationLock: "select pg_advisory_xact_lock(7303789)"
+  catalog: postgresCatalog
 }
 
 # A type sent, chosen and written as its JSON is.
@@ -78,6 +91,7 @@ fn _asItIs(name: String, esc sent: inert fn(String) -> String = fn mark: mark) -
     toCell: fn value: value
     ofCell: fn cell: Ok(cell)
     literal: _literal
+    widened: fn of: of
   }
 
 # `Time` as its milliseconds.
@@ -109,23 +123,37 @@ fn _sqliteColumn(type: ColumnType) -> ColumnForm:
       }
     case Integer: _asItIs("integer")
     case Real: _asItIs("real")
-    case ColumnType.Decimal | Text: _asItIs("text")
+    case ColumnType.Decimal | Text:
+      ColumnForm{
+        ..._asItIs("text")
+        widened: fn of: `cast(${of} as text)`
+      }
     case ColumnType.Time: _inMilliseconds(_asItIs("integer"))
     case ColumnType.Json: _inJsonText(_asItIs("text"))
+    case Other(name): _asItIs(name)
 
 fn _postgresColumn(type: ColumnType) -> ColumnForm:
   match type:
     case Boolean: _asItIs("boolean", fn mark: `${mark}::boolean`)
-    case Integer: _asItIs("bigint", fn mark: `${mark}::bigint`)
+    case Integer:
+      ColumnForm{
+        ..._asItIs("bigint", fn mark: `${mark}::bigint`)
+        # Postgres makes no bigint of a boolean but by way of an integer.
+        widened: fn of: `${of}::integer::bigint`
+      }
     case Real:
       _asItIs("double precision", fn mark: `${mark}::double precision`)
     case ColumnType.Decimal:
       ColumnForm{
         ..._asItIs("numeric", fn mark: `${mark}::numeric`)
         chosen: _asText
+        widened: fn of: `${of}::numeric`
       }
     case Text:
-      _asItIs("text collate \"C\"", fn mark: `${mark}::text`)
+      ColumnForm{
+        ..._asItIs("text collate \"C\"", fn mark: `${mark}::text`)
+        widened: fn of: `${of}::text`
+      }
     case ColumnType.Time:
       const hour = 3_600_000
       _inMilliseconds(
@@ -144,6 +172,7 @@ fn _postgresColumn(type: ColumnType) -> ColumnForm:
           chosen: _asText
         }
       )
+    case Other(name): _asItIs(name)
 
 fn _asText(of: String) -> String: `(${of})::text`
 
