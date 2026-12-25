@@ -165,7 +165,7 @@ A screen calls the same `mayDecide` to choose whether to show the buttons.
 
 ::program{file="expense/main.ista" part="main"}
 
-`claimed` is an `ista const`, so the claim starts once. A second run of the program waits for that same claim. Beside it, `passOn` tells the claim what people do. Add it below:
+`runtime.once` starts the claim only the first time. A second run of the program waits for that same claim. Beside it, `passOn` tells the claim what people do. Add it below:
 
 ::program{file="expense/main.ista" part="listen"}
 

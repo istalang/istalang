@@ -14,14 +14,11 @@ Durable work outlives the process that began it, so a program needs a part that 
 ```ista title="main.ista"
 from '/std/runtime' import * as runtime
 
-ista const placing = place(lamp)                      # begun once
-ista async fn outcome() -> String: await placing      # waits for its end
-
 live async fn main() -> String:
-  await runtime.run("order-17") outcome()
+  await runtime.once("order-17") place(lamp)      # begun once, and waited for
 ```
 
-`place` is the durable function that does the work, and `lamp` is the order it is given. `ista run` starts `main`, which waits for `outcome` and then prints the text it gives, as JSON.
+`place` is the durable function that does the work, and `lamp` is the order it is given. `ista run` starts `main`, which waits for `place` and then prints the text it gives, as JSON.
 
 ## `main` starts a program
 
@@ -39,25 +36,26 @@ live async fn main(args: Array<String>) -> String: "Indexing " + args.join(", ")
 
 ## Running durable work from it
 
-`runtime.run("order-17") outcome()` runs `outcome` in the [instance](/reference/instances/) named `order-17` and gives its value. If there is no such instance yet, it is made.
+`runtime.once("order-17") place(lamp)` runs `place` in the [instance](/reference/instances/) named `order-17` and gives its value. If there is no such instance yet, it is made.
 
-Every start of the program makes that call again. So `runtime.run("order-17") place(lamp)` would place a second order on the second start. An `ista const` is made once in an instance and saved with it, so `placing` begins the work once, and a later `outcome` waits for the same order.
+Every start of the program makes that call again, and `once` starts `place` only the first time: a later start waits for the same order. Its value is kept in the instance as JSON. `runtime.run("order-17") place(lamp)` starts its function every time, so it would place a second order on the second start.
 
 To see a program carry on after a restart, run it with `ista run --store saved`. Without a store, everything is kept in memory and ends with the process.
 
-If the instance [panics](/reference/errors/), `runtime.run` panics too, and `main` ends with that message.
+If the instance [panics](/reference/errors/), `runtime.once` panics too, and `main` ends with that message.
 
 ## Keeping a runtime open
 
-`runtime.run` serves one call. A program that makes several opens the runtime itself:
+`runtime.once` and `runtime.run` serve one call. A program that makes several opens the runtime itself:
 
 ```ista
 from '/std/runtime' import Runtime
 
 live async fn payAndWait() -> String:
   const rt = await Runtime.open(runtime.hostStore())
+  const placing = rt.call("order-17") place(lamp)
   _ = await rt.call("order-17") paid(40)
-  match await rt.call("order-17") outcome():
+  match await placing:
     case Ok(text): text
     case Err(error): "The order froze: " + error.message
 ```

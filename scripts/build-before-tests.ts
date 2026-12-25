@@ -12,13 +12,6 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { TestProject } from 'vitest/node';
 
-declare module 'vitest' {
-  export interface ProvidedContext {
-    /** Whether the package was built before this project's tests run. */
-    readonly built: boolean;
-  }
-}
-
 export async function setup(project: TestProject): Promise<void> {
   await promisify(execFile)('npm', ['run', '--silent', 'build']);
   project.provide('built', true);

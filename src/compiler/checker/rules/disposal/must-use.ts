@@ -27,6 +27,7 @@ import {
 import { typeText } from '../../types/text/type-text.ts';
 import { isDisposable } from '../../types/traits/derived/disposable.ts';
 import { awaitedOf } from '../../types/type/functions/futures.ts';
+import { type WordsTaken, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
 import { neverType, unitType } from '../../types/type/primitives.ts';
 import { knownKeys } from '../../types/type/type-rules.ts';
@@ -107,7 +108,7 @@ export function checkDrop(context: BodyContext, node: Drop): Type {
   const type = context.narrowing.narrowedFrom(node.value) ?? read;
   context.narrowing.passWhole(node.value);
   if (name !== undefined && entity?.kind === 'variable') {
-    const reason = undroppable(context, entity);
+    const reason = undroppable(context, entity, type);
     if (reason === undefined) {
       context.locals.settledFor([type], (solved) => {
         const owned = solved(type);
@@ -130,8 +131,8 @@ export function checkDrop(context: BodyContext, node: Drop): Type {
   return unitType;
 }
 
-/** Why `drop` can't release the variable `entity`; undefined when it can. */
-function undroppable(context: BodyContext, entity: VariableEntity): string | undefined {
+/** Why `drop` can't release the variable `entity`, of `type`; undefined when it can. */
+function undroppable(context: BodyContext, entity: VariableEntity, type: Type): string | undefined {
   if (localFunctionOf(entity) !== undefined) {
     return 'it names a function';
   }
@@ -146,13 +147,23 @@ function undroppable(context: BodyContext, entity: VariableEntity): string | und
     return "it is a reference parameter, whose value is its caller's";
   }
   if (passing !== undefined && !passing.mut && !passing.esc) {
-    return "it is a plain parameter, whose value the call holds: write 'mut' or 'esc' to own it";
+    return `it is a plain parameter, whose value the call holds${owning[wordsTakenBy(type)](type)}`;
   }
   if (entity.owner.kind === 'VariableDeclaration' && entity.owner.isTransient) {
     return 'it is transient, so the calls it is nested in share it';
   }
   return undefined;
 }
+
+/**
+ * What makes a plain parameter of a type hold its value, so `drop` releases it (§6.1): the words
+ * its type takes, and none for a type taking none, where a word would be the next error (5185).
+ */
+const owning: Record<WordsTaken, (type: Type) => string> = {
+  both: () => ": write 'mut' or 'esc' to own it",
+  esc: () => ": write 'esc' to own it",
+  none: (type) => `, and ${typeText(type)} takes no word to own it by`,
+};
 
 /**
  * The first known stored part matching `picks`, including `type` itself and fields its bounds

@@ -1,7 +1,8 @@
 /**
  * `if` as an expression (§10.1): its branches agree on its type
- * (constructs/expressions/control/branches.ts). An `if` without `else` produces nothing, so its
- * branches must be `Unit`.
+ * (constructs/expressions/control/branches.ts). An `if` without `else` produces nothing: written as
+ * a statement, it runs its bodies for what they do, their values dropped as a loop's body drops
+ * its own (§11.1); as an operand, where a value was asked of it, its branches must be `Unit`.
  *
  * A condition its operands' types decide (constructs/expressions/operators/decided-conditions.ts)
  * rules out the branch that never runs: its own when always false, every one after it when always
@@ -16,7 +17,8 @@
 
 import type { If } from '../../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { Block } from '../../../../syntax/statements/index.ts';
+import type { BodyContext, Standing } from '../../../contexts/body/body-context.ts';
 import type { Facts, Outcomes } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { fitsAsIs } from '../../../types/fitting/as-is.ts';
@@ -26,10 +28,22 @@ import { boolType, unitType } from '../../../types/type/primitives.ts';
 import { checkedCondition, decidedBy } from '../../narrowing/index.ts';
 import { Branches } from './branches.ts';
 
-export function checkIf(context: BodyContext, node: If, expected: Type | undefined): Type {
+export function checkIf(
+  context: BodyContext,
+  node: If,
+  expected: Type | undefined,
+  standing: Standing,
+): Type {
   const branches = new Branches(context, node, expected);
-  const { failing, decidedTrue } = checkBranches(context, node, branches);
   const elseBody = node.elseClause?.body;
+  const dropsValues = elseBody === undefined && standing === 'statement';
+  const { failing, decidedTrue } = checkBranches(context, node, (body, from) => {
+    if (dropsValues) {
+      branches.run(body, from);
+    } else {
+      branches.add(body, from);
+    }
+  });
   if (decidedTrue) {
     if (elseBody !== undefined) {
       context.decisions.decide(elseBody, false);
@@ -53,13 +67,13 @@ export function checkIf(context: BodyContext, node: If, expected: Type | undefin
 }
 
 /**
- * Checks `node`'s conditions and the bodies they may run, each where it is reached: what reaches
- * past the last condition, and whether one always holds.
+ * Checks `node`'s conditions and the bodies they may run (`checkBody`), each where it is reached:
+ * what reaches past the last condition, and whether one always holds.
  */
 function checkBranches(
   context: BodyContext,
   node: If,
-  branches: Branches,
+  checkBody: (body: Block, from: Facts) => void,
 ): { readonly failing: Facts; readonly decidedTrue: boolean } {
   const { narrowing } = context;
   let decidedTrue = false;
@@ -72,7 +86,7 @@ function checkBranches(
     if (checked === undefined || checked.decided === false) {
       context.decisions.decide(branch.body, false);
     } else {
-      branches.add(branch.body, checked.outcomes.whenTrue);
+      checkBody(branch.body, checked.outcomes.whenTrue);
     }
     failing = checked?.outcomes.whenFalse ?? failing;
     decidedTrue ||= checked?.decided === true;

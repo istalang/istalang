@@ -75,7 +75,7 @@ Delete the folder after you change the program, too. A count that has begun [sta
 
 When you pressed Ctrl+C, the program was waiting at the `await` in its second turn. There it had saved its place in the loop and the variable `steps`, which was 2. The folder kept both, and the second run read them and went on waiting.
 
-`main` ran twice, but the counting began only once. That is due to `ista const running = countdown()`. An `ista const` is made once and saved with the rest, so the second run found it there and waited for the same count. A plain call of `countdown()` would have begun another.
+`main` ran twice, but the counting began only once. That is due to `runtime.once`, which starts its function only the first time under a name. The second run found the count there and waited for the same one. `runtime.run` would have begun another.
 
 A process can also stop between two saves. [Awaits and commits](/concepts/awaits-and-commits/) tells what is repeated then.
 

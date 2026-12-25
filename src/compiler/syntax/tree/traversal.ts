@@ -193,7 +193,10 @@ function lastChildOf(tree: TreeBodies, node: SyntaxNode): SyntaxNode | undefined
   return childrenOf(tree, node).at(-1);
 }
 
-/** Whether `node` makes a function of its own, a lambda or a local function (§6.4). */
+/**
+ * Whether `node` makes a function of its own: a lambda or a function declaration, a local function
+ * wherever a body holds it (§6.4), and a walk's own root where it starts at a declared one.
+ */
 export function nestsFunction(node: SyntaxNode): node is Lambda | FunctionDeclaration {
   return node.kind === 'Lambda' || node.kind === 'FunctionDeclaration';
 }

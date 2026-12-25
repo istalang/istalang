@@ -1,6 +1,6 @@
 /**
- * The executor (executor.ts, externs.ts, wakeups.ts) on the test app, a server and Sara's browser:
- * views moved, opened, pressed, resumed after a reload and retired; deliveries awaiting other
+ * The executor (executor.ts, externs.ts, over the package's host) on the test app, a server and
+ * Sara's browser: views moved, opened, pressed, resumed after a reload and retired; deliveries awaiting other
  * instances and jobs; one activation at a time; the host's externs' rules; a panicked instance's
  * effects dropped; the platform's externs bound on the server and refused in a browser.
  */

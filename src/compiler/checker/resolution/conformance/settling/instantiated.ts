@@ -9,16 +9,21 @@ import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
+import type { UnionTraitCall } from '../../../diagnostics/calls.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Witness, Witnesses } from '../../../surface/calls/resolved-call.ts';
 import { type Completion, completeInference } from '../../../types/inference/complete.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
-import type { Type } from '../../../types/type/index.ts';
+import { unaliased } from '../../../types/parts/spellings.ts';
+import { mappedWith, substitutionFor } from '../../../types/parts/substitution.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { soleTraitBound, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { traitNameOf } from '../../../types/type/traits/trait.ts';
 import type { Application, Signature } from '../../choosing/choice.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { argumentWitnesses, parameterBounds } from '../parameter-bounds.ts';
+import { traitCallOriginOf } from '../union-traits.ts';
 import { type ArgumentGoals, rootGoalsAt } from '../witnesses/root-goals.ts';
 
 /**
@@ -36,24 +41,47 @@ export function instantiated(
   if (completion.kind === 'open') {
     const parameter = completion.parameter.name.text;
     const name = declaredFunctionName(declaration);
-    site.report((at) => checkerDiagnostics.cannotInfer(at, name, parameter));
+    const through = unionTraitCallOf(application, completion.parameter);
+    site.report((at) => checkerDiagnostics.cannotInfer(at, name, parameter, through));
     return 'failed';
   }
   const { typeArguments, substitution } = completion;
-  const witnesses = witnessesOf(goals, typeParameters, completion);
+  const witnesses = witnessesOf(goals, signature, completion);
   return isFailure(witnesses) ? witnesses : { typeArguments, substitution, witnesses };
 }
 
-/** The witnesses of every trait bound on `parameters`, given their arguments, asked of `goals`. */
+/**
+ * The call through a trait on a union `application` is, where `open` is a parameter of that trait
+ * the call was to find (`Requirement.inferred`), as its report names it, the union by its members
+ * whatever alias wrote it; undefined for any other.
+ */
+function unionTraitCallOf(
+  { candidate }: Application,
+  open: TypeBinder,
+): UnionTraitCall | undefined {
+  const origin = traitCallOriginOf(candidate);
+  return origin?.kind === 'members' && candidate.requirement?.inferred?.includes(open) === true
+    ? {
+        trait: traitNameOf(soleTraitBound(origin.through).trait),
+        union: typeText(unaliased(origin.on)),
+      }
+    : undefined;
+}
+
+/**
+ * The witnesses of every trait bound on `signature`'s type parameters, given their arguments, asked
+ * of `goals`: each bound read with the arguments and, a requirement's, as its trait is mapped.
+ */
 function witnessesOf(
   goals: ArgumentGoals,
-  parameters: readonly TypeBinder[],
+  { typeParameters, mapping }: BoundedParameters,
   { typeArguments, substitution }: Extract<Completion, { kind: 'complete' }>,
 ): Witnesses | Failure {
   const witnesses = new Map<TypeBinder, readonly (readonly Witness[])[]>();
-  for (const [index, parameter] of parameters.entries()) {
+  const mapped = mappedWith(mapping, substitution);
+  for (const [index, parameter] of typeParameters.entries()) {
     const argument = typeArguments[index] ?? errorType;
-    const bounds = parameterBounds(goals.site.checker, parameter, substitution);
+    const bounds = parameterBounds(goals.site.checker, parameter, mapped);
     const met = argumentWitnesses(argument, bounds, goals);
     if (isFailure(met)) {
       return met;
@@ -73,13 +101,15 @@ function witnessesOf(
  */
 export function judgeSettledConditions(
   site: UseSite,
-  signature: Pick<Signature, 'typeParameters'>,
+  signature: BoundedParameters,
   typeArguments: readonly Type[],
 ): void {
-  const { typeParameters } = signature;
-  witnessesOf(rootGoalsAt(site), typeParameters, {
+  witnessesOf(rootGoalsAt(site), signature, {
     kind: 'complete',
     typeArguments,
-    substitution: substitutionFor(typeParameters, typeArguments),
+    substitution: substitutionFor(signature.typeParameters, typeArguments),
   });
 }
+
+/** A signature's type parameters, with what their bounds are read through (`Signature.mapping`). */
+type BoundedParameters = Pick<Signature, 'typeParameters' | 'mapping'>;

@@ -1,11 +1,11 @@
 ---
 title: Write a host in Node.js
-description: A complete Node.js server that runs an Ista program for a small shop. It keeps the orders in a database, wakes them when their time comes, and can be reused for other programs.
+description: A complete Node.js server that runs an Ista program for a small shop. It keeps the orders in a database and wakes them when their time comes, with the host that the ista package brings.
 references:
   - website/programs/shop/orders.ista
   - website/programs/shop/store.mjs
   - website/programs/shop/shop.mjs
-  - website/programs/shop/host.mjs
+  - src/hosting/host.ts
   - website/programs/shop/server.mjs
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
@@ -17,7 +17,7 @@ next:
   - how-to/deploy
 ---
 
-`ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the instances in a database. This is such a host for a small shop, in about twenty minutes. Most of it is the same for every program.
+`ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the instances in a database. This is such a host for a small shop, in about fifteen minutes. The part that is the same for every program comes with the `ista` package.
 
 ## 1. Set up a folder
 
@@ -31,13 +31,12 @@ npx ista init
 mkdir builds
 ```
 
-Five files will go into it:
+Four files will go into it:
 
 - `orders.ista` is the program.
 - `store.mjs` keeps instances in a database.
 - `shop.mjs` has the functions that the program asks for.
-- `host.mjs` runs the instances. It knows nothing about shops, so you can reuse it.
-- `server.mjs` takes requests over HTTP.
+- `server.mjs` runs the instances and takes requests over HTTP.
 
 ## 2. The program
 
@@ -83,16 +82,16 @@ After a crash, a call can come a second time, so two of them need a way to recog
 
 ## 6. Running the instances
 
-The runtime runs one instance when you ask it to, and does nothing in between. Such a run is an **activation**: it loads the instance, runs it until everything in it waits, does its jobs and saves it. The host decides when. This is `host.mjs`:
+The runtime runs one instance when you ask it to, and does nothing in between. Such a run is an **activation**: it loads the instance, runs it until everything in it waits, does its jobs and saves it. The host decides when, and `Host` from `ista/host` is one that does. `server.mjs` begins by making it:
 
-::program{file="shop/host.mjs"}
+::program{file="shop/server.mjs" part="setup"}
 
-- **`#activate`** runs an instance on the build it began with, or on the newest if it is new. Then it passes on the log and plans what comes next.
-- **`#inTurn`** lets activations of one instance wait for each other, because two at once would save over each other. Different instances run side by side.
-- **`#planWake`** looks at what the instance waits for. It sets a timer for the next moment something is due, or notes which other instance has to end first.
-- **`#wake`** activates it then. If that fails, perhaps because the database is down, it tries again a minute later.
+- **It runs an instance on the build it began with,** or on the newest, the last of `programs`, if it is new.
+- **It lets activations of one instance wait for each other,** because two at once would save over each other. Different instances run side by side.
+- **It wakes an instance** when its next timer is due, or when another instance that it waits for has ended. If that fails, perhaps because the database is down, it calls `report.failed` and tries again a minute later.
 - **`resume`** wakes everything in the store when the process starts, since the timers were lost with the old process.
-- **`begin`** starts an order once, however often it is asked to. **`call`** calls a function in an instance that is there.
+
+[The JavaScript API](/tools/runtime-api/#istahost) lists its options.
 
 :::caution[Watch out]
 Run **one** such process for each store. It takes turns in memory, so a second process wouldn't know of them. [Several servers](/how-to/own-store/#several-servers) need a lock in the database.
@@ -104,9 +103,13 @@ Run **one** such process for each store. It takes turns in memory, so a second p
 
 ## 7. A web server
 
-`server.mjs` loads every build, and turns requests into calls of the host:
+The rest of `server.mjs` turns requests into calls of the host:
 
-::program{file="shop/server.mjs"}
+::program{file="shop/server.mjs" part="routes"}
+
+`host.begin` starts an order once, however often it is asked to. `host.call` calls a function in an instance that is there. The server itself is short:
+
+::program{file="shop/server.mjs" part="server"}
 
 Anyone who reaches this server can use all of it, so put your own sign-in before it.
 

@@ -15,9 +15,8 @@ struct Case:
 # the `else:` hint is textual: the warning says to write else:
 fn elseHintTextualWarningSaysWrite(s: Status):
   if s is "draft": pr("D")
-  #~^ 5006 `pr("D")`
   elif s is "sent": pr("S")
-  #~^ 5421 `s is "sent"` #~^ 5006 `pr("S")`
+  #~^ 5421 `s is "sent"`
 
 # after if d is not Approved, a match needs no `case Approved` and one is unreachable
 fn afterIfNotApprovedMatchNeeds(d: Decision) -> Int:
@@ -338,6 +337,5 @@ fn row20NotApprovedThenDecision(d: Decision | Int) -> String:
 # row 21: an `elif` narrowing makes always true warns 5421, suggesting else:
 fn row21ElifNarrowingMakesAlways(s: Status):
   if s is "draft": pr("D")
-  #~^ 5006 `pr("D")`
   elif s is "sent": pr("S")
-  #~^ 5421 `s is "sent"` #~^ 5006 `pr("S")`
+  #~^ 5421 `s is "sent"`

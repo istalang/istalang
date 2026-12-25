@@ -32,7 +32,7 @@ Rules for every fix:
 
 | Id | Issue | Then |
 |---|---|---|
-| K1 | a second keep of one value through another holder (`let grid = [row]`, `grid.push(row)`) checks clean and panics in `ista test` | 5232 is reported wherever one value is kept twice with no clone, whatever made each holder (literal, call, variable) |
+| K1 | a second keep of one value through another holder (`let grid = [row]`, `grid.push(row)`) checks clean and panics in `ista test` | 5232 is reported wherever a variable's whole value is kept twice with no clone, whatever made each holder (literal, call, variable, state); parts are K7 |
 | K2 | a temporary passed by `&` is copied into a new cell while its register still holds it (`lowering/flow/places`, `referenceOf`); seen as a map literal building a user type | the temporary moves into the cell: no copy in the IR, in a test build or any other |
 | K3 | false 5231 on reading an `Int` field of a shared struct through `->` | reading a field whose type never copies raises no copy event |
 
@@ -44,10 +44,20 @@ the holder identity, they do not each derive one.
 | Id | Issue | Then |
 |---|---|---|
 | E1 | a constant's call into an endless instantiation overflows the stack in the side lowering | 5111, from the same rule `UsedCode` asks for a build, asked before a side program is lowered |
-| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program |
+| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program the build uses (a cycle in code no start reaches is `check`'s alone) |
 
 One expansion rule with one question ("does this set of functions grow endlessly"), asked by the
 module check, the constant evaluator and the build. No second cycle finder.
+
+## P12 · Endless instantiation through `any`
+
+| Id | Issue | Then |
+|---|---|---|
+| E3 | found by P2's QA, the same on main: a generic requirement called through `any(Trait)` has no edge to the witnesses it dispatches to, so no asker sees the cycle: `check` is clean and lowering overflows (as a constant, `check` overflows). Program in the tracker row P2 files | 5111 under `check` and build alike |
+
+The reach rule records no conversion into `any`. The edge is made where a value is converted into
+`any(Trait)`, as a constraint's witness edge is made at the call choosing it, so a module's check
+stays lazy; the phase confirms that choice against the code first and comes back if it doesn't hold.
 
 ## P3 · Lifetimes analysis
 
@@ -95,13 +105,14 @@ T1 and T9 are one fix in comment placement, not two.
 | Id | Issue | Then |
 |---|---|---|
 | S1 | a fingerprint covers an `implements` clause | the clause is left out of a declaration's fingerprinted code; the `it.fails` is a plain `it`; `withoutFingerprints` is gone |
-| S2 | a saved closure of a function several instances share doesn't say which instance it is | the closure is saved with its instance's key; a build that dropped another instance still takes the snapshot |
+| S2 | a saved closure of a function several instances share doesn't say which instance it is | every class of several members carries a dictionary, so a closure names its own instance through it; `sharing`, `carryingOf` and the several-members rule of `translation/plan.ts` are gone; a build that dropped another instance still takes the snapshot |
 
 | S3 | tracker B923: a local function in a struct or variant field's default crashes `ista run` ("is keyed outside its own overload set", `rules/durable-keys`) | it runs; its key is that of a local function anywhere else |
-| S4 | tracker Q224: an instance reference is recognised by the identity of a reused field schema (`definition/references.ts`, the closure in `values/on-disk.ts`) | instance-reference schemas are marked explicitly; S2's closure schema is built from the marked one |
+| S4 | tracker Q224 | stale: fixed on main by 362169ba16; the row is deleted |
 
-S1 and S2 move what is persisted: one bump of the snapshot format and one move of fingerprints, in
-this phase (`docs/reuse/runtime-and-persistence.md`).
+S1 moves fingerprints once; S2 moves the Definition format once and costs the supplier release
+module about 1.35% raw (+7.3K), taken for the code it deletes: the release-size limits move with
+the measurement.
 
 ## P7 · Hosting
 
@@ -158,6 +169,10 @@ the paths that name it and the checkout's remote.
 | K4 | tracker B920: a value a function value read out of a handle's state (`read()`, `call(fn(): b->order)`) is missed by the copy demands; a test build panics | 5230 |
 | K5 | tracker B918: the same through a function that calls the function it was given inside a closure of its own (`tracked`, `untracked`) | 5230, without the 5180 on FormBuilder's `Form.validate` the prototype raised |
 | K6 | tracker B919: the same for a value read out of a handle held in a struct and held while code runs unseen | 5230; std and the examples get the `clone`s it asks for (about 60 in the prototype) |
+| K7 | found by P1's QA, the same on main: a *part* of a value kept twice is missed (`[s.xs, s.xs]`, `grid.push(s.xs)` after `[s.xs]`, `rows[0]` twice, a tuple's part, `grid.push(grid[0])`, `(s, s.xs)`) | 5232: a kept value is named by its variable and path, a whole and its part clash, elements at different keys stay apart |
+| K8 | found by P1's QA: the second keep made by a local function value taking the holder by `&` (`keep(&grid, row)`) is missed | 5232 |
+
+K7 and K8 are pinned as `it.fails` in `src/runtime/testing/kept-twice.test.ts`: the phase makes them plain.
 
 Same family as K1 (a program that checks clean and panics in a test build), deeper in the lifetime
 summaries; the three conformance files exist and are named in the tracker rows, the prototype is

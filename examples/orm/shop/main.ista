@@ -101,8 +101,6 @@ ista async fn _stocked() -> Result<Int, DbError>:
     )
   )
 
-# Begun once and kept with the rest, so the run after a crash waits for the same purchase.
-ista const _purchase = _demo()
 ista async fn _demo() -> Result<Receipt?, DbError>:
   _ = (await _stocked())?
   await buy("ada@example.com", [
@@ -110,10 +108,8 @@ ista async fn _demo() -> Result<Receipt?, DbError>:
     Wanted{product: "chair", quantity: 1}
   ])
 
-ista async fn _bought() -> Result<Receipt?, DbError>:
-  await _purchase
-
 live async fn main() -> Result<Receipt?, DbError>:
   # Before the purchase, which would end, and be kept, as a statement refused for want of its table.
   await requireMigrated(db, migrations)
-  await runtime.run("purchase") _bought()
+  # Begun once, so the run after a crash waits for the same purchase.
+  await runtime.once("purchase") _demo()

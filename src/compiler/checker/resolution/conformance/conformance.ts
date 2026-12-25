@@ -97,6 +97,7 @@ import {
   requiredOf,
   requirementWitnesses,
 } from './witnesses/meetings.ts';
+import { choosingWitnessOf, ownMeeting, searchedGoalKey } from './witnesses/own-parameters.ts';
 import { requiredSignatureOf } from './witnesses/required-signature.ts';
 import { type ArgumentGoals, type RootSearch, rootGoalsAt } from './witnesses/root-goals.ts';
 import {
@@ -107,7 +108,6 @@ import {
   maximumDepth,
   type Search,
   startSearch,
-  traitGoalKey,
   type WitnessOutcome,
 } from './witnesses/witness-outcomes.ts';
 
@@ -161,7 +161,7 @@ function goalSearch(
   mode: 'witnesses' | 'witnessesReported' | 'witnessesUnlessRunning',
 ): (meeting: Meeting) => readonly Witness[] | Failure {
   return (meeting) =>
-    search.goals[mode](traitGoalKey(meeting.site.checker.typeKeys, meeting), () =>
+    search.goals[mode](searchedGoalKey(meeting.site.checker.typeKeys, within, meeting), () =>
       conform(meeting, within),
     );
 }
@@ -201,7 +201,7 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
   if (type.kind === 'error') {
     return 'failed';
   }
-  const meetingAny = meetingEveryBoundAt(site, type);
+  const meetingAny = meetingEveryBoundAt(site, type) ?? ownMeeting(meeting, search);
   if (meetingAny !== undefined) {
     return throughRequirements(
       meeting,
@@ -400,8 +400,9 @@ function witnessOf(
     return boundReached(search);
   }
   const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
-  const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
-  const outcome = witnessChosen(site, choice, { type, signature }, search);
+  const choosing = choosingWitnessOf(search, signature);
+  const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, choosing));
+  const outcome = witnessChosen(site, choice, { type, signature }, choosing);
   return outcome.kind === 'call'
     ? (witnessMisfit(site.checker, signature, outcome.call) ?? outcome)
     : outcome;

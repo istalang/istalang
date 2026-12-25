@@ -68,6 +68,14 @@ export function substitutionFor(
   return new Map(keys.map((key, index) => [key, typeArguments[index] ?? errorType] as const));
 }
 
+/**
+ * `outer` and `own` as one substitution, `own` deciding a key both hold: a requirement's trait
+ * mapping (`Self`, the trait's parameters) with what its function's own type parameters are.
+ */
+export function mappedWith(outer: Substitution, own: Substitution): Substitution {
+  return outer.size === 0 ? own : new Map([...outer, ...own]);
+}
+
 /** `type` with every type parameter in `substitution` replaced, built by the program's `rules`. */
 export function substitute(type: Type, substitution: Substitution, rules: TypeRules): Type {
   return substitutedIn(substituting(substitution, rules), type);

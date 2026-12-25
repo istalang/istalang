@@ -33,11 +33,11 @@ This is the store of [the shop's host](/how-to/node-host/):
 
 `writeSnapshots` writes its batch as one transaction. One run can change an instance and start others. If half of that were saved, an instance could wait for one that doesn't exist.
 
-The runtime takes it as an option:
+The host takes it as an option:
 
 ```js
 const store = sqliteStore(new DatabaseSync('shop.db'));
-const runtime = createRuntime({ store, … });
+const host = new Host({ store, … });
 ```
 
 For tests, `ista/store` has `memoryStore()`.
@@ -50,7 +50,7 @@ The seven functions answer at once, and a database across a network can't. So `a
 
 - **It may run twice.** If the program asks about an instance not read yet, that one is read and the run begins again. Its outside calls then repeat, as [after a crash](/how-to/idempotent-calls/).
 - **It keeps no legends.** An instance whose build is gone is refused with `unknownDefinition` until you put the build back.
-- **It leaves nothing in memory,** so it fits a serverless function too. A new runtime is cheap, because the program is already compiled.
+- **It leaves nothing in memory,** so it fits a serverless function too. Its host wakes nothing, since `elsewhere` says that every instance is another's to wake, and a new one is cheap, because the program is already compiled.
 
 With PostgreSQL and the `postgres` package, `rows` works inside a transaction:
 

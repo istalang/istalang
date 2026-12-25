@@ -167,7 +167,7 @@ describe('module paths in an import', () => {
   it("go on from the importer's folder by one segment, never out of the package", () => {
     expect(names('./')).toEqual(['reject', 'rules/']);
     expect(names('./rules/')).toEqual(['limits']);
-    expect(names('../')).toEqual(['purchase/', 'tools', 'tools.test']);
+    expect(names('../')).toEqual(['purchase/', 'tools']);
     expect(names('../../')).toEqual([]);
     expect(names('./nowhere/')).toEqual([]);
     expect(names('./')).toEqual(['reject', 'rules/']);
@@ -177,7 +177,7 @@ describe('module paths in an import', () => {
     expect(names('/', 'tools')).toEqual(['pkg/', 'std/']);
     expect(names('/pkg/purchase/', 'tools')).toEqual(['approve', 'reject', 'rules/']);
     expect(names('/pkg/purchase/rules/')).toEqual(['limits']);
-    expect(names('/pkg/purchase/../')).toEqual(['purchase/', 'tools', 'tools.test']);
+    expect(names('/pkg/purchase/../')).toEqual(['purchase/', 'tools']);
     expect(names('/pkg/../../')).toEqual([]);
     expect(names('purchase/')).toEqual([]);
   });
@@ -224,7 +224,11 @@ describe('module paths in an import', () => {
         const folder = text.slice(0, text.lastIndexOf('/') + 1);
         const offered = names(text);
         const expected = nextNames.flatMap((name) => [
-          ...(namesImportable(`${folder}${name}`) && name !== 'testing' ? [name] : []),
+          // `testing` and a test module are a test module's to import alone (§18), as the binder
+          // refuses them (program/modules.ts `importRefusal`).
+          ...(namesImportable(`${folder}${name}`) && name !== 'testing' && !name.endsWith('.test')
+            ? [name]
+            : []),
           ...(holdsModule(`${folder}${name}`) ? [`${name}/`] : []),
         ]);
         expect(expected.filter((name) => !offered.includes(name))).toEqual([]);

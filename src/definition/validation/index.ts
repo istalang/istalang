@@ -212,14 +212,13 @@ function startIssues({ starts, purpose, functions, dictionaries }: Definition): 
 }
 
 /**
- * Whether each function, type and dictionary has a key, no two instances or types one, so a key
- * finds what it names: an entry's own, or that of another instance sharing it.
+ * Whether each function, type and dictionary has a key, no two functions, types or dictionaries
+ * one, so a key finds what it names.
  */
 function keyIssues(definition: Definition): readonly string[] {
   const { functions, types, dictionaries } = definition;
-  const sharing = functions.flatMap((entry) => (entry.sharing ?? []).map(({ key }) => key));
   return [
-    ...keyedIssues('function', functions, definition.functionKeys, sharing),
+    ...keyedIssues('function', functions, definition.functionKeys),
     ...keyedIssues('type', types, definition.typeKeys),
     ...keyedIssues('dictionary', dictionaries, definition.dictionaryKeys),
   ];
@@ -237,12 +236,9 @@ function captureIssues({ functions, dictionaries }: Definition): readonly string
       ? []
       : [`${where}: ${String(types.length)} types for ${String(names.length)} captures.`];
   return [
-    ...functions.flatMap((entry) => [
-      ...repeatedIn(namesOf(entry)).map((name) => `${entry.name}: it captures two '${name}'s.`),
-      ...(entry.sharing ?? []).flatMap(({ captures }) =>
-        typed(`${entry.name}, shared`, namesOf(entry), captures),
-      ),
-    ]),
+    ...functions.flatMap((entry) =>
+      repeatedIn(namesOf(entry)).map((name) => `${entry.name}: it captures two '${name}'s.`),
+    ),
     ...dictionaries.flatMap(({ function: of, captures = [] }, at) =>
       typed(`dictionary ${String(at)}`, namesOf(functions[of]), captures),
     ),
@@ -276,15 +272,12 @@ function keyedIssues(
   kind: string,
   entries: readonly unknown[],
   keys: readonly bigint[],
-  others: readonly bigint[] = [],
 ): readonly string[] {
   return [
     ...(keys.length === entries.length
       ? []
       : [`keys: ${String(keys.length)} keys for ${String(entries.length)} ${kind} entries.`]),
-    ...repeatedIn([...keys, ...others]).map(
-      (key) => `keys: two ${kind}s are keyed ${String(key)}.`,
-    ),
+    ...repeatedIn(keys).map((key) => `keys: two ${kind}s are keyed ${String(key)}.`),
   ];
 }
 

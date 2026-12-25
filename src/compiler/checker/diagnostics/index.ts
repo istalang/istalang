@@ -25,7 +25,7 @@ import { requirementTemplates } from './requirements.ts';
 import { structKeyTemplates } from './struct-keys.ts';
 import { traitObjectTemplates } from './trait-objects.ts';
 import { typeMatchTemplates } from './type-matches.ts';
-import { valueTemplates } from './values.ts';
+import { importAdvice, type MemberImport, valueTemplates } from './values.ts';
 import { varianceTemplates } from './variance.ts';
 import { wordTemplates } from './words.ts';
 
@@ -95,7 +95,8 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   },
   unknownField: {
     code: 5013,
-    message: (type: string, field: string) => `${type} has no field '${field}'.`,
+    message: (type: string, field: string, giving?: MemberImport) =>
+      `${type} has no field '${field}'${giving === undefined ? '.' : importAdvice(giving)}`,
   },
   missingField: {
     code: 5014,
