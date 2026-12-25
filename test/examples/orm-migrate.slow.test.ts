@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { sqliteDriver } from '../../examples/orm/library/host/sqlite/driver.ts';
 import { databasePath } from '../../examples/orm/library/library.test-kit.ts';
-import { distRoot } from '../built-modules.test-kit.ts';
+import { builtCli } from '../../src/cli/cli.test-kit.ts';
 import { whenTestDone } from '../teardowns.ts';
 import { longTestTimeout } from '../timeouts.ts';
 
@@ -34,11 +34,10 @@ const migrate = (address: string | undefined, ...args: readonly string[]) =>
 
 /** How `ista <args>` ends in `folder`, the database its programs are given at `address`, if any. */
 function ista(folder: string, address: string | undefined, ...args: readonly string[]) {
-  const main = fileURLToPath(new URL('cli/main.js', distRoot()));
   const env = Object.fromEntries(address === undefined ? [] : [['DATABASE_URL', address]]);
   return new Promise<{ readonly code: unknown; readonly out: string; readonly err: string }>(
     (resolve) => {
-      execFile(execPath, [main, ...args], { cwd: folder, env }, (error, out, err) =>
+      execFile(execPath, [builtCli(), ...args], { cwd: folder, env }, (error, out, err) =>
         resolve({ code: error === null ? 0 : error.code, out, err }),
       );
     },

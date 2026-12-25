@@ -89,6 +89,16 @@ describe('the shop', { timeout: longTestTimeout }, () => {
     expect(await theOrder()).toEqual(written);
   });
 
+  it('stops where its tables are not there yet, keeping nothing, and sells once they are', async () => {
+    path = databasePath();
+    const early = shopRun('--store', store);
+    expect(early).toMatchObject({ code: 1, out: '' });
+    expect(early.err).toContain('lacks the migrations orm/0001_done, 0001_initial');
+    expect(shopRun('migrate', '--', 'apply')).toMatchObject({ code: 0 });
+    expect(shopRun('--store', store)).toMatchObject({ code: 0, out: receipt });
+    expect(await theOrder()).toEqual(written);
+  });
+
   it('says what it needs, told of no database', () => {
     const run = istaProcessWith(databaseAt(''), shop, 'run');
     expect(run.code).not.toBe(0);
