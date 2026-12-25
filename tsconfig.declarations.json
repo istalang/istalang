@@ -16,6 +16,7 @@
     "src/live/program.ts",
     "src/runtime/store.ts",
     "src/runtime/clock.ts",
+    "src/runtime/host/boundary/mounted-externs.ts",
     "src/stdlib/ista-source.d.ts",
     "src/definition/formats/avro/avsc-entry.d.ts"
   ]
