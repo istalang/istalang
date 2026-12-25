@@ -1,0 +1,6 @@
+# is reported where a constant's call runs a cycle its module's witness closes
+from './lib' import Loop, run
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(self, x)
+#~^ 5111 `run(self, x)`
+const held = run(Counter{n: 1}, 1)

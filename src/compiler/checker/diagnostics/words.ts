@@ -3,7 +3,8 @@
  * `mut`, `esc` and `confined` checked against what a function's body does, and against the types
  * that take them, a part of the checker's one catalog (index.ts). A diagnostic about a parameter
  * spans the whole parameter, its words included, so a fix reads them off the tree; one a `clone`
- * fixes carries the sites to wrap.
+ * fixes carries the sites to wrap, and one reading the parameter's fields first would end a field
+ * to show (rules/words/field-reads.ts).
  */
 
 import type { WordsWritten } from '../../syntax/tokens/words/parameter-words.ts';
@@ -12,8 +13,12 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 export const wordTemplates = {
   keptPlainParameter: {
     code: 5180,
-    message: (name: string, _keptAt: readonly AnchoredSpan[]) =>
-      `'${name}' is kept after the call, which its parameter doesn't say: write 'esc ${name}', or keep a clone(${name}) (§6.1).`,
+    message: (name: string, _keptAt: readonly AnchoredSpan[], fieldRead: string | undefined) =>
+      `'${name}' is kept after the call, which its parameter doesn't say: write 'esc ${name}', ${
+        fieldRead === undefined
+          ? `or keep a clone(${name})`
+          : `keep a clone(${name}), or read the fields first: 'const ${fieldRead} = ${name}.${fieldRead}'`
+      } (§6.1).`,
   },
   lambdaKeepsParameter: {
     code: 5181,

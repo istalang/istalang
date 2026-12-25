@@ -10,10 +10,9 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { NestedParameter } from '../../check.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../surface/flow/uses.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
-import { boundTo } from './bound-to.ts';
+import { readsOfBound } from './bound-to.ts';
 import { keepsParameter } from './kept.ts';
 
 /** What the check reads of callees: how a declared one's parameters are, and what a call does. */
@@ -28,13 +27,10 @@ export function forwardsPackOnly(flow: FlowFunction, index: number, callees: Cal
   if (parameter === undefined) {
     return false;
   }
-  const { holders, copies } = boundTo(flow, parameter);
-  const named = new Set([...holders, ...copies]);
-  return [...named].every((value) =>
-    (usesOf(flow).reads.get(value) ?? []).every(({ block, index: at }) => {
-      const operation = flow.blocks[block]?.operations[at];
-      return operation === undefined || handsOn(operation, { value, named, callees });
-    }),
+  const { named, reads } = readsOfBound(flow, parameter);
+  return reads.every(
+    ({ value, operation }) =>
+      operation === undefined || handsOn(operation, { value, named, callees }),
   );
 }
 

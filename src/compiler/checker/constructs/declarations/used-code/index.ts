@@ -52,6 +52,7 @@ import { type AnchoredSpan, type Segment, spanIn } from '../../../../syntax/tree
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { Hints } from '../../../rules/annotations/hints/index.ts';
+import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
 import type { KeyedDeclaration } from '../../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../../surface/used-code.ts';
 import type { Expansion } from '../expansion/functions.ts';
@@ -85,7 +86,7 @@ interface UsedChecks {
   readonly items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   /** The rules over a module's functions together. */
   readonly amongFunctions: readonly EntryTable<CheckerNote, ModuleId, void>[];
-  readonly expansion: Pick<Expansion, 'runsOf' | 'expandingAmong'>;
+  readonly expansion: Pick<Expansion, 'run'>;
   readonly notedChecks: Pick<NotedChecks, 'run'>;
   readonly hints: Hints;
 }
@@ -107,8 +108,8 @@ export class UsedCode implements UsedCodeQueries {
   /** What was found in each item not used yet. */
   readonly #beside = new Map<Declaration, CheckerNote[]>();
   readonly #mistaken = new Set<Declaration>();
-  /** The functions items used run, at any depth, whose instantiations are known to end. */
-  readonly #run = new Set<FunctionDeclaration>();
+  /** The functions items used run, at any depth, judged as they are added. */
+  readonly #run: ExpansionRun;
   /** The functions items used name, which a build uses only where lowering asks for them. */
   readonly #functionsNamed = new Set<FunctionDeclaration>();
   /** The names items used give members, any of which may be a function's. */
@@ -129,6 +130,7 @@ export class UsedCode implements UsedCodeQueries {
   constructor(program: Program, checks: UsedChecks) {
     this.#program = program;
     this.#checks = checks;
+    this.#run = checks.expansion.run();
     const modules = [...program.modules.keys()];
     this.#byUse = modules.filter((module) => !this.#isStd(module));
     this.#choices = new UnreadChoices(checks.checker, modules, this.#byUse);
@@ -150,7 +152,7 @@ export class UsedCode implements UsedCodeQueries {
       const members = [...this.#membersNamed]
         .flatMap(declared.functionsNamed)
         .filter((each) => this.#choices.isOver(this.#itemOf(each).module, each, mayBeUsed));
-      pending = [...this.#run, ...this.#functionsNamed, ...members, ...witnesses].filter(
+      pending = [...this.#run.functions, ...this.#functionsNamed, ...members, ...witnesses].filter(
         (each) => !this.#used.has(this.#itemOf(each).item),
       );
     }
@@ -240,18 +242,7 @@ export class UsedCode implements UsedCodeQueries {
    * items holding a call that never does, to be used, being on a cycle `items` run.
    */
   #checkExpansion(items: readonly Declaration[]): UsedItem[] {
-    const { expansion } = this.#checks;
-    const pending = functionsOf({ items }).filter((each) => !this.#run.has(each));
-    if (pending.length === 0) {
-      return [];
-    }
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      if (!this.#run.has(next)) {
-        this.#run.add(next);
-        pending.push(...expansion.runsOf(next));
-      }
-    }
-    return [...expansion.expandingAmong(this.#run)].map(([caller, diagnostics]) => {
+    return [...this.#run.add(functionsOf({ items }))].map(([caller, diagnostics]) => {
       const expanding = this.#itemOf(caller);
       const { module } = expanding;
       this.#sort(diagnostics.map((diagnostic) => ({ kind: 'diagnostic', module, diagnostic })));

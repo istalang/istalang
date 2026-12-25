@@ -1,7 +1,9 @@
 /**
  * Control (§11.1; `await` and `select` are waits.ts's):
  *
- * - `if`: each condition runs where the ones before failed, then its body or the next condition; a
+ * - `if`: each condition runs where the ones before failed, then its body or the next condition;
+ *   without an `else` it gives `Unit` on every path, its bodies run for what they do, whatever they
+ *   give (a value only where it is written as a statement, which checking held it to); a
  *   condition checking decided, or its instantiation does (`FlowBuilder.decided`), runs alone,
  *   ruling its body out when false and every later branch when true. A branch is a scope its
  *   condition binds into, ended on both of its paths. `match` tests each case's pattern and guard
@@ -42,6 +44,8 @@ import { logicFlow, notFlow } from './logic.ts';
 
 export function ifFlow(builder: FlowBuilder, node: If): ValueId {
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
+  const otherwise = node.elseClause?.body;
+  const giveUnit = () => builder.compute(given.result, node, { kind: 'constant', form: unitForm });
   // Past a condition always true, no branch is reached.
   const always = node.branches.findIndex((branch) => builder.decided(branch.condition) === true);
   const reached = always < 0 ? node.branches : node.branches.slice(0, always + 1);
@@ -52,23 +56,38 @@ export function ifFlow(builder: FlowBuilder, node: If): ValueId {
       guarded(builder, {
         scope: branch,
         condition: branch.condition,
-        body: () => valueInto(builder, given.result, branch.body),
+        body: () => {
+          if (otherwise === undefined) {
+            effectBlock(builder, branch.body);
+            giveUnit();
+          } else {
+            valueInto(builder, given.result, branch.body);
+          }
+        },
         leave: () => builder.end({ kind: 'goto', to: given.end }),
       });
     }
   }
-  const otherwise = node.elseClause?.body;
   if (always >= 0) {
     // A condition always true never fails, so nothing runs past it: no `else`, no `Unit`.
     builder.end({ kind: 'stop' });
   } else if (otherwise !== undefined && builder.decided(otherwise) !== false) {
     giveInto(builder, given, otherwise);
   } else {
-    builder.compute(given.result, node, { kind: 'constant', form: unitForm });
+    giveUnit();
     builder.end({ kind: 'goto', to: given.end });
   }
   builder.resumeIn(given.end);
   return given.result;
+}
+
+/** A body run for what it does, a loop's or a statement `if`'s: every statement, in its scope. */
+export function effectBlock(builder: FlowBuilder, node: Block): void {
+  builder.scopes.inScope(node, () => {
+    for (const statement of node.statements) {
+      builder.statement(statement);
+    }
+  });
 }
 
 /**

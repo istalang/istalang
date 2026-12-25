@@ -1,0 +1,65 @@
+# An `if` without `else` gives no value (§11.1). Where it stands as a value (an initializer, an assigned or discarded value, an
+# argument, a returned value, in parentheses), a body giving one is refused; written as a
+# statement its bodies' values are dropped, so it is `Unit` where a value was asked of it, and a
+# value that must be used (§16) is still reported lost.
+
+fn takes(n: Int) -> Int: n
+
+fn fails() -> Result<Int>: Result.Ok(1)
+
+fn initializer(n: Int):
+  const v = if n > 0: 1
+  #~^ 5006 `1`
+  _ = v
+
+fn argument(n: Int) -> Int:
+  takes(if n > 0: 1)
+  #~^ 5001 `if n > 0: 1` #~^ 5006 `1`
+
+fn returned(n: Int) -> Int:
+  return if n > 0: 1
+  #~^ 5001 `if n > 0: 1` #~^ 5006 `1`
+
+fn parenthesized(n: Int):
+  (if n > 0: 1)
+  #~^ 5006 `1`
+
+fn assigned(n: Int):
+  let v = 0
+  v = if n > 0: 1
+  #~^ 5001 `if n > 0: 1` #~^ 5006 `1`
+  _ = v
+
+fn discarded(n: Int):
+  _ = if n > 0: 1
+  #~^ 5006 `1`
+
+fn elifValue(n: Int):
+  const v = if n > 0: 1 elif n < 0: 2
+  #~^ 5006 `1` #~^ 5006 `2`
+  _ = v
+
+fn statementAsResult(n: Int) -> Int:
+  if n > 0: 1
+  #~^ 5001 `if n > 0: 1`
+
+fn statementLosesResult(n: Int):
+  if n > 0: fails()
+  #~^ 5025 `fails()`
+  0
+
+# A lambda's one-line body is its one statement: `Unit` where a result was asked of the lambda.
+fn lambdaResult(n: Int) -> Int:
+  const pick = fn() -> Int: if n > 0: 1
+  #~^ 5001 `if n > 0: 1`
+  pick()
+
+fn lambdaParenthesized(n: Int):
+  const pick = fn(): (if n > 0: 1)
+  #~^ 5006 `1`
+  pick()
+
+fn lambdaLosesResult(n: Int):
+  const attempt = fn(): if n > 0: fails()
+  #~^ 5025 `fails()`
+  attempt()
