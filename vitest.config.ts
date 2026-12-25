@@ -38,8 +38,9 @@
  *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
- * the current code; `quick` builds nothing, and a quick test asking for the build fails, naming the
- * tier it belongs to (test/built-modules.test-kit.ts).
+ * the current code; `quick` builds nothing: a quick test asking for the build fails, naming the
+ * tier it belongs to (test/built-modules.test-kit.ts), and the package imported by its name, as an
+ * example imports it, is its sources (test/package-sources.ts).
  *
  * What a test or a benchmark imports from the build (`dist/`) Node loads itself, as an app does,
  * not the module runner, whose export getters cost a call across modules more than the call:
@@ -52,6 +53,7 @@ import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
 import { requireOwnInstall, thisCheckout } from './scripts/own-install.ts';
 import { LimitReporter } from './test/limit-reporter.ts';
 import { isNightly } from './test/nightly.ts';
+import { packageSources } from './test/package-sources.ts';
 import { randomRunsPlugin } from './test/random-runs.ts';
 import { runLimitsPlugin } from './test/run-limits.ts';
 import { nightlyRunLimit, runLimit, testTimeout } from './test/timeouts.ts';
@@ -108,6 +110,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'quick',
+          // No build to import: the package's name is its sources (test/package-sources.ts).
+          alias: [...packageSources()],
           // Each project hands its workers whether the run updates what tests record (-u).
           globalSetup: ['test/updating-setup.ts'],
           include: tests,
