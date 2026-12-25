@@ -13,11 +13,12 @@ Issues, their ids and the state each phase leaves: `design.md`. Evidence: `resea
 
 ## Process
 
-Ten phases, batched by the code they touch, each in its own worktree, forked from this lead, at
+Eleven phases, batched by the code they touch, each in its own worktree, forked from this lead, at
 most three running at once. Reason: the batches share almost no files, so they parallelize, and
 each is small enough for one fork to carry to its end.
 
-- **Order.** Wave 1: P8, P1, P2. Wave 2: P3, P4, P6. Wave 3: P5, P7, P9. Then P10 alone. P8 goes
+- **Order.** Wave 1: P8, P1, P2. Wave 2: P3, P4, P6. Wave 3: P5, P7, P9. Then P11, then P10
+  alone. P8 goes
   first because a `verify` that can't pass makes every later merge a guess; P1, P2 and P6 early
   because they hold the issues where a wrong program is accepted.
 - **Examiners.** A reviewer on every phase. QA on every phase but P3 (L1 structural; L2 and L3
@@ -26,11 +27,15 @@ each is small enough for one fork to carry to its end.
 - **Verify.** Forks run the tests their diff can affect; the lead runs `verify` once per wave
   after its merges, queued (`herd queue`), and sends failures back to the phase that made them.
 - **Close.** A merge review of the whole branch, mandatory since phases ran in parallel.
-- **Gate.** D1-D4 of `design.md` are the human's; P7 waits on D3, P9 on D1 and D2, P10 on D4.
+- **Tracker.** A phase reproduces its tracker rows before fixing them (they were read, not
+  re-run) and deletes each row it closes.
+- **Gate.** D1-D5 of `design.md` are the human's; P7's H4 waits on D3, P9 on D1 and D2, P10 on
+  D4, P11 on D5.
   Nothing else waits on them.
 
 A phase is accepted when each of its issues has a test that was red before its fix and is green
-after, the sentence under "Then" in `design.md` is true, and its lines are gone from `TODO.md`.
+after, the sentence under "Then" in `design.md` is true, and its lines are gone from `TODO.md`
+and the tracker.
 
 ## P1 · Copy rule
 
@@ -46,19 +51,20 @@ expansion cases.
 
 ## P3 · Lifetimes analysis
 
-L1, L2, L3, in that order, L2 as its own commit. Accepted when `sourcesOf` and `traceOf` no longer
+L1, L2, L3 with L4, in that order, L2 as its own commit. Accepted when `sourcesOf` and `traceOf` no longer
 exist, a property test gives the same reach state under shuffled node numbering, chains of 5,000
-functions (plain and `&` parameters) check without overflow, and the phase's line count falls.
+functions (plain and `&` parameters) check without overflow and in time linear in the chain, and the phase's line count falls.
 
 ## P4 · Resolution and messages
 
-C1-C5. Accepted when each research program is a conformance case: C1, C2 and C3 check clean (C3
+C1-C6. Accepted when each research program is a conformance case: C1, C2 and C3 check clean (C3
 for `Int` and `Float`); C4's message names no word that 5185 would refuse; C5's three messages
-say what to write, or the program compiles.
+say what to write, or the program compiles; C6's names the disagreeing members.
 
 ## P5 · Tools at their edges
 
-T1-T8. Accepted when: a formatter property covers comments at every position (T1); `fmt --check`
+T1-T9. Accepted when: a formatter property covers comments at every position and formats to a
+fixed point (T1, T9); `fmt --check`
 on every `src/stdlib/**/*.ista` is clean and names real paths (T2); a slow test shows `ista run`
 exiting within a second of its result while a longer timer is pending (T3); `start` with
 `function: undefined` is refused as unknown (T4); `unmockedDispose` asserts `Ok` (T5); a
@@ -67,21 +73,24 @@ owner or operator logic of their own (T7); the report prints both rates (T8).
 
 ## P6 · Persisted identity
 
-S1, S2. Accepted when the `it.fails` in `fingerprints.test.ts` is a plain `it`,
+S1-S4. Accepted when the `it.fails` in `fingerprints.test.ts` is a plain `it`,
 `withoutFingerprints` is gone, a two-build test takes a snapshot holding a `_keeping<Int>` closure
-after the new build drops `_keeping<String>`, and the format moved once.
+after the new build drops `_keeping<String>`, the format moved once, B923's program runs, and no
+instance reference is recognised by schema identity.
 
 ## P7 · Hosting
 
-H1, H2, H3, H5, and H4 once D3 is decided. Accepted when the three hand-written loops are gone in
+H1, H2, H3, H5, H6, H7, and H4 once D3 is decided. Accepted when the three hand-written loops are gone in
 favour of `istalang/host`; the shop starts with an untakeable order present and lists it; a
 payment to a terminated order says it has ended; the six "built `ista`" copies are one kit; and,
 for H4, no program or page holds the `ista const running` idiom.
 
 ## P8 · Test tiers
 
-V1, V2. Starts with a measurement on main, written to `research/test-tiers.md`. Accepted when a
-killed worker fails the run (a test forces one), and `npm run verify` passes in one go, twice.
+V3 first, then V1, V2, V4 from a measurement on main written to `research/test-tiers.md`.
+Accepted when verify in a worktree fails on a change only that worktree holds (FormBuilder and
+biome's typed rules included), a killed worker fails the run (a test forces one), and
+`npm run verify` passes in one go, twice, hosted-app's tests inside their limits.
 
 ## P9 · If without else
 
@@ -93,3 +102,10 @@ hold it, and (D2a) 5180 names reading the fields first when only fields are read
 N1, N2, after every other phase has merged. Accepted when `rg -i istalang` finds only the domain
 `istalang.com` and history under `docs/work/done/`, the package installs and builds as `ista`,
 and `verify` passes.
+
+## P11 · Copies through closures and handles
+
+K4, K5, K6, after P1 and P3. Accepted when the three `invalid-copies-*` conformance files of the
+tracker rows report 5230, FormBuilder's `Form.validate` gets no false 5180, std and the examples
+check and pass their tests with the `clone`s the rule asks for, and `separation-messages.test.ts`
+holds.

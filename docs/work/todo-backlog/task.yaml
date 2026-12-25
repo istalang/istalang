@@ -29,5 +29,9 @@ phases:
     worktree: own
   - id: p10
     title: The name
-    needs: [p1, p2, p3, p4, p5, p6, p7, p8, p9]
+    needs: [p1, p2, p3, p4, p5, p6, p7, p8, p9, p11]
+    worktree: own
+  - id: p11
+    title: Copies through closures and handles
+    needs: [p1, p3]
     worktree: own
