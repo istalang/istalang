@@ -25,7 +25,7 @@ import type { BlockExpression } from '../../compiler/syntax/expressions/index.ts
 import type { Annotatable } from '../../compiler/syntax/items.ts';
 import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { rawStringDelimiter } from '../../compiler/syntax/tokens/index.ts';
-import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { extentIn, fieldChildrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { lineEndAt } from '../../foundation/text/line-map.ts';
 import { huggedValue } from '../expressions/collections.ts';
@@ -123,13 +123,23 @@ function bracedBody(
  * its `}`, which ends the brace's line and no other.
  */
 function keepsBraces(printer: Printer, statement: SyntaxNode, braced: BlockExpression): boolean {
-  const { text } = printer.tree.source;
   const brace = extentIn(printer.tree, braced).end;
   return (
     braced.block.statements.length === 0 ||
     [statement, braced].some((node) => printer.extentOf(node).end > brace) ||
-    printer.commentsIn({ start: brace, end: lineEndAt(text, brace) }).length > 0
+    endsLineWithComment(printer.tree, braced)
   );
+}
+
+/**
+ * Whether a comment ends the line `braced` closes on, after its `}`: the one reason to keep its
+ * braces that the tree and its comments say alone, so placing comments reads it too
+ * (comments/comment-placement.ts) and the two never disagree on it.
+ */
+export function endsLineWithComment(tree: SyntaxTree, braced: SyntaxNode): boolean {
+  const { end } = extentIn(tree, braced);
+  const lineEnd = lineEndAt(tree.source.text, end);
+  return tree.comments.some(({ span }) => span.start >= end && span.start <= lineEnd);
 }
 
 /**

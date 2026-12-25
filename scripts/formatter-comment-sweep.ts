@@ -1,5 +1,5 @@
 /**
- * Every place a comment may be added to every formattable input, formatted twice: the exhaustive
+ * Every place a comment is tried at (`commentPlacesAt`) in every formattable input, formatted twice: the exhaustive
  * form of the property src/formatter/comments/comments-anywhere.test.ts samples. Run by hand, a
  * slice at a time, since the whole of it is over an hour:
  *
@@ -13,6 +13,7 @@ import process from 'node:process';
 import {
   type AddedComment,
   addsOnlyComment,
+  commentPlacesAt,
   formattableInputs,
   roundTripOf,
   withComment,
@@ -20,19 +21,6 @@ import {
 import { splitLines } from '../src/foundation/text/line-map.ts';
 
 const [slice = 0, slices = 1] = process.argv.slice(2).map(Number);
-
-/** The columns a level of indentation takes. */
-const step = 2;
-
-const indentOf = (line: string | undefined): number =>
-  line === undefined ? 0 : line.length - line.trimStart().length;
-
-/** The places a comment is tried at line `line` of `lines`: its end, and a line before it at each depth. */
-function additionsAt(lines: readonly string[], line: number): readonly AddedComment[] {
-  const [own, before] = [indentOf(lines[line]), indentOf(lines[line - 1])];
-  const indents = new Set([0, own, own + step, own + 2 * step, before, before + step]);
-  return [undefined, ...indents].map((indent) => ({ line, indent }));
-}
 
 /** What formatting `text` twice gets wrong; undefined where it formats to a fixed point. */
 function failureOf(text: string): string | undefined {
@@ -57,7 +45,7 @@ const cases = formattableInputs
   .flatMap(({ name, text }) => {
     const lines = splitLines(text);
     return lines
-      .flatMap((_, line) => additionsAt(lines, line))
+      .flatMap((_, line) => commentPlacesAt(lines, line))
       .filter((addition) => addsOnlyComment(text, addition))
       .map((addition) => ({
         name,

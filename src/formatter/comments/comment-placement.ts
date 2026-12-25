@@ -37,9 +37,9 @@ import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf, extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { typeListOf } from '../../compiler/syntax/types/readings.ts';
-import { lineEndAt, startsLine } from '../../foundation/text/line-map.ts';
+import { startsLine } from '../../foundation/text/line-map.ts';
 import { encloses } from '../../foundation/text/span.ts';
-import { bracedBlockOf } from '../layout/bodies.ts';
+import { bracedBlockOf, endsLineWithComment } from '../layout/bodies.ts';
 import {
   type CommentsOf,
   columnOf,
@@ -358,15 +358,13 @@ function closedItem(tree: SyntaxTree, node: SyntaxNode, column: number): SyntaxN
  */
 function lastOfBracedBody(tree: SyntaxTree, item: SyntaxNode): SyntaxNode | undefined {
   const body = parentOf(tree, item);
-  const { text } = tree.source;
-  const { end } = extentIn(tree, item);
-  // A comment ending the line of its `}` keeps the braces (layout/bodies.ts `keepsBraces`), and
-  // then a comment after the block stands after it.
-  const keepsBraces = tree.comments.some(
-    ({ span }) => span.start >= end && span.start <= lineEndAt(text, end),
-  );
-  return body?.kind === 'Block' && body.statements.length === 1 && !keepsBraces
-    ? bracedBlockOf(item)?.block.statements.at(-1)
+  const braced = bracedBlockOf(item);
+  // Braces a comment ending their line keeps stay, and a comment after the block stands after it.
+  return braced !== undefined &&
+    body?.kind === 'Block' &&
+    body.statements.length === 1 &&
+    !endsLineWithComment(tree, braced)
+    ? braced.block.statements.at(-1)
     : undefined;
 }
 

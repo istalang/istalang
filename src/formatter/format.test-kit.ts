@@ -256,8 +256,30 @@ export function saysTheSame(text: string, variant: string, added: readonly strin
   );
 }
 
+/** The columns a level of indentation takes. */
+const indentStep = 2;
+
 const indentOf = (line: string | undefined): number =>
   line === undefined ? 0 : line.length - line.trimStart().length;
+
+/**
+ * Every place a comment is tried at line `line` of `written`: its end, and a line of its own before
+ * it, at the margin, at that line's depth and the line's before, and one and two levels deeper.
+ * The one list the sampled property draws from and the exhaustive sweep goes through
+ * (scripts/formatter-comment-sweep.ts), so neither tries a place the other can't.
+ */
+export function commentPlacesAt(written: readonly string[], line: number): readonly AddedComment[] {
+  const [own, before] = [indentOf(written[line]), indentOf(written[line - 1])];
+  const indents = new Set([
+    0,
+    own,
+    own + indentStep,
+    own + 2 * indentStep,
+    before,
+    before + indentStep,
+  ]);
+  return [undefined, ...indents].map((indent) => ({ line, indent }));
+}
 
 /** A formattable input and a comment added to it. */
 export interface CommentedInput {
@@ -266,9 +288,8 @@ export interface CommentedInput {
 }
 
 /**
- * Every formattable input with a comment added at the end of any of its lines, or on a line of its
- * own before one, at that line's depth, the line's before, deeper or at the margin; only where the
- * comment adds nothing else (`saysTheSame`).
+ * Every formattable input with a comment added at any place of any of its lines
+ * (`commentPlacesAt`); only where the comment adds nothing else (`saysTheSame`).
  */
 export const commentedInputs: fc.Arbitrary<CommentedInput> = fc
   .constantFrom(...formattableInputs)
@@ -276,17 +297,8 @@ export const commentedInputs: fc.Arbitrary<CommentedInput> = fc
     const written = splitLines(text);
     return fc
       .nat({ max: Math.max(written.length - 1, 0) })
-      .chain((line) =>
-        fc
-          .constantFrom<number | undefined>(
-            undefined,
-            0,
-            indentOf(written[line]),
-            indentOf(written[line - 1]),
-            indentOf(written[line]) + 2,
-          )
-          .map((indent) => ({ text, addition: { line, indent } })),
-      );
+      .chain((line) => fc.constantFrom(...commentPlacesAt(written, line)))
+      .map((addition) => ({ text, addition }));
   })
   .filter(({ text, addition }) => addsOnlyComment(text, addition));
 
