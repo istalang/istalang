@@ -61,6 +61,10 @@ fn tableNamed(state: State, name: String) -> Result<TableShape, String>:
     case None: Err(`there is no table ${name}`)
     case found: Ok(found)
 
+fn shapeIn(state: State, name: String) -> TableShape:
+  """The table `name`, which an operation `stepped` took names."""
+  state.find { it.name == name } ?? panic(`The state has no table ${name}.`)
+
 fn unsettled(state: State) -> String?:
   """What a migration can't leave `state` with: a reference that can't hold, between two of its operations as may be."""
   for table in state:

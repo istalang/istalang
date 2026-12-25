@@ -228,8 +228,7 @@ const stuck: Advanced = {
 
 /**
  * Prints how `main`'s live run ended: its logs, then its outcome, if it gives a value, or why it
- * didn't finish; a run
- * in which an instance panicked unheard fails all the same.
+ * didn't finish; a run in which an instance panicked unheard fails all the same.
  */
 function finish(
   { runtime, store, reports, environment, main }: Session,

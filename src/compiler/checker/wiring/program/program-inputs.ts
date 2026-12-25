@@ -55,10 +55,11 @@ export function programInputs(
   program: Program,
   bindings: Bindings,
 ): ProgramInputs {
+  // A module an earlier program had may be gone: what was read of it answers no more.
   const isThere = (module: ModuleId) => program.modules.has(module);
   return {
     ...packageInputs(entries, program),
-    ...treeInputs(entries, program),
+    ...treeInputs(entries, program, isThere),
     stdLiterals: entries.input({ name: 'std literal operations', read: () => program.stdLiterals }),
     itemsOf: entries.input({
       name: 'items of',
@@ -104,12 +105,11 @@ export function programInputs(
 function treeInputs(
   entries: Entries<CheckerNote>,
   program: Program,
+  isThere: (module: ModuleId) => boolean,
 ): Pick<
   ProgramInputs,
   'treeOf' | 'unloadedImportsIn' | 'hasImplementation' | 'bodyOf' | 'holdersOf'
 > {
-  // A module an earlier program had may be gone: what was read of it answers no more.
-  const isThere = (module: ModuleId) => program.modules.has(module);
   return {
     treeOf: entries.input({
       name: 'tree of',

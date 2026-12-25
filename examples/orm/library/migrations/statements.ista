@@ -1,39 +1,41 @@
-# One operation as a database's statements, written when it is applied, from the tables before it. The databases differ
-# here in more than words, in what `alter table` can do, so each has a module of its own.
+# One operation as what a database is asked to do, worked out when it is applied, from the tables before it. The databases
+# differ here in more than words, in what `alter table` can do, so each has a module of its own.
 
+from '../running/transactions' import Tx
+from '../schema/shapes' import TableShape
 from '../sql/creation' import tableSql
 from '../sql/dialects' import Dialect
+from '../sql/errors' import DbError
 from './operations' import Op
 from './postgres' import postgresSql
-from './sqlite' import isUnminded, sqliteSql
-from './state' import State, stepped
+from './sqlite' import sqliteWorks
+from './state' import State
 
-struct Written:
-  """What an operation does: the statements that do it, and the tables after it."""
-  statements: Array<String>
-  after: State
-  # Whether it drops a table whose rows others may refer to, which SQLite answers by deleting those or refusing, unless
-  # it minds no reference meanwhile.
-  unminded: Bool
+enum Work:
+  """One thing done to a database."""
+  Statement(text: String)
+  # A `drop table` on SQLite, which first deletes the table's rows, and with them those referring to them by `on delete
+  # cascade`, or is refused for those referring otherwise: unless SQLite minds no reference meanwhile, which can be said
+  # only before a transaction.
+  Drop(text: String)
+  # Makes sure a table has nothing `table` doesn't say, before a rebuild that would lose it.
+  Known(table: TableShape)
+  # The program's own step.
+  Own(work: sendable live async fn(Tx) -> Result<Unit, DbError>)
 
-fn writtenOf(esc op: Op, before: State, dialect: Dialect) -> Result<Written, String>:
-  """What `op` does to the tables `before`, or why it can't be done. A `Run` has no statement."""
-  const after = stepped(before, op)?
-  const statements = match op:
-    case Run(...): []
+fn worksOf(esc op: Op, before: State, after: State, dialect: Dialect) -> Array<Work>:
+  """What does `op`, which takes the tables `before` to `after`."""
+  match op:
+    case Run(work): [Work.Own(work)]
     case Op.Sql(sqlite, postgres):
-      match dialect:
+      const statements = match dialect:
         case SQLite: sqlite
         case Postgres: postgres
-    case CreateTable(table): tableSql(table, before, dialect)
+      statements.map { Work.Statement(it) }
+    case CreateTable(table):
+      tableSql(table, before, dialect).map { Work.Statement(it) }
     case _:
       match dialect:
-        case SQLite: sqliteSql(op, before, after)
-        case Postgres: postgresSql(op, before, after)
-  Ok(
-    Written{
-      statements
-      after
-      unminded: dialect == Dialect.SQLite and isUnminded(op)
-    }
-  )
+        case SQLite: sqliteWorks(op, before, after)
+        case Postgres:
+          postgresSql(op, before, after).map { Work.Statement(it) }

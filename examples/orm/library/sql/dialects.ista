@@ -10,6 +10,7 @@ from '/std/json' import * as json, Json
 from '/std/time' import Time
 from '../schema/shapes' import ColumnType
 from './catalogs' import Catalog, postgresCatalog, sqliteCatalog
+from './fragments' import quotedText
 
 enum Dialect { SQLite, Postgres }
 
@@ -205,5 +206,5 @@ fn ofJsonText(cell: Json) -> Result<Json, String>:
 # A constant as SQL: text quoted, all else as JSON writes it.
 fn _literal(value: Json) -> String:
   match value:
-    case String as text: `'${text.replaceAll("'", "''")}'`
+    case String as text: quotedText(text)
     case _: json.stringify(value as Json)

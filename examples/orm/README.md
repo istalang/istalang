@@ -107,9 +107,10 @@ ista run migrate -- sql 0001_initial --dialect postgres                    # wha
   reference must be to a table there.
 - **Names are the database's,** `customer_id`, and a migration imports nothing of the app's schema, which goes on changing: a `Run`
   declares the structs it needs. One already applied isn't edited.
-- **On SQLite** most changes of a column rebuild its table: a copy takes its place. An index or a trigger made by a `Sql` goes with
-  the old one, so make it again; drop a view over the table first. Foreign keys are off during such a migration, so nothing cascades
-  in it, and are checked before it is committed.
+- **On SQLite** changing a column rebuilds its table: a copy takes its place. `apply` refuses, naming it, where the table has what no
+  operation of the migrations applied made, since that would be lost: a column added by a `Sql` or by another branch's migration, an
+  index or a trigger. Drop a view over the table first. A migration that rebuilds or drops a table runs with foreign keys off, so
+  nothing cascades in it, and all of them are checked before it is committed; any other runs with them on.
 
 ## What is kept
 

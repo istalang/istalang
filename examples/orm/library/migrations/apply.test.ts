@@ -7,5 +7,6 @@ import { testMigrations } from './apply.test-kit.ts';
 testMigrations({
   name: 'SQLite',
   made: () => sqliteDriver(databasePath()),
+  rebuilds: true,
   unreachable: () => sqliteDriver('/no/such/folder/test.db'),
 });

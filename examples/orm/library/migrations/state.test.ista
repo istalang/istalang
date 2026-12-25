@@ -39,16 +39,16 @@ fn order():
   assertEq(_named([]), Ok([]))
 
 fn disorder():
-  assertEq(_named([_migration("a", ["z"])]), Err("a comes after z, which is no migration."))
-  assertEq(_named([_migration("a", []), _migration("a", [])]), Err("Two migrations are named a."))
+  assertEq(_named([_migration("a", ["z"])]), Err("a comes after z, which is no migration"))
+  assertEq(_named([_migration("a", []), _migration("a", [])]), Err("Two migrations are named a"))
   assertEq(
     _named([_migration("a", []), _migration("b", ["c"]), _migration("c", ["b"])])
-    Err("b, c each come after another of them.")
+    Err("b, c each come after another of them")
   )
   assertEq(
     _named([_migration("a", []), _migration("b", ["a"]), _migration("c", ["a"])])
     Err(
-      "b and c are both last: write a migration after them all, `after: [\"b\", \"c\"]`, with no operations."
+      "b and c are both last: write a migration after them all, `after: [\"b\", \"c\"]`, with no operations"
     )
   )
   assertEq(
@@ -99,7 +99,7 @@ fn _why(...ops: Array<Op>) -> String:
     case Ok(_): "none"
 
 fn _refused(op: Op, why: String):
-  assertEq(_why(op), `2 can't be applied: at its operation 1, ${why}.`)
+  assertEq(_why(op), `2 can't be applied: at its operation 1, ${why}`)
 
 fn refused():
   _refused(Op.CreateTable(_teams), "it would leave two tables named 'teams'")
@@ -175,7 +175,7 @@ fn refused():
 fn waiting():
   assertEq(
     _why(Op.DropTable("teams"))
-    "2 can't end so: users.team_id refers to teams.id, a table that isn't there."
+    "2 can't end so: users.team_id refers to teams.id, a table that isn't there"
   )
   assertEq(_why(Op.DropTable("teams"), Op.CreateTable(_teams)), "none")
   assertEq(_why(Op.DropTable("teams"), Op.DropColumn("users", "team_id")), "none")
@@ -186,7 +186,7 @@ fn waiting():
   }
   assertEq(
     _why(Op.AlterColumn("teams", wide(_id)))
-    "2 can't end so: users.team_id refers to teams.id, which holds another type."
+    "2 can't end so: users.team_id refers to teams.id, which holds another type"
   )
   assertEq(_why(Op.AlterColumn("teams", wide(_id)), Op.AlterColumn("users", wide(_teamId))), "none")
   assertEq(

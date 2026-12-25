@@ -31,6 +31,10 @@ fn sqlName(name: String) -> Sql:
 fn quotedName(name: String) -> String:
   `"${name.replaceAll("\"", "\"\"")}"`
 
+fn quotedText(text: String) -> String:
+  """A text as a constant in SQL: never for a value a program is given, which is a parameter."""
+  `'${text.replaceAll("'", "''")}'`
+
 fn parameter(value: Json, type: ColumnType) -> Sql:
   Sql{parts: [Part.Parameter(value, type)]}
 

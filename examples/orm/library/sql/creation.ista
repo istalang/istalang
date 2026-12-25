@@ -35,12 +35,11 @@ fn _newReferences(before: Array<TableShape>, after: Array<TableShape>) -> Array<
 fn bareTableSql(table: TableShape, dialect: Dialect) -> String:
   """What creates `table` alone, without its indexes."""
   const forms = formsOf(dialect)
-  const isCounted = fn(each: TableColumn): each.generated and each.column.type == ColumnType.Integer
   const columns = [
     for each in table.columns: columnSql(each, dialect) +
-      (if isCounted(each): ` ${forms.counted}` else: "")
+      (if each.isCounted(): ` ${forms.counted}` else: "")
   ]
-  const parts = if table.columns.some(isCounted): columns
+  const parts = if table.columns.some { it.isCounted() }: columns
   else: [...columns, `primary key (${_names(table.primaryKey)})`]
   `create table ${quotedName(table.name)} (${parts.join(", ")})${forms.tableEnd}`
 
@@ -51,7 +50,13 @@ fn indexSql(table: String, index: IndexInfo) -> String:
 fn addReferenceSql(held: HeldReference) -> String:
   """What adds a reference where it is a constraint of its own."""
   const HeldReference{table, column, to} = held
-  `alter table ${quotedName(table)} add constraint ${quotedName(referenceName(table, column))} foreign key (${_names([column])}) ${_refers(to)}`
+  alterTable(
+    table
+    `add constraint ${quotedName(referenceName(table, column))} foreign key (${_names([column])}) ${_refers(to)}`
+  )
+
+fn alterTable(table: String, change: String) -> String:
+  `alter table ${quotedName(table)} ${change}`
 
 fn columnSql(each: TableColumn, dialect: Dialect) -> String:
   """A column as `create table` and `add column` define it, but for what counts it."""

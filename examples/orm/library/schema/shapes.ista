@@ -40,6 +40,10 @@ struct TableColumn:
   default: Json = none
   references: Reference? = none
 
+fn isCounted(self: TableColumn) -> Bool:
+  """Whether the database numbers its rows by it."""
+  self.generated and self.column.type == ColumnType.Integer
+
 struct IndexInfo { columns: Array<String>, unique: Bool = false }
 
 struct TableShape:

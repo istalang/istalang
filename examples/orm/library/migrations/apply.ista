@@ -16,7 +16,9 @@ from '../sql/dialects' import formsOf
 from '../sql/errors' import DbError, spelled
 from './applied' import appliedIn, createApplied, recordApplied
 from './operations' import Migration
-from './plan' import Plan, planOf, stateAfter, Work
+from './plan' import isUnminded, planOf, stateAfter
+from './sqlite' import unknownIn
+from './statements' import Work
 
 enum _Turn:
   Applied(name: String)
@@ -44,8 +46,8 @@ live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn,
     case None: return Ok(_Turn.Done)
     case found: found
   const before = stateAfter(migrations.filter { it.name in has })?
-  const plan = planOf(next, before, db.dialect)?
-  if plan.unminded:
+  const plan = clone(planOf(next, before, db.dialect)?)
+  if isUnminded(plan):
     _ = _said(await execute(tx.session, "pragma foreign_keys = off", []))?
   _said(await tx.begin())?
   if formsOf(db.dialect).migrationLock is String as lock:
@@ -55,27 +57,33 @@ live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn,
   if known == none: _said(await createApplied(tx))?
   match await _done(tx, plan):
     case Err(why):
-      return Err(`${next.name} failed, and nothing of it is applied: ${why}.`)
+      return Err(`${next.name} failed, and nothing of it is applied: ${why}`)
     case Ok(...): ()
   _said(await recordApplied(tx, next.name))?
   match await tx.commit():
     case Ok(...): Ok(_Turn.Applied(next.name))
     case Err(error):
-      Err(`${next.name} failed as it was committed: ${spelled(error)}.`)
+      Err(`${next.name} failed as it was committed: ${spelled(error)}`)
 
-live async fn _done(tx: Tx, plan: Plan) -> Result<Unit, String>:
-  for each in plan.works:
+live async fn _done(tx: Tx, works: Array<Work>) -> Result<Unit, String>:
+  for each in works:
     match each:
-      case Statement(text):
+      case Statement(text) | Drop(text):
         if await execute(tx.session, text, []) is Err(error):
           return Err(`${spelled(error)}, at ${text}`)
+      case Known(table):
+        const unknown = _said(await unknownIn(tx, table))?
+        if unknown.length() > 0:
+          return Err(
+            `${table.name} has what no operation of the migrations applied made (${unknown.join(", ")}), and rebuilding it would lose that; apply the migration that adds a column, or drop it, and drop an index or a trigger by a Sql before and make it again after`
+          )
       case Own(work):
         if await work(tx.lent()) is Err(error):
           return Err(spelled(error))
         # One it ignored is the transaction's all the same.
         if failureOf(tx.session) is DbError as error:
           return Err(spelled(error))
-  if plan.unminded:
+  if isUnminded(works):
     const Answer{rows} = _said(await execute(tx.session, "pragma foreign_key_check", []))?
     if rows.length() > 0:
       return Err(
@@ -86,4 +94,4 @@ live async fn _done(tx: Tx, plan: Plan) -> Result<Unit, String>:
 fn _said<T>(result: Result<T, DbError>) -> Result<T, String>:
   match result:
     case Ok(value): Ok(value)
-    case Err(error): Err(`${spelled(error)}.`)
+    case Err(error): Err(spelled(error))

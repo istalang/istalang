@@ -1,63 +1,78 @@
 # What an operation is on SQLite, whose `alter table` renames, and adds or drops a plain column. For the rest a table is
 # rebuilt: one of the new shape is made beside it, given its rows, and takes its place and its name.
 #
-# - Dropping a table deletes its rows first, and with them the rows referring to them by `on delete cascade`, or is
-#   refused for those referring otherwise; and turning that off within a transaction does nothing. So a migration with an
-#   operation that drops one, `isUnminded`, is run minding no reference, all of them checked at its end (apply.ista).
-# - Every operation that may rebuild counts, whether it does or not: it must be known before the transaction begins.
+# - A rebuild gives the new table what replaying the migrations says the old one has, so it is first asked whether it has
+#   more: a column of a `Sql`, or of a migration of another branch the database was given, would go with its values, and an
+#   index or a trigger with it. A view over it has the rename fail.
 # - An index's name follows its columns', and no statement renames one, so it is made again.
-# - An index or a trigger of a `Sql` operation goes with the old table; a view over it has the rename fail.
+# - A name that changes its case alone is one already taken, so a table goes by another on the way.
 
-from '../sql/creation' import bareTableSql, columnSql, defaultSql, indexSql
+from '../running/transactions' import Performed, Tx
+from '../sql/cells' import ResultColumn, ResultType
+from '../sql/creation' import alterTable, bareTableSql, columnSql, defaultSql, indexSql
 from '../sql/dialects' import Dialect, formsOf
-from '../sql/fragments' import quotedName
+from '../sql/errors' import DbError
+from '../sql/fragments' import joined, parameter, quotedName, quotedText, sqlText
 from '../schema/shapes' import (
   columnNamed, ColumnType, IndexInfo, indexName, TableColumn
   TableShape
 )
 from './operations' import Op
-from './state' import State
+from './state' import shapeIn, State
+from './statements' import Work
 
-fn isUnminded(op: Op) -> Bool:
+fn sqliteWorks(op: Op, before: State, after: State) -> Array<Work>:
+  """What does `op`, which takes the tables `before` to `after`."""
   match op:
-    case DropTable(...) | AddColumn(...) | DropColumn(...) | AlterColumn(...):
-      true
-    case _: false
-
-fn sqliteSql(op: Op, before: State, after: State) -> Array<String>:
-  """The statements of `op`, which takes the tables `before` to `after`."""
-  match op:
-    case DropTable(table): [`drop table ${quotedName(table)}`]
-    case RenameTable(from, to): [
-      _alter(from, `rename to ${quotedName(to)}`)
-      ..._reindexed(_shape(before, from), _shape(after, to))
-    ]
-    case AddColumn(table, column):
+    case DropTable(table): [Work.Drop(`drop table ${quotedName(table)}`)]
+    case AddColumn(
+      table
+      column
+    ) if column.generated or (column.references != none and column.default != none):
       # `add column` takes no moment as a default, nor one for a column that refers to another.
-      if column.generated or (column.references != none and column.default != none):
-        _rebuilt(_shape(before, table), _shape(after, table))
-      else: [_alter(table, `add column ${columnSql(column, Dialect.SQLite)}`)]
-    case DropColumn(table, column):
-      const was = _shape(before, table)
+      _rebuilt(shapeIn(before, table), shapeIn(after, table))
+    case DropColumn(
+      table
+      column
+    ) if shapeIn(before, table).columnNamed(column)?.references != none:
       # `drop column` takes none that refers to another.
-      if was.columnNamed(column)?.references != none:
-        _rebuilt(was, _shape(after, table))
-      else: [
-        ...was.indexes.filter { column in it.columns }.map { _dropIndexSql(table, it) }
-        _alter(table, `drop column ${quotedName(column)}`)
-      ]
-    case RenameColumn(table, from, to): [
-      _alter(table, `rename column ${quotedName(from)} to ${quotedName(to)}`)
-      ..._reindexed(_shape(before, table), _shape(after, table))
-    ]
+      _rebuilt(shapeIn(before, table), shapeIn(after, table))
     case AlterColumn(table, _):
-      _rebuilt(_shape(before, table), _shape(after, table))
+      _rebuilt(shapeIn(before, table), shapeIn(after, table))
+    case _: _inPlace(op, before, after).map { Work.Statement(it) }
+
+fn _inPlace(op: Op, before: State, after: State) -> Array<String>:
+  match op:
+    case RenameTable(from, to): [
+      ...if from.toLowerCase() == to.toLowerCase(): [
+        alterTable(from, `rename to ${quotedName(_passing(to))}`)
+        alterTable(_passing(to), `rename to ${quotedName(to)}`)
+      ]
+      else: [alterTable(from, `rename to ${quotedName(to)}`)]
+      ..._reindexed(shapeIn(before, from), shapeIn(after, to))
+    ]
+    case AddColumn(table, column): [
+      alterTable(table, `add column ${columnSql(column, Dialect.SQLite)}`)
+    ]
+    case DropColumn(table, column): [
+      ...shapeIn(before, table).indexes.filter { column in it.columns }.map {
+        _dropIndexSql(table, it)
+      }
+      alterTable(table, `drop column ${quotedName(column)}`)
+    ]
+    case RenameColumn(table, from, to): [
+      alterTable(table, `rename column ${quotedName(from)} to ${quotedName(to)}`)
+      ..._reindexed(shapeIn(before, table), shapeIn(after, table))
+    ]
     case AddIndex(table, index): [indexSql(table, index)]
     case DropIndex(table, index): [_dropIndexSql(table, index)]
     case _: []
 
-fn _rebuilt(esc was: TableShape, now: TableShape) -> Array<String>:
-  const made = `_orm_new_${now.name}`
+# The name a table has on its way to the name `to`.
+fn _passing(to: String) -> String: `_orm_new_${to}`
+
+fn _rebuilt(esc was: TableShape, now: TableShape) -> Array<Work>:
+  const made = _passing(now.name)
   const (old, new) = (quotedName(was.name), quotedName(made))
   const kept = now.columns.filter { was.columnNamed(it.column.name) != none }
   const names = kept.map { quotedName(it.column.name) }.join(", ")
@@ -66,15 +81,23 @@ fn _rebuilt(esc was: TableShape, now: TableShape) -> Array<String>:
       case None: "null"
       case from: _carried(from, each)
   )
-  [
+  const areCounted = [was, now].every(fn each: each.columns.some { it.isCounted() })
+  const carriedCount = if areCounted: _counting(was.name, made)
+  else: []
+  const filled = [
     bareTableSql(TableShape{...now, name: made}, Dialect.SQLite)
     `insert into ${new} (${names}) select ${values.join(", ")} from ${old}`
-    ...if _isCounted(was) and _isCounted(now):
-      _counting(was.name, made)
-    else: []
-    `drop table ${old}`
-    _alter(made, `rename to ${old}`)
+    ...carriedCount
+  ]
+  const placed = [
+    alterTable(made, `rename to ${old}`)
     ...now.indexes.map(fn each: indexSql(now.name, each))
+  ]
+  [
+    Work.Known(was)
+    ...filled.map { Work.Statement(it) }
+    Work.Drop(`drop table ${old}`)
+    ...placed.map { Work.Statement(it) }
   ]
 
 # The value of the column `from` as `to` holds it.
@@ -91,14 +114,11 @@ fn _carried(from: TableColumn, to: TableColumn) -> String:
 
 # What has the table `to` count on from where `from` was, so that no id once used comes back.
 fn _counting(from: String, to: String) -> Array<String>:
-  const (was, now) = (_text(from), _text(to))
+  const (was, now) = (quotedText(from), quotedText(to))
   [
     `delete from sqlite_sequence where name = ${now}`
     `insert into sqlite_sequence (name, seq) select ${now}, seq from sqlite_sequence where name = ${was}`
   ]
-
-fn _isCounted(table: TableShape) -> Bool:
-  table.columns.some { it.generated and it.column.type == ColumnType.Integer }
 
 fn _reindexed(was: TableShape, now: TableShape) -> Array<String>:
   [
@@ -112,11 +132,22 @@ fn _reindexed(was: TableShape, now: TableShape) -> Array<String>:
 fn _dropIndexSql(table: String, index: IndexInfo) -> String:
   `drop index ${quotedName(indexName(table, index))}`
 
-fn _alter(table: String, change: String) -> String:
-  `alter table ${quotedName(table)} ${change}`
-
-fn _text(value: String) -> String:
-  `'${value.replaceAll("'", "''")}'`
-
-fn _shape(state: State, name: String) -> TableShape:
-  state.find { it.name == name } ?? panic(`The state has no table ${name}.`)
+live async fn unknownIn(tx: Tx, table: TableShape) -> Result<Array<String>, DbError>:
+  """The columns, indexes and triggers the database's table has and `table` doesn't say."""
+  const name = parameter(table.name, ColumnType.Text)
+  const columns = sqlText("select 'column ' || name from pragma_table_xinfo(") + name + sqlText(")")
+  const others = sqlText("select type || ' ' || name from sqlite_schema where type in ('index', 'trigger') and sql is not null and tbl_name = ") + name
+  const asked = joined([columns, others], " union all ")
+  const Performed{rows} = (
+    await tx.perform<{ part: String }>(asked, [
+      ResultColumn{
+        name: "part"
+        type: ResultType.Value(ColumnType.Text)
+      }
+    ])
+  )?
+  const known = [
+    ...table.columns.map { `column ${it.column.name}` }
+    ...table.indexes.map { `index ${indexName(table.name, it)}` }
+  ]
+  Ok(rows.map { it.part }.filter { it not in known })

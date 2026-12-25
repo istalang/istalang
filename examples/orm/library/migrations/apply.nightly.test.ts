@@ -9,6 +9,7 @@ const server = await postgresServer();
 testMigrations({
   name: 'Postgres',
   made: () => server.newDriver(),
+  rebuilds: false,
   // Nothing listens on the port no server may take.
   unreachable: () => postgresDriver('postgres://postgres@localhost:1/none'),
 });

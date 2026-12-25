@@ -110,6 +110,23 @@ live async fn branchB() -> Result<Unit, String>: await _apply([_first, _onB])
 live async fn merged() -> Result<Unit, String>:
   await _apply([_first, _onA, _onB, _second("0003_merged", [], ["0002_a", "0002_b"])])
 
+# The other branch alone, where the database was given this one's: its column is one no operation here made.
+live async fn switched() -> Result<Unit, String>: await _apply([_first, _onA])
+
+# A column, an index or a trigger of one's own, on a table SQLite rebuilds.
+live async fn beside(sql: String) -> Result<Unit, String>:
+  await _apply([_first, _second("0002_beside", [_both(sql), Op.AlterColumn("people", _of("name", ColumnType.Text, optional: true))])])
+
+# Deletes a person beside an operation done in place, so what refers to them goes as ever.
+live async fn cascading() -> Result<Unit, String>:
+  await _apply([_first, _second("0002_cascading", [
+    Op.AddColumn("teams", _of("motto", ColumnType.Text, optional: true))
+    _both("delete from people where name = 'bo'")
+  ])])
+
+live async fn recased() -> Result<Unit, String>:
+  await _apply([_first, _second("0002_recased", [Op.RenameTable("people", "People"), Op.RenameColumn("People", "name", "Name")])])
+
 const _uncounted = _second("0002_uncounted", [Op.AlterColumn("people", TableColumn{..._id, generated: false})])
 const _recounted = _second("0003_recounted", [Op.AlterColumn("people", _id)], ["0002_uncounted"])
 live async fn recounted() -> Result<Unit, String>: await _apply([_first, _uncounted, _recounted])
@@ -160,12 +177,14 @@ interface MigratedOf {
   readonly name: string;
   /** A new, empty database. */
   readonly made: () => Driver | Promise<Driver>;
+  /** Whether it changes most columns by making their table again. */
+  readonly rebuilds: boolean;
   /** One that can't be reached. */
   readonly unreachable: () => Driver;
 }
 
 /** Declares the tests of migrations applied to a database `made` gives. */
-export function testMigrations({ name, made, unreachable }: MigratedOf): void {
+export function testMigrations({ name, made, rebuilds, unreachable }: MigratedOf): void {
   let driver: Driver;
   beforeEach(async () => {
     driver = await made();
@@ -250,6 +269,17 @@ export function testMigrations({ name, made, unreachable }: MigratedOf): void {
       },
     );
 
+    it('delete with a row those that refer to it by cascade, beside a column added', async () => {
+      expect(await start('cascading')).toEqual(ok());
+      expect(await asked('select id from notes')).toEqual([[1n]]);
+    });
+
+    it('rename a table and a column by their case alone', async () => {
+      expect(await start('recased')).toEqual(ok());
+      expect(await asked('select "Name" from "People" order by 1')).toEqual([['ada'], ['bo']]);
+      expect(await asked('select id from notes order by id')).toEqual([[1n], [2n]]);
+    });
+
     it('of a branch merged keep the columns the other branch added', async () => {
       expect(await start('branchB')).toEqual(ok());
       expect(await start('merged')).toEqual(ok());
@@ -257,6 +287,25 @@ export function testMigrations({ name, made, unreachable }: MigratedOf): void {
         ['ada', '?'],
         ['bo', '?'],
       ]);
+    });
+  });
+
+  describe(`a table that has more than its migrations say, on ${name}`, () => {
+    it.each([
+      ['column extra', "alter table people add column extra text default 'precious'"],
+      ['index own', "create index own on people (name) where name <> ''"],
+    ])('keeps its %s', async (what, sql) => {
+      expect(await start('beside', sql)).toEqual(rebuilds ? err(`(${what})`) : ok());
+      // Refused whole, so the statement making it is undone too; on its own, it is kept.
+      await asked(sql).catch(() => undefined);
+      expect(await start('switched')).toEqual(rebuilds ? err(`(${what})`) : ok());
+      expect(await people()).toEqual([['ada'], ['bo']]);
+    });
+
+    it("keeps a column of another branch's", async () => {
+      await start('branchB');
+      expect(await start('switched')).toEqual(rebuilds ? err('(column nick)') : ok());
+      expect(await asked('select distinct nick from people')).toEqual([['?']]);
     });
   });
 

@@ -1,24 +1,12 @@
 # What applying a migration does, worked out before anything is run, so that `sql` prints what `apply` runs, and so that
 # a migration that can't be applied is refused with nothing done.
 
-from '../running/transactions' import Tx
 from '../sql/dialects' import Dialect
-from '../sql/errors' import DbError
 from './library' import libraryMigrations, libraryPrefix
-from './operations' import Migration, Op
+from './operations' import Migration
 from './order' import ordered
 from './state' import State, stepped, unsettled
-from './statements' import writtenOf
-
-enum Work:
-  Statement(text: String)
-  # The program's own.
-  Own(work: sendable live async fn(Tx) -> Result<Unit, DbError>)
-
-struct Plan:
-  works: Array<Work>
-  # Whether SQLite must mind no reference as it runs (statements.ista).
-  unminded: Bool
+from './statements' import Work, worksOf
 
 fn withLibrary(migrations: Array<Migration>) -> Result<Array<Migration>, String>:
   """The library's migrations and then `migrations`, in the order they are applied; or what is wrong with them."""
@@ -37,25 +25,26 @@ fn stateAfter(migrations: Array<Migration>) -> Result<State, String>:
         case Ok(next): next
         case Err(why): return Err(_refused(each, i, why))
     if unsettled(state) is String as why:
-      return Err(`${each.name} can't end so: ${why}.`)
+      return Err(`${each.name} can't end so: ${why}`)
   Ok(state)
 
-fn planOf(migration: Migration, before: State, dialect: Dialect) -> Result<Plan, String>:
-  """What applying `migration` to the tables `before` does."""
+fn planOf(migration: Migration, before: State, dialect: Dialect) -> Result<Array<Work>, String>:
+  """What applying `migration` to the tables `before` does, in order."""
   let state = before
   let works: Array<Work> = []
-  let unminded = false
   for i in 0..migration.ops.length():
     const op = migration.ops[i]
-    match writtenOf(op, state, dialect):
+    match stepped(state, clone(op)):
       case Err(why): return Err(_refused(migration, i, why))
-      case Ok(written):
-        for text in written.statements:
-          works.push(Work.Statement(text))
-        if op is Run(work): works.push(Work.Own(work))
-        unminded = unminded or written.unminded
-        state = written.after
-  Ok(Plan{works, unminded})
+      case Ok(after):
+        for work in worksOf(op, state, after, dialect):
+          works.push(work)
+        state = after
+  Ok(works)
+
+fn isUnminded(works: Array<Work>) -> Bool:
+  """Whether SQLite must mind no reference as it does `works`, and check them all at their end."""
+  works.some { it is Drop(...) }
 
 fn _refused(migration: Migration, position: Int, why: String) -> String:
-  `${migration.name} can't be applied: at its operation ${position + 1}, ${why}.`
+  `${migration.name} can't be applied: at its operation ${position + 1}, ${why}`

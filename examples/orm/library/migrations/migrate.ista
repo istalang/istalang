@@ -7,7 +7,7 @@ from '../sql/dialects' import Dialect
 from './apply' import apply
 from './files' import filesIn, print
 from './operations' import Migration
-from './plan' import planOf, stateAfter, withLibrary, Work
+from './plan' import isUnminded, planOf, stateAfter, withLibrary
 
 const _usage = "Say what to do: `apply`, or `sql <migration> --dialect sqlite|postgres`"
 
@@ -38,15 +38,17 @@ live fn _requireListed(migrations: Array<Migration>):
 fn _sqlOf(all: Array<Migration>, name: String, dialect: Dialect) -> Result<Array<String>, String>:
   const place = all.map { it.name }.indexOf(name)
   if place < 0:
-    return Err(`There is no migration ${name}: they are ${all.map { it.name }.join(", ")}.`)
-  const plan = planOf(all[place], stateAfter(all[0..place])?, dialect)?
-  const lines = plan.works.map {
+    return Err(`There is no migration ${name}: they are ${all.map { it.name }.join(", ")}`)
+  const works = planOf(all[place], stateAfter(all[0..place])?, dialect)?
+  const lines = works.map {
     match it:
-      case Statement(text): `${text};`
+      case Statement(text) | Drop(text): `${text};`
+      case Known(table):
+        `-- Refused here if ${table.name} has a column, an index or a trigger no operation made.`
       case Own(_): "-- Here a step of the program's own runs."
   }
   const unminded = "-- Foreign keys are off as it runs, and checked before it is committed."
-  Ok(if plan.unminded: [unminded, ...lines] else: lines)
+  Ok(if isUnminded(works): [unminded, ...lines] else: lines)
 
 fn _dialectNamed(name: String) -> Dialect:
   match name:
@@ -58,4 +60,4 @@ fn _dialectNamed(name: String) -> Dialect:
 fn _orStop<T>(result: Result<T, String>) -> T:
   match result:
     case Ok(value): value
-    case Err(why): panic(why)
+    case Err(why): panic(`${why}.`)

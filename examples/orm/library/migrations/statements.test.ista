@@ -3,7 +3,8 @@ from '/std/testing' import assertEq, Suite, Test, test
 from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
 from '../sql/dialects' import Dialect
 from './operations' import Op
-from './statements' import writtenOf
+from './state' import stepped
+from './statements' import Work, worksOf
 
 @Suite{"an operation's SQL"}
 fn statementsSuite() -> Array<Test>: [
@@ -79,6 +80,7 @@ fn statementsSuite() -> Array<Test>: [
     _assertWritten(
       Op.AddColumn("users", _joined)
       [
+        "known users"
         "create table \"_orm_new_users\" (\"id\" integer not null primary key autoincrement, \"email\" text not null, \"age\" integer, \"team_id\" integer references \"teams\" (\"id\"), \"at\" integer not null default (cast(round(unixepoch('subsec') * 1000) as integer))) strict"
         "insert into \"_orm_new_users\" (\"id\", \"email\", \"age\", \"team_id\") select \"id\", \"email\", \"age\", \"team_id\" from \"users\""
         "delete from sqlite_sequence where name = '_orm_new_users'"
@@ -104,6 +106,7 @@ fn statementsSuite() -> Array<Test>: [
     _assertWritten(
       Op.DropColumn("users", "team_id")
       [
+        "known users"
         "create table \"_orm_new_users\" (\"id\" integer not null primary key autoincrement, \"email\" text not null, \"age\" integer) strict"
         "insert into \"_orm_new_users\" (\"id\", \"email\", \"age\") select \"id\", \"email\", \"age\" from \"users\""
         "delete from sqlite_sequence where name = '_orm_new_users'"
@@ -155,6 +158,7 @@ fn statementsSuite() -> Array<Test>: [
     _assertWritten(
       Op.AlterColumn("users", _of("age", ColumnType.Text, default: "it's"))
       [
+        "known users"
         "create table \"_orm_new_users\" (\"id\" integer not null primary key autoincrement, \"email\" text not null, \"age\" text not null default 'it''s', \"team_id\" integer references \"teams\" (\"id\")) strict"
         "insert into \"_orm_new_users\" (\"id\", \"email\", \"age\", \"team_id\") select \"id\", \"email\", coalesce(cast(\"age\" as text), 'it''s'), \"team_id\" from \"users\""
         "delete from sqlite_sequence where name = '_orm_new_users'"
@@ -176,6 +180,7 @@ fn statementsSuite() -> Array<Test>: [
     _assertWritten(
       Op.AlterColumn("users", _of("team_id", ColumnType.Integer, optional: true))
       [
+        "known users"
         "create table \"_orm_new_users\" (\"id\" integer not null primary key autoincrement, \"email\" text not null, \"age\" integer, \"team_id\" integer) strict"
         "insert into \"_orm_new_users\" (\"id\", \"email\", \"age\", \"team_id\") select \"id\", \"email\", \"age\", \"team_id\" from \"users\""
         "delete from sqlite_sequence where name = '_orm_new_users'"
@@ -195,6 +200,7 @@ fn statementsSuite() -> Array<Test>: [
         TableColumn{..._id, generated: false}
       )
       [
+        "known teams"
         "create table \"_orm_new_teams\" (\"id\" integer not null, primary key (\"id\")) strict"
         "insert into \"_orm_new_teams\" (\"id\") select \"id\" from \"teams\""
         "drop table \"teams\""
@@ -277,10 +283,16 @@ const _joined = TableColumn:
     optional: false
   generated: true
 
-fn _assertWritten(esc op: Op, sqlite: Array<String>, postgres: Array<String>):
-  assertEq((_said(clone(op), Dialect.SQLite), _said(op, Dialect.Postgres)), (sqlite, postgres))
+fn _assertWritten(op: Op, sqlite: Array<String>, postgres: Array<String>):
+  assertEq((_said(op, Dialect.SQLite), _said(op, Dialect.Postgres)), (sqlite, postgres))
 
-fn _said(esc op: Op, dialect: Dialect) -> Array<String>:
-  match writtenOf(op, _before, dialect):
-    case Ok(written): written.statements
+fn _said(op: Op, dialect: Dialect) -> Array<String>:
+  match stepped(_before, clone(op)):
     case Err(why): [why]
+    case Ok(after):
+      worksOf(clone(op), _before, after, dialect).map {
+        match it:
+          case Statement(text) | Drop(text): text
+          case Known(table): `known ${table.name}`
+          case Own(_): "own"
+      }
