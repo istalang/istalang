@@ -26,7 +26,7 @@ examples/orm/
     statements/   sources (table, query, join), query, insert, update (and its Patch), delete
     running/      Database, Tx, once-only writes
     migrations/   operations, state, their SQL, `migrate` and its commands
-    host/         TypeScript, all of it: `database.ts` (the seam's externs), `environment.ts` (them over `DATABASE_URL`), sqlite/, postgres/, `files.ts` (read, write, list, print)
+    host/         TypeScript, all of it: `database.ts` (the seam's externs), `environment.ts` (them over `DATABASE_URL`), sqlite/, postgres/, `files.ts` (list, write, print)
   shop/           a small app using it: its schema, `migrate.ista`, `migrations/` and one durable workflow
 ```
 
@@ -347,8 +347,8 @@ from './schema' import schema
 live async fn main(args: Array<String>): await migrate(schema, migrations, args)
 ```
 
-It is run as `ista run migrate -- generate` (§8.3). TypeScript gives it only the driver (§6) and three externs: read a text file,
-write one, list a folder. What it refuses, or fails at, panics with the message, so the exit code says so.
+It is run as `ista run migrate -- generate` (§8.3). TypeScript gives it only the driver (§6) and three externs: list a folder,
+write a module, print a line. Nothing reads a file: `all.ista` is written anew from the migrations the program has. What it refuses, or fails at, panics with the message, so the exit code says so.
 
 - **`generate [--name x]`** opens no database, nor reads the extern `db`. It compares the state after every migration with the
   schema and writes the next file and `all.ista`. Ista writes the source in any layout, and `files.ts` lays it out with the
@@ -356,6 +356,7 @@ write one, list a folder. What it refuses, or fails at, panics with the message,
   - **Nothing is guessed.** Names are all it compares, so a table or column gone while another is new may be a rename. It refuses,
     naming them, until each is said: `--rename users.team_id=squad_id`, `--rename users=people`, or `--drop users.team_id`. Anything
     dropped needs its `--drop`, so losing data is asked where the file is made and reviewed, not where it is applied.
+  - A table's primary key can't change: no operation does it.
   - A new required column needs `@DefaultValue`, and a changed type must be one that loses nothing (`Bool` to `Int`, `Int` to `Decimal` or `String`, `Decimal` to `String`); for others it
     refuses, and says to write a `Run` between two migrations.
   - **`--check`** writes nothing, and fails where it would have written.
@@ -369,11 +370,12 @@ write one, list a folder. What it refuses, or fails at, panics with the message,
     runs `foreign_key_check` before the commit, and turns them on after. It refuses to rebuild a table holding a column, an index or a trigger no applied
     operation made (a `Sql`'s, a hand's), since the rebuilt one would lack it.
   - **`--baseline 0001_initial`** records that migration and those before it as applied, running nothing, where the database is what
-    they give. It refuses with the differences `check` would list.
+    they give. It refuses with the differences `check` would list. The library's own are recorded only where its tables are there, as
+    they should be; the next `apply` makes them where none is.
 - **One comparison:** `differences(has, wants)` of two states, a `Schema` giving its own. `generate` makes operations of what it
   finds; `check` and `--baseline` print it.
 - **`check`** reads the database's own tables (`describe`, by the dialect table) and lists what differs from the state after the
-  migrations it applied, with the migrations still to apply. A difference fails it. A table no migration knows is listed and fails
+  migrations it applied, with the migrations still to apply. A difference fails it, and so does a migration the program doesn't have. A table no migration knows is listed and fails
   nothing. Defaults aren't compared, each database rewriting them its way. A text column not `collate "C"`, or a table not `strict`,
   is a warning saying which rule of §4 is lost, so an older database can be taken on.
 - **`sql 0002_age --dialect postgres`** prints what `apply` would run, a `Run` as a comment.

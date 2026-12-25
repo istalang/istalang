@@ -124,3 +124,8 @@ Both are on `main` too, and the ORM needs neither, so nothing was done. Repros i
 - **A lambda returning a lambda,** passed through a generic function that gives it back (`one(1, same fn(b): fn(n: Int): b * n)`), is refused with a wrong error. Passed directly, it works.
 - **A list of many untyped lambdas checks slowly:** 50 take about a second, 100 six, 200 a minute. Writing each result type, `fn(x: Int) -> Int: …`, avoids it.
 - **For you:** a task of their own each, or let be?
+
+## A table's primary key can't be changed by a migration
+
+- **Decided:** `generate` refuses it, saying so. SQLite rebuilds the table for it and Postgres must drop every reference to it first, so v1 leaves it to a hand-written `Sql`.
+- **Where:** `design.md` §7, P5b.
