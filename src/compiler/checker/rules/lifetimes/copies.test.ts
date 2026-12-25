@@ -396,3 +396,35 @@ fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):
     expect(copiesOf(main, 'add')).toContain('keeps row in xs');
   });
 });
+
+describe('a result read out of state (proposal 25B, rule 2)', () => {
+  const held = `struct Order { lines: Array<Int> }
+shared struct Box { order: Order }
+struct Wrapped { box: Box, rows: Array<Array<Int>> }
+`;
+
+  it('is said of a value read behind a handle the input is, or holds as a part', () => {
+    const main = `${held}fn ofBox(b: Box) -> Order: b->order
+fn ofWrapped(w: Wrapped) -> Order: w.box->order`;
+    expect(copiesOf(main, 'ofBox')).toEqual(['result reachedBy b, of its state']);
+    expect(copiesOf(main, 'ofWrapped')).toEqual(['result reachedBy w, of its state']);
+  });
+
+  it('is not said of an item the input holds itself, whatever handles it holds beside', () => {
+    const main = `${held}fn rowOf(w: Wrapped) -> Array<Int>: w.rows[0]
+fn boxOf(w: Wrapped) -> Box: w.box`;
+    expect(copiesOf(main, 'rowOf')).toEqual(['result reachedBy w']);
+    expect(copiesOf(main, 'boxOf')).toEqual(['result aliases w']);
+  });
+
+  it('is said through the callers returning it, and through a closure calling what it captured', () => {
+    const main = `${held}fn ofBox(b: Box) -> Order: b->order
+fn outer(w: Wrapped) -> Order: ofBox(w.box)
+fn nested<T>(body: fn() -> T) -> T:
+  const run = fn(): body()
+  run()
+fn throughAClosure(b: Box) -> Order: nested(fn(): b->order)`;
+    expect(copiesOf(main, 'outer')).toEqual(['result reachedBy w, of its state']);
+    expect(copiesOf(main, 'throughAClosure')).toEqual(['result reachedBy b, of its state']);
+  });
+});
