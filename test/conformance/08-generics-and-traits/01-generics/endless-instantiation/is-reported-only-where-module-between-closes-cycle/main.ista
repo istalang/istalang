@@ -1,0 +1,4 @@
+# is reported only in the module whose witness closes a cycle, not where it grows or is started
+from './mid' import Counter
+from './lib' import run
+live async fn main() -> Int: run(Counter{n: 1}, 1)
