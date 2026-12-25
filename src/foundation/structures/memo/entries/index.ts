@@ -49,6 +49,7 @@ import { SequenceMemo, strongly } from '../index.ts';
 import {
   type Entry,
   type Input,
+  type InputOptions,
   type InputRead,
   isMember,
   isTakeable,
@@ -93,20 +94,6 @@ export interface EntryTable<Note, Key, Value, Context = void> {
    * reaches: how a caller reading many entries reads each note once.
    */
   readonly unwalkedNotes: (key: Key, walked: WalkedEntries) => readonly Note[];
-}
-
-/** A named read of what a revision is computed over, recorded in the entry computing now. */
-interface InputOptions<Args extends readonly unknown[], Value> {
-  /** Unique among a revision's inputs: a later revision replays this one's reads by it. */
-  readonly name: string;
-  readonly read: (...args: Args) => Value;
-  /** Whether a later revision's answer equals this one's; identity unless given. */
-  readonly equal?: Equality<Value>;
-  /**
-   * Whether this revision has what the arguments name, always unless given: an earlier read of what
-   * it lacks answers otherwise now, and isn't asked of `read`, which only takes what is there.
-   */
-  readonly isThere?: (...args: Args) => boolean;
 }
 
 /** What a revision is made from. */

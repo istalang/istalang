@@ -34,6 +34,20 @@ export interface Table<Note> {
   readonly entries: Map<unknown, Entry<Note>>;
 }
 
+/** A named read of what a revision is computed over, recorded in the entry computing now. */
+export interface InputOptions<Args extends readonly unknown[], Value> {
+  /** Unique among a revision's inputs: a later revision replays this one's reads by it. */
+  readonly name: string;
+  readonly read: (...args: Args) => Value;
+  /** Whether a later revision's answer equals this one's; identity unless given. */
+  readonly equal?: Equality<Value>;
+  /**
+   * Whether this revision has what the arguments name, always unless given: an earlier read of what
+   * it lacks answers otherwise now, and isn't asked of `read`, which only takes what is there.
+   */
+  readonly isThere?: (...args: Args) => boolean;
+}
+
 export interface Input {
   readonly read: (...args: readonly unknown[]) => unknown;
   readonly equal: Equality<unknown>;
