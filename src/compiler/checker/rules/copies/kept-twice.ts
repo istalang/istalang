@@ -10,6 +10,7 @@
  * - **A holder is a value of the flow,** whatever made it: the root a call keeps an argument in or
  *   a write writes into, a value made of parts, a call's result holding an argument, and the value
  *   a copy or a whole write gives all that its source holds.
+ * - **A collection spread** puts in the items it holds, not itself: `[...xs]` holds no `xs`.
  * - **What a value holds** is its variable's value, where it is one, and what was kept in it. So a
  *   holder kept in another brings its keeps: `let grid = [row]` then `grid.push(row)`, and
  *   `grid.push(inner)` of an `inner` made of `row`, keep `row` twice in `grid`.
@@ -46,6 +47,7 @@ import {
   namesClash,
   namesGivenBy,
   placeSteps,
+  somePartOf,
   startsWith,
 } from './kept-names.ts';
 
@@ -156,6 +158,20 @@ function heldBy(reading: Reading, known: Known, value: ValueId): readonly Named[
 }
 
 /**
+ * What the items of `value`, a collection, may hold: what was kept in it, and of what it names
+ * some part, an item being one.
+ */
+function itemsOf(reading: Reading, known: Known, value: ValueId): readonly Named[] {
+  if (reading.copy.fromClone(value) || !reading.copy.mayHoldNodes(value)) {
+    return [];
+  }
+  return [
+    ...namedBy(reading, known, value).map(somePartOf),
+    ...(known.held.get(`value:${value}`)?.values() ?? []),
+  ];
+}
+
+/**
  * Updates `known` before `operation` to after it, `puts` being the values it puts into holders: a
  * value a holder already holds is kept twice, reported at the use putting it there. What its
  * result may hold of its arguments (`given`) is noted, never reported: `pick(c, xs, xs)` gives one
@@ -242,7 +258,7 @@ function putEach(
   const { copy } = reading;
   // One use put in several holders that are one here, two handles' state, is kept there once.
   const once = new Set<string>();
-  for (const { value, into } of puts) {
+  for (const { value, into, spread } of puts) {
     const holder = holderKey(into);
     const use = `${holder} ${value}`;
     // No keep of a value in itself, or in the variable it is read out of: a call may keep what it
@@ -251,7 +267,8 @@ function putEach(
       holder === `value:${value}` || holder === `value:${String(copy.sourceOf(value))}`;
     if (holder !== undefined && !itself && !once.has(use)) {
       once.add(use);
-      const bringing = heldBy(reading, known, value).filter((each) => !isPlaceOf(each, written));
+      const brought = spread ? itemsOf(reading, known, value) : heldBy(reading, known, value);
+      const bringing = brought.filter((each) => !isPlaceOf(each, written));
       const held = [...(known.held.get(holder)?.values() ?? [])];
       const site = copy.siteOf(value);
       const twice = bringing.some(

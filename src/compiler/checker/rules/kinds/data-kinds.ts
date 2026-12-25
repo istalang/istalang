@@ -37,13 +37,11 @@ import {
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { TopConstant } from '../../../syntax/items.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isOverFields } from '../../../syntax/statements/readings.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';

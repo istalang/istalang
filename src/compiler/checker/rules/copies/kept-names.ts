@@ -106,6 +106,11 @@ export function startsWith(path: readonly NameStep[], prefix: readonly NameStep[
   );
 }
 
+/** Some part of what `named` names, never said which: an item of a collection spread. */
+export function somePartOf(named: Named): Named {
+  return stepped(named, { kind: 'some' });
+}
+
 /** A path with `step` after it; unchanged past `some`, which names every part below. */
 function stepped(named: Named, step: NameStep, keyedBy: readonly ValueId[] = []): Named {
   return named.path.at(-1)?.kind === 'some'

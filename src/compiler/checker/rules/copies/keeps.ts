@@ -48,6 +48,8 @@ export type KeptIn =
 export interface KeptValue {
   readonly into: KeptIn;
   readonly value: ValueId;
+  /** Whether it is the items `value`, a collection spread, holds that are put in, not `value`. */
+  readonly spread?: true;
 }
 
 /**
@@ -88,7 +90,10 @@ export function keptValuesOf(
       }
       const keptIn: KeptIn =
         made.kind === 'handle' ? { kind: 'kept', root: into } : { kind: 'made', into };
-      return parts.map((value) => ({ value, into: keptIn }));
+      const spreads = made.kind === 'array' || made.kind === 'map' ? made.spreads : [];
+      return parts.map((value, index) =>
+        spreads.includes(index) ? { value, into: keptIn, spread: true } : { value, into: keptIn },
+      );
     }
     case 'write':
       return [{ value: operation.value, into: placeHolder(operation.place) }];

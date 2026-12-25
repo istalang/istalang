@@ -93,6 +93,23 @@ fn copy<T: { a: Array<Int>, b: String }>(s: T) -> { [F in keyof(T)]: T[F] }:
     expect(copied('id(v)')).toEqual(none);
   });
 
+  it('is no error for a collection spread beside another holding its items', () => {
+    // A spread puts the items of its collection in, never the collection: \`[...xs]\` holds no \`xs\`.
+    expect(
+      demandsOf(`fn f(xs: Array<Int>) -> Array<Int>:
+  let ys = [...xs]
+  ys.push(4)
+  [...xs, ...ys]`),
+    ).toEqual(none);
+    expect(
+      demandsOf(`fn f(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  let more = [...grid, [1]]
+  more.push(row)
+  more`).codes,
+    ).toEqual([codes.twice]);
+  });
+
   it('counts what a collection built of spreads holds, each once', () => {
     const spread = (body: string) =>
       demandsOf(`fn f(xs: Array<Int>, ys: Array<Int?>) -> Int: ${body}`);
