@@ -10,11 +10,17 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
-import { whenFileDone } from '../../../../../test/teardowns.ts';
+import { whenFileDone, whenTestDone } from '../../../../../test/teardowns.ts';
+import type { Driver } from '../driver.ts';
+import { type PostgresOptions, postgresDriver } from './driver.ts';
 
 export interface PostgresServer {
   /** The address of a new, empty database. */
   readonly newDatabase: () => Promise<string>;
+  /** A driver of one, closed `when` its user is done, a test by default. */
+  readonly newDriver: (
+    options?: PostgresOptions & { readonly when?: (cleanup: () => unknown) => void },
+  ) => Promise<Driver>;
   /** Stops it, every connection lost and its data kept; `start` has it back at the same address. */
   readonly stop: () => Promise<void>;
   readonly start: () => Promise<void>;
@@ -48,12 +54,18 @@ export async function postgresServer(): Promise<PostgresServer> {
     await cluster.stop();
     rmSync(databaseDir, { recursive: true, force: true });
   });
+  const newDatabase = async () => {
+    made += 1;
+    const name = `test_${made}`;
+    await cluster.createDatabase(name);
+    return `postgres://postgres:password@localhost:${port}/${name}`;
+  };
   return {
-    newDatabase: async () => {
-      made += 1;
-      const name = `test_${made}`;
-      await cluster.createDatabase(name);
-      return `postgres://postgres:password@localhost:${port}/${name}`;
+    newDatabase,
+    newDriver: async ({ when = whenTestDone, ...options } = {}) => {
+      const driver = postgresDriver(await newDatabase(), options);
+      when(() => driver.close());
+      return driver;
     },
     stop: () => cluster.stop(),
     start: () => cluster.start(),

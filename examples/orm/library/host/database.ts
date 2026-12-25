@@ -10,7 +10,8 @@
  * - A handle is a text the program holds as it is; what it stands for stays here.
  */
 
-import { type Cell, type Connection, type Driver, DriverError, type Failure } from './driver.ts';
+import type { Cell, Connection, Driver } from './driver.ts';
+import { DriverError, type Failure } from './failures.ts';
 
 /** `sql/errors.ista`'s `DbError`, as JSON. */
 type DbError = { readonly _type: string } & Readonly<Record<string, string>>;

@@ -79,6 +79,9 @@ const nightlyTests = tests.map((pattern) =>
   pattern.replace(anyTest, '*.nightly.test.$<extension>'),
 );
 
+/** What a day's run leaves out of both projects. */
+const leftToNight = isNightly ? [] : nightlyTests;
+
 export default defineConfig({
   plugins: [
     istaTextPlugin(),
@@ -102,12 +105,7 @@ export default defineConfig({
           // Each project hands its workers whether the run updates what tests record (-u).
           globalSetup: ['test/updating-setup.ts'],
           include: tests,
-          exclude: [
-            ...configDefaults.exclude,
-            ...slowTests,
-            ...typeTests,
-            ...(isNightly ? [] : nightlyTests),
-          ],
+          exclude: [...configDefaults.exclude, ...slowTests, ...typeTests, ...leftToNight],
           benchmark: { include: [] },
         },
       },
@@ -121,6 +119,7 @@ export default defineConfig({
             'test/corpus-setup.ts',
           ],
           include: slowTests,
+          exclude: [...configDefaults.exclude, ...leftToNight],
         },
       },
     ],

@@ -6,11 +6,9 @@
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeJson, encodeJson } from '../../../../src/definition/formats/codec.ts';
-import { testRuntime } from '../../../../src/runtime/runtime.test-kit.ts';
 import { whenFileDone } from '../../../../test/teardowns.ts';
-import { databaseExterns } from '../host/database.ts';
 import type { Driver } from '../host/driver.ts';
-import { gives, programOf } from '../library.test-kit.ts';
+import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 export const program = programOf(`
 from '/std/decimal' import Decimal
@@ -258,7 +256,7 @@ interface ValuesOf {
 export function testValues({ name, made, earliest }: ValuesOf): void {
   let driver: Driver;
   const start = (started: string, ...arguments_: unknown[]) =>
-    gives(testRuntime({ externs: databaseExterns({ main: driver }) }), program, started, {
+    gives(runtimeOver(driver), program, started, {
       arguments: arguments_,
     });
 

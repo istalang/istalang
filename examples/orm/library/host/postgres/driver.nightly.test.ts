@@ -1,38 +1,46 @@
-/** The Postgres driver on a real server: what it gives, how it fails, and what becomes of its connections. */
+/** The Postgres driver on a real server: what every driver promises, and what becomes of its connections. */
 
 import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../../test/teardowns.ts';
+import { failing, item, itemsOf, namesIn, testDriver } from '../driver.test-kit.ts';
 import type { Cell, Connection, Driver } from '../driver.ts';
+import type { Lost } from '../failures.ts';
 import { type PostgresOptions, postgresDriver } from './driver.ts';
 import { postgresServer } from './server.test-kit.ts';
 
 const server = await postgresServer();
+const postgres = { int: 'bigint', mark: (position: number) => `$${position}` };
+const { create, insert } = itemsOf(postgres);
 
-const failing = (failure: object) => expect.objectContaining({ failure });
-const lost = (kind: 'unavailable' | 'uncertain') => failing({ kind, message: expect.any(String) });
+const lost = (kind: Lost) => failing({ kind, message: expect.any(String) });
 
-/** A driver of a new database holding one table, closed with its test. */
+testDriver({
+  name: 'Postgres',
+  database: async () => {
+    const url = await server.newDatabase();
+    return () => {
+      const driver = postgresDriver(url);
+      whenTestDone(() => driver.close());
+      return driver;
+    };
+  },
+  ...postgres,
+  constraints: {
+    key: 'item_pkey',
+    unique: 'item_name_key',
+    notNull: 'item.size',
+    check: 'item_size_check',
+    foreignKey: 'item_of_fkey',
+  },
+});
+
+/** A driver of a new database holding `item`. */
 async function driverOf(options?: PostgresOptions): Promise<Driver> {
-  const driver = postgresDriver(await server.newDatabase(), options);
-  whenTestDone(() => driver.close());
+  const driver = await server.newDriver(options);
   const connection = await driver.connect();
-  await connection.execute(
-    'create table item (id bigint primary key, name text unique, size bigint not null check (size > 0), of bigint references item (id))',
-    [],
-  );
+  await connection.execute(create, []);
   await connection.release();
   return driver;
-}
-
-const insert = 'insert into item (id, name, size, of) values ($1, $2, $3, $4)';
-const item = (id: bigint, name: string): readonly Cell[] => [id, name, 1n, null];
-
-/** The names stored, read by a connection of its own. */
-async function namesIn(driver: Driver): Promise<readonly unknown[]> {
-  const connection = await driver.connect();
-  const { rows } = await connection.execute('select name from item order by id', []);
-  await connection.release();
-  return rows.flat();
 }
 
 /** Ends the server's side of `connection`, as a server going away does. */
@@ -44,25 +52,6 @@ async function cut(driver: Driver, connection: Connection): Promise<void> {
 }
 
 describe('a statement', () => {
-  it('gives its rows, every integer exact, and how many it changed', async () => {
-    const connection = await (await driverOf()).connect();
-    const most = 2n ** 63n - 1n;
-    expect(
-      await connection.execute(`${insert}, ($5, $6, $3, $4)`, [1n, 'a', most, null, 2n, null]),
-    ).toEqual({ rows: [], changed: 2 });
-    const { rows, changed } = await connection.execute(
-      'update item set of = 1 returning id, size, name',
-      [],
-    );
-    expect([rows, changed]).toEqual([
-      [
-        [1n, most, 'a'],
-        [2n, most, null],
-      ],
-      2,
-    ]);
-  });
-
   it('gives a boolean and a float as one, and any other type as its text', async () => {
     const connection = await (await driverOf()).connect();
     const { rows } = await connection.execute(
@@ -73,25 +62,22 @@ describe('a statement', () => {
   });
 
   it.each([
-    { constraint: 'unique', name: 'item_pkey', row: [1n, 'b', 1n, null] },
-    { constraint: 'unique', name: 'item_name_key', row: [2n, 'a', 1n, null] },
-    { constraint: 'notNull', name: 'item.size', row: [2n, 'b', null, null] },
-    { constraint: 'check', name: 'item_size_check', row: [2n, 'b', 0n, null] },
-    { constraint: 'foreignKey', name: 'item_of_fkey', row: [2n, 'b', 1n, 9n] },
-  ])('names the $constraint constraint it breaks, $name', async ({ constraint, name, row }) => {
+    {
+      of: 'dropping a table another refers to',
+      before: 'create table note (of bigint references item (id))',
+      text: 'drop table item',
+    },
+    { of: 'no transaction may hold', before: 'begin', text: 'vacuum' },
+    {
+      of: 'reading a sequence not used yet',
+      before: 'create sequence s',
+      text: `select currval('s')`,
+    },
+    { of: 'that is two', before: 'select 1', text: 'select 1; select 2' },
+    { of: 'given too few parameters', before: 'select 1', text: 'select $1::int' },
+  ])('$of is invalid', async ({ before, text }) => {
     const connection = await (await driverOf()).connect();
-    await connection.execute(insert, item(1n, 'a'));
-    await expect(connection.execute(insert, row)).rejects.toEqual(
-      failing({ kind: 'constraint', constraint, name }),
-    );
-  });
-
-  it.each([
-    { of: 'it cannot read', text: 'selec 1' },
-    { of: 'that is two', text: 'select 1; select 2' },
-    { of: 'given too few parameters', text: 'select $1::int' },
-  ])('$of is invalid', async ({ text }) => {
-    const connection = await (await driverOf()).connect();
+    await connection.execute(before, []);
     await expect(connection.execute(text, [])).rejects.toEqual(
       failing({ kind: 'invalid', message: expect.any(String) }),
     );
@@ -111,20 +97,6 @@ describe('a statement', () => {
 });
 
 describe('a transaction', () => {
-  it('keeps nothing unless committed, and lets its connection go as it came', async () => {
-    const driver = await driverOf({ connections: 1 });
-    const dropped = await driver.connect();
-    await dropped.begin();
-    await dropped.execute(insert, item(2n, 'b'));
-    await dropped.release();
-    const kept = await driver.connect();
-    await kept.begin();
-    await kept.execute(insert, item(3n, 'c'));
-    await kept.commit();
-    await kept.release();
-    expect(await namesIn(driver)).toEqual(['c']);
-  });
-
   it('writes beside another', async () => {
     const driver = await driverOf();
     const [first, second] = [await driver.connect(), await driver.connect()];
@@ -179,18 +151,6 @@ describe('a transaction', () => {
     const failed = crossed.flatMap((each) => (each.status === 'rejected' ? [each.reason] : []));
     expect(failed).toEqual([failing({ kind: 'serialization' })]);
   });
-
-  it('is rolled back as its driver closes', async () => {
-    const url = await server.newDatabase();
-    const [closed, other] = [postgresDriver(url), postgresDriver(url)];
-    whenTestDone(() => other.close());
-    const connection = await closed.connect();
-    await connection.execute('create table item (id bigint, name text)', []);
-    await connection.begin();
-    await connection.execute(`insert into item values (1, 'a')`, []);
-    await closed.close();
-    expect(await namesIn(other)).toEqual([]);
-  });
 });
 
 describe('a connection', () => {
@@ -219,13 +179,21 @@ describe('a connection', () => {
     expect(await namesIn(driver)).toEqual([]);
   });
 
-  it('let go of runs nothing more, another holding it by then', async () => {
+  it("let go of is another caller's by then, and holds nothing of what the last one set", async () => {
     const driver = await driverOf({ connections: 1 });
     const connection = await driver.connect();
+    await connection.begin();
+    await connection.execute('set search_path = nowhere', []);
+    await connection.execute('select pg_advisory_lock(1)', []);
+    await connection.commit();
     await connection.release();
-    await connection.release();
-    await expect(connection.begin()).rejects.toEqual(lost('unavailable'));
     await expect(connection.execute('select 1', [])).rejects.toEqual(lost('unavailable'));
+    const next = await driver.connect();
+    const { rows } = await next.execute(
+      `select current_setting('search_path'), (select count(*) from pg_locks where locktype = 'advisory')`,
+      [],
+    );
+    expect(rows).toEqual([['"$user", public', 0n]]);
   });
 
   it('is waited for only so long, by a server not there or a pool all in use', async () => {

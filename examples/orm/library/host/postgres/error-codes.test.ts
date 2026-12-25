@@ -2,10 +2,16 @@
 
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { failureOf } from './failures.ts';
+import { attempted, type Lost } from '../failures.ts';
+import { refusalOf } from './error-codes.ts';
 
-const errorOf = (code: string, about: Partial<DatabaseError> = {}) =>
-  Object.assign(new DatabaseError('why', 0, 'error'), { code, ...about });
+/** The failure a driver throws for an error of `code`, met before a commit or in one. */
+const failureOf = (code: string, lost: Lost) => {
+  const error = Object.assign(new DatabaseError('why', 0, 'error'), { code, constraint: 'rule' });
+  return attempted(lost, refusalOf, () => Promise.reject(error)).catch(
+    ({ failure }: { readonly failure: unknown }) => failure,
+  );
+};
 
 describe('an error', () => {
   it.each([
@@ -14,25 +20,29 @@ describe('an error', () => {
     { code: '25006', of: 'a server read-only since a failover' },
     { code: '58030', of: 'a disk failing' },
     { code: 'XX000', of: 'a bug of the server' },
+    { code: '57014', of: 'a statement cancelled' },
     { code: '40003', of: 'a statement nobody knows the end of' },
-  ])('of $of is a connection lost, before a commit or in it', ({ code }) => {
-    expect(failureOf(errorOf(code), 'unavailable')).toEqual({
-      kind: 'unavailable',
-      message: 'why',
-    });
-    expect(failureOf(errorOf(code), 'uncertain')).toEqual({ kind: 'uncertain', message: 'why' });
+  ])('of $of is a connection lost, before a commit or in it', async ({ code }) => {
+    expect([await failureOf(code, 'unavailable'), await failureOf(code, 'uncertain')]).toEqual([
+      { kind: 'unavailable', message: 'why' },
+      { kind: 'uncertain', message: 'why' },
+    ]);
   });
 
+  it.each(['42P01', '2BP01', '25001', '55000', '22008', 'P0001'])(
+    '%s is about the statement, in a commit too, which did not happen',
+    async (code) => {
+      expect(await failureOf(code, 'uncertain')).toEqual({ kind: 'invalid', message: 'why' });
+    },
+  );
+
   it.each([
-    { code: '42P01', failure: { kind: 'invalid', message: 'why' } },
-    { code: '22008', failure: { kind: 'invalid', message: 'why' } },
-    { code: 'P0001', failure: { kind: 'invalid', message: 'why' } },
     { code: '40001', failure: { kind: 'serialization' } },
     { code: '40P01', failure: { kind: 'serialization' } },
     { code: '55P03', failure: { kind: 'busy' } },
     { code: '23P01', failure: { kind: 'constraint', constraint: 'other', name: 'rule' } },
     { code: '23001', failure: { kind: 'constraint', constraint: 'foreignKey', name: 'rule' } },
-  ])('$code says the same in a commit, which did not happen', ({ code, failure }) => {
-    expect(failureOf(errorOf(code, { constraint: 'rule' }), 'uncertain')).toEqual(failure);
+  ])('$code is $failure.kind, in a commit too', async ({ code, failure }) => {
+    expect(await failureOf(code, 'uncertain')).toEqual(failure);
   });
 });

@@ -1,10 +1,8 @@
 /** Inserts run on a real database, any driver's: what insert.test.ista pins as text must also be taken. */
 
 import { describe, expect, it } from 'vitest';
-import { testRuntime } from '../../../../src/runtime/runtime.test-kit.ts';
-import { databaseExterns } from '../host/database.ts';
 import type { Driver } from '../host/driver.ts';
-import { gives, programOf } from '../library.test-kit.ts';
+import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 const program = programOf(`
 from './schema/annotations' import PrimaryKey
@@ -44,10 +42,7 @@ live async fn onlyGenerated() -> Result<Int, DbError>:
 
 /** Declares the tests of inserts on the empty databases `made` gives. */
 export function testInserts(name: string, made: () => Driver | Promise<Driver>): void {
-  const run = async (start: string) => {
-    const externs = databaseExterns({ main: await made() });
-    return await gives(testRuntime({ externs }), program, start);
-  };
+  const run = async (start: string) => await gives(runtimeOver(await made()), program, start);
 
   describe(`an insert on ${name}`, () => {
     it('puts each value in its own column, however the row is written', async () => {

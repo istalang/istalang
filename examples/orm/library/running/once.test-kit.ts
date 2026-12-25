@@ -7,11 +7,10 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ManualClock } from '../../../../src/runtime/clock.ts';
-import { recordingStore, testRuntime } from '../../../../src/runtime/runtime.test-kit.ts';
-import { databaseExterns } from '../host/database.ts';
+import { recordingStore } from '../../../../src/runtime/runtime.test-kit.ts';
 import type { Driver } from '../host/driver.ts';
 import { type Unreliable, unreliable } from '../host/unreliable.test-kit.ts';
-import { gives, programOf } from '../library.test-kit.ts';
+import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 const program = programOf(`
 from '/std/runtime' import * as runtime
@@ -148,7 +147,7 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
   /** What a test runs against: a database holding the tables, and the runtime over it. */
   let database: TestDatabase;
   let driver: Unreliable;
-  let test: ReturnType<typeof testRuntime>;
+  let test: ReturnType<typeof runtimeOver>;
 
   const stored = async () => {
     const { value } = (await gives(testOver(), program, 'stored')) as { value: readonly User[] };
@@ -166,7 +165,7 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
 
   /** A runtime over the database, of a process of its own unless given the `store` of another. */
   const testOver = (store = recordingStore()) =>
-    testRuntime({ store, clock: new ManualClock(), externs: databaseExterns({ main: driver }) });
+    runtimeOver(driver, { store, clock: new ManualClock() });
 
   beforeEach(async () => {
     database = await made();
