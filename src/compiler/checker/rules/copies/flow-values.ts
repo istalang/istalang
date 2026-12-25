@@ -9,7 +9,12 @@ import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reach
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
+import {
+  type BackSteps,
+  isReadOutOfArgument,
+  sourcesOf,
+  stepBack,
+} from '../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 
@@ -88,7 +93,7 @@ const temporarySteps: BackSteps = {
   part: true,
   made: false,
   iterated: true,
-  result: (source) => !source.items && source.relation !== 'movedFrom',
+  result: isReadOutOfArgument,
 };
 
 /** Steps out of what still holds a variable as a part (`readFrom`). */

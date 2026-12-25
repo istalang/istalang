@@ -37,6 +37,7 @@ import {
   isOwnInput,
   keptInResultState,
   type ResultSource,
+  sharesArgumentNode,
   sourcesOf,
   stepBack,
   type ValueSource,
@@ -254,11 +255,7 @@ const sharing: BackSteps = {
   part: true,
   made: true,
   iterated: false,
-  result: (source) =>
-    !(source.items || source.behind) &&
-    source.relation !== 'movedFrom' &&
-    source.relation !== 'shares' &&
-    isOwnInput(source),
+  result: sharesArgumentNode,
 };
 
 const copiedFromOfFlows = new WeakMap<FlowFunction, Map<NodeId, ReadonlySet<NodeId>>>();

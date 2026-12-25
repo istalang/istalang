@@ -29,6 +29,7 @@ import { parameterFilledBy } from '../flow/passed-places.ts';
 import { type Input, isBehind, rootInput } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import {
+  holdsArgument,
   keptInResultState,
   ownParameterOf,
   rootParameterOf,
@@ -68,10 +69,7 @@ export function heldInResult(
   }
   const into: KeptIn = { kind: 'value', value: operation.into };
   return sourcesOf(operation, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) =>
-    source.kind === 'result' &&
-    source.argument !== undefined &&
-    source.input.kind === 'parameter' &&
-    source.relation === 'reaches'
+    source.kind === 'result' && source.argument !== undefined && holdsArgument(source)
       ? [{ value: source.argument, into }]
       : [],
   );

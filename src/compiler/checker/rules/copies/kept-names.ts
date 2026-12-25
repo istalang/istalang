@@ -30,7 +30,7 @@
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Operation, OperationOf, Part, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
-import { sourcesOf } from '../lifetimes/summaries/value-sources.ts';
+import { isPartOfArgument, sourcesOf } from '../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 
@@ -266,11 +266,7 @@ function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Name
     );
   return sourcesOf(call, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) => {
     const { argument } = source.kind === 'result' ? source : { argument: undefined };
-    return source.kind === 'result' &&
-      argument !== undefined &&
-      source.input.kind === 'parameter' &&
-      (source.relation === 'reachedBy' || source.relation === 'aliases') &&
-      !source.items
+    return source.kind === 'result' && argument !== undefined && isPartOfArgument(source)
       ? naming.namesOf(argument).map((named) => stepped(named, some, type, others(argument)))
       : [];
   });
