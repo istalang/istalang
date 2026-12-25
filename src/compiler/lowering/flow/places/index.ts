@@ -174,7 +174,9 @@ function referenceOf(writer: FlowWriter, place: Place, span: AnchoredSpan): Refe
       },
     };
   }
-  // A place a switch reaches has no one root to move, and a register borrowing its value owns none.
+  // A place a switch reaches has no one root to move. Nor has a register borrowing its value one
+  // to move out of (the ownership verifier refuses it); no place the flow writes is rooted at one
+  // today, since a root is a variable's or a computed value's own register.
   const cell = cellOf(type);
   code.emit({ kind: 'newCell', span, dst: cell, value: loadAt(writer, location, type, span) });
   return {

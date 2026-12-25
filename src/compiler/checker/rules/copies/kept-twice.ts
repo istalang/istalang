@@ -4,23 +4,26 @@
  * then holds one node twice, so opening it through either copies, and both leaving leaves two
  * holders; the second keep writes the `clone`.
  *
- * - **A keep** puts a value read out of a variable at its name into a holder: a call whose summary
- *   keeps the argument in another argument's value (by its root), a write into a place (its root),
- *   a value made of parts (the value made).
- * - **A holder is a value of the flow,** whatever made it: a value made of parts is the holder its
- *   parts are kept in, and so is the variable it is then copied into, since a copy hands the node
- *   on. So `let grid = [row]` then `grid.push(row)` keeps `row` twice in `grid`.
- * - **A holder kept in another hands its keeps on** (`handedOn`): the outer one holds, through it,
- *   what it keeps, so `grid.push([row])` and `let a = [row]; grid.push(a)` each keep `row` in
- *   `grid`. A `clone` of the inner one is a holder of its own and hands on nothing; nor does a
- *   handle, which names its state and holds none of it: what it keeps is in state already.
+ * - **A keep** puts a variable's value into a holder (keeps.ts): a call whose summary keeps the
+ *   argument in another argument's value (by its root), a write into a place (its root), a value
+ *   made of parts (the value made); read at the variable's name, or held inside the value kept, so
+ *   `grid.push([row])` keeps `row` in `grid`, and so does `grid.push(inner)` of an `inner` made of it.
+ * - **A holder is a value of the flow.** A variable written whole takes what the value written
+ *   holds inside (`takenWhole`): `let grid = [row]` leaves `row` kept in `grid`, where the
+ *   `grid.push(row)` after is the second keep. The value's own variable is none of them: `b = a`
+ *   is a second holder of `a`'s value, the copy events' to demand (events.ts), not a keep in `b`.
  * - **The same value** is the variable's, unchanged since: the keeps are counted on each path until
  *   the variable or the holder is written whole or let go of, so a loop keeping the item of each
  *   pass keeps a value of its own each time.
  * - **State is one holder:** at most one holder of a value leaves the flow without `clone`, so two
- *   keeps of it in state, in one handle's or two, or in a holder state then keeps, are two.
+ *   keeps of it in state, in one handle's or two, directly or inside a value state then keeps, are
+ *   two.
  * - Only a value that may hold an unbounded node copies twice held, and one from `clone` is a holder
  *   of its own.
+ *
+ * Blame (blame.ts `keptInHolders`) asks the other way, from a holder of an opened node back to the
+ * keep that handed it on; both step over the one relation of where a value comes from
+ * (flow-values.ts), this one through `heldInside`.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -29,8 +32,7 @@ import type { Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import { type ForwardRule, runForward } from '../flow/solve.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { originOf } from './flow-values.ts';
-import { type Keep, type KeptIn, keepsOf, keptValuesOf } from './keeps.ts';
+import { type Keep, type KeptIn, keepsOf, variablesHeldIn } from './keeps.ts';
 
 /** The uses of a value kept a second time in one holder (the banner). */
 export function keptTwiceSites(
@@ -38,19 +40,15 @@ export function keptTwiceSites(
   { summaryAt }: { readonly summaryAt: SummaryAt },
 ): readonly NodeOf<string>[] {
   const { flow } = copy;
-  const keptBy = (operation: Operation) =>
-    keepsOf(copy, summaryAt, operation).filter(
-      ({ variable, into }) => copy.mayHoldNodes(variable) && holderKey(into) !== undefined,
-    );
   const sites: NodeOf<string>[] = [];
   const keeping = (reporting: boolean): ForwardRule<Known> => ({
-    join: (states) => new Map(states.flatMap((state) => [...state])),
-    settled: (earlier, later) => later.size === earlier.size,
-    enter: (state) => new Map(state),
+    join: (states) => joined(states),
+    settled: (earlier, later) => countOf(later) === countOf(earlier),
+    enter: (state) => joined([state]),
     operation: (operation, known) => {
       keptAfter(known, operation, {
-        keeps: keptBy(operation),
-        handedOn: handedOn(copy, summaryAt, operation),
+        keeps: keepsOf(copy, summaryAt, operation),
+        taken: takenWhole(copy, summaryAt, operation),
         report: reporting ? (site) => sites.push(site) : undefined,
       });
       return known;
@@ -64,71 +62,82 @@ export function keptTwiceSites(
     if (entering !== undefined) {
       operations.reduce(
         (state, operation) => reported.operation(operation, state),
-        new Map(entering),
+        joined([entering]),
       );
     }
   });
   return sites;
 }
 
-/** The keeps known at a position, `holder|variable`, each with the use that kept it. */
-type Known = Map<string, NodeOf<string>>;
+/** The keeps known at a position: by holder (`holderKey`), the variables kept in it, each with the use that kept it. */
+type Known = Map<string, Map<ValueId, NodeOf<string>>>;
 
-/**
- * The keeps of one holder handed on to the holder keyed `to`, at the use `site`; `from`, the values
- * of the flow that holder is (`holdersOf`).
- */
-interface HandedOn {
-  readonly from: readonly ValueId[];
-  readonly to: string;
-  readonly site: NodeOf<string> | undefined;
+/** The keeps of `states` together, in maps of their own. */
+function joined(states: readonly Known[]): Known {
+  const all: Known = new Map();
+  for (const state of states) {
+    for (const [holder, kept] of state) {
+      all.set(holder, new Map([...(all.get(holder) ?? []), ...kept]));
+    }
+  }
+  return all;
 }
 
-/**
- * What `operation` hands on (the banner): a copy, its source's keeps to the value written; a keep
- * of a holder, that holder's keeps to the one it is kept in.
- */
-function handedOn(copy: CopyFlow, summaryAt: SummaryAt, operation: Operation): readonly HandedOn[] {
+/** How many keeps `known` holds. */
+function countOf(known: Known): number {
+  return [...known.values()].reduce((count, kept) => count + kept.size, 0);
+}
+
+/** A variable written whole, and the variables whose values it then holds inside (the banner). */
+interface TakenWhole {
+  readonly into: ValueId;
+  readonly holds: readonly ValueId[];
+}
+
+/** What `operation` writes whole into a variable: a copy into one, or a write at its name. */
+function takenWhole(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  operation: Operation,
+): TakenWhole | undefined {
+  const written = wholeWriteOf(operation);
+  if (written === undefined || copy.flow.values[written.into]?.kind !== 'variable') {
+    return undefined;
+  }
+  const { into, from } = written;
+  const own = copy.flow.values[from]?.kind === 'variable' ? from : copy.sourceOf(from);
+  const holds = variablesHeldIn(copy, summaryAt, { value: from, at: operation }).filter(
+    (each) => each !== own,
+  );
+  return { into, holds };
+}
+
+/** The value `operation` writes whole, and the value it writes it into, variable or not. */
+function wholeWriteOf(
+  operation: Operation,
+): { readonly into: ValueId; readonly from: ValueId } | undefined {
   if (operation.op === 'copy') {
-    const to = `value:${operation.into}`;
-    return [{ from: holdersOf(copy, operation.from), to, site: undefined }];
+    return { into: operation.into, from: operation.from };
   }
-  return keptValuesOf(copy, summaryAt, operation).flatMap(({ value, into }) => {
-    const to = holderKey(into);
-    return to === undefined || copy.fromClone(value)
-      ? []
-      : [{ from: holdersOf(copy, value), to, site: copy.siteOf(value) }];
-  });
-}
-
-/**
- * The holders `value` is: itself, the variable it is read out of at its name, the value made; none
- * for a value holding no node of its own, a handle's among them.
- */
-function holdersOf(copy: CopyFlow, value: ValueId): readonly ValueId[] {
-  if (!copy.mayHoldNodes(value)) {
-    return [];
-  }
-  const origin = originOf(copy, value);
-  const made = origin?.op === 'make' ? origin.into : undefined;
-  return [...new Set([value, copy.sourceOf(value), made])].filter((each) => each !== undefined);
+  return operation.op === 'write' && operation.place.path.length === 0
+    ? { into: operation.place.root, from: operation.value }
+    : undefined;
 }
 
 /**
  * Updates the keeps `known` before `operation` to after it, `keeps` being its keeps: one already
- * known is a value kept twice, reported, and so is one a holder hands on to a holder already
- * keeping the value, at the use handing it on.
+ * known is a value kept twice, reported.
  */
 function keptAfter(
   known: Known,
   operation: Operation,
   {
     keeps,
-    handedOn: handed,
+    taken,
     report,
   }: {
     readonly keeps: readonly Keep[];
-    readonly handedOn: readonly HandedOn[];
+    readonly taken: TakenWhole | undefined;
     readonly report: ((site: NodeOf<string>) => void) | undefined;
   },
 ): void {
@@ -136,23 +145,14 @@ function keptAfter(
   if ('into' in operation) {
     forget(known, operation.into);
   }
-  const kept = (key: string, site: NodeOf<string>) => {
-    if (known.has(key)) {
-      report?.(site);
+  if (taken === undefined) {
+    keepEach(known, keeps, report);
+  } else {
+    forget(known, taken.into);
+    const kept = keptIn(known, `value:${taken.into}`);
+    for (const variable of taken.holds) {
+      kept.set(variable, operation.site);
     }
-    known.set(key, site);
-  };
-  // What earlier operations kept is handed on; what this one keeps, it keeps once, by whichever of
-  // its effects (`slot.put(order)` keeps `order` in `slot`, and `slot` in the state of its result).
-  const before = [...known];
-  for (const keep of keeps) {
-    kept(`${holderKey(keep.into)}|${keep.variable}`, keep.site);
-  }
-  if (operation.op === 'write' && operation.place.path.length === 0) {
-    forget(known, operation.place.root);
-  }
-  for (const [key, site] of keepsHandedOn(before, handed)) {
-    kept(key, site);
   }
   // A value let go of is no more: a keep of the variable after is of a value written since, on
   // every path the flow's tests allow.
@@ -163,42 +163,46 @@ function keptAfter(
   }
 }
 
-/**
- * The keeps `handed` hands on of those known `before`, each with the use handing it on: a holder
- * under several values of the flow (the value made, a conversion of it, the variable read at its
- * name) hands each of its keeps on once.
- */
-function keepsHandedOn(
-  before: readonly (readonly [string, NodeOf<string>])[],
-  handed: readonly HandedOn[],
-): readonly (readonly [string, NodeOf<string>])[] {
-  return handed.flatMap(({ from, to, site }) => {
-    const holders = new Set(from.map((each) => `value:${each}`));
-    const keeps = new Map<string, NodeOf<string>>();
-    for (const [key, keptAt] of before) {
-      const [holder, variable] = key.split('|');
-      if (holder !== undefined && holder !== to && holders.has(holder)) {
-        keeps.set(`${to}|${variable}`, site ?? keptAt);
-      }
+/** Adds `keeps` to `known`, reporting each one already there. */
+function keepEach(
+  known: Known,
+  keeps: readonly Keep[],
+  report: ((site: NodeOf<string>) => void) | undefined,
+): void {
+  // One use kept in several holders that are one here, two handles' state, is kept there once.
+  const once = new Set<string>();
+  for (const { into, variable, value, site } of keeps) {
+    const holder = holderKey(into);
+    const use = `${holder} ${variable} ${value}`;
+    const kept = holder === undefined || once.has(use) ? undefined : keptIn(known, holder);
+    once.add(use);
+    if (kept?.has(variable)) {
+      report?.(site);
     }
-    return [...keeps];
-  });
+    kept?.set(variable, site);
+  }
+}
+
+/** The keeps `known` holds in `holder`, to add to. */
+function keptIn(known: Known, holder: string): Map<ValueId, NodeOf<string>> {
+  const found = known.get(holder) ?? new Map<ValueId, NodeOf<string>>();
+  known.set(holder, found);
+  return found;
 }
 
 /** Forgets the keeps of `value`, and in it, once it is written whole. */
-function forget(kept: Known, value: ValueId): void {
-  for (const key of [...kept.keys()]) {
-    const [holder, variable] = key.split('|');
-    if (variable === String(value) || holder === `value:${value}`) {
-      kept.delete(key);
-    }
+function forget(known: Known, value: ValueId): void {
+  known.delete(`value:${value}`);
+  for (const kept of known.values()) {
+    kept.delete(value);
   }
 }
 
 /**
  * What tells holders a value is kept in apart: the value at their root, the value made being one;
- * the state of the flow's handles is one, since at most one holder of a value leaves the flow without
- * `clone`; none for state no value of the flow roots, which a callee may overwrite as it keeps.
+ * the state of the flow's handles is one, since at most one holder of a value leaves the flow
+ * without `clone`; none for state no value of the flow roots, which a callee may overwrite as it
+ * keeps.
  */
 function holderKey(into: KeptIn): string | undefined {
   switch (into.kind) {

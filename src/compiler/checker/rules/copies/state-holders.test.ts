@@ -86,7 +86,9 @@ describe('a value kept in state while its variable lives on', () => {
   });
 
   it('is demanded of a generic value written into two handles, at its first write', () => {
-    // Cloning it there leaves the second write its last use, which moves it.
+    // Cloning it there leaves the second write its last use, which moves it; the second write is
+    // also the second keep in state, through the optional it is converted into, as it is where the
+    // field holds a plain \`T\`.
     expect(
       demandsOf(`shared struct Lease { n: Int }
 fn dispose(self: Lease): ()
@@ -94,7 +96,13 @@ shared struct Box<T> { value: T? = none }
 fn link<T>(x: Box<T>, y: Box<T>, esc v: T):
   y->value = v
   x->value = v`),
-    ).toEqual({ codes: [codes.extra], spanTexts: ['v'] });
+    ).toEqual({ codes: [codes.extra, codes.twice], spanTexts: ['v', 'v'] });
+    expect(
+      demandsOf(`shared struct Box { value: Array<Int>? = none }
+fn link(x: Box, y: Box, esc v: Array<Int>):
+  y->value = v
+  x->value = v`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['v'] });
   });
 });
 

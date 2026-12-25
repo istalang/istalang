@@ -1,6 +1,8 @@
 /**
  * The keeps of a flow (proposal 25B, rule 2): an operation putting a value read out of a variable
- * at its name into a holder, which then holds it beside the variable while the variable lives on.
+ * at its name into a holder, which then holds it beside the variable while the variable lives on;
+ * and with a value, each variable's it holds inside (`heldInside`), a value made of one or a call's
+ * result holding one: the holder keeps those through it.
  * The demands read them for a value kept twice in one holder (kept-twice.ts) and for the holders a
  * value was handed to (events.ts).
  *
@@ -30,7 +32,7 @@ import {
 import { keepsParameter } from '../words/kept.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentRoot } from './flow-values.ts';
+import { argumentRoot, heldInside } from './flow-values.ts';
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =
@@ -38,7 +40,7 @@ export type KeptIn =
   | { readonly kind: 'kept'; readonly root: ValueId | undefined }
   | { readonly kind: 'made'; readonly into: ValueId };
 
-/** A keep: what it keeps in, the variable whose value it keeps, and the use it keeps. */
+/** A keep: what it keeps in, the variable whose value it keeps, and the use keeping it there. */
 export interface Keep {
   readonly into: KeptIn;
   readonly variable: ValueId;
@@ -59,12 +61,67 @@ export function keepsOf(
   operation: Operation,
 ): readonly Keep[] {
   return keptValuesOf(copy, summaryAt, operation).flatMap(({ value, into }) => {
-    const variable = copy.sourceOf(value);
     const site = copy.siteOf(value);
-    return variable === undefined || site === undefined || copy.fromClone(value)
+    // No keep of a value in itself: a collection built in steps is a part of its own next step,
+    // and a call may keep what it was given in that same argument.
+    const itself =
+      into.kind !== 'kept' && (into.kind === 'made' ? into.into : into.value) === value;
+    return site === undefined || itself
       ? []
-      : [{ into, variable, value, site }];
+      : variablesHeldIn(copy, summaryAt, { value, at: operation }).map((variable) => ({
+          into,
+          variable,
+          value,
+          site,
+        }));
   });
+}
+
+/**
+ * The variables whose values `value` holds where `at` runs: the one it is read out of at its name,
+ * and those it holds inside; only those that may hold a node, none past a `clone` (`heldInside`),
+ * and none written since the value was read out of it (`holdsSince`).
+ */
+export function variablesHeldIn(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  { value, at }: { readonly value: ValueId; readonly at: Operation },
+): readonly ValueId[] {
+  const held = heldInside(copy, summaryAt, value, (variable, read) =>
+    holdsSince(copy, variable, { read, at }),
+  );
+  return [...held].filter(
+    (each) => copy.flow.values[each]?.kind === 'variable' && copy.mayHoldNodes(each),
+  );
+}
+
+/**
+ * Whether `variable` still holds, where `at` runs, the value `read` copied out of it: it is
+ * written once, a loop's write among them, which forgets its keeps each pass (kept-twice.ts); or
+ * the two stand in one block with no write of it between. Several writes with the read elsewhere,
+ * as the passes of a field loop reading its variable for a value made after them, is another
+ * value each read.
+ */
+function holdsSince(
+  copy: CopyFlow,
+  variable: ValueId,
+  { read, at }: { readonly read: Operation; readonly at: Operation },
+): boolean {
+  const writes = copy.writersOf(variable);
+  if (writes.length <= 1) {
+    return true;
+  }
+  const from = copy.positionOf(read);
+  const to = copy.positionOf(at);
+  return (
+    from !== undefined &&
+    to !== undefined &&
+    from.block === to.block &&
+    !writes.some(
+      ({ at: written }) =>
+        written.block === from.block && written.index > from.index && written.index < to.index,
+    )
+  );
 }
 
 /** Every value `operation` puts into a holder (the banner's "into what"). */

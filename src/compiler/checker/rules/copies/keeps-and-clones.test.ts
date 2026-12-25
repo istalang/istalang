@@ -68,6 +68,69 @@ describe('a value kept twice in one holder through another', () => {
     ).toEqual([codes.twice]);
   });
 
+  it('is an error where a call made the holder of it', () => {
+    const wrap = 'fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]\n';
+    expect(
+      demandsOf(`${wrap}fn f(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = wrap(row)
+  grid.push(row)
+  grid`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['row'] });
+    expect(
+      demandsOf(`${wrap}fn f(row: Array<Int>) -> Array<Array<Array<Int>>>:
+  let grid = [wrap(row)]
+  grid.push(wrap(row))
+  grid`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['wrap(row)'] });
+  });
+
+  it('is no error for a value made of what each pass of a field loop read', () => {
+    const copied = (item: string) =>
+      demandsOf(`fn id<T>(x: T) -> T: x
+fn copy<T: { a: Array<Int>, b: String }>(s: T) -> { [F in keyof(T)]: T[F] }:
+  struct{for k, v in ...s: [k]: ${item}}`);
+    expect(copied('v')).toEqual(none);
+    expect(copied('id(v)')).toEqual(none);
+  });
+
+  it('counts what a collection built of spreads holds, each once', () => {
+    const spread = (body: string) =>
+      demandsOf(`fn f(xs: Array<Int>, ys: Array<Int?>) -> Int: ${body}`);
+    expect(spread('[...[xs], ...[ys]].length()')).toEqual(none);
+    expect(spread('[...["a": xs], "b": ys].size()')).toEqual(none);
+    expect(spread('[...[xs], ...[xs]].length()')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['[xs]'],
+    });
+  });
+
+  it('is no error for what one branch of a choice gave, kept each pass of a loop', () => {
+    expect(
+      demandsOf(`struct M { key: Int, data: Array<Int> }
+fn f(before: Array<M>, values: Array<Int>) -> Array<M>: [
+  for i in 0..values.length(): {
+    const k = values[i]
+    match before.filter(fn m: m.key == k).at(0):
+      case None: M{key: k, data: []}
+      case kept: kept
+  }
+]`),
+    ).toEqual(none);
+  });
+
+  it('is no error for a variable written again each pass, kept each pass', () => {
+    expect(
+      demandsOf(`fn next(xs: Array<Int>) -> Array<Int>: [xs.length()]
+fn f(first: Array<Int>) -> Array<Array<Int>>:
+  let batch: Array<Array<Int>> = []
+  let current = clone(first)
+  for _ in 0..3:
+    batch.push(clone(current))
+    current = next(current)
+  batch`),
+    ).toEqual(none);
+  });
+
   it('is no error where a clone is kept, of it or of the holder keeping it', () => {
     expect(rows('let grid = [row]\ngrid.push(clone(row))\ngrid')).toEqual(none);
     expect(nested('let grid = [[row]]\nlet inner = [row]\ngrid.push(clone(inner))\ngrid')).toEqual(

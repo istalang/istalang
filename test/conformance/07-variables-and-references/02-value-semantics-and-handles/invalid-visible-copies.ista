@@ -39,6 +39,14 @@ fn keptTwiceInTheHolderMadeOfIt() -> Array<Array<Int>>:
   #~^ 5232 `row`
   grid
 
+fn wrapped(row: Array<Int>) -> Array<Array<Int>>: [row]
+
+fn keptTwiceInTheHolderACallMadeOfIt(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = wrapped(row)
+  grid.push(row)
+  #~^ 5232 `row`
+  grid
+
 fn keptTwiceThroughAHolderKept(row: Array<Int>) -> Array<Array<Array<Int>>>:
   let grid = [[row]]
   const inner = [row]

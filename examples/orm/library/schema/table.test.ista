@@ -408,7 +408,7 @@ ista async fn schemaRefusals():
     await expectPanic(fn(): Schema.of([team, tableOf<ToName>()]))
     "neither a primary key nor @Unique"
   )
-  assertRefused(await expectPanic(fn(): Schema.of([team, team])), "two tables named 'team'")
+  assertRefused(await expectPanic(fn(): Schema.of([team, clone(team)])), "two tables named 'team'")
   assertRefused(
     await expectPanic(fn(): Schema.of([tableOf<Twice>()]))
     "it has the index 'twice_name_key' twice"

@@ -301,9 +301,12 @@ export function nodeOrigins(at: At, operation: Operation): void {
 }
 
 /**
- * Whether `value` may share a node with state at all: a handle, naming it, or what may hold a node
- * (`mayHoldNode`). Decided where the value is given, not where a holder is read, so what is made of
- * a value holding no node inherits no share from it.
+ * Whether `value` may share a node with state at all: all but a value whose type is known and
+ * holds no node. Wider than `holdsNodeByValue`, which asks who holds a node by value: a handle read
+ * out of state names it, a function value read holds what it captured, and a future's frame holds
+ * what its call was given (`mayHoldNode`), each a read of state its readers follow. Decided where
+ * the value is given, not where a holder is read, so what is made of an `Int` read behind a handle
+ * inherits no share from it.
  */
 function mayShareWithState({ analysis }: At, value: NodeId): boolean {
   const type = analysis.nodes.typeOf(value);

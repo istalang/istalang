@@ -29,7 +29,7 @@ fn total(t: Tree) -> Int:
 fn grown() -> Tree:
   const empty: Array<Tree> = []
   const leaf: Tree = struct{n: 3, kids: empty}
-  return struct{n: 1, kids: [leaf, struct{n: 2, kids: empty}]}
+  return struct{n: 1, kids: [leaf, struct{n: 2, kids: clone(empty)}]}
 
 @Suite{"recursive trait objects"}
 fn suite() -> Array<Test>: [
