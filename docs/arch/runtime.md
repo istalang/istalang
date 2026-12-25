@@ -300,9 +300,8 @@ activates or starts reads its snapshot by the older one's legend (definition.md,
 one deployed last, for a host call naming none (`KnownPrograms.runs`, asked alone by `programOf`). A
 snapshot another program runs is `translated` into its terms.
 
-- `plan.ts`: how two legends meet, kept per pair. An instance by its key, one of several sharing an
-  entry with no dictionary only where all of them still do (a function value of such an entry is
-  one a translation left there: code making one gives each instance its dictionary); a closure's captures and a row's fields by name, each of
+- `plan.ts`: how two legends meet, kept per pair. An instance by its key, its entry's own or its
+  dictionary's; a closure's captures and a row's fields by name, each of
   the same type; a type by its key.
 - `values.ts`, `frames.ts`, `index.ts`: the walk. A frame moves only to a function of an equal
   fingerprint, at the same site, its registers by keep key. A field no more is let go of; one added is

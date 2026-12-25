@@ -34,7 +34,7 @@ tags: [todo-backlog, debts]
 
 ## Found in P6 (review)
 
-- [ ] **A function value loses its instance when translated into a build that makes none of its
+- [x] **A function value loses its instance when translated into a build that makes none of its
   function.** P6 gives a dictionary to each instance code makes a function value of
   (`lowering/tables/folding/function-values.ts`). A snapshot's closure of instance K, read by a build
   where K's class is shared and nothing makes a value of it, becomes a closure of the shared entry

@@ -2,11 +2,8 @@
  * How what one program's snapshots name is found in another (docs/arch/runtime.md, "Snapshots"):
  * each instance, type and row of the older program's legend, by key or name, in the running one's.
  *
- * - **An instance by its key.** A function value of an entry several instances share, with no
- *   dictionary saying which it is, is found only where the running program has every one of them,
- *   and runs them all alike: any less would guess. Only reading an older snapshot leaves such a
- *   value, where the running program makes none of that function: code making a function value
- *   gives each instance its dictionary (lowering/tables/folding/function-values.ts).
+ * - **An instance by its key:** an entry's own, or its dictionary's where instances share the
+ *   entry, so a function value is found whatever became of the instances it folded with.
  * - **A closure's captures by name,** a type change refused: the values carry no type to tell.
  * - **A row's fields by name:** one of another type is refused, one left out has no place, and one
  *   added holds what its declaration gives it (`defaults`), else `none` where its type admits it.
@@ -60,22 +57,19 @@ export interface RowPlan {
   readonly unchanged: boolean;
 }
 
-/** What tells one instance's closures apart from another's of the same entry. */
-interface Member {
-  readonly key: bigint;
-  readonly captures: readonly TypeReference[];
-}
-
-/** An instance of the running program, by its key. */
-interface Counterpart extends Member {
+/** An instance of a program: what a closure of it runs and carries, by type, its key and fingerprint. */
+interface Instance {
   readonly runs: ClosureTarget;
+  readonly key: bigint;
+  readonly fingerprint: bigint | undefined;
+  readonly captures: readonly TypeReference[];
 }
 
 export class LegendPlan {
   readonly #from: Legend;
   readonly #to: Legend;
   /** The running program's instances and types, by key. */
-  readonly #instances: ReadonlyMap<bigint, Counterpart>;
+  readonly #instances: ReadonlyMap<bigint, Instance>;
   readonly #types: ReadonlyMap<bigint, TypeId>;
   readonly #planned = new Map<string, InstancePlan | Unmapped>();
   readonly #rows = new Map<string, RowPlan | Unmapped>();
@@ -101,61 +95,42 @@ export class LegendPlan {
     return { function: at(this.#from.dictionaries, dictionary).function, dictionary };
   }
 
-  #instance({ function: entry, dictionary }: ClosureTarget): InstancePlan | Unmapped {
-    const older = at(this.#from.functions, entry);
-    const instance = dictionary === undefined ? undefined : at(this.#from.dictionaries, dictionary);
-    const members =
-      instance === undefined
-        ? membersOf(older)
-        : [{ key: instance.key, captures: instance.captures ?? [] }];
-    const found = members.flatMap((member) => {
-      const counterpart = this.#instances.get(member.key);
-      return counterpart === undefined ? [] : [{ member, counterpart }];
-    });
-    const [first] = found;
-    if (first === undefined || found.length < members.length) {
+  #instance(target: ClosureTarget): InstancePlan | Unmapped {
+    const older = at(this.#from.functions, target.function);
+    const instance = instanceAt(this.#from, target);
+    const counterpart = this.#instances.get(instance.key);
+    if (counterpart === undefined) {
       return new Unmapped(`function ${older.name}`);
     }
-    const { runs } = first.counterpart;
-    if (found.some(({ counterpart }) => !sameTarget(counterpart.runs, runs))) {
-      return new Unmapped(`function ${older.name}, whose instances run apart now`);
-    }
     const names = (older.captures ?? []).map(({ name }) => name);
-    const captures = this.#captures(older.name, names, found);
+    const captures = this.#captures(older.name, { names, types: instance.captures }, counterpart);
     if (captures instanceof Unmapped) {
       return captures;
     }
-    const { fingerprint } = instance ?? older;
-    const now =
-      runs.dictionary === undefined
-        ? at(this.#to.functions, runs.function)
-        : at(this.#to.dictionaries, runs.dictionary);
+    const { fingerprint } = instance;
     return {
-      runs,
+      runs: counterpart.runs,
       name: older.name,
       captures,
       left: [...names.keys()].filter((position) => !captures.includes(position)),
-      unchanged: fingerprint !== undefined && fingerprint === now.fingerprint,
+      unchanged: fingerprint !== undefined && fingerprint === counterpart.fingerprint,
     };
   }
 
   /**
-   * Which of `names`, what a closure of the older function `of` carries, each capture of the
-   * running one is, typed alike in every instance `found`.
+   * Which of the captures a closure of the older function `of` carries, by `names` and `types`,
+   * each capture of `counterpart` is, typed alike.
    */
   #captures(
     of: string,
-    names: readonly string[],
-    found: readonly { readonly member: Member; readonly counterpart: Counterpart }[],
+    older: { readonly names: readonly string[]; readonly types: readonly TypeReference[] },
+    counterpart: Instance,
   ): readonly number[] | Unmapped {
-    const entry = found[0]?.counterpart.runs.function;
-    const now = entry === undefined ? [] : (at(this.#to.functions, entry).captures ?? []);
-    const from = now.map(({ name }) => names.indexOf(name));
+    const now = at(this.#to.functions, counterpart.runs.function).captures ?? [];
+    const from = now.map(({ name }) => older.names.indexOf(name));
     const lost = now.findIndex(
       (_, position) =>
-        !found.every(({ member, counterpart }) =>
-          this.#sameType(member.captures[from[position] ?? -1], counterpart.captures[position]),
-        ),
+        !this.#sameType(older.types[from[position] ?? -1], counterpart.captures[position]),
     );
     if (lost < 0) {
       return from;
@@ -314,36 +289,27 @@ export function planBetween(from: Legend, to: Legend): LegendPlan {
   );
 }
 
-/** Each instance of `legend`'s program by its key: a dictionary's, or one of an entry with none. */
-function instancesByKey(legend: Legend): ReadonlyMap<bigint, Counterpart> {
+/** Each instance of `legend`'s program by its key: an entry no instances share, or a dictionary. */
+function instancesByKey(legend: Legend): ReadonlyMap<bigint, Instance> {
   const { functions, dictionaries } = legend;
   const shared = new Set(dictionaries.map((each) => each.function));
-  return new Map([
-    ...functions.flatMap((entry, index) =>
-      shared.has(index)
-        ? []
-        : membersOf(entry).map(
-            (member) => [member.key, { ...member, runs: { function: index } }] as const,
-          ),
-    ),
-    ...dictionaries.map(
-      ({ key, function: entry, captures = [] }, dictionary) =>
-        [key, { key, captures, runs: { function: entry, dictionary } }] as const,
-    ),
-  ]);
+  const targets: readonly ClosureTarget[] = [
+    ...functions.flatMap((_, entry) => (shared.has(entry) ? [] : [{ function: entry }])),
+    ...dictionaries.map(({ function: entry }, dictionary) => ({ function: entry, dictionary })),
+  ];
+  return new Map(
+    targets.map((target) => instanceAt(legend, target)).map((each) => [each.key, each]),
+  );
 }
 
-/** The instances `entry`, with no dictionary, runs as. */
-function membersOf({
-  key,
-  captures = [],
-  sharing = [],
-}: Legend['functions'][number]): readonly Member[] {
-  return [{ key, captures: captures.map(({ type }) => type) }, ...sharing];
-}
-
-function sameTarget(first: ClosureTarget, second: ClosureTarget): boolean {
-  return first.function === second.function && first.dictionary === second.dictionary;
+/** The instance of `legend`'s program a closure running `runs` is: its entry's own, or its dictionary's. */
+function instanceAt({ functions, dictionaries }: Legend, runs: ClosureTarget): Instance {
+  if (runs.dictionary === undefined) {
+    const { key, fingerprint, captures = [] } = at(functions, runs.function);
+    return { runs, key, fingerprint, captures: captures.map(({ type }) => type) };
+  }
+  const { key, fingerprint, captures = [] } = at(dictionaries, runs.dictionary);
+  return { runs, key, fingerprint, captures };
 }
 
 /** The entry at `index`; a snapshot naming one its own program never had doesn't fit it. */
