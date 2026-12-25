@@ -95,6 +95,7 @@ fn toFixed(self: Decimal, places: Int, mode: Rounding = Rounding.HalfAwayFromZer
 fn toJson(self: Decimal) -> json.Json:
   """The number as a JSON string, so no reader rounds it."""
   json.encodeText(self)
+
 fn Decimal.fromJson(value: json.Json, path: String) -> Result<Decimal>:
   """Reads a decimal from a JSON string. A JSON number is refused."""
   json.decodeText(value, path)
@@ -275,11 +276,13 @@ fn round(self: Decimal, places: Int = 0, mode: Rounding = Rounding.HalfAwayFromZ
   _checkedPlaces(places)
   const units, scale = self._parts()
   if scale <= places: self
-  else: _decimal(_rounded(units, 10 ** (scale - places), mode), places)
+  else:
+    _decimal(_rounded(units, 10 ** (scale - places), mode), places)
 
 fn floor(self: Decimal) -> Decimal:
   """Rounds down to a whole number."""
   self.round(0, Rounding.Floor)
+
 fn ceil(self: Decimal) -> Decimal:
   """Rounds up to a whole number."""
   self.round(0, Rounding.Ceiling)
@@ -371,5 +374,4 @@ fn _isDecimalText(text: String) -> Bool:
   digits > 0
 
 # The int `text` writes, which `_isDecimalText` read as digits.
-fn _int(text: String) -> Int:
-  Int.parse(text)!
+fn _int(text: String) -> Int: Int.parse(text)!

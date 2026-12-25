@@ -193,7 +193,8 @@ extern fn _find(self: String, search: String, offset: Int) -> Int
 extern fn _between(self: String, start: Int, end: Int) -> String
 
 # The code-point position at the UTF-16 offset `offset`, one `_find` gave.
-fn _positionAt(self: String, offset: Int) -> Int: self._between(0, offset).length()
+fn _positionAt(self: String, offset: Int) -> Int:
+  self._between(0, offset).length()
 
 # What pads `text` to `length` code points: `fill` repeated and cut to fit; none when it is long
 # enough.
@@ -203,8 +204,7 @@ fn _padding(text: String, length: Int, fill: String) -> String:
   if missing <= 0 or fillLength == 0: return ""
   fill.repeat(div(missing, fillLength)) + fill[0..(missing % fillLength)]
 
-fn _placeholder(digits: String) -> Int:
-  Int.parse(digits)!
+fn _placeholder(digits: String) -> Int: Int.parse(digits)!
 
 fn _strayBrace(template: String, brace: String) -> Never:
   panic(
@@ -232,6 +232,7 @@ fn includes(self: String, search: String) -> Bool:
 
 @AliasFor{"includes"}
 fn contains(self: String, search: String) -> Bool
+
 extern fn op_index(self: String, key: Int) -> String
   """The code point at `key`, as a string. Panics outside the string; `at` gives `none` there."""
 
@@ -271,6 +272,7 @@ fn op_add<T: Stringable>(left: T, right: String) -> String:
 fn toString(self: String) -> String:
   """The string itself."""
   self
+
 fn String.parse(text: String) -> Result<String>:
   """Always `Ok`, with the text as it is."""
   Ok(text)

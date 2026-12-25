@@ -82,8 +82,7 @@ fn keyOf<F>(f: F) -> String?:
   # arguments are its caller's data (§9.1), and a function value is simple data whatever it returns,
   # so ista code takes a live function's key.
   const keys = _keyOf(f)
-  if keys.length() == 1: keys[0]
-  else: none
+  if keys.length() == 1: keys[0] else: none
 
 # The key of the start `f` is, or none.
 extern fn _keyOf<F>(f: F) -> Array<String>
@@ -169,11 +168,7 @@ live fn onAwait<R>(self: Call<R>, done: Resolver<Result<R>, Live>):
   """Waits for the call's result. `await` and `select` call this."""
   self.result.onAwait(done)
 
-live fn call<R: Sendable>(
-  self: Runtime
-  key: String
-  f: sendable ista async fn() -> R
-) -> Call<R>:
+live fn call<R: Sendable>(self: Runtime, key: String, f: sendable ista async fn() -> R) -> Call<R>:
   """
   Runs `f` in the workflow named `key`, made if there is none: `await rt.call("order-17")
   cancel("too late")`. If one is already running under that key, `f` runs beside what it is doing
@@ -181,7 +176,9 @@ live fn call<R: Sendable>(
   copied across. Panics when `key` has a `/` in it.
   """
   if "/" in key:
-    panic("A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1).")
+    panic(
+      "A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1)."
+    )
   # Sent now, by the native: a call pending would hold `f` until it ran.
   Call<R>{result: _ended(_called(self->_host, key, f))}
 
