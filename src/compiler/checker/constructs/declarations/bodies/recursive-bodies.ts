@@ -24,7 +24,8 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { recursiveOf } from '../../../types/algebra/recursion/index.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';

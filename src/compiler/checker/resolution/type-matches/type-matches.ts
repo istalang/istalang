@@ -54,7 +54,7 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { substitutionFor } from '../../types/parts/substitution.ts';
+import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';

@@ -17,13 +17,13 @@
  *   that package's alone.
  */
 
+import { importRefusal } from '../../../../../compiler/program/import-rules.ts';
 import {
   isStdModuleId,
   type ModuleId,
   packageOfModule,
   stdModuleId,
 } from '../../../../../compiler/program/module-ids.ts';
-import { importRefusal } from '../../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../../compiler/program/program.ts';
 import {
   fixedRootOf,

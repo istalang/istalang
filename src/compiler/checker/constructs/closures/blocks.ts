@@ -17,7 +17,6 @@
  *   part of may be anything.
  */
 
-import { declaresNothing } from '../../../binder/entities/functions.ts';
 import {
   namesImplicitParameter,
   unwrittenParameter,
@@ -151,6 +150,15 @@ function meaningOf(context: BodyContext, name: Identifier) {
  */
 function declaredAmong(found: Entity | undefined): Entity | undefined {
   return found === undefined || declaresNothing(found) ? undefined : found;
+}
+
+/**
+ * Whether `entity` is the function set of a called name no scope defines (binder
+ * link/unseen-functions.ts), which holds no overload; a set bound to a declared name holds one at
+ * least. Here, its one reader: the cohesion rule keeps an export with its users.
+ */
+function declaresNothing(entity: Entity): boolean {
+  return entity.kind === 'functions' && entity.overloads.length === 0;
 }
 
 /** Whether `entity` is declared inside `frame`'s function, nearer a use there than its block. */

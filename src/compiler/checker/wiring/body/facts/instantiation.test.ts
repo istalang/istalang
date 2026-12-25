@@ -17,7 +17,7 @@ import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import { namesBound } from '../../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../../surface/patterns/checked-steps.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';

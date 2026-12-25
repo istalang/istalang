@@ -44,7 +44,6 @@ import {
   membersOfAccess,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import { missingMember } from '../../../resolution/choosing/members/unimported-members.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
@@ -61,6 +60,7 @@ import { type CalledRead, readGetter, readKeyed } from './getter-reads.ts';
 import { checkWrittenMember } from './indexing.ts';
 import { insideOptional } from './inside-optional.ts';
 import { entityValueType } from './names.ts';
+import { missingMember } from './unimported-members.ts';
 
 export function checkMemberAccess(
   context: BodyContext,

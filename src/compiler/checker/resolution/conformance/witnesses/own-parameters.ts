@@ -36,12 +36,8 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { openKeyType, type Type } from '../../../types/type/index.ts';
 import { parameterBounds } from '../parameter-bounds.ts';
 import type { Meeting } from './meetings.ts';
-import {
-  type MappedBounds,
-  type Search,
-  type TraitGoalAsked,
-  traitGoalKey,
-} from './witness-outcomes.ts';
+import type { MappedBounds, Search } from './search.ts';
+import { type TraitGoalAsked, traitGoalKey } from './witness-outcomes.ts';
 
 /**
  * `search` choosing the witness of a requirement of those `typeParameters` of its own, its trait

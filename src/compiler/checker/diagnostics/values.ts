@@ -3,7 +3,7 @@
  */
 
 /**
- * The import that would give a receiver the member a call names (resolution/choosing/members/
+ * The import that would give a receiver the member a call names (constructs/expressions/access/
  * unimported-members.ts): a function `module` exports as `name`, or a trait it exports as `name`
  * through which a union's members are called.
  */

@@ -28,12 +28,8 @@ import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { alternativesOf, conditionOf } from '../../conditions/condition/index.ts';
 import { guaranteedBy, upperBoundOf } from '../../conditions/reading/guarantees.ts';
-import {
-  noSubstitution,
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../parts/substitution.ts';
+import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
+import { substitutionFor } from '../../parts/substitution-building.ts';
 import { mentions, mentionsError } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed/computed-types.ts';

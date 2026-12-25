@@ -57,7 +57,6 @@ import {
 import { staticTargetOf } from '../../../resolution/choosing/argument-homes.ts';
 import { callableThrough } from '../../../resolution/choosing/candidates.ts';
 import { valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
-import { missingMember } from '../../../resolution/choosing/members/unimported-members.ts';
 import { staticCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -68,6 +67,7 @@ import { variantsSharingName } from '../../variants/bare-variants.ts';
 import { namedCandidates } from '../access/function-values/named-candidates.ts';
 import { insideOptional } from '../access/inside-optional.ts';
 import { keyMissed, missedStatic, readsNothing, recordFieldRead } from '../access/member-access.ts';
+import { missingMember } from '../access/unimported-members.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantCall } from '../structs/variants.ts';
 import { writtenArgument } from './call-arguments.ts';

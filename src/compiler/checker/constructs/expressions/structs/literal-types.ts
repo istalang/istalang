@@ -18,7 +18,8 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { itemField } from '../../../surface/fields/struct-items.ts';
 import { builtFrom } from '../../../types/fitting/expected/index.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
-import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { aliasedAs } from '../../../types/type/alias-uses.ts';
 import {
   type AnonymousStructType,

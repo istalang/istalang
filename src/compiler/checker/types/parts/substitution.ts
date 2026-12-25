@@ -18,7 +18,6 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import type { Invalid } from '../../../syntax/tree/node.ts';
 import { anyOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -35,7 +34,6 @@ import type {
   FunctionType,
   MeetType,
   OpenKey,
-  ParameterKey,
   TraitBound,
   TraitBoundOf,
   Type,
@@ -55,26 +53,6 @@ export type Substitution = ReadonlyMap<OpenKey, Type>;
 
 /** The substitution replacing nothing. */
 export const noSubstitution: Substitution = new Map();
-
-/**
- * The substitution giving a declaration's type `parameters` its `typeArguments`, in order; a
- * parameter left without one stands for the error type.
- */
-export function substitutionFor(
-  parameters: readonly (ParameterKey | Invalid)[],
-  typeArguments: readonly Type[],
-): Substitution {
-  const keys = parameters.filter((each): each is ParameterKey => each.kind !== 'Invalid');
-  return new Map(keys.map((key, index) => [key, typeArguments[index] ?? errorType] as const));
-}
-
-/**
- * `outer` and `own` as one substitution, `own` deciding a key both hold: a requirement's trait
- * mapping (`Self`, the trait's parameters) with what its function's own type parameters are.
- */
-export function mappedWith(outer: Substitution, own: Substitution): Substitution {
-  return outer.size === 0 ? own : new Map([...outer, ...own]);
-}
 
 /** `type` with every type parameter in `substitution` replaced, built by the program's `rules`. */
 export function substitute(type: Type, substitution: Substitution, rules: TypeRules): Type {

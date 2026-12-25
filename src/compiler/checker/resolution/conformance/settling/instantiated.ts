@@ -15,7 +15,7 @@ import type { Witness, Witnesses } from '../../../surface/calls/resolved-call.ts
 import { type Completion, completeInference } from '../../../types/inference/complete.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
 import { unaliased } from '../../../types/parts/spellings.ts';
-import { mappedWith, substitutionFor } from '../../../types/parts/substitution.ts';
+import { mappedWith, substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { soleTraitBound, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';

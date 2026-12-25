@@ -19,11 +19,8 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import {
-  noSubstitution,
-  type Substitution,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
+import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
 import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';

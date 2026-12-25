@@ -39,7 +39,8 @@ import {
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { waitCallsMade } from '../../surface/calls/wait-calls.ts';
 import { codeParameters } from '../../surface/declared/parameters.ts';
-import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
+import { substitute } from '../../types/parts/substitution.ts';
+import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';

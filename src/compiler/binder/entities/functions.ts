@@ -19,17 +19,6 @@ export interface FunctionsEntity {
   readonly overloads: readonly FunctionDeclaration[];
 }
 
-/**
- * Whether `entity` is the function set of a called name no scope defines (link/unseen-functions.ts),
- * which holds no overload and declares nothing; a set bound to a declared name holds one at least.
- */
-export function declaresNothing(entity: {
-  readonly kind: string;
-  readonly overloads?: readonly FunctionDeclaration[];
-}): boolean {
-  return entity.kind === 'functions' && entity.overloads?.length === 0;
-}
-
 const functionSets = new SequenceMemo<FunctionDeclaration, FunctionsEntity>(weakly);
 
 /**

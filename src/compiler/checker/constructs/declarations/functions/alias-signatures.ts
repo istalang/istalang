@@ -9,11 +9,8 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { substituteCondition } from '../../../types/conditions/condition/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { markOfFunction } from '../../../types/marks/function-marks.ts';
-import {
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 
 export function sameAliasSignature(

@@ -700,7 +700,6 @@
       // How arguments bind: the one rule (surface).
       "src/compiler/checker/resolution/choosing/binding/binding.ts=14",
       // The witness search's state and outcome unions.
-      "src/compiler/checker/resolution/conformance/witnesses/witness-outcomes.ts=13",
       // The items a summary lists, each beside its identity.
       "src/compiler/checker/rules/lifetimes/summaries/summary-items.ts=21",
       // Fitting's API.

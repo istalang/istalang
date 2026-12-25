@@ -29,10 +29,10 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { MemberImport } from '../../../diagnostics/values.ts';
+import { traitCallsThrough } from '../../../resolution/choosing/candidates.ts';
+import { membersAmong } from '../../../resolution/choosing/members/member-meaning.ts';
+import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { traitCallsThrough } from '../candidates.ts';
-import { membersAmong } from './member-meaning.ts';
-import type { LookedUpReceiver } from './receivers.ts';
 
 /**
  * The report of `member`, which `receiver` has none of, called (`methods`, 5214) or read as a field

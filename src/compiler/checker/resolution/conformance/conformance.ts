@@ -100,14 +100,12 @@ import {
 import { choosingWitnessOf, ownMeeting, searchedGoalKey } from './witnesses/own-parameters.ts';
 import { requiredSignatureOf } from './witnesses/required-signature.ts';
 import { type ArgumentGoals, type RootSearch, rootGoalsAt } from './witnesses/root-goals.ts';
+import { deeper, type Search, startSearch } from './witnesses/search.ts';
 import {
   askingWith,
   boundReached,
-  deeper,
   endlessAt,
   maximumDepth,
-  type Search,
-  startSearch,
   type WitnessOutcome,
 } from './witnesses/witness-outcomes.ts';
 
