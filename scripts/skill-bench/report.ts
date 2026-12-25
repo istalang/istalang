@@ -1,5 +1,6 @@
 /**
- * A run's report: what each model did with each setup, task by task, the errors it met and why its answers
+ * A run's report: what each model did with each setup, over all tasks, by set of tasks (tuning and
+ * held out, which a result quoted says apart) and task by task, the errors it met and why its answers
  * failed. The errors by count are what an edit of the skill starts from.
  *
  * The errors and failures of held-out tasks are left out: whoever edits the skill reads this, and those
@@ -11,7 +12,7 @@
 import type { CompileError } from './grading/protocol.ts';
 import { dollarsOf } from './models/spending.ts';
 import type { Attempt } from './run.ts';
-import { taskNamed, taskNames } from './tasks.ts';
+import { taskNamed, taskNames, taskSets } from './tasks.ts';
 
 /** How many of the errors met most are listed. */
 const errorsListed = 40;
@@ -49,6 +50,9 @@ export function reportOf(kept: readonly Attempt[], spent: number): string {
     `${attempts.length} attempts, ${Math.max(...attempts.map(({ samplesAsked }) => samplesAsked))} samples asked of each task. Spent through OpenRouter so far, over every run: ${dollarsOf(spent)}.`,
     '## By model and setup',
     summaryTable(groups),
+    '## By set of tasks',
+    'Answers that passed. A result quoted says each set apart: the tuning tasks are what the skill was edited for, the held-out ones say whether that carries over.',
+    setTable(groups),
     '## By task',
     'Answers that passed, of the attempts kept.',
     taskTable(attempts, groups),
@@ -102,7 +106,7 @@ function summaryTable(groups: Groups): string {
       name,
       `${attempts.length}`,
       share(attempts, ({ outcome, repairs }) => outcome === 'passed' && repairs === 0),
-      share(attempts, ({ outcome }) => outcome === 'passed'),
+      share(attempts, hasPassed),
       mean(attempts, ({ repairs }) => repairs).toFixed(1),
       mean(attempts, ({ inputTokens }) => inputTokens).toFixed(0),
       mean(attempts, ({ outputTokens }) => outputTokens).toFixed(0),
@@ -110,6 +114,25 @@ function summaryTable(groups: Groups): string {
     ]),
   );
 }
+
+function setTable(groups: Groups): string {
+  return table(
+    ['Model and setup', ...taskSets],
+    [...groups].map(([name, attempts]) => [
+      name,
+      ...taskSets.map((set) => {
+        const tried = attempts.filter(({ task }) => taskNamed(task).set === set);
+        return tried.length === 0 ? '—' : `${passedOf(tried)} (${share(tried, hasPassed)})`;
+      }),
+    ]),
+  );
+}
+
+const hasPassed = ({ outcome }: Attempt): boolean => outcome === 'passed';
+
+/** How many of `tried` passed, of how many. */
+const passedOf = (tried: readonly Attempt[]): string =>
+  `${tried.filter(hasPassed).length}/${tried.length}`;
 
 /** What a group cost; nothing for a model paid by subscription. */
 function costOf(attempts: readonly Attempt[]): string {
@@ -127,7 +150,7 @@ function taskTable(attempts: readonly Attempt[], groups: Groups): string {
         taskNamed(task).set,
         ...[...groups.values()].map((group) => {
           const tried = group.filter((attempt) => attempt.task === task);
-          return `${tried.filter(({ outcome }) => outcome === 'passed').length}/${tried.length}`;
+          return passedOf(tried);
         }),
       ]),
   );
