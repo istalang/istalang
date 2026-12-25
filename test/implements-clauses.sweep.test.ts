@@ -2,7 +2,7 @@
  * An `implements` clause changes nothing but its own check (§8.2): over a sample of the conformance
  * tree's runnable files, a clause given to each top-level struct and enum, and the same text with
  * each clause blanked to spaces (so every other position stays put), report the same diagnostics
- * outside the clauses; where neither has errors, they build the same Definition, its fingerprints aside.
+ * outside the clauses; where neither has errors, they build the same Definition, fingerprints and all.
  */
 
 import fc from 'fast-check';
@@ -72,26 +72,6 @@ const subjects = sampledByChapter(conformanceFiles).filter(
     kind !== 'checked' && !relativeImport.test(text) && clauseOffsets(text).length > 0,
 );
 
-/**
- * `built` with every fingerprint left out. Known issue (TODO.md, "a fingerprint covers an
- * `implements` clause"): one moves with a clause, which it shouldn't; pinned by
- * src/compiler/lowering/tables/keys/fingerprints.test.ts.
- */
-function withoutFingerprints(built: unknown): unknown {
-  if (Array.isArray(built)) {
-    return built.map(withoutFingerprints);
-  }
-  return typeof built === 'object' &&
-    built !== null &&
-    Object.getPrototypeOf(built) === Object.prototype
-    ? Object.fromEntries(
-        Object.entries(built).flatMap(([key, value]) =>
-          key === 'fingerprint' ? [] : [[key, withoutFingerprints(value)]],
-        ),
-      )
-    : built;
-}
-
 /** What `text`, as `kind` runs, reports and builds. */
 function outcomeOf(text: string, kind: 'whole' | 'suite' | 'checked') {
   const key = kind === 'suite' ? 'main.test.ista' : 'main.ista';
@@ -130,10 +110,10 @@ describe('an implements clause', () => {
             const builds = !asserted.diagnostics.some(isError);
             expect({
               diagnostics: others,
-              built: builds ? withoutFingerprints(asserted.built()) : 'refused',
+              built: builds ? asserted.built() : 'refused',
             }).toEqual({
               diagnostics: plain.diagnostics,
-              built: builds ? withoutFingerprints(plain.built()) : 'refused',
+              built: builds ? plain.built() : 'refused',
             });
           },
         ),

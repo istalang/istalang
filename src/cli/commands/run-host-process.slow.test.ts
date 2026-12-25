@@ -6,9 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { istaProcess } from '../../../test/built-modules.test-kit.ts';
 import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
-import { istaProcess } from '../cli.test-kit.ts';
 
 const nodeWarning = /unsettled top-level await/u;
 const hostFailed = /^panic: The host's \/pkg\/main\.bad rejected: x\n/u;

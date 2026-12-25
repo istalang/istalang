@@ -8,10 +8,11 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { Run } from '../../../test/built-modules.test-kit.ts';
 import { git } from '../../packages/graph/packages.test-kit.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
 import { lockedOf, lockTextOf, manifest } from '../../project/packages/packages.test-kit.ts';
-import { ista, type Run } from '../cli.test-kit.ts';
+import { ista } from '../cli.test-kit.ts';
 import { app, host, listing, ormLinks, ormLocks, usesOrm } from '../hosts/linked-orm.test-kit.ts';
 
 const main = { main: '/pkg/main', hosts: ['/data/orm/host/db.mjs'] };

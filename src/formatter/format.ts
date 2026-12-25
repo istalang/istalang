@@ -91,6 +91,7 @@ interface TreeLayout {
   readonly width: number;
   readonly facts: FormattingFacts;
   readonly keepsWrittenLines: boolean;
+  readonly printsAssertions: boolean;
   /** What stands before and after each node printed (`Printer.opening`, `Printer.closing`). */
   readonly opening: (node: SyntaxNode) => builders.Doc;
   readonly closing: (node: SyntaxNode) => builders.Doc;
@@ -103,6 +104,7 @@ class TreePrinter implements Printer {
   readonly width: number;
   readonly facts: FormattingFacts;
   readonly keepsWrittenLines: boolean;
+  readonly printsAssertions: boolean;
   readonly opening: TreeLayout['opening'];
   readonly closing: TreeLayout['closing'];
   readonly #placement: ReadonlyMap<SyntaxNode, CommentsOf>;
@@ -121,6 +123,7 @@ class TreePrinter implements Printer {
     this.width = layout.width;
     this.facts = layout.facts;
     this.keepsWrittenLines = layout.keepsWrittenLines;
+    this.printsAssertions = layout.printsAssertions;
     this.opening = layout.opening;
     this.closing = layout.closing;
     this.#placement = placement;
@@ -260,6 +263,7 @@ function formattedWithin(
     width,
     facts,
     keepsWrittenLines: true,
+    printsAssertions: true,
     opening: nothing,
     closing: nothing,
   });
@@ -279,7 +283,7 @@ function formattedWithin(
 
 /**
  * `tree`'s printer for its normalized code (normalized-code.ts): no comments, no line kept as
- * written, any tree, broken or not, each node printed between its `opening` and `closing` marks.
+ * written, no `implements` clause, any tree, broken or not, each node printed between its `opening` and `closing` marks.
  */
 export function codePrinter(
   tree: SyntaxTree,
@@ -289,6 +293,7 @@ export function codePrinter(
     width: Number.POSITIVE_INFINITY,
     facts: uncheckedFacts,
     keepsWrittenLines: false,
+    printsAssertions: false,
     ...marks,
   });
 }

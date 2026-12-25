@@ -1,0 +1,18 @@
+#@ known-bug: B924
+# A required function's own type parameter bounded through `Self` (§8.2) is read as each type
+# meeting the trait gives it, also where one type's witness needs the trait of another: `Pair<Bag>`
+# meets `Joins` with a `join` needing `Bag`'s.
+
+trait Turns<T> { fn turn(self: Self) -> T }
+trait Joins { fn join<U: Turns<Self>>(self: Self, u: U) -> Self }
+
+struct Bag { n: Int }
+fn join<U: Turns<Bag>>(self: Bag, u: U) -> Bag: u.turn()
+
+struct Pair<A> { one: A }
+fn join<A: Joins, U: Turns<Pair<A>>>(self: Pair<A>, u: U) -> Pair<A>: u.turn()
+
+fn needsJoins<T: Joins>(t: T) -> T: t
+
+fn usesPair() -> Pair<Bag>: needsJoins(Pair{one: Bag{n: 1}})
+#~^ 5101 `needsJoins(Pair{one: Bag{n: 1}})`

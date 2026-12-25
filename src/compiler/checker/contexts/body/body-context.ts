@@ -58,6 +58,13 @@ import type {
   ValueCallRecord,
 } from './unit-records.ts';
 
+/**
+ * Where an expression is written: as a statement of its own, or as an operand of another construct
+ * (an initializer, an argument, a returned value, inside parentheses). Only a construct whose rule
+ * differs by it reads it, as an `if` without `else` does (§11.1).
+ */
+export type Standing = 'statement' | 'operand';
+
 export interface BodyContext extends CheckedModule {
   /**
    * What a function's provisional pass records of the contexts it reads as declared (§6.1,
@@ -67,9 +74,10 @@ export interface BodyContext extends CheckedModule {
   /**
    * Checks `node`, recording its type; `expected` guides inference but isn't enforced. It is checked
    * in the current constraint scope, or in one of its own, or in none, as its kind stands
-   * (wiring/body/scopes/scope-protocol.ts).
+   * (wiring/body/scopes/scope-protocol.ts). It stands as an operand unless `standing` says it is a
+   * statement's own expression.
    */
-  readonly expression: (node: Expression, expected?: Type) => Type;
+  readonly expression: (node: Expression, expected?: Type, standing?: Standing) => Type;
   /**
    * Checks `node` as `expression` does where no scope is current, as a part read at once is (a
    * callee, a condition, a subject): its type, settled. A part whose type a local's uses still
@@ -154,7 +162,7 @@ export interface BodyContext extends CheckedModule {
    * the current scope, its literal type where what it goes into holds one once the scope settles,
    * else its base (§4.3).
    */
-  readonly part: (node: Expression, expected?: Type) => Type;
+  readonly part: (node: Expression, expected?: Type, standing?: Standing) => Type;
   /** The type `node` denotes in this body's module, as the pass being checked reads it. */
   readonly resolveType: (node: TypeNode) => Type;
   /**

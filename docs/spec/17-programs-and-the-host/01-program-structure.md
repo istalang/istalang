@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-28
-last_updated: 2026-12-15
+last_updated: 2026-12-25
 tags: [language, spec]
 ---
 
@@ -42,3 +42,5 @@ ista async fn _main() -> Int:
     await runtime.commit()
     42
 ```
+
+- **Running once in a context.** `runtime.once(key) f(args)` runs as `runtime.run` does, but its context starts `f` only the first time: a later `once` with that key, a program started again included, starts nothing and gives what the work the first one began gives. What `f` gives is kept in the context as JSON, so its type needs its codecs (§17.4). It is how a `main` begins work that outlives its process.

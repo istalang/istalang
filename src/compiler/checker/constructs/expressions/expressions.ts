@@ -8,7 +8,7 @@
 import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
 import type { Reference } from '../../../syntax/expressions/calls/index.ts';
 import type { Upcast } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { BodyContext, Standing } from '../../contexts/body/body-context.ts';
 import type { CoreExpression } from '../../surface/body/sugars.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, floatType } from '../../types/type/primitives.ts';
@@ -56,7 +56,12 @@ const checkUpcast = (context: BodyContext, node: Upcast): Type => {
 };
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-export const expressionHandlers: Handlers<BodyContext, CoreExpression, [Type | undefined], Type> = {
+export const expressionHandlers: Handlers<
+  BodyContext,
+  CoreExpression,
+  [Type | undefined, Standing],
+  Type
+> = {
   Identifier: checkName,
   IntegerLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
   FloatLiteral: () => floatType,

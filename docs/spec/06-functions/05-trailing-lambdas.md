@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-25
-last_updated: 2026-11-25
+last_updated: 2026-12-25
 tags: [language, spec]
 ---
 
@@ -25,7 +25,7 @@ test("parses", setup) { check(it.parse()) }      # `it` is what setup gives
 - **A block** is a lambda's body. Inside, a lambda's rules hold but one: `return` is a compile error, so nothing written in a block reads as leaving the code around it. `?` returns from the lambda, as in any lambda, so `retry { save(order)?; ship(order) }` gives `retry` the `Err`. An `await` in it makes it async, of the kind its parameter takes; `break` and `continue` can't leave it, and a `&` argument compiles. Its braces are the lambda's, not a block expression's, so one line needs no `;` (§10.1): `xs.map { it * 2 }`.
 - **Callable structs** take one as a call does: `handler { … }` gives the selected `op_call` its lambda (§6.2).
 
-**`it`.** A block declares no parameters. Where the function type it is expected as takes exactly one, that parameter is `it`: `xs.map { it * 2 }`. Where it takes none or several, the block binds no `it`, so `it` means what it means outside, as in Kotlin: `bus.subscribe { await retry save(it) }` saves each message. With no `it` outside either, a use is a compile error saying how many parameters the callee passes and suggesting `fn(…)`. A block may ignore its parameters: `button.onClick { count += 1 }`. No parameter names come from the callee's type.
+**`it`.** A block declares no parameters. Where the function type it is expected as takes exactly one, that parameter is `it`: `xs.map { it * 2 }`. Where it takes none or several, the block binds no `it`, so `it` means what it means outside, as in Kotlin: `bus.subscribe { await retry save(it) }` saves each message. With no `it` outside either, a use is a compile error saying how many parameters the callee passes and suggesting `fn(…)`. It is a variable as any other, so one holding a function is called as one is: `makers.map { it() }`. A block may ignore its parameters: `button.onClick { count += 1 }`. No parameter names come from the callee's type.
 
 - **`it` hides nothing.** Where a block binds `it`, a use of `it` while a name `it` is reachable from outside (a local, a parameter, an enclosing block's `it`, a module's declaration, an import or the prelude's) is a compile error at the use. An `it` the block never uses is no error.
 

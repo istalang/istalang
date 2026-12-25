@@ -713,15 +713,12 @@ ista async fn purchase(card: String) -> String:
   const paid = await runtime.delegate charge(card, 900)
   if paid: "paid" else: "declined"
 
-ista const running = purchase("4242")
-ista async fn outcome() -> String: await running
-
 live async fn main() -> String:
-  await runtime.run("order-17") outcome()
+  await runtime.once("order-17") purchase("4242")
 ```
 
-An `ista const` is made once in a workflow, so a program started again carries on the purchase it
-began. `runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
+`once` begins the purchase the first time, so a program started again carries on the one it began.
+`runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
 
 Durable code is saved at every `await` and can't call the outside world itself: it hands that to
 `delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
@@ -757,8 +754,13 @@ live fn call<R: Sendable>(
   key: String
   f: sendable ista async fn() -> R
 ) -> Call<R>
-# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") outcome()`.
+# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") purchase("4242")`.
 live async fn run<R: Sendable>(
+  key: String
+  f: sendable ista async fn() -> R
+) -> R
+# Opens the host's store and gives what `f` gives in the workflow named `key`, which starts `f` only the first time: `await runtime.once("order-17") purchase("4242")`.
+live async fn once<R: Sendable & Encodable & Decodable>(
   key: String
   f: sendable ista async fn() -> R
 ) -> R

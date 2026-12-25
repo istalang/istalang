@@ -5,13 +5,9 @@ from '/std/runtime' import * as runtime, Runtime
 from './expense' import claim
 from './screen' import did, Event, showAgain
 
-ista const claimed = claim("sam", "dana")
-
-ista async fn outcome() -> String: await claimed
-
 live async fn main() -> String:
   const listening = passOn()
-  await runtime.run("claim") outcome()
+  await runtime.once("claim") claim("sam", "dana")
 
 # end
 # part: listen

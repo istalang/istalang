@@ -179,7 +179,7 @@ export function judgedOnceSettled(
   context: Pick<BodyContext, 'locals'>,
   site: UseSite,
   instance: {
-    readonly signature: Pick<Application['signature'], 'typeParameters'>;
+    readonly signature: Pick<Application['signature'], 'typeParameters' | 'mapping'>;
     readonly typeArguments: readonly Type[];
   },
   judge: (typeArguments: readonly Type[]) => void = () => undefined,

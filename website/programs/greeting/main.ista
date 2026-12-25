@@ -18,10 +18,6 @@ ista async fn countdown() -> String:
 # end
 
 # part: main
-ista const running = countdown()
-
-ista async fn outcome() -> String: await running
-
 live async fn main() -> String:
-  await runtime.run("countdown") outcome()
+  await runtime.once("countdown") countdown()
 # end

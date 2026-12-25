@@ -49,7 +49,7 @@ import { jsonIn, startOf } from './starts.ts';
  * A host's call into the context it activates: the host's id of it, a start's key, its arguments,
  * and the options a context it makes keeps (§18).
  */
-interface HostContextCall extends StartOptions {
+export interface HostContextCall extends StartOptions {
   readonly id: string;
   readonly start: string;
   readonly arguments?: readonly unknown[];

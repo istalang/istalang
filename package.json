@@ -42,6 +42,14 @@
       "types": "./dist/live/program.d.ts",
       "default": "./dist/live/program.js"
     },
+    "./host": {
+      "types": "./dist/hosting/host.d.ts",
+      "default": "./dist/hosting/host.js"
+    },
+    "./binding": {
+      "types": "./dist/runtime/host/binding.d.ts",
+      "default": "./dist/runtime/host/binding.js"
+    },
     "./store": {
       "types": "./dist/runtime/store.d.ts",
       "default": "./dist/runtime/store.js"

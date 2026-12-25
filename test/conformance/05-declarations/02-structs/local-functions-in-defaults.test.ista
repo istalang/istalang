@@ -1,0 +1,39 @@
+# A field's default is a body of its own (§5.2), so a function declared in it is local to it (§6.4),
+# as one declared in a function's body is: a struct's field and a variant's alike, and two defaults
+# may each declare one of the same name.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Sized:
+  width: Int = if true:
+    fn made() -> Int: 1
+    made()
+  else:
+    0
+  height: Int = if true:
+    fn made() -> Int: 2
+    made()
+  else:
+    0
+
+enum Shape:
+  Dot(size: Int = if true:
+    fn made() -> Int: 3
+    made()
+  else:
+    0)
+
+fn sizeOf(shape: Shape) -> Int:
+  match shape:
+    case Dot(size): size
+
+@Suite{"local functions in defaults"}
+fn suite() -> Array<Test>: [
+  test("a struct's defaults each call the function they declare", fn(): {
+    const sized = Sized{}
+    assertEq(sized.width + sized.height * 10, 21)
+  }),
+  test("a variant's default calls the function it declares", fn(): {
+    assertEq(sizeOf(Shape.Dot()), 3)
+  })
+]
