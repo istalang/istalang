@@ -1,6 +1,7 @@
 # What a fragment says in a dialect, for the tests that pin it: a refusal is its message.
 
 from '/std/json' import Json
+from '/std/testing' import assertEq
 from './dialects' import Dialect
 from './fragments' import Sql
 from './rendering' import rendered, Statement
@@ -13,3 +14,11 @@ fn said(sql: Sql, dialect: Dialect = Dialect.SQLite) -> Said:
     case Err(Unsupported(message) | Invalid(message)):
       Said{text: message}
     case Err(...): Said{text: "another error"}
+
+fn saidBoth(sql: Sql, sqlite: String, postgres: String, parameters: Array<Json> = []):
+  """`sql` is `sqlite` there and `postgres` there, sending the same `parameters`."""
+  assertEq(said(sql), Said{text: sqlite, parameters})
+  assertEq(
+    said(sql, Dialect.Postgres)
+    Said{text: postgres, parameters}
+  )

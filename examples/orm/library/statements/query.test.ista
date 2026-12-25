@@ -76,7 +76,7 @@ fn whole():
   )
   assertEq(
     said(query(pick: ["since", "any"], from: users).asked(), Dialect.Postgres).text
-    `select (extract(epoch from t1_0."since") * 1000)::bigint, (t1_0."any")::text from "user" as t1_0`
+    `select (extract(epoch from t1_0."since") * 1000)::bigint, cast(t1_0."any" as text) from "user" as t1_0`
   )
 
 fn _ofTeam(team: Int?) -> Query<{ id: Int }>:
@@ -258,7 +258,7 @@ fn refusals():
   )
   _says(
     query(pick: ["any"], from: users, distinct: true)
-    "Rows holding a column kept as JSON can't be told apart, so not made distinct."
+    "Rows can't be told apart by a column kept as JSON, so neither made distinct nor grouped by one."
   )
   _says(
     query(

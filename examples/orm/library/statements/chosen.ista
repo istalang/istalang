@@ -1,22 +1,55 @@
 # What a statement gives back: the columns of its rows, whether it chooses them or returns those it changed.
 
-from '../schema/shapes' import ColumnType
-from '../sql/cells' import ResultColumn, ResultType
+from '../expressions/expr' import Expr, Nulls, value
+from '../schema/shapes' import ColumnInfo
+from '../schema/table' import column, TableInfo
+from '../sql/cells' import held, ResultColumn, ResultType
 from '../sql/fragments' import joined, Part, Sql
 
 # A column of a statement's rows: the field it is read by, and the SQL giving it, null only for `none` where `optional`.
 struct Chosen:
   field: String
   sql: Sql
-  type: ColumnType
+  type: ResultType
   optional: Bool
+
+trait Selected:
+  """What a callback's `columns` may give a field: a value the database computes."""
+  type Data
+  fn chosenAs(self: Self, field: String) -> Chosen
+
+fn chosenAs<T>(self: Expr<T>, field: String) -> Chosen:
+  Chosen{
+    field
+    sql: self.value()
+    type: self.type
+    optional: self.nulls == Nulls.MeanNone
+  }
+
+type Shape<P: { [_]: Selected }> = { [F in keyof(P)]: P[F].Data }
+
+fn chosenIn<P: { [_]: Selected }>(columns: P) -> Array<Chosen>:
+  """What the fields of `columns` choose."""
+  [for field, each in ...columns: each.chosenAs(field)]
+
+fn columnsOf(esc info: TableInfo, say: inert fn(String) -> Sql) -> Array<Chosen>:
+  """Every column of a table, `say` saying each by its name."""
+  info.columnOf.keys().map(fn field: {
+    const ColumnInfo{name, type, optional} = info.column(field).column
+    Chosen{
+      field
+      sql: say(name)
+      type: ResultType.Value(type)
+      optional
+    }
+  })
 
 fn crossing(columns: Array<Chosen>) -> Sql:
   """`columns` as a statement gives them to a program, each as its value crosses."""
   joined(
     columns.map(
       fn each: Sql{
-        parts: [Part.Chosen(each.sql.parts, each.type)]
+        parts: [Part.Chosen(each.sql.parts, each.type.held)]
         level: each.sql.level
       }
     )
@@ -26,8 +59,5 @@ fn crossing(columns: Array<Chosen>) -> Sql:
 fn heldBy(columns: Array<Chosen>) -> Array<ResultColumn>:
   """What the rows of `crossing` hold, read by the fields' names."""
   columns.map(
-    fn each: ResultColumn{
-      name: each.field
-      type: ResultType.Value(each.type)
-    }
+    fn each: ResultColumn{name: each.field, type: each.type}
   )

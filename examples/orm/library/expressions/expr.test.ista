@@ -3,11 +3,11 @@ from '/std/json' import Json
 from '/std/testing' import assertEq, Suite, Test, test
 from '/std/time' import Time
 from '../schema/annotations' import PrimaryKey
-from '../schema/table' import tableOf
+from '../schema/table' import TableOf, tableOf
 from '../sql/dialects' import Dialect
 from '../sql/said.test' import Said, said
 from '../statements/query' import asc, desc
-from '../statements/sources' import origin, rowIn
+from '../statements/sources' import origin, Row, rowOf
 from './expr' import conditionOf, Expr
 
 @Suite{"a condition's SQL"}
@@ -46,7 +46,10 @@ struct Item:
 const items = tableOf<Item>()
 
 # The row a condition reads.
-const it = rowIn(items.origin(), 1)
+fn _rowOf<R: {}>(table: TableOf<R>) -> Row<R>:
+  rowOf(table.origin().columns)
+
+const it = _rowOf(items)
 
 # What `value` says on SQLite and on Postgres, its columns as `count` for `t1_0."count"`, which query.test.ista pins.
 fn _says<T>(

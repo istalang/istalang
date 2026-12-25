@@ -1,34 +1,73 @@
 # Which column a field's type makes, decided by the type alone, so nothing is declared for one. A union is read member by
 # member: literals of one base are its base, and members of several kinds are kept as JSON, as every type not named here is.
+#
+# A table kept in a constant runs all the code that reading it reaches, compiled for it alone, so a field is read as plain
+# data, a `Field`, by code generic only over its type, and none of the type's own is reached: neither its decoder, nor what
+# asks which type a value is of but whether it is of its field's.
 
-from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/json' import * as json, Encodable, Json
 from '/std/decimal' import Decimal
 from '/std/time' import Time
-from './annotations' import columnName, DefaultValue
+from './annotations' import Target
 from './shapes' import ColumnInfo, ColumnType
+
+struct Field:
+  """A field of a table's struct, as its type and annotations say it."""
+  name: String
+  columnName: String
+  stored: Stored
+  isKey: Bool
+  isUnique: Bool
+  # whether its JSON has another name for it, or none
+  isRenamed: Bool
+  default: (inert fn() -> any(Encodable))?
+  # whether a value is one of the field's
+  takes: inert fn(any(Encodable)) -> Bool
+  to: (inert fn() -> Target)?
+
+type _KindName = "none" | "any" | "boolean" | "integer" | "real" | "decimal" | "text" | "time" | "unit" | "json"
 
 type _KindOf<T> = match T:
   case None: "none"
+  case exactly Json: "any"
   case Bool: "boolean"
   case Int: "integer"
   case Float: "real"
   case Decimal: "decimal"
   case String: "text"
   case Time: "time"
+  case Unit: "unit"
   case _: "json"
 
-fn columnOf<R: { [_]: Decodable }, K in keyof(R)>() -> ColumnInfo:
-  """The column of `R`'s field `K`. It is optional where the field's JSON may be null, as `none`'s, `Unit`'s and a `Json`'s is."""
-  const kinds = [for Kind in keyof({ [F in _KindOf<R[K]>]: Unit }): Kind as String]
+# How a database keeps the values of a type.
+struct Stored:
+  type: ColumnType
+  # whether one may be null, as the JSON of `none`, of `Unit` and of a `Json` may
+  optional: Bool
+  # whether any JSON is one, as of a `Json`
+  isAnyJson: Bool
+
+fn storedOf<T>() -> Stored:
+  """How a database keeps the values of `T`."""
+  const kinds: Array<_KindName> = [for Kind in keyof({ [F in _KindOf<T>]: Unit }): Kind]
+  _storedAs(kinds)
+
+fn _storedAs(kinds: Array<_KindName>) -> Stored:
   const present = kinds.filter { it != "none" }
-  ColumnInfo{
-    name: columnName<R, K>()
-    type: if present.length() == 1: _typeNamed(present[0])
+  Stored{
+    type: if present.length() == 1: _typeOf(present[0])
     else: ColumnType.Json
-    optional: json.decode<R[K]>(none) is Ok(...)
+    optional: kinds.some { it == "none" or it == "unit" or it == "any" }
+    isAnyJson: kinds.some { it == "any" }
   }
 
-fn _typeNamed(kind: String) -> ColumnType:
+fn isOne<T>(value: any(Encodable)) -> Bool:
+  """Whether `value` is a `T`."""
+  match value:
+    case T: true
+    case _: false
+
+fn _typeOf(kind: _KindName) -> ColumnType:
   match kind:
     case "boolean": ColumnType.Boolean
     case "integer": ColumnType.Integer
@@ -36,42 +75,31 @@ fn _typeNamed(kind: String) -> ColumnType:
     case "decimal": ColumnType.Decimal
     case "text": ColumnType.Text
     case "time": ColumnType.Time
-    case _: ColumnType.Json
+    case "none" | "unit" | "any" | "json": ColumnType.Json
 
-fn defaultOf<R: { [_]: Encodable & Decodable }, K in keyof(R)>() -> Result<Json, String>:
-  """What `@DefaultValue` gives `R`'s field `K`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
-  const column = columnOf<R, K>()
-  match annotation<DefaultValue, R, K>()?.value:
+fn columnOf(field: Field) -> ColumnInfo:
+  """The column of `field`."""
+  ColumnInfo{
+    name: field.columnName
+    type: field.stored.type
+    optional: field.stored.optional
+  }
+
+fn defaultOf(field: Field) -> Result<Json, String>:
+  """What `@DefaultValue` gives `field`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
+  const type = field.stored.type
+  match field.default:
     case None: Ok(none)
     case given:
       const value = given()
       const written = json.encode(value)
-      # A text would pass for a time, or a time for a text, by their JSON alone. What a column keeps as JSON is its JSON.
-      match json.decode<R[K]>(written):
-        case Ok(...) if column.type == ColumnType.Json or _isOf<R[K]>(value):
-          Ok(written)
-        case Err(error) if column.type == ColumnType.Json or _typeOf(value) == column.type:
-          Err(error.message)
-        case _:
-          const takes = _spelled(column.type)
-          Err(
-            `it takes ${takes}, and is given ${json.stringify(written)}, ${_spelled(_typeOf(value))}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
-          )
-
-fn _isOf<T>(value: any(Encodable)) -> Bool:
-  match value:
-    case T: true
-    case _: false
-
-fn _typeOf(value: any(Encodable)) -> ColumnType:
-  match value:
-    case Bool: ColumnType.Boolean
-    case Int: ColumnType.Integer
-    case Float: ColumnType.Real
-    case Decimal: ColumnType.Decimal
-    case String: ColumnType.Text
-    case Time: ColumnType.Time
-    case _: ColumnType.Json
+      # Its type, not its JSON, says whether a field takes it: a text would pass for a time.
+      if field.takes(value) or field.stored.isAnyJson:
+        return Ok(written)
+      const takes = _spelled(type)
+      Err(
+        `it takes ${takes}, and is given ${json.stringify(written)}, which isn't one of its values; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(type)}`
+      )
 
 fn _spelled(type: ColumnType) -> String:
   match type:
@@ -87,4 +115,5 @@ fn _hint(type: ColumnType) -> String:
   match type:
     case Real: ", as in `1.0`"
     case ColumnType.Decimal: ", as in `1.5 as Decimal`"
+    case ColumnType.Json: ", as in `[1] as Array<Float>`"
     case _: ""

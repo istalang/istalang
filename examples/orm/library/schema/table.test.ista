@@ -164,7 +164,7 @@ struct Defaulted:
   @DefaultValue{fn(): Mood.Off("tired")}
   mood: Mood
 
-  @DefaultValue{fn(): [1]}
+  @DefaultValue{fn(): [0.5]}
   ratios: Array<Float>
 
   @DefaultValue{fn(): ["a"]}
@@ -183,7 +183,7 @@ fn defaults():
   assertEq(given("state"), "draft")
   assertEq(given("at"), "1970-01-01T00:00:00.000Z")
   assertEq(given("mood"), ["_type": "Off", "why": "tired"])
-  assertEq(given("ratios"), [1])
+  assertEq(given("ratios"), [0.5])
   assertEq(given("any"), ["a"])
   assertEq(given("home"), ["city": "Bonn"])
 
@@ -304,18 +304,18 @@ ista async fn refusals():
   )
   assertRefused(
     await expectPanic(fn(): tableOf<WrongState>())
-    "the @DefaultValue of 'state' isn't one of its values: $: expected"
+    "the @DefaultValue of 'state' isn't one of its values: it takes a String, and is given \"gone\""
   )
   assertRefused(
     await expectPanic(fn(): tableOf<WrongDefault>())
-    "it takes an Int, and is given \"x\", a String; write"
+    "it takes an Int, and is given \"x\", which isn't one of its values; write"
   )
   assertRefused(await expectPanic(fn(): tableOf<WrongTime>()), "it takes a Time")
   assertRefused(await expectPanic(fn(): tableOf<WrongText>()), "it takes a String")
   assertRefused(await expectPanic(fn(): tableOf<WrongKept>()), "it takes an Int, and is given [1]")
   assertRefused(
     await expectPanic(fn(): tableOf<WrongShape>())
-    "the @DefaultValue of 'home' isn't one of its values: $: expected an object"
+    "the @DefaultValue of 'home' isn't one of its values: it takes a value of its own type"
   )
   assertRefused(await expectPanic(fn(): tableOf<HugeDefault>()), "doesn't fit in 64 bits")
   assertRefused(

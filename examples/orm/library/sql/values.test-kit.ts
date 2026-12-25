@@ -20,7 +20,10 @@ from './running/externs' import execute
 from './sql/dialects' import Dialect
 from './sql/rendering' import rendered, Statement
 from './sql/fragments' import sqlText
+from './expressions/expr' import expr
 from './statements/insert' import Conflict, insert
+from './statements/nested' import many, one
+from './statements/query' import query
 from './statements/writes' import writeOf
 from './running/database' import db
 from './sql/errors' import DbError
@@ -120,6 +123,13 @@ live async fn inACircle(owner: Int) -> Result<Unit, DbError>:
 live async fn kept(row: New) -> Result<Row?, DbError>:
   const tx = (await Tx.open(db))?
   await tx.first(insert(into: rows, row: row))
+
+live async fn nested(row: New) -> Result<{ one: Row?, many: Array<Row>, again: Array<{ inner: Array<Row> }> }?, DbError>:
+  const tx = (await Tx.open(db))?
+  _ = (await tx.run(insert(into: rows, rows: [row])))?
+  const same = query(from: rows)
+  const twice = many(query(columns: expr { struct{inner: many(same)} }, from: rows))
+  await tx.first(query(columns: expr { struct{one: one(same), many: many(same), again: twice} }, from: rows))
 
 live async fn keptFloat(kind: String, row: New) -> Result<Row?, DbError>:
   const zero = 0.0
@@ -263,6 +273,24 @@ export function testValues({ name, made, earliest }: ValuesOf): void {
           const given = (await start('kept', row)) as { value: { id: unknown } };
           const { id, ...rest } = given.value;
           expect(rest).toEqual(decodeJson(encodeJson(row)));
+        }),
+      );
+    });
+
+    it('reads back equal as a nested row, alone, in a list and deeper', async () => {
+      await fc.assert(
+        fc.asyncProperty(rowsSince(earliest), async (row) => {
+          const { value } = (await start('nested', row)) as {
+            readonly value: {
+              readonly one: { readonly id: unknown };
+              readonly many: readonly unknown[];
+              readonly again: readonly unknown[];
+            };
+          };
+          const { id, ...rest } = value.one;
+          expect(rest).toEqual(decodeJson(encodeJson(row)));
+          expect(value.many).toEqual([value.one]);
+          expect(value.again).toEqual([{ inner: [value.one] }]);
         }),
       );
     });

@@ -1,5 +1,5 @@
 ---
-description: the ORM example — tables declared as structs, typed queries and inserts, writes from durable code that happen once, and migrations; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
+description: the ORM example — tables declared as structs, typed queries, joins and writes, writes from durable code that happen once, and migrations; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
 owner: tech-lead
 status: active
 applies_to: examples/orm
@@ -70,6 +70,38 @@ query, or stand in a condition. A read is never retried: the database being away
 - **Computed:** `+`, `-` and `*` over numbers, `+` over texts. No `/`: it gives a `Float` in Ista and a whole number in a database.
 - **Sorting** by `asc` puts `none` first, `desc` last.
 
+### Joins, groups and nested rows
+
+```ista fragment
+const placed = join(customers, orders, on: expr fn(c, o): c.id == o.customerId, columns: expr fn(c, o): struct{who: c.email, state: o.state, at: o.placedAt})
+
+const busiest = query(
+  from: placed
+  groupBy: expr { struct{who: it.who} }
+  having: expr fn(by, each): count() > 5
+  columns: expr fn(by, each): struct{who: by.who, orders: count(), last: greatest(each.at)}
+  orderBy: expr fn(by, each): [desc(count())]
+)
+
+const withLines = query(
+  from: orders
+  columns: expr fn o: struct{
+    id: o.id
+    lines: many(query(from: orderLines, where: expr { it.orderId == o.id }))
+  }
+)
+```
+
+- **A join is a source like a table,** its `columns` naming what its rows have, so it is queried, joined and kept in a constant as
+  one is. It adds no query of its own. In a `leftJoin`, the columns of the right side are optional.
+- **A group** gives what its rows share, `by.who`, and aggregates: `count()`, `count(each.x)`, `sum`, `average`, `greatest` and
+  `least`, all leaving `none` out. A column neither shared nor given to one doesn't compile. `groupBy: expr { struct{} }` makes one
+  group of every row; there is no group without a row, so of an empty table it gives none.
+- **Nested rows:** `one(query)` is an `R?`, `many(query)` an `Array<R>`, `oneOf(query)` the value of a query of one column. Each may read the
+  row outside, and nests as deep as you like. They are read, never compared or written.
+- **SQL by hand,** for what the library doesn't say: `` sql`lower(${c.email}) = ${text}`.typed<Bool>() ``. Columns and values are still
+  parts of their own, so no value is read as SQL, but nothing checks the type you say.
+
 Where a database can't follow Ista:
 
 - **A `Decimal` on SQLite** is text, so ordering or computing one is `DbError.Unsupported`; `==` and `in` work.
@@ -93,6 +125,15 @@ ista async fn restock(esc names: Array<String>) -> Result<Unit, DbError>:
   }
 ```
 
+```ista fragment
+const sold = update(products, set: expr { it.inStock -= 1 }, where: expr { it.id == 3 and it.inStock > 0 })
+const gone = delete(from: orders, where: expr { it.state == "cancelled" })
+```
+
+- **`set` is code:** it may write in an `if`, and `it.inStock` is what was written above it, else the column, so `-= 1` twice takes 2.
+  A generated column can't be written.
+- **`where` is required.** `where: expr { true }` says every row.
+
 A statement is a value: nothing runs until a database or a transaction is given it. `run` gives how many rows it changed,
 `all` and `first` the rows. `onConflict` says what becomes of a row already there: `Fail`, `Skip` or `Replace(on: […])`.
 
@@ -104,7 +145,9 @@ into `_orm_done`, so a run after a crash finds the key and gives the saved resul
 - **A statement that fails fails its transaction,** even if the block ignores the error: a conflict you expect is
   `onConflict: Skip`.
 - **The block may run more than once,** though what it writes lasts once: call nothing outside the database in it.
-- **What it gives must have a JSON form,** and is kept in `_orm_done` until deleted.
+- **What it gives must have a JSON form,** and is kept in `_orm_done` until deleted: `await forgetDone(db, before)`
+  (`running/forget-done`) deletes the keys of the writes done before a time. Leave as long as a workflow may stay unfinished,
+  since a write whose key is gone, run again, happens again.
 
 Live code opens a transaction itself, `const tx = (await Tx.open(db))?`, and ends it by `commit()`; let go of, it is rolled back. It
 has no key to try again with, so an error is an error: after `Uncertain`, it may have committed.
@@ -192,6 +235,11 @@ DATABASE_URL=sqlite:shop.db ista run --store saved
 ```
 
 Stop it while it waits and run it again: it goes on where it was, and the order is there once.
+
+## Speed of checking
+
+A table or a query kept in a constant is computed as the program is checked, which is what makes a wrong table a compile error, and
+costs about a tenth of a second each. `npm run orm:check-speed` in `examples/` times 60 tables with a query each.
 
 ## Testing
 

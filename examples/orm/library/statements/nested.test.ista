@@ -1,0 +1,154 @@
+from '/std/decimal' import Decimal
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import Time
+from '../expressions/expr' import expr
+from '../schema/annotations' import PrimaryKey
+from '../schema/table' import tableOf
+from '../sql/dialects' import Dialect
+from '../sql/said.test' import said, saidBoth
+from './nested' import many, one, oneOf
+from './query' import asked, desc, Query, query
+from './tables.test' import orders, users
+
+@Suite{"nested rows' SQL"}
+fn nestedSuite() -> Array<Test>: [
+  test("many rows, one and a value of one, by the row outside", nested)
+  test("each column type, its digits as text", types)
+  test("rows nested in rows, and read from a query holding them", deep)
+  test("a value of more columns than one is refused", refusals)
+]
+
+struct Each:
+  @PrimaryKey
+  a: Int
+  b: Bool
+  c: Float
+  d: Decimal
+  e: String
+  f: Time
+  g: Json
+
+const each = tableOf<Each>()
+
+fn _says<R>(query: Query<R>, sqlite: String, postgres: String, parameters: Array<Int> = []):
+  saidBoth(query.asked(), sqlite, postgres, parameters)
+
+fn nested():
+  const from = `from "order" as t1_0 where (t1_0."user_id" = t3_0."id")`
+  const said = fn(
+    row: String
+    rows: String
+    mark: String
+  ): `select ${row} from (select t1_0."id" as "id", t1_0."total" as "total" ${from} limit ${mark}) as t2_0${rows} from (select t1_0."id" as "id" ${from} order by t1_0."total" desc) as t2_0`
+  const query = query(
+    columns: expr fn u: struct{
+      a: one(query(pick: ["id", "total"], from: orders, where: expr { it.userId == u.id }))
+      b: many(
+        query(
+          pick: ["id"]
+          from: orders
+          where: expr { it.userId == u.id }
+          orderBy: expr {[
+            desc(it.total)
+          ]}
+        )
+      )
+      c: oneOf(query(pick: ["total"], from: orders, where: expr { it.userId == u.id }))
+    }
+    from: users
+  )
+  const last = fn(
+    mark: String
+  ): `(select t2_0."total" from (select t1_0."total" as "total" ${from} limit ${mark}) as t2_0) from "user" as t3_0`
+  _says(
+    query
+    said(
+      `(select json_object('id', cast(t2_0."id" as text), 'total', cast(t2_0."total" as text))`
+      `), (select json_group_array(json_object('id', cast(t2_0."id" as text)))`
+      "?1"
+    ) +
+      "), " +
+      last("?2")
+    said(
+      `cast((select jsonb_build_object('id', cast(t2_0."id" as text), 'total', cast(t2_0."total" as text))`
+      `) as text), cast((select coalesce(jsonb_agg(jsonb_build_object('id', cast(t2_0."id" as text))), '[]'::jsonb)`
+      "$1::bigint"
+    ) +
+      ") as text), " +
+      last("$2::bigint")
+    [1, 1]
+  )
+
+fn types():
+  const all = query(
+    columns: expr fn u: struct{all: many(query(from: each))}
+    from: users
+  )
+  const from = `from (select t1_0."a" as "a", t1_0."b" as "b", t1_0."c" as "c", t1_0."d" as "d", t1_0."e" as "e", t1_0."f" as "f", t1_0."g" as "g" from "each" as t1_0) as t2_0)`
+  _says(
+    all
+    `select (select json_group_array(json_object('a', cast(t2_0."a" as text), 'b', json(case t2_0."b" when 1 then 'true' when 0 then 'false' end), 'c', t2_0."c", 'd', t2_0."d", 'e', t2_0."e", 'f', cast(t2_0."f" as text), 'g', json(t2_0."g"))) ${from} from "user" as t3_0`
+    `select cast((select coalesce(jsonb_agg(jsonb_build_object('a', cast(t2_0."a" as text), 'b', t2_0."b", 'c', t2_0."c", 'd', cast(t2_0."d" as text), 'e', t2_0."e", 'f', cast((extract(epoch from t2_0."f") * 1000)::bigint as text), 'g', t2_0."g")), '[]'::jsonb) ${from} as text) from "user" as t3_0`
+  )
+
+fn deep():
+  const withOrders = query(
+    columns: expr fn u: struct{
+      who: u.id
+      orders: many(query(pick: ["id"], from: orders, where: expr { it.userId == u.id }))
+    }
+    from: users
+  )
+  const inner = `(select json_group_array(json_object('id', cast(t2_0."id" as text))) from (select t1_0."id" as "id" from "order" as t1_0 where (t1_0."user_id" = t3_0."id")) as t2_0)`
+  assertEq(
+    said(query(from: withOrders).asked()).text
+    `select t4_0."orders", t4_0."who" from (select ${inner} as "orders", t3_0."id" as "who" from "user" as t3_0) as t4_0`
+  )
+  assertEq(
+    said(
+      query(
+        columns: expr fn u: struct{all: many(withOrders)}
+        from: users
+      ).asked()
+    ).text
+    `select (select json_group_array(json_object('orders', json(t4_0."orders"), 'who', cast(t4_0."who" as text))) from (select ${inner} as "orders", t3_0."id" as "who" from "user" as t3_0) as t4_0) from "user" as t5_0`
+  )
+
+fn refusals():
+  assertEq(
+    said(
+      query(
+        columns: expr { struct{a: oneOf(query(from: orders))} }
+        from: users
+      ).asked()
+    ).text
+    "`oneOf` takes a query of one column."
+  )
+  assertEq(
+    said(
+      query(
+        columns: expr {
+          struct{
+            a: oneOf(query(columns: expr fn o: struct{}, from: orders))
+          }
+        }
+        from: users
+      ).asked()
+    ).text
+    "`oneOf` takes a query of one column."
+  )
+  # Nested rows are no value to compare.
+  assertEq(
+    said(
+      query(
+        pick: ["id"]
+        from: users
+        orderBy: expr {[
+          desc(many(query(from: orders)))
+        ]}
+      ).asked()
+      Dialect.Postgres
+    ).text
+    "A column kept as JSON is compared only with none, and neither ordered nor computed with."
+  )
