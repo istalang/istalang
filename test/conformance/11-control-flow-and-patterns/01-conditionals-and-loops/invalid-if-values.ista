@@ -1,4 +1,4 @@
-# An `if` without `else` gives no value (§11.1). Where it stands as a value (an initializer, an
+# An `if` without `else` gives no value (§11.1). Where it stands as a value (an initializer, an assigned or discarded value, an
 # argument, a returned value, in parentheses), a body giving one is refused; written as a
 # statement its bodies' values are dropped, so it is `Unit` where a value was asked of it, and a
 # value that must be used (§16) is still reported lost.
@@ -22,6 +22,16 @@ fn returned(n: Int) -> Int:
 
 fn parenthesized(n: Int):
   (if n > 0: 1)
+  #~^ 5006 `1`
+
+fn assigned(n: Int):
+  let v = 0
+  v = if n > 0: 1
+  #~^ 5001 `if n > 0: 1` #~^ 5006 `1`
+  _ = v
+
+fn discarded(n: Int):
+  _ = if n > 0: 1
   #~^ 5006 `1`
 
 fn elifValue(n: Int):

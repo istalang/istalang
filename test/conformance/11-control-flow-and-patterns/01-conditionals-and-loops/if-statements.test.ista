@@ -1,6 +1,8 @@
 # An `if` without `else` written as a statement runs its bodies for what they do (§11.1): a body's
 # value is dropped, as a loop's is, wherever the statement stands: between statements, last in a
-# function, in a loop, in another such `if`, and in each branch of an `elif` chain.
+# function, in a loop, in another such `if`, and in each branch of an `elif` chain; and as the last
+# statement of any other body: a one-line function's, a `match` case's, an `else`'s, a trailing
+# lambda's block.
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -44,6 +46,36 @@ fn blockBody(full: Bool) -> Array<Int>:
     items.pop()
   items
 
+fn oneLine(items: &Array<Int>, full: Bool): if full: items.pop()
+
+fn oneLineBody() -> Array<Int>:
+  let items = [1, 2, 3]
+  oneLine(&items, true)
+  oneLine(&items, false)
+  items
+
+fn inMatchCase(n: Int) -> Array<Int>:
+  let items = [1, 2, 3]
+  match n:
+    case 1: if n > 0: items.pop()
+    case _: items.push(4)
+  items
+
+fn inElse(first: Bool, second: Bool) -> Array<Int>:
+  let items = [1, 2, 3]
+  if first: items.push(4)
+  else:
+    if second: items.pop()
+  items
+
+fn each(flags: Array<Bool>, visit: fn(Bool)):
+  for flag in flags: visit(flag)
+
+fn inTrailingLambda() -> Array<Int>:
+  let items = [1, 2, 3]
+  each([true, false, true]) { if it: items.pop() }
+  items
+
 @Suite{"if-statements"}
 fn suite() -> Array<Test>: [
   test("drops its body's value between statements", fn():
@@ -64,5 +96,18 @@ fn suite() -> Array<Test>: [
   )
   test("drops the value of a body of several statements", fn():
     assertEq(blockBody(true), [1, 2, 3])
+  )
+  test("drops it as a one-line function's body", fn(): assertEq(oneLineBody(), [1, 2]))
+  test("drops it as the last statement of a match case", fn():
+    assertEq([inMatchCase(1), inMatchCase(2)], [[1, 2], [1, 2, 3, 4]])
+  )
+  test("drops it as the last statement of an else", fn():
+    assertEq(
+      [inElse(true, true), inElse(false, true), inElse(false, false)]
+      [[1, 2, 3, 4], [1, 2], [1, 2, 3]]
+    )
+  )
+  test("drops it as the last statement of a trailing lambda's block", fn():
+    assertEq(inTrailingLambda(), [1])
   )
 ]
