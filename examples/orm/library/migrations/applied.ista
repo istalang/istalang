@@ -45,8 +45,8 @@ live async fn appliedIn(on: Connection) -> Result<Array<String>?, DbError>:
 
 live async fn createApplied(tx: Tx) -> Result<Unit, DbError>:
   """Makes the table of the migrations a database has."""
-  for statement in createTables(Schema.of([_applied]), tx.dialect):
-    _ = (await tx.perform<Unit>(sqlText(statement), []))?
+  for statement in createTables(Schema.of([_applied]), tx.connection.dialect):
+    _ = (await tx.connection.perform<Unit>(sqlText(statement), []))?
   Ok(())
 
 live async fn recordApplied(tx: Tx, name: String) -> Result<Unit, DbError>:

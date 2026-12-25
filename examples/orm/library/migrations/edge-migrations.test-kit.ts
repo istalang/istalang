@@ -14,8 +14,8 @@ from './migrations/operations' import Migration, Op
 from './migrations/plan' import withLibrary
 from './migrations/state' import State
 from './running/database' import db
-from './running/transactions' import connection, Tx
-from './schema/shapes' import ColumnInfo, ColumnType, TableColumn, TableShape
+from './running/transactions' import Tx
+from './schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
 from './sql/errors' import DbError
 
 fn _column(name: String, type: ColumnType, generated: Bool = false) -> TableColumn:
@@ -58,10 +58,43 @@ live async fn countedBelowZero() -> Result<Unit, String>:
 live async fn defaulted(text: String) -> Result<Unit, String>:
   await _then([Op.AddColumn("people", TableColumn{..._column("motto", ColumnType.Text), default: text})])
 
+# Two branches merged by hand: one refers to a column the other renames, and the database was given the other first.
+const _teams = Migration:
+  name: "0001_teams"
+  after: []
+  ops: [
+    Op.CreateTable(TableShape{
+      name: "teams"
+      columns: [_counted, _column("code", ColumnType.Text)]
+      primaryKey: ["id"]
+      indexes: [IndexInfo{columns: ["code"], unique: true}]
+    })
+    Op.CreateTable(TableShape{name: "users", columns: [_counted], primaryKey: ["id"]})
+  ]
+
+fn _referring(column: String, after: String) -> Migration:
+  const team = TableColumn{
+    column: ColumnInfo{name: "team", type: ColumnType.Text, optional: true}
+    references: Reference{table: "teams", column}
+  }
+  Migration{name: "0002_a", after: [after], ops: [Op.AddColumn("users", team)]}
+
+const _renaming = Migration{name: "0003_b", after: ["0001_teams"], ops: [Op.RenameColumn("teams", "code", "slug")]}
+
+live async fn oneBranch() -> Result<Unit, String>:
+  await apply(db, withLibrary([_teams, _renaming])?, fn _: ())
+
+live async fn bothBranches(column: String, after: String) -> Result<Unit, String>:
+  const merged = Migration{name: "0004_merged", after: ["0002_a", "0003_b"], ops: []}
+  await apply(db, withLibrary([_teams, _referring(column, after), _renaming, merged])?, fn _: ())
+
 live async fn tables() -> Result<State, DbError>:
   const tx = (await Tx.open(db))?
-  await describe(tx.connection())
+  await describe(tx.connection)
 `);
+
+const outOfTurn =
+  /^0002_a can't end so: users\.team refers to teams\.code, .*given 0003_b first.*name 0003_b in its after/u;
 
 const ok = { _type: 'Ok', value: null };
 
@@ -110,6 +143,20 @@ export function testEdgeMigrations({
       expect(await asked("select name from _orm_migrations where name = '0002_then'")).toHaveLength(
         done ? 1 : 0,
       );
+    });
+
+    it('refuse one of a branch that would end in tables that can not be, after the other branch', async () => {
+      expect(await start('oneBranch')).toEqual(ok);
+      const before = await start('tables');
+      const ended = await start('bothBranches', 'code', '0001_teams');
+      expect(ended).toEqual({
+        _type: 'Err',
+        error: expect.stringMatching(outOfTurn),
+      });
+      expect(await start('tables')).toEqual(before);
+      expect(await asked("select name from _orm_migrations where name = '0002_a'")).toEqual([]);
+      // What it says to do.
+      expect(await start('bothBranches', 'slug', '0003_b')).toEqual(ok);
     });
 
     // SQLite keeps a trigger's table as it was written, in whichever case.

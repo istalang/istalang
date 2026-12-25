@@ -41,7 +41,7 @@ live async fn _created(...schemas: Array<Schema>) -> Result<Tx, DbError>:
   const tx = (await Tx.open(db))?
   for schema in schemas:
     for statement in createTables(schema, db.dialect):
-      _ = (await execute(tx.session, statement, []))?
+      _ = (await execute(tx.connection.session, statement, []))?
   Ok(tx)
 `;
 

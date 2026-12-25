@@ -222,6 +222,11 @@ A step of your own goes in the same list, or in a migration written by hand:
 
 - **`apply`** goes in the order of `after` and then of names, each migration in a transaction of its own: one that fails leaves nothing
   of it. Two running at once apply each once.
+- **After two branches,** a database may have been given the later migration first. `apply` then refuses the earlier one, with nothing of
+  it done, where it doesn't fit the tables it finds or would leave a reference to nothing: `0002_a can't end so: users.team refers to
+  teams.code, …`, where `0003_b` renamed that column. If no database has `0002_a` yet, name `0003_b` in its `after` and write
+  `teams.slug`. If one has, those databases took them in two orders, and no edit suits both: bring one round by hand. `--merge` refuses
+  such a pair before it gets there.
 - **At its start,** an app's `main` calls `requireMigrated(db, migrations)`, which stops it for a database it can't reach or one
   lacking a migration, rather than leave a write waiting for it.
 - **On SQLite** changing a column rebuilds its table: a copy takes its place. `apply` refuses, naming it, where the table has what no

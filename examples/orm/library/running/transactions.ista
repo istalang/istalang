@@ -1,12 +1,9 @@
 # A transaction in live code. Every statement runs through its connection's `perform` (connections.ista).
 
 from '/std/json' import Decodable
-from '../sql/cells' import ResultColumn
-from '../sql/dialects' import Dialect
 from '../sql/errors' import DbError
-from '../sql/fragments' import Sql
 from '../statements/writes' import Write
-from './externs' import * as externs, Session
+from './externs' import * as externs
 from './connections' import Connection, Performed
 from './database' import Database
 
@@ -15,8 +12,7 @@ struct Tx:
   A transaction: what runs on it happens together at `commit`, or not at all, once it is let go of. After one statement
   fails, every other and the commit give that error.
   """
-  session: Session
-  dialect: Dialect
+  connection: Connection
   # Whether whoever holds it ends it; what `Database.transaction` gives its block commits by itself. Rejected: a type of
   # its own without `commit`, which every function over a transaction, the library's and a program's, would be written
   # twice for.
@@ -29,17 +25,17 @@ live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
 live async fn Tx.begun(on: Connection) -> Result<Tx, DbError>:
   """Starts the transaction of `on`, which begins one only."""
   (await externs.begin(on.session))?
-  Ok(Tx{session: on.session, dialect: on.dialect})
+  Ok(Tx{connection: on})
 
 live async fn commit(self: Tx) -> Result<Unit, DbError>:
   """Makes the transaction's changes last. `Uncertain` where the connection was lost meanwhile: they may have."""
   if not self._commits:
     return Err(
-      self.failed(
+      self.connection.failed(
         DbError.Invalid("A transaction given to a block commits as the block ends, not in it.")
       )
     )
-  await externs.commit(self.session)
+  await externs.commit(self.connection.session)
 
 live fn lent(self: Tx) -> Tx:
   """The transaction for a block whose caller commits it."""
@@ -47,30 +43,17 @@ live fn lent(self: Tx) -> Tx:
 
 live async fn run<R>(self: Tx, write: Write<R>) -> Result<Int, DbError>:
   """Runs `write`; how many rows it changed."""
-  const Performed{changed} = (await self.perform<Unit>(write.sql, []))?
+  const Performed{changed} = (await self.connection.perform<Unit>(write.sql, []))?
   Ok(changed)
 
 live async fn all<R: Decodable>(self: Tx, write: Write<R>) -> Result<Array<R>, DbError>:
   """Runs `write`; the rows it changed, as they now are."""
-  const Performed{rows} = (await self.perform<R>(write.sql + write.returning, write.columns))?
+  const Performed{rows} = (
+    await self.connection.perform<R>(write.sql + write.returning, write.columns)
+  )?
   Ok(rows)
 
 live async fn first<R: Decodable>(self: Tx, write: Write<R>) -> Result<R?, DbError>:
   """Runs `write`; the first of the rows it changed, `none` where it changed none."""
   const rows = (await self.all(write))?
   Ok(rows.at(0))
-
-live async fn perform<R: Decodable>(
-  self: Tx
-  sql: Sql
-  columns: Array<ResultColumn>
-) -> Result<Performed<R>, DbError>:
-  """Runs `sql`, whose rows hold `columns`, the fields of an `R`; a refusal of it fails the transaction."""
-  await self.connection().perform(sql, columns)
-
-live fn failed(self: Tx, error: DbError) -> DbError:
-  """Fails the transaction with `error`, unless something failed it before; `error` itself."""
-  self.connection().failed(error)
-
-live fn connection(self: Tx) -> Connection:
-  Connection{session: self.session, dialect: self.dialect}

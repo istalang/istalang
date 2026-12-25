@@ -48,7 +48,7 @@ live async fn attempt<R: Encodable & Decodable>(
   const result = if inserted == 0: await _resultOf<R>(tx, key)
   else: await _worked(tx, key, work)
   # A failure the work swallowed, or answered with one of its own, is the transaction's all the same.
-  match failureOf(tx.session):
+  match failureOf(tx.connection.session):
     case None: Attempt.Settled(result)
     case error: _unlessPassing(error)
 
@@ -71,12 +71,12 @@ live async fn _resultOf<R: Decodable>(tx: Tx, key: String) -> Result<R, DbError>
   const saved = query(pick: ["result"], from: done, where: expr { it.key == key })
   match (await tx.first(saved))?:
     case None:
-      Err(tx.failed(DbError.Shape(`The write ${key} is done, yet its result is gone.`)))
+      Err(tx.connection.failed(DbError.Shape(`The write ${key} is done, yet its result is gone.`)))
     case row:
       match json.decode<R>(row.result):
         case Ok(result): Ok(result)
         case Err(error):
-          Err(tx.failed(DbError.Shape(error.message)))
+          Err(tx.connection.failed(DbError.Shape(error.message)))
 
 fn _unmigrated(message: String) -> DbError:
   DbError.Invalid(

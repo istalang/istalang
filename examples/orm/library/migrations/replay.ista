@@ -1,0 +1,41 @@
+# Operations replayed one after another, and what each takes the tables from and to: what a state is found by, what an
+# apply is written from, and what a migration being made is tried on, so that none of them takes what another refuses.
+
+from './operations' import Op
+from './state' import State, stepped, unsettled
+
+struct Passage:
+  """An operation, and the tables on either side of it."""
+  op: Op
+  before: State
+  after: State
+
+enum Misstep:
+  """Why operations can't be replayed."""
+  # The one at `place`, counted from 0, can't be done to the tables it finds.
+  At(place: Int, why: String)
+  # Each can, and they end in tables that can't be.
+  End(why: String)
+
+fn replayed(before: State, ops: Array<Op>) -> Result<Array<Passage>, Misstep>:
+  """The steps of `ops` from the tables `before`, which end in tables a database can be left with."""
+  const steps = stepsOf(before, ops)?
+  match unsettled(endOf(before, steps)):
+    case None: Ok(steps)
+    case why: Err(Misstep.End(why))
+
+fn stepsOf(before: State, ops: Array<Op>) -> Result<Array<Passage>, Misstep>:
+  """The steps of `ops`, which others are to follow: only the end of them all must hold."""
+  let steps: Array<Passage> = []
+  let state = before
+  for place in 0..ops.length():
+    match stepped(state, clone(ops[place])):
+      case Err(why): return Err(Misstep.At(place, why))
+      case Ok(after):
+        steps.push(Passage{op: ops[place], before: state, after})
+        state = after
+  Ok(steps)
+
+fn endOf(before: State, steps: Array<Passage>) -> State:
+  """The tables after `steps`, taken from `before`."""
+  steps.at(-1)?.after ?? before
