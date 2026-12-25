@@ -64,3 +64,11 @@ README says so; `--merge` refuses such a pair before it gets there.
 
 Checked: typecheck, lint, knip, cohesion, citations; the slow tests of `test/examples` (66); `examples/orm` with its nightly tests on SQLite and
 Postgres (432); the library's own tests (114). Not run: the whole `verify`.
+
+QA (zorido), verbatim: p5b recheck (HEAD 2058cc01ea): pass, verdict recorded. examples/orm incl nightly 418 pass, slow orm-migrate + orm-shop 12
+pass. No violations.
+
+REVIEW (felove), verbatim: p5b at 2058cc01ea: approve. One replay now serves stateAfter, planOf and generate, so apply refuses an end that cannot be,
+as generate does; Tx holding its Connection removes three forwarders and no old use is left. I missed the two replay loops and the unchecked end in
+planOf in my earlier rounds. Ran examples/orm/library quick vitest (254 pass, SQLite) and its ista tests (114 pass); the shop checks clean. Not run:
+Postgres nightly, slow tier, verify.
