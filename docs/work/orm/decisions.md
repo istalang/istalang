@@ -104,9 +104,9 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Alternatives:** disposing everything the run held, which needs unwinding a panicking call and broke an invariant when tried; a timeout in the driver, which only hides it.
 - **Where:** spec §12, `src/runtime`, P4b.
 
-## Many tables check slowly: paid in the compiler
+## Many tables check slowly: a question for you
 
-- **Question:** 60 tables with a query each check in 21 s; the plan's limit is five times a one-line module, about 5 s. Checking itself keeps it (4.6 s); the rest is running each constant's `tableOf` and `query` in a small program of its own, each compiling the same library functions again.
-- **Decided:** P3 is held to the checking alone, and I make constants cheaper in the compiler, which helps every program with constants.
-- **Alternatives:** trimming `tableOf`, a guess of 13 s at best.
-- **Where:** `src/compiler/lowering/synthesized/side-programs/`.
+- **Question:** 60 tables with a query each check in 21 s; the plan's limit is about 5 s. Checking itself keeps it (4.6 s). The rest is running each constant, `tableOf` or `query`, in a small program of its own: 221 functions for a table of 15 fields, some 130 of them library code compiled again for each table, 75 made per field.
+- **Decided:** P3 is held to the checking alone, and trims what a table runs (a guess: 13 s).
+- **For you:** constants could share the functions already compiled. It would help every program with constants, but it changes how the editor decides what to compute again after an edit, so I left it as a task of its own.
+- **Where:** `src/compiler/lowering/synthesized/side-programs/`, P3.
