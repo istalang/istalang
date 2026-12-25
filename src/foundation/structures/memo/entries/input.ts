@@ -4,6 +4,8 @@
  */
 
 import type { Equality } from '../../equality.ts';
+import { unreachable } from '../../unreachable.ts';
+import type { Entry, InputRead } from './entry.ts';
 
 /** A named read of what a revision is computed over, recorded in the entry computing now. */
 export interface InputOptions<Args extends readonly unknown[], Value> {
@@ -24,6 +26,15 @@ export interface Input {
   readonly read: (...args: readonly unknown[]) => unknown;
   readonly equal: Equality<unknown>;
   readonly isThere: (...args: readonly unknown[]) => boolean;
+}
+
+/** Logs `read`, an input's, in `entry`, computing, unless it has read it already. */
+export function logInput<Note>(entry: Entry<Note>, read: InputRead): void {
+  const inputs = entry.inputsRead ?? unreachable('An input was read by an entry not computing.');
+  if (!inputs.has(read)) {
+    inputs.add(read);
+    entry.log.push(read);
+  }
 }
 
 /**
