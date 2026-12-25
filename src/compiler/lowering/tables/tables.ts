@@ -315,8 +315,8 @@ export class DefinitionTables {
    */
   index(entry: LoweredEntry): FunctionId {
     const key = this.#functions.keyOf(entry);
-    if ('instance' in entry && this.#functions.numbered(key) === undefined) {
-      refuseEndless(entry.instance);
+    if (this.#functions.numbered(key) === undefined) {
+      refuseEndless(entry);
     }
     return this.#std.index(key, entry);
   }

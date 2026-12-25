@@ -21,6 +21,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { isCloneFunction, isLanguageFunction } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
@@ -39,14 +40,19 @@ import type { Type } from '../../types/type/index.ts';
 import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf, type GivingCall } from '../flow/given-values.ts';
 import type { KnownValueCall } from '../lifetimes/analysis/copy-openings/copy-record.ts';
+import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
-import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
+
+/** What a function's call does, where its summary is known. */
+export type SummaryAt = (call: FunctionCall) => Summary | undefined;
 
 /** What the demands read of one flow (the banner). */
 export interface CopyFlow {
   readonly flow: FlowFunction;
+  /** What each call of the flow does, as the lifetime analysis sums its callee up. */
+  readonly summaryAt: SummaryAt;
   readonly positionOf: (operation: Operation) => FlowPosition | undefined;
   /** The operation writing temporary `value`, written once. */
   readonly producerOf: (value: ValueId) => Operation | undefined;
@@ -168,6 +174,7 @@ export function copyFlowOf(
   };
   const copy: CopyFlow = {
     flow,
+    summaryAt,
     positionOf: (operation) => positions.get(operation),
     producerOf: (value) => producers.get(value),
     writersOf: (value) => writers.get(value) ?? [],
@@ -185,7 +192,7 @@ export function copyFlowOf(
       // Lowering hands a source on only through a `clone` called by name.
       return calls.every((call) => call.op !== 'call' || !copy.cloneHandsOn(call)) ? calls : [];
     },
-    cloneHandsOn: (call) => handsItsSourceOn(copy, summaryAt, call),
+    cloneHandsOn: (call) => handsItsSourceOn(copy, call),
     givesMade,
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),

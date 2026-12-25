@@ -10,6 +10,11 @@
  *   walk looking for type parameters, errors or nominal types finds; the graph itself is rebuilt
  *   from them (algebra/recursion/closing.ts), a bound parameter kept as it is. A graph's parts hold
  *   no recursive type: closing a graph copies in the nodes of every graph it reaches.
+ * - How deep a type nests is counted here too, with the depth past which the compiler takes one
+ *   for a mistake (`nestsTooDeep`): no code writes a type a hundred levels deep, while an endless
+ *   instantiation and a question growing as it is asked both reach it in a few steps. One measure
+ *   and one limit, for whoever must stop before a walk over such a type costs the stack
+ *   (algebra/emptiness/measures.ts, lowering's tables/instances/endless-instances.ts).
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -227,4 +232,21 @@ export function isLeafType(type: Type): boolean {
 export function nominalsIn(type: Type): readonly NominalType[] {
   const inner = typeChildren(type).flatMap(nominalsIn);
   return type.kind === 'nominal' ? [type, ...inner] : inner;
+}
+
+/** How deep a type may nest (the banner). */
+const deepestNesting = 100;
+
+const depths = new WeakMap<Type, number>();
+
+/** How deep `type` nests: one for a type built from no other. */
+function depthOf(type: Type): number {
+  return memo(depths, type, () =>
+    typeChildren(type).reduce((deepest, child) => Math.max(deepest, depthOf(child) + 1), 1),
+  );
+}
+
+/** Whether `type` nests deeper than any type code writes (the banner). */
+export function nestsTooDeep(type: Type): boolean {
+  return depthOf(type) > deepestNesting;
 }

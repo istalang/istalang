@@ -18,7 +18,6 @@ import { isCloneCall } from '../../surface/declared/language-functions.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { heldInResult, keptValuesOf } from './keeps.ts';
 
@@ -94,11 +93,7 @@ export function cloneSitesOf(
  * in a cell (captured, or taken by `&`), read out of the cell, where lowering moves only a register
  * (lowering/functions/code/last-use-moves.ts).
  */
-export function handsItsSourceOn(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  call: OperationOf<'call'>,
-): boolean {
+export function handsItsSourceOn(copy: CopyFlow, call: OperationOf<'call'>): boolean {
   const [argument] = call.arguments;
   const source = argument?.kind === 'value' ? copy.sourceOf(argument.value) : undefined;
   const at = copy.positionOf(call);
@@ -111,10 +106,9 @@ export function handsItsSourceOn(
       (operation, index) =>
         copy.runsBefore({ block, index }, at) &&
         // A call's result holding it is one more holder it was given (`heldInResult`).
-        [
-          ...keptValuesOf({ copy, summaryAt }, operation),
-          ...heldInResult({ copy, summaryAt }, operation),
-        ].some(({ value }) => copy.sourceOf(value) === source),
+        [...keptValuesOf(copy, operation), ...heldInResult(copy, operation)].some(
+          ({ value }) => copy.sourceOf(value) === source,
+        ),
     ),
   );
   return (

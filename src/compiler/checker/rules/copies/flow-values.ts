@@ -10,7 +10,6 @@ import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surfac
 import { entryValuesOf } from '../flow/entry-values.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
-import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { isReadOutOfArgument } from './result-arguments.ts';
 
@@ -51,14 +50,10 @@ export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined 
  * whose result its summary relates to an argument (an element `xs[i]`, a getter), and a cursor's
  * call, out of what its `iterate` was given.
  */
-export function readOutOf(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  value: ValueId,
-): ReadonlySet<ValueId> {
+export function readOutOf(copy: CopyFlow, value: ValueId): ReadonlySet<ValueId> {
   // A value from `clone` is a holder of its own, read out of nothing that holds it.
   const found = nodesReachedFrom([value], (each) =>
-    copy.fromClone(each) ? [] : readFrom(copy, summaryAt, each),
+    copy.fromClone(each) ? [] : readFrom(copy, each),
   );
   found.delete(value);
   return found;
@@ -72,11 +67,11 @@ export function iteratedBy(copy: CopyFlow, callee: ValueId): ValueId | undefined
 }
 
 /** What `value` was read or copied out of, one step back (`readOutOf`). */
-function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
+function readFrom(copy: CopyFlow, value: ValueId): readonly ValueId[] {
   const writes = copy.writersOf(value);
   const reading = {
     flow: copy.flow,
-    summaryOf: summaryAt,
+    summaryOf: copy.summaryAt,
     cursorOf: (callee: ValueId) => originOf(copy, callee),
   };
   // A variable, or a temporary each branch of a choice writes, was read out of each source, but

@@ -38,7 +38,6 @@ import type { Type } from '../../../types/type/index.ts';
 import { type ResultSource, sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { iteratedBy } from '../flow-values.ts';
-import type { CopyReading } from '../keeps.ts';
 
 /** A step from a value to a part of it (the banner). */
 export type NameStep =
@@ -160,7 +159,8 @@ function stepped(
 }
 
 /** What naming a value an operation gives reads beside: what each value it reads names. */
-interface Naming extends CopyReading {
+interface Naming {
+  readonly copy: CopyFlow;
   readonly namesOf: (value: ValueId) => readonly Named[];
 }
 
@@ -174,9 +174,9 @@ export interface WrittenPart {
  * The part `operation` writes, where it writes one: a write at a place, or the `op_setIndex` call
  * writing an element back, at its place's element of that key.
  */
-export function writtenPartOf(reading: CopyReading, operation: Operation): WrittenPart | undefined {
+export function writtenPartOf(copy: CopyFlow, operation: Operation): WrittenPart | undefined {
   if (operation.op === 'write') {
-    return { root: operation.place.root, path: placeSteps(reading, operation.place) };
+    return { root: operation.place.root, path: placeSteps(copy, operation.place) };
   }
   const [container, key] = operation.op === 'call' ? operation.arguments : [];
   if (
@@ -189,15 +189,15 @@ export function writtenPartOf(reading: CopyReading, operation: Operation): Writt
   }
   return {
     root: container.place.root,
-    path: [...placeSteps(reading, container.place), keyOf(reading, key.value).step],
+    path: [...placeSteps(copy, container.place), keyOf(copy, key.value).step],
   };
 }
 
 /** The steps `place` takes into its root: `some` from the first part nothing names. */
-function placeSteps(reading: CopyReading, place: Place): readonly NameStep[] {
+function placeSteps(copy: CopyFlow, place: Place): readonly NameStep[] {
   const steps: NameStep[] = [];
   for (const { part } of place.path) {
-    const step = stepOf(reading, part);
+    const step = stepOf(copy, part);
     if (step !== undefined) {
       steps.push(step.step);
       if (step.step.kind === 'some') {
@@ -241,7 +241,7 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
     case 'copy':
       return naming.namesOf(operation.from);
     case 'read': {
-      const step = stepOf(naming, operation.part);
+      const step = stepOf(naming.copy, operation.part);
       const whole = naming.namesOf(operation.from);
       const type = naming.copy.flow.values[operation.into]?.type;
       return step === undefined
@@ -278,11 +278,11 @@ function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly N
  * a part of, or is reached by.
  */
 function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Named[] {
-  const { copy, summaryAt } = naming;
+  const { copy } = naming;
   const type = copy.flow.values[call.into]?.type;
   const element = copy.elementReadBy(call);
   if (element !== undefined) {
-    const key = keyOf(naming, element.key);
+    const key = keyOf(naming.copy, element.key);
     return naming.namesOf(element.of).map((named) => stepped(named, key.step, type, key.keyedBy));
   }
   // What a type's own `op_index` gives is some part, read by its key.
@@ -294,7 +294,7 @@ function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Name
     call.arguments.flatMap((each) =>
       each.kind === 'value' && each.value !== argument ? variablesOf(copy, each.value) : [],
     );
-  return sourcesOf(call, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) => {
+  return sourcesOf(call, { flow: copy.flow, summaryOf: copy.summaryAt }).flatMap((source) => {
     const { argument } = source.kind === 'result' ? source : { argument: undefined };
     return source.kind === 'result' && argument !== undefined && isPartOfArgument(source)
       ? naming.namesOf(argument).map((named) => stepped(named, some, type, others(argument)))
@@ -324,7 +324,7 @@ function isIndexCall(call: OperationOf<'call'>): boolean {
 
 /** The step a part read takes, with the variables its key reads; none for a narrowing. */
 function stepOf(
-  naming: CopyReading,
+  copy: CopyFlow,
   part: Part,
 ): { readonly step: NameStep; readonly keyedBy: readonly ValueId[] } | undefined {
   switch (part.kind) {
@@ -335,7 +335,7 @@ function stepOf(
       return { step: { kind: 'part', key: `>${part.kind}` }, keyedBy: [] };
     case 'element':
     case 'keyed':
-      return keyOf(naming, part.key);
+      return keyOf(copy, part.key);
     case 'step':
       return fixedStepOf(part.step);
     default:
@@ -366,7 +366,7 @@ function fixedStepOf(
 
 /** The element step `key` names: by its constant, where it is one, else by the variables it reads. */
 function keyOf(
-  { copy }: CopyReading,
+  copy: CopyFlow,
   key: ValueId,
 ): { readonly step: NameStep; readonly keyedBy: readonly ValueId[] } {
   const producer = copy.producerOf(key);

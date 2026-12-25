@@ -47,7 +47,7 @@ tags: [todo-backlog, debts]
   both). P12 kept the fix in the graph (expansion/functions.ts, "Rejected"): a check lowers nothing.
   A limit in lowering reporting an internal error instead of overflowing is a separate net; the
   lead decides whether this task builds it.
-  Paid in P13 (6b019eb62f): an instance whose type arguments nest more than 100 deep is refused by its function's name, an invariant error pointing at 5111 (`lowering/tables/instances/endless-instances.ts`), in about a second where the stack overflowed after six.
+  Paid in P13: an instance whose type arguments nest deeper than any code writes (`nestsTooDeep`, the checker's one depth limit, types/type/type-children.ts) is refused by its function's name, an invariant error pointing at 5111 (`lowering/tables/instances/endless-instances.ts`), in about a second where the stack overflowed after six.
 - [x] **A keyed write's conversions are derived twice.** `KeyedFieldFit.fields` (read by `madeFits`)
   and the `isKeyedFit` branch of `conversionsOf` (types/fitting/any-conversions.ts, read by the
   lifetimes' copies), which relates the value to each member of the place again. `conversionsOf`
@@ -145,7 +145,7 @@ Each is known to P8 (`research/test-tiers.md`) or made reachable by it, and has 
 - [x] **`Reading` (`{ copy, summaryAt }`) is declared twice,** in `kept-twice/index.ts` and
   `kept-twice/names.ts`, and the same pair is passed positionally to `keptValuesOf` and
   `heldInResult` (keeps.ts): one exported type, one way to pass it.
-  Paid in P13 (8067e57abf): one exported `CopyReading` (copies/keeps.ts), which `keptValuesOf` and `heldInResult` take.
+  Paid in P13: the pair is gone. What a call does is a field of the flow it was built from (`CopyFlow.summaryAt`, copies/flow-facts.ts), so every function of copies/ takes the flow alone.
 - [x] **design.md states K4-K8's "Then" as true** while B928-B930 pin the shapes still missed, and
   `kept-twice/index.ts`'s banner says "never miss one (§7.2)": say which remain, or point at the rows.
   Paid in P13: design.md § P11 and the kept-twice banner say what B928-B930 leave open, with their roots (Q254, Q255).

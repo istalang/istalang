@@ -11,39 +11,26 @@
  *   (5111), at a call, and what arrives here is a miss of the rule. Rejected: this limit as the
  *   rule itself (expansion/functions.ts, "Rejected"): a check lowers nothing, and a depth tells no
  *   endless instantiation from a deep one.
- * - The limit is far past what code writes (a type nested twenty deep is unreadable) and far
- *   short of the depth a recursive walk survives, so neither side of it needs tuning.
- * - The depth is counted on a stack of its own: the types measured are the ones too deep to recurse
- *   into, once the limit is what failed to hold.
+ * - How deep is too deep is the checker's own answer (types/type/type-children.ts `nestsTooDeep`), far past what
+ *   code writes and far short of what a recursive walk survives.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
-import type { Type } from '../../../checker/types/type/index.ts';
-import { typeChildren } from '../../../checker/types/type/type-children.ts';
+import { nestsTooDeep } from '../../../checker/types/type/type-children.ts';
+import type { LoweredEntry } from '../entries.ts';
 
-/** How deep an instance's type arguments may nest (the banner). */
-const deepestNesting = 100;
-
-/** Whether `type` holds a type more than `limit` levels inside it. */
-function nestsDeeperThan(type: Type, limit: number): boolean {
-  const inside: { readonly type: Type; readonly depth: number }[] = [{ type, depth: 0 }];
-  for (let next = inside.pop(); next !== undefined; next = inside.pop()) {
-    if (next.depth > limit) {
-      return true;
-    }
-    for (const child of typeChildren(next.type)) {
-      inside.push({ type: child, depth: next.depth + 1 });
-    }
+/**
+ * Refuses `entry`, one lowered from a function's instance (its own, or an extern's computing its
+ * defaults), where the instance's type arguments nest as only an endless instantiation's do.
+ */
+export function refuseEndless(entry: LoweredEntry): void {
+  if (entry.kind !== 'instance' && entry.kind !== 'externDefaults') {
+    return;
   }
-  return false;
-}
-
-/** Refuses `instance` where its type arguments nest as only an endless instantiation's do. */
-export function refuseEndless({ declaration, typeArguments }: FunctionInstance): void {
-  if (typeArguments.some((argument) => nestsDeeperThan(argument, deepestNesting))) {
+  const { declaration, typeArguments } = entry.instance;
+  if (typeArguments.some(nestsTooDeep)) {
     unreachable(
-      `An instance of '${declaration.name.text}' has type arguments nested more than ${String(deepestNesting)} deep: an endless instantiation the expansion rule (5111) let through.`,
+      `An instance of '${declaration.name.text}' has type arguments nested deeper than any code writes: an endless instantiation the expansion rule (5111) let through.`,
     );
   }
 }

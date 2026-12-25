@@ -36,16 +36,9 @@ import {
   sourcesOf,
 } from '../lifetimes/summaries/value-sources.ts';
 import { keepsParameter } from '../words/kept.ts';
-import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { argumentRoot, rootOf } from './flow-values.ts';
 import { holdsArgument } from './result-arguments.ts';
-
-/** What reading a flow's keeps takes: the flow, and what its calls do. */
-export interface CopyReading {
-  readonly copy: CopyFlow;
-  readonly summaryAt: SummaryAt;
-}
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =
@@ -71,15 +64,12 @@ export interface KeptValue {
  * argument's own value, not a part read out of it (`xs.filter(…)` holds items of `xs`, values of
  * their own); none a `clone`'s, which only shares.
  */
-export function heldInResult(
-  { copy, summaryAt }: CopyReading,
-  operation: Operation,
-): readonly KeptValue[] {
+export function heldInResult(copy: CopyFlow, operation: Operation): readonly KeptValue[] {
   if (operation.op !== 'call') {
     return [];
   }
   const into: KeptIn = { kind: 'value', value: operation.into };
-  return sourcesOf(operation, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) =>
+  return sourcesOf(operation, { flow: copy.flow, summaryOf: copy.summaryAt }).flatMap((source) =>
     source.kind === 'result' && source.argument !== undefined && holdsArgument(source)
       ? [{ value: source.argument, into }]
       : [],
@@ -87,10 +77,7 @@ export function heldInResult(
 }
 
 /** Every value `operation` puts into a holder (the banner's "into what"). */
-export function keptValuesOf(
-  { copy, summaryAt }: CopyReading,
-  operation: Operation,
-): readonly KeptValue[] {
+export function keptValuesOf(copy: CopyFlow, operation: Operation): readonly KeptValue[] {
   switch (operation.op) {
     case 'make': {
       const { made, parts, into } = operation;
@@ -107,11 +94,11 @@ export function keptValuesOf(
     case 'write':
       return [{ value: operation.value, into: placeHolder(operation.place) }];
     case 'call':
-      return [...callKeeps(copy, summaryAt, operation), ...resultKeeps(copy, summaryAt, operation)];
+      return [...callKeeps(copy, operation), ...resultKeeps(copy, operation)];
     case 'callValue':
       return valueCallKeeps(copy, operation);
     case 'read':
-      return resultKeeps(copy, summaryAt, operation);
+      return resultKeeps(copy, operation);
     default:
       return [];
   }
@@ -121,12 +108,8 @@ export function keptValuesOf(
 type Calling = OperationOf<'call'> | OperationOf<'callValue'>;
 
 /** What a call keeps of its arguments, as its callee's summary says, each holder once. */
-function callKeeps(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  call: OperationOf<'call'>,
-): readonly KeptValue[] {
-  const summary = call.call.kind === 'function' ? summaryAt(call.call) : undefined;
+function callKeeps(copy: CopyFlow, call: OperationOf<'call'>): readonly KeptValue[] {
+  const summary = call.call.kind === 'function' ? copy.summaryAt(call.call) : undefined;
   return summary === undefined
     ? []
     : keptAs(call, { summary, rootOf: (input) => argumentRootOf(copy, call, input) });
@@ -210,12 +193,11 @@ function capturedRootOf(
  */
 function resultKeeps(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   giving: OperationOf<'call'> | OperationOf<'read'>,
 ): readonly KeptValue[] {
   const type = copy.flow.values[giving.into]?.type;
   const handle = type !== undefined && isHandleType(type);
-  return sourcesOf(giving, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) =>
+  return sourcesOf(giving, { flow: copy.flow, summaryOf: copy.summaryAt }).flatMap((source) =>
     source.kind === 'result' && keptInResultState(source, handle) && source.argument !== undefined
       ? [{ value: source.argument, into: { kind: 'kept', root: giving.into } }]
       : [],
@@ -301,11 +283,11 @@ function isBehindPlace(place: Place): boolean {
 /** Every value the flow's operations keep, with where, once per flow. */
 const keptByPosition = new WeakMap<CopyFlow, readonly (KeptValue & { position: FlowPosition })[]>();
 
-export function keepsByPosition(copy: CopyFlow, summaryAt: SummaryAt) {
+export function keepsByPosition(copy: CopyFlow) {
   return memo(keptByPosition, copy, () =>
     copy.flow.blocks.flatMap(({ operations }, block) =>
       operations.flatMap((operation, index) =>
-        keptValuesOf({ copy, summaryAt }, operation).map((kept) => ({
+        keptValuesOf(copy, operation).map((kept) => ({
           ...kept,
           position: { block, index },
         })),

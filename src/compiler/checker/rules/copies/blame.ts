@@ -20,14 +20,12 @@
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { type FlowPosition, positionKey } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 import { isAsyncCall } from '../flow/given-values.ts';
 import type { CopyHolder } from '../lifetimes/analysis/copy-openings/holders.ts';
-import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { isOwnInput, sourcesOf, type ValueSource } from '../lifetimes/summaries/value-sources.ts';
 import { holderValues } from './events.ts';
 import type { CopyFlow } from './flow-facts.ts';
@@ -40,16 +38,12 @@ export interface ExtraHolder {
   readonly value: ValueId;
 }
 
-/** What a function's call does, where its summary is known. */
-export type SummaryAt = (call: FunctionCall) => Summary | undefined;
-
 /**
  * Where the extra holders of the value `holder` holds at `at` appeared (the banner); with `kept`,
  * those kept in it too, where it holds the opened node by what it keeps rather than being it.
  */
 export function extraHoldersOf(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   holder: { readonly value: ValueId; readonly at: FlowPosition; readonly kept: boolean },
 ): readonly ExtraHolder[] {
   const seen = new Set<string>();
@@ -60,7 +54,7 @@ export function extraHoldersOf(
       return;
     }
     seen.add(key);
-    for (const extra of appearedIn(copy, summaryAt, { value, at, visit })) {
+    for (const extra of appearedIn(copy, { value, at, visit })) {
       // A handle's clone is the same handle: its state is the holder, which no clone marks; a
       // value holding no node, a part of a holder made of several, holds none of what is copied.
       const type = copy.flow.values[extra.value]?.type;
@@ -71,7 +65,7 @@ export function extraHoldersOf(
   };
   visit(holder.value, holder.at);
   if (holder.kept) {
-    keptIn(copy, summaryAt, holder.value, visit);
+    keptIn(copy, holder.value, visit);
   }
   return [...found.values()];
 }
@@ -85,7 +79,6 @@ export function extraHoldersOf(
  */
 export function keptInHolders(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   {
     opener,
     at,
@@ -99,11 +92,11 @@ export function keptInHolders(
   const state = holders.some((holder) => holder.kind === 'kept');
   // A call keeping a value and running code that opens state does both in no order its summary
   // tells, so its own keeps count as made before.
-  const before = keepsByPosition(copy, summaryAt).filter(
+  const before = keepsByPosition(copy).filter(
     ({ position }) => copy.runsBefore(position, at) || positionKey(position) === positionKey(at),
   );
   const isOutOf = (value: ValueId, made: ValueId) =>
-    value === made || readOutOf(copy, summaryAt, value).has(made);
+    value === made || readOutOf(copy, value).has(made);
   const holdsInto = (into: KeptIn, seen: ReadonlySet<ValueId>): boolean => {
     switch (into.kind) {
       case 'kept':
@@ -148,7 +141,6 @@ type Visit = (value: ValueId, at: FlowPosition | undefined) => void;
 /** The extra holders `value` itself appeared as, or the values it was handed on from (`visit`). */
 function appearedIn(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   {
     value,
     at,
@@ -173,18 +165,18 @@ function appearedIn(
     case 'read':
       return readAppeared(copy, producer, from);
     case 'make':
-      for (const source of sourcesOf(producer, { flow: copy.flow, summaryOf: summaryAt })) {
+      for (const source of sourcesOf(producer, { flow: copy.flow, summaryOf: copy.summaryAt })) {
         if (source.kind === 'made') {
           visit(source.from, position);
         }
       }
       return [];
     case 'call':
-      return callAppeared(copy, summaryAt, { call: producer, extra, visit });
+      return callAppeared(copy, { call: producer, extra, visit });
     case 'callValue': {
       // A closure the flow made and calls gives what its summary says, as a function named does.
       const summary = copy.valueCallOf(producer)?.summary;
-      const reading = { flow: copy.flow, summaryOf: summaryAt, valueCalled: () => summary };
+      const reading = { flow: copy.flow, summaryOf: copy.summaryAt, valueCalled: () => summary };
       return resultAppeared(sourcesOf(producer, reading), from);
     }
     default:
@@ -284,7 +276,6 @@ function readHoldsOn(
  */
 function callAppeared(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   {
     call,
     extra,
@@ -313,7 +304,7 @@ function callAppeared(
     }
     return [];
   }
-  return resultAppeared(sourcesOf(call, { flow: copy.flow, summaryOf: summaryAt }), {
+  return resultAppeared(sourcesOf(call, { flow: copy.flow, summaryOf: copy.summaryAt }), {
     extra,
     position,
     visit,
@@ -363,11 +354,11 @@ function resultAppeared(
  * Follows what was kept in `holder` (the banner): the arguments a call keeps in the argument
  * `holder` roots, and the values written into a place it roots.
  */
-function keptIn(copy: CopyFlow, summaryAt: SummaryAt, holder: ValueId, visit: Visit): void {
+function keptIn(copy: CopyFlow, holder: ValueId, visit: Visit): void {
   for (const { operations } of copy.flow.blocks) {
     for (const operation of operations) {
       const at = copy.positionOf(operation);
-      for (const value of keptBy(copy, summaryAt, operation, holder)) {
+      for (const value of keptBy(copy, operation, holder)) {
         visit(value, at);
       }
     }
@@ -375,13 +366,8 @@ function keptIn(copy: CopyFlow, summaryAt: SummaryAt, holder: ValueId, visit: Vi
 }
 
 /** The values `operation` keeps in `holder`, a value of the flow or state it roots (keeps.ts). */
-function keptBy(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  operation: Operation,
-  holder: ValueId,
-): readonly ValueId[] {
-  return keptValuesOf({ copy, summaryAt }, operation).flatMap(({ value, into }) =>
+function keptBy(copy: CopyFlow, operation: Operation, holder: ValueId): readonly ValueId[] {
+  return keptValuesOf(copy, operation).flatMap(({ value, into }) =>
     (into.kind === 'value' && into.value === holder) ||
     (into.kind === 'kept' && into.root === holder)
       ? [value]
