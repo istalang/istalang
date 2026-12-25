@@ -5,7 +5,7 @@ import { memo } from '../../../../../../../foundation/structures/memo/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { NodeNumbering } from './node-numbering.ts';
 import { eitherRow, rowThrough, rowWithin, type TracedRow } from './traced-row.ts';
-import { throughCell } from './via.ts';
+import { tracedThrough } from './via.ts';
 
 /**
  * Which pairs the nodes' types allow at all (the declaration graph's answer): a relation they
@@ -79,7 +79,7 @@ export class AllowedRows {
       .map((number) =>
         rowThrough(
           rowWithin(row, new TypedFastBitSet([number])),
-          throughCell(this.#numbering.nodeAt(number)),
+          tracedThrough('cell', this.#numbering.nodeAt(number)),
         ),
       )
       .reduce(eitherRow, others);

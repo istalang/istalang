@@ -14,6 +14,7 @@
  */
 
 import { sameEntries } from '../../../../foundation/structures/equality.ts';
+import type { Asked } from '../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -105,9 +106,9 @@ export class GrainRun {
       // Reached again only where a default types its own function, an error of its own (§6.1).
       cyclic: { standIn: () => new Map() },
     });
-    this.#summaries = checker.entries.table({
+    this.#summaries = checker.entries.table<FunctionDeclaration, Summary>({
       name: `lifetime ${grain} summaries`,
-      compute: (declaration: FunctionDeclaration) => this.#summaryOf(declaration),
+      compute: (declaration) => this.#summaryOf(declaration),
       equal: sameSummary,
       // A fields function's defaults reaching it again build its value as it stands.
       cyclic: {
@@ -116,6 +117,8 @@ export class GrainRun {
             ? bodilessSummary(checker, declaration, grain)
             : emptySummary,
       },
+      // Bottom up by the table's own order too, so a chain of callers is no chain of host calls.
+      askedFirst: (declaration) => this.#summariesRead(declaration),
     });
     this.#defaultResults = checker.entries.table({
       name: `lifetime ${grain} default results`,
@@ -281,13 +284,32 @@ export class GrainRun {
    */
   #summaryOf(declaration: FunctionDeclaration): Summary {
     const { checker } = this.#deps;
-    const cloned = clonedSummary(checker, declaration, this.grain);
-    if (cloned !== undefined) {
-      return cloned;
+    return (
+      clonedSummary(checker, declaration, this.grain) ??
+      (analyzedForCallers(checker, declaration)
+        ? this.analysisOf(declaration).summary
+        : bodilessSummary(checker, declaration, this.grain))
+    );
+  }
+
+  /**
+   * The summaries `declaration`'s own entry is sure to read: those of what its group calls outside
+   * itself, where its summary is its analysis's. A member of its group is read off the group's
+   * rounds, never off the table.
+   */
+  #summariesRead(declaration: FunctionDeclaration): readonly Asked<FunctionDeclaration, void>[] {
+    const { checker, groupOf, calleesOf } = this.#deps;
+    if (
+      clonedSummary(checker, declaration, this.grain) !== undefined ||
+      !analyzedForCallers(checker, declaration)
+    ) {
+      return [];
     }
-    return analyzedForCallers(checker, declaration)
-      ? this.analysisOf(declaration).summary
-      : bodilessSummary(checker, declaration, this.grain);
+    const group = groupOf(declaration);
+    return group
+      .flatMap(calleesOf)
+      .filter((callee) => !group.includes(callee))
+      .map((callee) => ({ key: callee, context: undefined }));
   }
 }
 

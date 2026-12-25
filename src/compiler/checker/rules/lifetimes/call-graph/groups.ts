@@ -4,14 +4,14 @@
  *
  * - **Its nodes are the functions running code of their own,** a body or defaults: a default may
  *   call back into its function, or into the struct whose field it is, so a group counts its calls.
- * - A function's group is found in the graph it reaches, which holds every member, so a check
- *   reads no body its functions don't reach. Each group is named by its first member in
- *   declaration order, module by module, so every member finds it alike and shares its entry.
+ * - A function's group is its component of the call graph (foundation/structures/graphs/
+ *   components.ts), found in the graph it reaches, so a check reads no body its functions don't
+ *   reach. Each group is named by its first member in declaration order, module by module, so
+ *   every member finds it alike and shares its entry.
  */
 
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
-import { cyclicEdges } from '../../../../../foundation/structures/graphs/strongly-connected.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { defaultValuesOf } from '../../../../syntax/expressions/closures/parameters.ts';
 import { hasBody } from '../../flow/function-code.ts';
@@ -19,35 +19,18 @@ import type { Analysis } from '../analysis/index.ts';
 import { type DefaultsFound, noDefaults } from '../declared.ts';
 import { emptySummary, sameSummary } from '../summaries/summary.ts';
 
-/** A call between two functions running code of their own: an edge of the call graph. */
-export interface Call {
-  readonly from: FunctionDeclaration;
-  readonly to: FunctionDeclaration;
-}
-
 /**
- * The recursive group of `declaration` in the call graph `edges` it reaches: its members ordered
- * by where they are declared (`position`), or `declaration` alone.
+ * How a group's members are ordered: by where each is declared (`position`), its module then its
+ * place there.
  */
-export function groupOf(
-  edges: readonly Call[],
-  declaration: FunctionDeclaration,
+export function declaredBefore(
   position: (declaration: FunctionDeclaration) => readonly [string, number],
-): readonly FunctionDeclaration[] {
-  const { cyclic, componentOf } = cyclicEdges(edges);
-  const own = componentOf(declaration);
-  const members = new Set<FunctionDeclaration>([declaration]);
-  for (const { from, to } of cyclic) {
-    if (componentOf(from) === own) {
-      members.add(from).add(to);
-    }
-  }
-  const before = (first: FunctionDeclaration, second: FunctionDeclaration) => {
+): (first: FunctionDeclaration, second: FunctionDeclaration) => number {
+  return (first, second) => {
     const [firstModule, firstAt] = position(first);
     const [secondModule, secondAt] = position(second);
     return compareOrdered(firstModule, secondModule) || firstAt - secondAt;
   };
-  return [...members].sort(before);
 }
 
 /** Whether `declaration` runs code of its own when called: a body, or defaults it writes. */

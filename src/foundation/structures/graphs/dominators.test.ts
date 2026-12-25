@@ -7,7 +7,13 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { dominatorsOf, loopsOf, type RootedGraph, reversePostorder } from './dominators.ts';
+import {
+  dominatorsOf,
+  loopsOf,
+  postorder,
+  type RootedGraph,
+  reversePostorder,
+} from './dominators.ts';
 import { nodesReachedFrom } from './reachable.ts';
 
 /** A graph of the nodes 0 to 7, rooted at 0, given as each node's successors. */
@@ -38,6 +44,33 @@ function hasCycle(nodes: ReadonlySet<number>, next: (node: number) => readonly n
     ),
   );
 }
+
+describe('postorder', () => {
+  it('puts each node after what it goes on to, but for what leads back to it, the root last', () => {
+    fc.assert(
+      fc.property(graphs, (graph) => {
+        const order = postorder(graph);
+        expect(new Set(order)).toEqual(reachedAvoiding(graph));
+        expect(order.at(-1)).toBe(graph.root);
+        order.forEach((node, at) => {
+          const later = order.slice(at + 1);
+          const leadsBack = (target: number) => nodesReachedFrom([target], graph.next).has(node);
+          expect(
+            graph.next(node).filter((target) => later.includes(target) && !leadsBack(target)),
+          ).toEqual([]);
+        });
+      }),
+    );
+  });
+
+  it('takes nodes of one key for one node', () => {
+    const graph: RootedGraph<{ id: number }> = {
+      root: { id: 0 },
+      next: ({ id }) => (id < 3 ? [{ id: id + 1 }, { id: 3 }] : []),
+    };
+    expect(postorder(graph, ({ id }) => id).map(({ id }) => id)).toEqual([3, 2, 1, 0]);
+  });
+});
 
 describe('reversePostorder', () => {
   it('orders what the root reaches, each node after one of its predecessors but the root', () => {

@@ -143,7 +143,11 @@ function clonesAlone(via: Via, asState: boolean): ReadonlySet<NodeId> | undefine
   if (via === undefined) {
     return undefined;
   }
-  return via.cells.size > 0 || (via.byTypes && !asState) ? 'none' : via.clones;
+  const sources = [...via];
+  const other = sources.some(({ kind }) => kind === 'cell' || (kind === 'types' && !asState));
+  return other
+    ? 'none'
+    : new Set(sources.flatMap((source) => (source.kind === 'clone' ? [source.node] : [])));
 }
 
 /**

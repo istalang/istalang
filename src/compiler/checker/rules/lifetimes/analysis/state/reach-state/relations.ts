@@ -17,7 +17,7 @@ import type { NodeNumbering } from './node-numbering.ts';
 import { NodeRelation } from './node-relation.ts';
 import { TracedRelation } from './traced-relation.ts';
 import { rowThrough, rowWithin, type TracedRow } from './traced-row.ts';
-import { through, throughCell, type Via } from './via.ts';
+import { through, tracedThrough, type Via } from './via.ts';
 
 export class Relations {
   readonly reach: TracedRelation;
@@ -168,7 +168,9 @@ export class Relations {
   /** `via`, and through each of `nodes` that is a captured variable's cell. */
   #throughCells(via: Via, ...nodes: readonly NodeId[]): Via {
     const cells = nodes.filter((node) => this.#allowed.cell(node));
-    return cells.length === 0 ? via : through(via, ...cells.map(throughCell));
+    return cells.length === 0
+      ? via
+      : through(via, ...cells.map((cell) => tracedThrough('cell', cell)));
   }
 
   /** `row`, `node`'s, through whichever of a pair's two is a captured variable's cell. */

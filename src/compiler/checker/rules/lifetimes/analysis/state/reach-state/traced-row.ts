@@ -13,55 +13,12 @@
 
 import { TypedFastBitSet } from 'typedfastbitset';
 import { joinBits } from '../../../../../../../foundation/structures/collections/bits.ts';
-import { memo } from '../../../../../../../foundation/structures/memo/index.ts';
-import type { NodeId } from '../node-numbering.ts';
-import { type Trace, unrelated, type Via } from './via.ts';
-
-/** One thing a trace is through: a value a `clone` gave, a captured variable's cell, or types alone. */
-export type TraceSource =
-  | { readonly kind: 'clone' | 'cell'; readonly node: NodeId }
-  | { readonly kind: 'types' };
+import type { TraceSource, Via } from './via.ts';
 
 export interface TracedRow {
   readonly all: TypedFastBitSet;
   readonly plain: TypedFastBitSet;
   readonly through: ReadonlyMap<TraceSource, TypedFastBitSet>;
-}
-
-// A source is a key by identity, so there is one object of each.
-const cloneSources = new Map<NodeId, TraceSource>();
-const cellSources = new Map<NodeId, TraceSource>();
-const typesSource: TraceSource = { kind: 'types' };
-
-function sourceIn(
-  sources: Map<NodeId, TraceSource>,
-  kind: 'clone' | 'cell',
-  node: NodeId,
-): TraceSource {
-  return memo(sources, node, () => ({ kind, node }));
-}
-
-/** The sources of the trace `via`; none where plain. */
-export function sourcesOf(via: Via): readonly TraceSource[] {
-  if (via === undefined) {
-    return [];
-  }
-  const { clones, cells, byTypes } = via;
-  return [
-    ...[...clones].map((node) => sourceIn(cloneSources, 'clone', node)),
-    ...[...cells].map((node) => sourceIn(cellSources, 'cell', node)),
-    ...(byTypes ? [typesSource] : []),
-  ];
-}
-
-/** The trace through `sources`. */
-export function traceOf(sources: readonly TraceSource[]): Trace {
-  if (sources.length === 0) {
-    return unrelated;
-  }
-  const nodes = (kind: 'clone' | 'cell') =>
-    new Set(sources.flatMap((source) => (source.kind === kind ? [source.node] : [])));
-  return { clones: nodes('clone'), cells: nodes('cell'), byTypes: sources.includes(typesSource) };
 }
 
 /** The row relating to `bits` through `via`. */
@@ -78,7 +35,7 @@ export function rowThrough(row: TracedRow, via: Via): TracedRow {
   const through = new Map(
     [...row.through].map(([source, on]) => [source, on.new_difference(row.plain)] as const),
   );
-  for (const source of sourcesOf(via)) {
+  for (const source of via) {
     through.set(source, row.all);
   }
   return { all: row.all, plain: new TypedFastBitSet(), through };

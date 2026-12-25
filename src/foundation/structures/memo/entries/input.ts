@@ -5,6 +5,7 @@
 
 import type { Equality } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
+import type { SequenceMemo } from '../index.ts';
 import type { Entry, InputRead } from './entry.ts';
 
 /** A named read of what a revision is computed over, recorded in the entry computing now. */
@@ -26,6 +27,33 @@ export interface Input {
   readonly read: (...args: readonly unknown[]) => unknown;
   readonly equal: Equality<unknown>;
   readonly isThere: (...args: readonly unknown[]) => boolean;
+}
+
+/** Each input read of one revision, by its name and arguments: read again, it answers alike. */
+export type InputReads = SequenceMemo<unknown, InputRead>;
+
+/**
+ * What `input`, named `name`, answers to `args`, read once among `reads`; a replay (`replaying`)
+ * reading what the revision lacks is stopped there (`GoneRead`).
+ */
+export function readOnce(
+  reads: InputReads,
+  { name, input, args }: { name: string; input: Input; args: readonly unknown[] },
+  replaying: boolean,
+): InputRead {
+  return reads.get([name, ...args], () => {
+    if (replaying && !input.isThere(...args)) {
+      throw new GoneRead();
+    }
+    return {
+      kind: 'input',
+      input: name,
+      args,
+      answer: input.read(...args),
+      judgedBy: 0,
+      isAlike: false,
+    };
+  });
 }
 
 /** Logs `read`, an input's, in `entry`, computing, unless it has read it already. */
