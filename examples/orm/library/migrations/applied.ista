@@ -1,0 +1,72 @@
+# Which migrations a database has, in a table of its own that no migration makes, since it says which are applied.
+
+from '/std/time' import Time
+from '../expressions/expr' import expr
+from '../running/connections' import Connection
+from '../running/database' import Database
+from '../running/queries' import all
+from '../running/transactions' import Tx
+from '../schema/annotations' import PrimaryKey, Table
+from '../schema/table' import generated, Schema, tableOf
+from '../sql/creation' import createTables
+from '../sql/errors' import DbError, spelled
+from '../sql/fragments' import sqlText
+from '../statements/insert' import insert
+from '../statements/query' import asc, query
+from './describe' import tablesIn
+from './library' import libraryMigrations
+from './operations' import Migration
+
+@Table{"_orm_migrations"}
+struct Applied:
+  @PrimaryKey
+  name: String
+
+  at: Time
+
+const _applied = tableOf<Applied>().generated("at")
+
+live async fn appliedIn(on: Connection) -> Result<Array<String>?, DbError>:
+  """The names of the migrations the database has; `none` where it was never migrated."""
+  if _applied.info.shape.name not in (await tablesIn(on))?:
+    return Ok(none)
+  const rows = (
+    await on.all(
+      query(
+        from: _applied
+        orderBy: expr {[
+          asc(it.name)
+        ]}
+      )
+    )
+  )?
+  Ok(rows.map { it.name })
+
+live async fn createApplied(tx: Tx) -> Result<Unit, DbError>:
+  """Makes the table of the migrations a database has."""
+  for statement in createTables(Schema.of([_applied]), tx.dialect):
+    _ = (await tx.perform<Unit>(sqlText(statement), []))?
+  Ok(())
+
+live async fn recordApplied(tx: Tx, name: String) -> Result<Unit, DbError>:
+  """Says that the database has the migration `name`."""
+  _ = (await tx.run(insert(into: _applied, row: struct{name})))?
+  Ok(())
+
+live async fn requireMigrated(db: Database, migrations: Array<Migration>):
+  """
+  Stops the program, by a panic, unless `db` can be reached and has every migration of the library and of `migrations`:
+  called by an app's `main` before it opens its runtime, so none of its writes waits on a wrong address or a missing table.
+  """
+  const applied = match await _appliedOf(db):
+    case Ok(names): names ?? []
+    case Err(error):
+      panic(`The database '${db.name}' can't be used: ${spelled(error)}.`)
+  const missing = [...libraryMigrations, ...migrations].map { it.name }.filter { it not in applied }
+  if missing.length() > 0:
+    panic(
+      `The database '${db.name}' lacks the migrations ${missing.join(", ")}. Apply them first: \`ista run migrate -- apply\`.`
+    )
+
+live async fn _appliedOf(db: Database) -> Result<Array<String>?, DbError>:
+  await appliedIn((await Connection.open(db))?)

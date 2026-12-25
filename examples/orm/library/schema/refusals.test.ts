@@ -20,7 +20,7 @@ describe('a table', () => {
     {
       of: 'with no key',
       body: 'struct Bad { id: Int }\nconst bad = tableOf<Bad>()',
-      says: 'no @PrimaryKey',
+      says: 'no primary key (@PrimaryKey)',
     },
     {
       of: 'with a default of another type',
@@ -35,7 +35,7 @@ describe('a table', () => {
     {
       of: 'referring to one its schema lacks',
       body: 'struct Bad { @PrimaryKey id: Int, @References{fn(): target<User, "id">()} userId: Int }\nconst bad = Schema.of([tableOf<Bad>()])',
-      says: 'not in the schema',
+      says: "a table that isn't there",
     },
   ])('$of is an error at its constant', ({ body, says }) => {
     expect(refused(body)).toEqual([

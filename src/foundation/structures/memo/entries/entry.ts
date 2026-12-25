@@ -34,11 +34,6 @@ export interface Table<Note> {
   readonly entries: Map<unknown, Entry<Note>>;
 }
 
-export interface Input {
-  readonly read: (...args: readonly unknown[]) => unknown;
-  readonly equal: Equality<unknown>;
-}
-
 /**
  * What a revision last found of an entry or an input read: whether it answers there as it did
  * (unchanged.ts). It is stamped here with the revision's number, not kept in a map: an edit judges

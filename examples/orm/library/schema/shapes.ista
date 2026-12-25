@@ -14,6 +14,16 @@ enum ColumnType:
   Text
   Time
   Json
+  # A type no field makes, as a database not made by migrations may have: `varchar`.
+  Other(name: String)
+
+fn widens(from: ColumnType, to: ColumnType) -> Bool:
+  """Whether every value of `from` is one of `to` too, so that a column can come to hold `to` and lose nothing."""
+  match (from, to):
+    case (Boolean, Integer): true
+    case (Integer, ColumnType.Decimal | Text): true
+    case (ColumnType.Decimal, Text): true
+    case _: false
 
 struct ColumnInfo:
   name: String
@@ -30,6 +40,10 @@ struct TableColumn:
   default: Json = none
   references: Reference? = none
 
+fn isCounted(self: TableColumn) -> Bool:
+  """Whether the database numbers its rows by it."""
+  self.generated and self.column.type == ColumnType.Integer
+
 struct IndexInfo { columns: Array<String>, unique: Bool = false }
 
 struct TableShape:
@@ -42,17 +56,25 @@ fn columnNamed(self: TableShape, name: String) -> TableColumn?:
   self.columns.find { it.column.name == name }
 
 # What Postgres keeps of a name, in bytes: it cuts the rest off, so two long ones could become one.
-const _longestName = 63
+const longestName = 63
+
+fn bytesOf(name: String) -> Int:
+  div(crypto.encode(name, Encoding.Hex).length(), 2)
 
 fn indexName(table: String, index: IndexInfo) -> String:
   """What an index is called, by what it is over: `user_email_key`, or `user_email_index` where it isn't unique."""
-  const name = [
-    table
-    ...index.columns
+  _fitted(
+    [table, ...index.columns]
     if index.unique: "key" else: "index"
-  ].join("_")
-  if crypto.encode(name, Encoding.Hex).length() <= _longestName * 2:
-    return name
+  )
+
+fn referenceName(table: String, column: String) -> String:
+  """What the constraint of a reference is called where it has a name: `user_team_id_fkey`."""
+  _fitted([table, column], "fkey")
+
+fn _fitted(over: Array<String>, kind: String) -> String:
+  const name = [...over, kind].join("_")
+  if bytesOf(name) <= longestName: return name
   const told = crypto.hash(Hash.Sha256, name)[0..8]
   # Four bytes a letter at most, so what is kept of it fits however it is written.
-  `${name[0..12]}_${told}_${if index.unique: "key" else: "index"}`
+  `${name[0..12]}_${told}_${kind}`

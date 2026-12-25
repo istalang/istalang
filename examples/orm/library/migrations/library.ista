@@ -1,0 +1,46 @@
+# The migrations of the library's own tables, applied before a program's, whose names never begin as theirs do.
+
+from '../schema/shapes' import ColumnInfo, ColumnType, TableColumn, TableShape
+from './operations' import Migration, Op
+
+# What the names of the library's migrations begin with.
+const libraryPrefix = "orm/"
+
+const libraryMigrations: Array<Migration> = [
+  Migration{
+    name: "orm/0001_done"
+    after: []
+    ops: [
+      Op.CreateTable(
+        TableShape{
+          name: "_orm_done"
+          columns: [
+            TableColumn{
+              column: ColumnInfo{
+                name: "at"
+                type: ColumnType.Time
+                optional: false
+              }
+              generated: true
+            }
+            TableColumn{
+              column: ColumnInfo{
+                name: "key"
+                type: ColumnType.Text
+                optional: false
+              }
+            }
+            TableColumn{
+              column: ColumnInfo{
+                name: "result"
+                type: ColumnType.Json
+                optional: true
+              }
+            }
+          ]
+          primaryKey: ["key"]
+        }
+      )
+    ]
+  }
+]

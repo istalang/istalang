@@ -1,0 +1,139 @@
+# What an operation is on Postgres, whose `alter table` does each in place. A reference is there exactly while it can hold
+# (schema/references), so one is dropped before what ends that, and added after what makes it so, whichever operation did.
+# Indexes and references are called by what they are over, so a rename renames them too.
+
+from '../schema/references' import HeldReference, heldReferences
+from '../sql/creation' import addReferenceSql, alterTable, columnSql, defaultSql, indexSql
+from '../sql/dialects' import Dialect, formsOf
+from '../sql/fragments' import quotedName, quotedText
+from '../schema/shapes' import (
+  columnNamed, ColumnType, IndexInfo, indexName, Reference
+  referenceName, TableColumn, TableShape
+)
+from './operations' import Op
+from './state' import shapeIn, State
+
+fn postgresSql(op: Op, before: State, after: State) -> Array<String>:
+  """The statements of `op`, which takes the tables `before` to `after`."""
+  const held = heldReferences(before)
+  const holds = heldReferences(after)
+  const kept = held.filter(fn each: _after(op, each) in holds and not _isRemade(op, each))
+  const still = kept.map(fn each: _after(op, each))
+  [
+    ...held.filter { it not in kept and _outlives(it, after) }.map(_dropReferenceSql)
+    ..._changing(op, before, after, kept)
+    ...holds.filter { it not in still }.map(addReferenceSql)
+  ]
+
+# What `op` makes of a reference that goes on holding: a rename says its names anew.
+fn _after(op: Op, held: HeldReference) -> HeldReference:
+  const HeldReference{table, column, to} = held
+  match op:
+    case RenameTable(from, name):
+      const renamed = fn(each: String): if each == from: name
+      else: each
+      HeldReference{
+        table: renamed(table)
+        column
+        to: Reference{table: renamed(to.table), column: to.column}
+      }
+    case RenameColumn(of, from, name):
+      const renamed = fn(each: Reference): if each == Reference{table: of, column: from}:
+        name
+      else: each.column
+      HeldReference{
+        table
+        column: renamed(Reference{table, column})
+        to: Reference{table: to.table, column: renamed(to)}
+      }
+    case _: held
+
+# Whether a reference leans on the index `op` drops, though its target is unique by its key too: Postgres chose one.
+fn _isRemade(op: Op, held: HeldReference) -> Bool:
+  match op:
+    case DropIndex(table, index):
+      index.unique and table == held.to.table and index.columns == [held.to.column]
+    case _: false
+
+# Whether a reference is there to be dropped: it goes with its table, and with its column.
+fn _outlives(held: HeldReference, after: State) -> Bool:
+  after.find { it.name == held.table }?.columnNamed(held.column) != none
+
+fn _changing(op: Op, before: State, after: State, kept: Array<HeldReference>) -> Array<String>:
+  match op:
+    case DropTable(table): [`drop table ${quotedName(table)}`]
+    case RenameTable(from, to): [
+      alterTable(from, `rename to ${quotedName(to)}`)
+      ..._renamedIndexes(shapeIn(before, from), shapeIn(after, to))
+      ..._renamedReferences(op, to, kept)
+    ]
+    case AddColumn(table, column): [
+      alterTable(table, `add column ${columnSql(column, Dialect.Postgres)}`)
+    ]
+    # Its indexes go with it, those over other columns too.
+    case DropColumn(table, column): [alterTable(table, `drop column ${quotedName(column)}`)]
+    case RenameColumn(table, from, to): [
+      alterTable(table, `rename column ${quotedName(from)} to ${quotedName(to)}`)
+      ..._renamedIndexes(shapeIn(before, table), shapeIn(after, table))
+      ..._renamedReferences(op, table, kept)
+    ]
+    case AlterColumn(table, column):
+      match shapeIn(before, table).columnNamed(column.column.name):
+        case None: []
+        case was: _altering(table, was, column)
+    case AddIndex(table, index): [indexSql(table, index)]
+    case DropIndex(table, index): [`drop index ${quotedName(indexName(table, index))}`]
+    case _: []
+
+fn _altering(table: String, was: TableColumn, now: TableColumn) -> Array<String>:
+  const name = quotedName(now.column.name)
+  const type = now.column.type
+  const isRetyped = type != was.column.type
+  const (before, after) = (defaultSql(was, Dialect.Postgres), defaultSql(now, Dialect.Postgres))
+  const isDefaultChanged = isRetyped or before != after
+  const form = formsOf(Dialect.Postgres).column(type)
+  const (wasCounted, isCounted) = (was.isCounted(), now.isCounted())
+  const change = fn(what: String): alterTable(table, `alter column ${name} ${what}`)
+  let statements: Array<String> = []
+  if wasCounted and not isCounted:
+    statements.push(change("drop identity"))
+  # A default of the old type is none of the new one's.
+  if isDefaultChanged and before != none:
+    statements.push(change("drop default"))
+  if isRetyped:
+    statements.push(change(`type ${form.name} using ${form.widened(name)}`))
+  if isDefaultChanged and after is String as given:
+    statements.push(change(`set default ${given}`))
+  if was.column.optional and not now.column.optional:
+    if after is String as given:
+      statements.push(`update ${quotedName(table)} set ${name} = ${given} where ${name} is null`)
+    statements.push(change("set not null"))
+  if now.column.optional and not was.column.optional:
+    statements.push(change("drop not null"))
+  if isCounted and not wasCounted:
+    statements.push(change("add generated by default as identity"))
+    # It counts on from the largest there, from 1 at least.
+    statements.push(
+      `select setval(pg_get_serial_sequence(${quotedText(quotedName(table))}, ${quotedText(now.column.name)}), greatest(max(${name}), 0) + 1, false) from ${quotedName(table)}`
+    )
+  statements
+
+fn _renamedIndexes(was: TableShape, now: TableShape) -> Array<String>:
+  [
+    for i in 0..was.indexes.length(): (
+      indexName(was.name, was.indexes[i])
+      indexName(now.name, now.indexes[i])
+    )
+  ].filter { it.0 != it.1 }.map { `alter index ${quotedName(it.0)} rename to ${quotedName(it.1)}` }
+
+# Those of the table now called `table` whose names change with `op`.
+fn _renamedReferences(op: Op, table: String, kept: Array<HeldReference>) -> Array<String>:
+  kept.flatMap {
+    const now = _after(op, it)
+    const (from, to) = (referenceName(it.table, it.column), referenceName(now.table, now.column))
+    if now.table != table or from == to: []
+    else: [alterTable(table, `rename constraint ${quotedName(from)} to ${quotedName(to)}`)]
+  }
+
+fn _dropReferenceSql(held: HeldReference) -> String:
+  alterTable(held.table, `drop constraint ${quotedName(referenceName(held.table, held.column))}`)

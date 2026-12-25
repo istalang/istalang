@@ -211,9 +211,9 @@ fn onPostgres():
   const asked = query(
     pick: ["id"]
     from: users
-    where: expr fn u: u.id not in some and exists(
-      query(from: orders, where: expr fn o: o.userId == u.id)
-    )
+    where: expr fn u: u.id not in
+      some and
+      exists(query(from: orders, where: expr fn o: o.userId == u.id))
     orderBy: expr {[
       asc(it.age)
     ]}
