@@ -76,6 +76,13 @@ fn inTrailingLambda() -> Array<Int>:
   each([true, false, true]) { if it: items.pop() }
   items
 
+fn lambdaBody() -> Array<Int>:
+  let items = [1, 2, 3]
+  const trimmed = fn(full: Bool): if full: items.pop()
+  trimmed(true)
+  trimmed(false)
+  items
+
 @Suite{"if-statements"}
 fn suite() -> Array<Test>: [
   test("drops its body's value between statements", fn():
@@ -98,6 +105,7 @@ fn suite() -> Array<Test>: [
     assertEq(blockBody(true), [1, 2, 3])
   )
   test("drops it as a one-line function's body", fn(): assertEq(oneLineBody(), [1, 2]))
+  test("drops it as a lambda's one-line body", fn(): assertEq(lambdaBody(), [1, 2]))
   test("drops it as the last statement of a match case", fn():
     assertEq([inMatchCase(1), inMatchCase(2)], [[1, 2], [1, 2, 3, 4]])
   )
