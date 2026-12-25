@@ -25,6 +25,8 @@ struct ColumnForm:
   ofCell: inert fn(Json) -> Result<Json, String>
   # a constant's text, for a column's default: never for a value a program is given
   literal: inert fn(Json) -> String
+  # why the database can't order or compute with it, where it can't
+  uncomputed: String? = none
 
 struct DialectForms:
   """What a dialect says its own way."""
@@ -36,6 +38,10 @@ struct DialectForms:
   now: String
   # a counted column's next number, given for it in an insert
   nextCounted: String
+  # the function giving where its second text stands in its first, 0 for nowhere
+  positionIn: String
+  # the limit that is none
+  noLimit: String
   # whether a reference is taken only to a column already unique, a table's own too
   needsUniqueFirst: Bool
   # what ends a `create table`
@@ -54,6 +60,8 @@ const _sqlite = DialectForms{
   counted: "primary key autoincrement"
   now: "(cast(round(unixepoch('subsec') * 1000) as integer))"
   nextCounted: "null"
+  positionIn: "instr"
+  noLimit: "limit -1"
   needsUniqueFirst: false
   tableEnd: " strict"
 }
@@ -65,6 +73,8 @@ const _postgres = DialectForms{
   # A `Time` has milliseconds, so what is stored is what is read back.
   now: "date_trunc('milliseconds', now())"
   nextCounted: "default"
+  positionIn: "strpos"
+  noLimit: "limit all"
   needsUniqueFirst: true
   tableEnd: ""
 }
@@ -109,7 +119,12 @@ fn _sqliteColumn(type: ColumnType) -> ColumnForm:
       }
     case Integer: _asItIs("integer")
     case Real: _asItIs("real")
-    case ColumnType.Decimal | Text: _asItIs("text")
+    case ColumnType.Decimal:
+      ColumnForm{
+        ..._asItIs("text")
+        uncomputed: "SQLite keeps a Decimal as text, so it can neither order nor compute one."
+      }
+    case Text: _asItIs("text")
     case ColumnType.Time: _inMilliseconds(_asItIs("integer"))
     case ColumnType.Json: _inJsonText(_asItIs("text"))
 

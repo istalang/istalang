@@ -1,0 +1,57 @@
+# What asks a database for a query's rows. A read changes nothing, so it is neither retried nor run once: a program gets its
+# error at once, and it holds no transaction, so on SQLite it never waits for a write.
+
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/runtime' import * as runtime
+from '../schema/shapes' import ColumnType
+from '../sql/cells' import ResultColumn, ResultType
+from '../sql/errors' import DbError
+from '../sql/fragments' import Sql
+from '../statements/query' import asked, askedColumns, atMost, counted, Query
+from './database' import Database
+from './transactions' import Performed, Tx
+
+live async fn all<R: Decodable>(self: Tx, query: Query<R>) -> Result<Array<R>, DbError>:
+  """Every row of `query`."""
+  const Performed{rows} = (await self.perform<R>(query.asked(), query.askedColumns()))?
+  Ok(rows)
+
+live async fn first<R: Decodable>(self: Tx, query: Query<R>) -> Result<R?, DbError>:
+  """The first row of `query`, `none` where it has none."""
+  const rows = (await self.all(query.atMost(1)))?
+  Ok(rows.at(0))
+
+live async fn count<R>(self: Tx, query: Query<R>) -> Result<Int, DbError>:
+  """How many rows `query` has."""
+  const found = [
+    ResultColumn{
+      name: "found"
+      type: ResultType.Value(ColumnType.Integer)
+    }
+  ]
+  const Performed{rows} = (await self.perform<{ found: Int }>(query.counted(), found))?
+  Ok(rows[0].found)
+
+ista async fn all<R: Encodable & Decodable>(
+  self: Database
+  esc query: Query<R>
+) -> Result<Array<R>, DbError>:
+  """Every row of `query`: `await db.all(query(from: users))`."""
+  await runtime.delegate _read(self, live async fn tx: await tx.all(query))
+
+ista async fn first<R: Encodable & Decodable>(
+  self: Database
+  esc query: Query<R>
+) -> Result<R?, DbError>:
+  """The first row of `query`, `none` where it has none."""
+  await runtime.delegate _read(self, live async fn tx: await tx.first(query))
+
+ista async fn count<R>(self: Database, esc query: Query<R>) -> Result<Int, DbError>:
+  """How many rows `query` has."""
+  await runtime.delegate _read(self, live async fn tx: await tx.count(query))
+
+live async fn _read<R>(
+  db: Database
+  work: live async fn(Tx) -> Result<R, DbError>
+) -> Result<R, DbError>:
+  await work((await Tx.unbegun(db))?)

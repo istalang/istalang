@@ -29,6 +29,16 @@ live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
   (await externs.begin(session))?
   Ok(Tx{session, dialect: db.dialect})
 
+live async fn Tx.unbegun(db: Database) -> Result<Tx, DbError>:
+  """What reads outside a transaction run on: each statement by itself, on a connection of their own."""
+  Ok(
+    Tx{
+      session: (await externs.connect(db.name))?
+      dialect: db.dialect
+      _commits: false
+    }
+  )
+
 live async fn commit(self: Tx) -> Result<Unit, DbError>:
   """Makes the transaction's changes last. `Uncertain` where the connection was lost meanwhile: they may have."""
   if not self._commits:

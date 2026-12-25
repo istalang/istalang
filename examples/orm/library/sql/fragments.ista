@@ -14,6 +14,12 @@ enum Part:
   Chosen(of: Array<Part>, type: ColumnType)
   # What the database itself would fill a generated column of `type` with.
   Generated(type: ColumnType)
+  # Nothing to read: an ordering or arithmetic over values of `type` stands here, which a dialect may not have for it.
+  Computed(type: ColumnType)
+  # The function giving where a text stands in another, the first place 1.
+  PositionIn
+  # A limit letting every row through, which one dialect wants before an offset.
+  NoLimit
   # What no dialect can say, found as the statement was built, where nothing can fail yet.
   Refused(message: String)
 
@@ -37,18 +43,30 @@ fn parameter(value: Json, type: ColumnType) -> Sql:
 fn refused(message: String) -> Sql:
   Sql{parts: [Part.Refused(message)]}
 
+fn aliased(level: Int, index: Int) -> Sql:
+  """The name of a statement's source where the statement declares it."""
+  Sql{parts: [Part.Alias(level, index)], level}
+
+fn chosen(value: Sql, type: ColumnType) -> Sql:
+  """`value`, of `type`, as a result's column says it for it to cross."""
+  Sql{parts: [Part.Chosen(value.parts, type)], level: value.level}
+
 fn op_add(left: Sql, right: Sql) -> Sql:
   Sql{
     parts: [...left.parts, ...right.parts]
-    level: max(left.level, right.level)
+    level: highest([left, right])
   }
+
+fn highest(each: Array<Sql>) -> Int:
+  """The highest level an alias in any of `each` is declared at."""
+  let level = 0
+  for piece in each: level = max(level, piece.level)
+  level
 
 fn joined(each: Array<Sql>, separator: String) -> Sql:
   """The pieces in order, `separator` between them."""
   let parts: Array<Part> = []
-  let level = 0
   for piece in each:
     if parts.length() > 0: parts.push(Part.Text(separator))
     for part in piece.parts: parts.push(part)
-    level = max(level, piece.level)
-  Sql{parts, level}
+  Sql{parts, level: highest(each)}

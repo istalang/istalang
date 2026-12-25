@@ -46,6 +46,12 @@ fn _textOf(parts: Array<Part>, forms: DialectForms, sent: &_Sent) -> Result<Stri
       case Generated(type):
         if type == ColumnType.Time: forms.now
         else: forms.nextCounted
+      case Computed(type):
+        if forms.column(type).uncomputed is String as why:
+          return Err(DbError.Unsupported(why))
+        ""
+      case PositionIn: forms.positionIn
+      case NoLimit: forms.noLimit
       case Refused(message):
         return Err(DbError.Unsupported(message))
   Ok(text)

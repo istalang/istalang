@@ -3,7 +3,7 @@
 from '../schema/shapes' import ColumnInfo
 from '../schema/table' import column, TableInfo
 from '../sql/cells' import ResultColumn, ResultType
-from '../sql/fragments' import joined, Part, quotedName, Sql, sqlText
+from '../sql/fragments' import chosen, joined, Sql, sqlName, sqlText
 
 struct Write<R>:
   """A statement that changes rows of a table whose rows are `R`. Nothing runs until a `Database` or a `Tx` is given it."""
@@ -35,6 +35,4 @@ fn resultOf(info: TableInfo, fields: Array<String>) -> Array<ResultColumn>:
   )
 
 fn _chosen(column: ColumnInfo) -> Sql:
-  Sql{
-    parts: [Part.Chosen([Part.Text(quotedName(column.name))], column.type)]
-  }
+  chosen(sqlName(column.name), column.type)
