@@ -76,7 +76,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     }
   }
   if (call !== undefined) {
-    separate(analysis, state, reached, !all && call.substituted !== true);
+    separate(analysis, state, { reached, held }, !all && call.substituted !== true);
   }
   closeOver(
     analysis,
@@ -205,14 +205,15 @@ function isHandleTyped(type: Parameters<typeof isHandleType>[0] | undefined): bo
 }
 
 /**
- * Notes the inputs unseen code may reach (`access`), and, where the body relies on that
+ * Notes the inputs unseen code may reach (`access`), those of them it may come to hold
+ * (`holdable`: all but the ones words hold for their owner, `held`), and, where the body relies on that
  * (`requires`), the separation of each input (or part of one) it reaches from each that shares
  * nothing with what it reaches: one sharing with that already comes to reach what it may.
  */
 function separate(
   analysis: BodyAnalysis,
   state: FlowState,
-  reached: ReadonlySet<NodeId>,
+  { reached, held }: { readonly reached: ReadonlySet<NodeId>; readonly held: ReadonlySet<NodeId> },
   requires: boolean,
 ): void {
   if (!analysis.recording) {
@@ -220,8 +221,12 @@ function separate(
   }
   const candidates = candidatesIn(analysis, state);
   const inside = candidates.filter(({ node }) => reached.has(node));
-  for (const { input } of inside.filter(({ input: each }) => each.kind !== 'path')) {
-    analysis.access.set(exactInputKey(input), input);
+  for (const { input, node } of inside.filter(({ input: each }) => each.kind !== 'path')) {
+    const key = exactInputKey(input);
+    analysis.access.set(key, input);
+    if (!held.has(node)) {
+      analysis.holdable.set(key, input);
+    }
   }
   const outside = candidates.filter(
     ({ node }) =>

@@ -122,6 +122,8 @@ export class BodyAnalysis {
   readonly separates: boolean;
   /** The inputs code it runs unseen may reach. */
   readonly access = new Map<string, Input>();
+  /** Those of `access` some unseen code may come to hold (`Summary.holdable`). */
+  readonly holdable = new Map<string, Input>();
   #recording = false;
   unseen = false;
 

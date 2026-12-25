@@ -68,6 +68,7 @@ export function summarize(
     calls: [...analysis.calls.values()],
     reassigns: [...analysis.reassigns.values()],
     access: [...analysis.access.values()],
+    holdable: [...analysis.holdable.values()],
     conversions: [...analysis.conversions.values()],
     opens: [...analysis.opens.values()],
     writes: [...analysis.writes.values()],

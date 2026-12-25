@@ -85,6 +85,7 @@ const summaries: fc.Arbitrary<Summary> = fc
     calls: inputs,
     reassigns: inputs,
     access: inputs,
+    holdable: inputs,
   })
   .map(({ resultRelations, givenRelations, ...lists }) => ({
     ...emptySummary,
@@ -111,6 +112,7 @@ function reordered(summary: Summary, draw: fc.GeneratorValue): Summary {
     calls: again(summary.calls),
     reassigns: again(summary.reassigns),
     access: again(summary.access),
+    holdable: again(summary.holdable),
   };
 }
 
