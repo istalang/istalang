@@ -232,9 +232,9 @@
       "src/runtime/instance-state.ts",
       // The std's ModuleLoader, and which std modules a program may use: facts of the std, whoever asks.
       "src/stdlib/stdlib-loader.ts",
-      // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
-      // through the import their actions make (cli.ts), which the scan doesn't count.
-      "src/stdlib/natives.ts",
+      // The runner of a build's side programs, for every app that compiles one: documentation, and the
+      // CLI through the import its actions make (compile-entry.ts), which the scan doesn't count.
+      "src/runtime/host/side-program.ts",
       // The language service's entry (architecture, workspace contract).
       "src/editor/language-service/workspace.ts"
     ],

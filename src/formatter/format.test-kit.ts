@@ -226,7 +226,7 @@ export interface AddedComment {
   readonly indent: number | undefined;
 }
 
-export const addedComment = '# added-comment';
+const addedComment = '# added-comment';
 
 /** `text` with `addedComment` where `added` says. */
 export function withComment(text: string, { line, indent }: AddedComment): string {

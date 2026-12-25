@@ -47,7 +47,7 @@ export interface Unloadable {
  * A module an app named by its file. The file is where its text is, which its module doesn't say:
  * a std module's source is `std:<name>` whatever file of the toolchain was read for it.
  */
-export interface NamedModule {
+interface NamedModule {
   readonly id: ModuleId;
   readonly file: string;
 }
