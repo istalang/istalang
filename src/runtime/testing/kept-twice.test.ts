@@ -21,6 +21,7 @@ fn firstOf(rows: Array<Array<Int>>) -> Array<Int>: rows[0]
 fn addTo(g: &Array<Array<Int>>, esc x: Array<Int>): g.push(x)
 fn runKeep(keep: fn(&Array<Array<Int>>, esc Array<Int>) -> Unit, g: &Array<Array<Int>>, esc x: Array<Int>):
   keep(&g, x)
+fn runIt(run: fn() -> Unit): run()
 `;
 
 /** The second keep refused (5232), and any of the copy demands (5230, 5231, 5232). */
@@ -296,14 +297,40 @@ describe("a loop's item or a captured value kept twice in one holder, written th
 });
 
 /**
- * A second keep the rule still misses (tracker B928): it checks clean and fails its write in a
- * test build. `second` writes the value the loop keeps.
+ * Second keeps the rule still misses: each checks clean and fails its write in a test build. The
+ * first is tracker B929; the rest are todo-backlog P11's QA recheck, no row yet. `second` writes
+ * the value the loop or the closure keeps.
  */
 const missed: readonly (readonly [string, KeepingPart])[] = [
   [
     "a loop's element beside the collection spread",
     (second) =>
       `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a loop's element, the loop run again by a loop around it",
+    (second) =>
+      `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor _ in 0..2: {\n  for r in rows: grid.push(${second('r')})\n}\ngrid[0].push(1)`,
+  ],
+  [
+    "a loop's element, the loop over a call's result holding the collection",
+    (second) =>
+      `const rows = [[0]]\nlet grid = [rows[0]]\nfor r in wrap(rows[0]): grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    'a closure keeping what it captured, given to a call that runs it',
+    (second) =>
+      `const row = [0]\nlet grid = [row]\nrunIt(fn(): grid.push(${second('row')}))\ngrid[0].push(1)`,
+  ],
+  [
+    'a closure keeping what it captured, called by another closure',
+    (second) =>
+      `const row = [0]\nlet grid = [row]\nconst keep = fn(): grid.push(${second('row')})\nconst outer = fn(): keep()\nouter()\ngrid[0].push(1)`,
+  ],
+  [
+    "a closure keeping what it captured in a handle's state",
+    (second) =>
+      `const row = [0]\nconst kept = new Kept{rows: [row]}\nconst keep = fn(): kept->rows.push(${second('row')})\nkeep()\nkept->rows[0].push(1)`,
   ],
 ];
 
