@@ -40,7 +40,16 @@ ista async fn payNow(order: Order) -> Result<String>:
   await runtime.delegate charge(order.id, order.total)
 ```
 
-[`esc order`](/reference/parameter-words/) allows it. A small function that takes only the plain values, like `askCard`, needs no such word and can be used for every charge.
+[`esc order`](/reference/parameter-words/) allows it. So does reading the fields first, since the job then names two plain values and no order:
+
+```ista
+ista async fn payNow(order: Order) -> Result<String>:
+  const id = order.id
+  const total = order.total
+  await runtime.delegate charge(id, total)
+```
+
+A small function that takes only the plain values, like `askCard`, needs no such word and can be used for every charge.
 
 ## It starts after the save
 

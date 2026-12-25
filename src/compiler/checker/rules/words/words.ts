@@ -54,6 +54,7 @@ import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
 import { changesParameter } from './changed.ts';
 import { confinedDiagnostics } from './confined.ts';
+import { fieldToReadFirst } from './field-reads.ts';
 import { keepSitesOf } from './keep-sites.ts';
 import { givesParameter, keepsParameter } from './kept.ts';
 import { forwardsPackOnly } from './pack-forwards.ts';
@@ -246,9 +247,19 @@ export class Words {
       return (span) => checkerDiagnostics.functionParameterEscapes(span, name);
     }
     const sites = subject.flow === undefined ? [] : this.#keepSites(subject.flow, index, subject);
-    return subject.isLambda
-      ? (span) => checkerDiagnostics.lambdaKeepsParameter(span, name, sites)
-      : (span) => checkerDiagnostics.keptPlainParameter(span, name, sites);
+    if (subject.isLambda) {
+      return (span) => checkerDiagnostics.lambdaKeepsParameter(span, name, sites);
+    }
+    const field = sites.length === 0 ? this.#fieldToReadFirst(subject.flow, index) : undefined;
+    return (span) => checkerDiagnostics.keptPlainParameter(span, name, sites, field);
+  }
+
+  /** A field of the parameter at `index` to offer reading first, where that ends its keep. */
+  #fieldToReadFirst(flow: FlowFunction | undefined, index: number): string | undefined {
+    const parameter = flow?.parameters[index];
+    return flow === undefined || parameter === undefined
+      ? undefined
+      : fieldToReadFirst(flow, parameter, (type) => this.#knowsKeeps(type, mayBeFunction(type)));
   }
 
   /**
