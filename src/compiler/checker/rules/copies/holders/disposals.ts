@@ -30,7 +30,6 @@ import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
 import type { CopyOpening } from '../../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { CopyHolder } from '../../lifetimes/analysis/copy-openings/holders.ts';
-import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { iteratedBy, originOf } from '../flow-values.ts';
 import { keepsByPosition } from '../keeps.ts';
@@ -42,7 +41,6 @@ import { keepsByPosition } from '../keeps.ts';
  */
 export function disposesAt(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   {
     opening,
     at,
@@ -63,7 +61,7 @@ export function disposesAt(
         const holders = opening.letGo.find(
           (each) => each.kind === 'value' && each.value === value,
         )?.holders;
-        return holders !== undefined && mayDispose(copy, summaryAt, { value, holders, at });
+        return holders !== undefined && mayDispose(copy, { value, holders, at });
       });
   }
 }
@@ -86,7 +84,6 @@ export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[
 /** Whether letting go of `value` at `at` may end the last hold of one reaching a disposable. */
 function mayDispose(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   {
     value,
     holders,
@@ -99,8 +96,7 @@ function mayDispose(
 ): boolean {
   const temporary = copy.flow.values[value]?.kind === 'temporary';
   const holdsOwn = temporary
-    ? (copy.lingersBefore(value, at) || !copy.borrows(value)) &&
-      !takenOf(copy, summaryAt).has(value)
+    ? (copy.lingersBefore(value, at) || !copy.borrows(value)) && !takenOf(copy).has(value)
     : copy.lingersBefore(value, at);
   return holdsOwn && reachesDisposable(copy, value) && !heldElsewhere(copy, at, holders, temporary);
 }
@@ -154,12 +150,12 @@ function operationAt(copy: CopyFlow, { block, index }: FlowPosition) {
 const taken = new WeakMap<CopyFlow, ReadonlySet<ValueId>>();
 
 /** The values another holder of `copy`'s flow took: copied out of, or kept (the banner). */
-function takenOf(copy: CopyFlow, summaryAt: SummaryAt): ReadonlySet<ValueId> {
+function takenOf(copy: CopyFlow): ReadonlySet<ValueId> {
   return memo(taken, copy, () => {
     const copied = copy.flow.blocks.flatMap(({ operations }) =>
       operations.flatMap((operation) => (operation.op === 'copy' ? [operation.from] : [])),
     );
-    const kept = keepsByPosition(copy, summaryAt).map(({ value }) => value);
+    const kept = keepsByPosition(copy).map(({ value }) => value);
     return new Set([...copied, ...kept]);
   });
 }

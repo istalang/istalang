@@ -15,7 +15,7 @@
 
 import type { KeyedTables } from '../definition/run/run-tables.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
-import { Hosting } from './host/entries/hosting.ts';
+import { EntryWorlds } from './host/entries/entry-worlds.ts';
 import { deployed, type StartRun } from './host/entries/programs.ts';
 import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
@@ -90,7 +90,7 @@ function deployedStart(
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
   const { key, instance = 'run', ...rest } = start;
-  const hosting = new Hosting(
+  const entryWorlds = new EntryWorlds(
     {
       ...binding,
       store: memoryStore(),
@@ -100,7 +100,7 @@ function deployedStart(
   );
   // A key given as undefined stays one: the start refuses it (entries/starts.ts `functionNamed`).
   const request = { ...rest, ...('key' in start ? { function: key } : {}) };
-  return { started: deployed(hosting, program), logs, instance, request };
+  return { started: deployed(entryWorlds, program), logs, instance, request };
 }
 
 /** A start's end, with what the world logged before it and what its run logged. */

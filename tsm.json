@@ -664,7 +664,7 @@
       // and taken apart into its alternatives.
       "src/compiler/checker/types/conditions/condition/index.ts=12",
       // The one walk over a type's parts, its rebuilding, and the questions asked by walking it.
-      "src/compiler/checker/types/type/type-children.ts=11",
+      "src/compiler/checker/types/type/type-children.ts=12",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=12",
       // Lines of a text by offset: where one starts, ends, is indented to, and what a map of them answers.

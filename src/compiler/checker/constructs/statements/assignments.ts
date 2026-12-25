@@ -272,15 +272,14 @@ function writtenFits(
     keyedFields,
   }: Omit<Written, 'type' | 'source'> & { readonly producer: TypedProducer },
 ): AssignedFits {
-  if (keyedFields === undefined) {
-    const step = context.fitWritten(producer, place, target, at);
+  /** The conversion into a place of type `into`, where the value fits it and isn't it already. */
+  const converted = (into: Type) => {
+    const step = context.fitWritten(producer, into, target, at);
     return step === 'misfit' || isExact(step.fit) ? [] : [step];
-  }
-  const fields = keyedFields.flatMap((field) => {
-    const step = context.fitWritten(producer, field, target, at);
-    return step === 'misfit' || isExact(step.fit) ? [] : [step];
-  });
-  return { kind: 'intoKeyedField', numeric: producer.numeric, fields };
+  };
+  return keyedFields === undefined
+    ? converted(place)
+    : { kind: 'intoKeyedField', numeric: producer.numeric, fields: keyedFields.flatMap(converted) };
 }
 
 /**

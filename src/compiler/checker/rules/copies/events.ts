@@ -29,7 +29,6 @@ import type { ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { CopyOpening, OpeningAt } from '../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { ClonePartner, CopyHolder } from '../lifetimes/analysis/copy-openings/holders.ts';
-import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 
@@ -56,14 +55,12 @@ export interface CopyEvent {
  */
 export function copyEventsOf(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   openings: readonly CopyOpening[],
 ): readonly CopyEvent[] {
   return openings
     .flatMap((opening) => {
       const at = positionOf(copy, opening.at);
-      return at === undefined ||
-        (opening.by === 'disposal' && !disposesAt(copy, summaryAt, { opening, at }))
+      return at === undefined || (opening.by === 'disposal' && !disposesAt(copy, { opening, at }))
         ? []
         : eventOf(copy, opening, at);
     })

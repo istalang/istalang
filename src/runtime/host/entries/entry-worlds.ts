@@ -38,7 +38,7 @@ export interface InstanceWorld {
   readonly logs: readonly LogRecord[];
 }
 
-export class Hosting {
+export class EntryWorlds {
   readonly binding: HostBinding;
   readonly programs: KnownPrograms;
   readonly #liveSeeds = new LiveSeeds();

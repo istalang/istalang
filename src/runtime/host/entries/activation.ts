@@ -41,7 +41,7 @@ import type { Resident } from '../instances/resident.ts';
 import { unknownInstance } from '../instances/residents.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
-import type { Hosting } from './hosting.ts';
+import type { EntryWorlds } from './entry-worlds.ts';
 import { advancedOf, inspectionOf } from './standing.ts';
 import { jsonIn, startOf } from './starts.ts';
 
@@ -75,15 +75,15 @@ export interface Activation extends Advanced {
 
 /** Activates the instance `instance` of `program`, as `options` say. */
 export async function activate(
-  hosting: Hosting,
+  entryWorlds: EntryWorlds,
   program: WorldProgram,
   instance: string,
   { call, now, signal, ...entry }: ActivationOptions,
 ): Promise<Activation> {
-  const { clock } = hosting.binding;
+  const { clock } = entryWorlds.binding;
   const at = now ?? clock.now();
-  const store = new Batch(hosting.binding.store);
-  const { world, logs } = hosting.instanceWorld(
+  const store = new Batch(entryWorlds.binding.store);
+  const { world, logs } = entryWorlds.instanceWorld(
     instance,
     entry,
     { store, clock: { now: () => at, until: clock.until } },

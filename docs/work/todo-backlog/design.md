@@ -183,6 +183,14 @@ the paths that name it and the checkout's remote.
 
 K7 and K8 are pinned as `it.fails` in `src/runtime/testing/kept-twice.test.ts`: the phase makes them plain.
 
+As built, each "Then" above holds for the shapes its issue names and those P11's examiners added,
+not for every program: a read of state through a function value the body can't name (in a
+collection, a handle's state, a call's result, one of two branches', behind an `any`) is tracker
+B928; a second keep through a loop inside a loop, a loop over a call's result, a spread beside a
+loop or a capturing closure handed on is B929 and B930; a `clone` asked where a getter gives a
+part of its argument is B927. Their roots are Q254 (a function value is no node) and Q255 (a
+value kept twice is found by names, and the unnamed counts as not kept).
+
 Same family as K1 (a program that checks clean and panics in a test build), deeper in the lifetime
 summaries; the three conformance files exist and are named in the tracker rows, the prototype is
 in `docs/work/done/inferred-contexts/research/5230-through-closures/`. After P1 and P3, which

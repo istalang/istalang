@@ -26,10 +26,10 @@ import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
-import { type ExtraHolder, extraHoldersOf, keptInHolders, type SummaryAt } from './blame.ts';
+import { type ExtraHolder, extraHoldersOf, keptInHolders } from './blame.ts';
 import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
 import { type CopyEvent, copyEventsOf, holderValues } from './events.ts';
-import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
+import { type CopyFlow, copyFlowOf, type FlowParameters, type SummaryAt } from './flow-facts.ts';
 import { keptTwiceSites } from './kept-twice/index.ts';
 
 type CopiesLifetimes = Pick<Lifetimes, 'summaryAt' | 'valueCallOf' | 'copyOpeningsOf'>;
@@ -77,12 +77,10 @@ export class Copies {
       });
       const openings = this.#lifetimes.copyOpeningsOf(declaration, subject.flow);
       const diagnostics = [
-        ...copyEventsOf(copy, this.#summaryAt, openings).flatMap((event) =>
+        ...copyEventsOf(copy, openings).flatMap((event) =>
           this.#eventDiagnostics(copy, event, module),
         ),
-        ...keptTwiceSites(copy, { summaryAt: this.#summaryAt }).map((site) =>
-          checkerDiagnostics.keptTwice(site.span, site.span),
-        ),
+        ...keptTwiceSites(copy).map((site) => checkerDiagnostics.keptTwice(site.span, site.span)),
         ...cloneUseDiagnostics(this.#checker, copy),
       ];
       for (const diagnostic of diagnostics) {
@@ -131,7 +129,7 @@ export class Copies {
     }
     // One missing `clone` makes every later holder of the value an extra one; the first is where
     // the fix goes, and fixing it fixes the rest.
-    const [first] = this.#extraHolders(copy, event);
+    const [first] = extraHoldersAt(copy, event);
     if (first === undefined) {
       return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
     }
@@ -143,35 +141,6 @@ export class Copies {
         related: [{ message: copyingNote[event.by], module, span: written }],
       },
     ];
-  }
-
-  /**
-   * Where `event`'s extra holders appeared: where the flow kept the opener's value in another
-   * holder, or, state opened, another holder's value in state; else the opener's, where it was
-   * handed a second holder, kept in it too where the node opened is an item it holds rather than
-   * its own; else the other holders'.
-   */
-  #extraHolders(copy: CopyFlow, event: CopyEvent): readonly ExtraHolder[] {
-    const { opener } = event.opening;
-    const { at, holders } = event;
-    const keeps =
-      opener.kind === 'value'
-        ? keptInHolders(copy, this.#summaryAt, { opener: opener.value, at, holders })
-        : holderValues(holders).flatMap((value) =>
-            keptInHolders(copy, this.#summaryAt, { opener: value, at, holders: [opener] }),
-          );
-    if (keeps.length > 0) {
-      return keeps;
-    }
-    const of = (value: number, kept: boolean) =>
-      extraHoldersOf(copy, this.#summaryAt, { value, at: event.at, kept });
-    const own = opener.kind === 'value' ? of(opener.value, !event.opening.own) : [];
-    if (own.length > 0) {
-      return own;
-    }
-    return holderValues(holders)
-      .filter((value) => opener.kind !== 'value' || value !== opener.value)
-      .flatMap((value) => of(value, true));
   }
 
   /** The marks of a caused copy: at the write, and at each `clone` causing it. */
@@ -240,4 +209,32 @@ function otherHolderText(copy: CopyFlow, event: CopyEvent): string | undefined {
   return value === undefined || value.kind === 'temporary'
     ? undefined
     : `'${value.entity.name.text}'`;
+}
+
+/**
+ * Where `event`'s extra holders appeared: where the flow kept the opener's value in another
+ * holder, or, state opened, another holder's value in state; else the opener's, where it was
+ * handed a second holder, kept in it too where the node opened is an item it holds rather than
+ * its own; else the other holders'.
+ */
+function extraHoldersAt(copy: CopyFlow, event: CopyEvent): readonly ExtraHolder[] {
+  const { opener } = event.opening;
+  const { at, holders } = event;
+  const keeps =
+    opener.kind === 'value'
+      ? keptInHolders(copy, { opener: opener.value, at, holders })
+      : holderValues(holders).flatMap((value) =>
+          keptInHolders(copy, { opener: value, at, holders: [opener] }),
+        );
+  if (keeps.length > 0) {
+    return keeps;
+  }
+  const of = (value: number, kept: boolean) => extraHoldersOf(copy, { value, at: event.at, kept });
+  const own = opener.kind === 'value' ? of(opener.value, !event.opening.own) : [];
+  if (own.length > 0) {
+    return own;
+  }
+  return holderValues(holders)
+    .filter((value) => opener.kind !== 'value' || value !== opener.value)
+    .flatMap((value) => of(value, true));
 }
