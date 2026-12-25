@@ -250,7 +250,7 @@ export class Words {
     if (subject.isLambda) {
       return (span) => checkerDiagnostics.lambdaKeepsParameter(span, name, sites);
     }
-    const field = sites.length === 0 ? this.#fieldToReadFirst(subject.flow, index) : undefined;
+    const field = this.#fieldToReadFirst(subject.flow, index);
     return (span) => checkerDiagnostics.keptPlainParameter(span, name, sites, field);
   }
 

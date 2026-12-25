@@ -15,8 +15,8 @@
  */
 
 import type { FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
+import { readsOfBound } from './bound-to.ts';
 
 /** Whether keeping a value of a type is a keep the words' rule reports. */
 type FollowsKeeps = (type: Type) => boolean;
@@ -40,40 +40,48 @@ export function fieldToReadFirst(
   return reads?.captured === true ? reads.fields[0] : undefined;
 }
 
-/** What `flow` reads of `value`, if only fields no keep follows; undefined where it uses it whole. */
+/**
+ * What `flow` reads of `value`, if only fields no keep follows; undefined where it uses it whole:
+ * under another variable's name, by its block's exit (tested or returned), or by any operation but
+ * a field's read and a closure's capture.
+ */
 function fieldReadsOf(
   flow: FlowFunction,
   value: ValueId,
   follows: FollowsKeeps,
 ): FieldReads | undefined {
-  const fields: string[] = [];
-  let captured = false;
-  for (const { block, index } of usesOf(flow).reads.get(value) ?? []) {
-    // A read past the block's operations is its exit's: the value tested or returned whole.
-    const operation = flow.blocks[block]?.operations[index];
-    const read = operation === undefined ? undefined : readBy(flow, operation, value, follows);
-    if (read === undefined) {
-      return undefined;
-    }
-    fields.push(...read.fields);
-    captured ||= read.captured;
-  }
-  return { fields, captured };
+  const { holders, named, reads } = readsOfBound(flow, value);
+  const each = reads.map(({ value: name, operation }) =>
+    operation === undefined ? undefined : readBy(flow, operation, { name, named, follows }),
+  );
+  return holders.size > 1 || each.includes(undefined) ? undefined : joined(each);
 }
 
-/** What `operation`, which reads `value`, reads of it: `fieldReadsOf`'s answer for one read. */
+/** The fields several reads read together, a capture among them if any is one. */
+function joined(reads: readonly (FieldReads | undefined)[]): FieldReads {
+  return {
+    fields: reads.flatMap((read) => read?.fields ?? []),
+    captured: reads.some((read) => read?.captured === true),
+  };
+}
+
+/** What `operation` reads of the value it reads as `name`: `fieldReadsOf`'s answer for one read. */
 function readBy(
   flow: FlowFunction,
   operation: Operation,
-  value: ValueId,
-  follows: FollowsKeeps,
+  {
+    name,
+    named,
+    follows,
+  }: {
+    readonly name: ValueId;
+    readonly named: ReadonlySet<ValueId>;
+    readonly follows: FollowsKeeps;
+  },
 ): FieldReads | undefined {
   switch (operation.op) {
     case 'copy':
-      // A temporary is the value where an expression names it; a variable is another name for it.
-      return flow.values[operation.into]?.kind === 'temporary'
-        ? fieldReadsOf(flow, operation.into, follows)
-        : undefined;
+      return named.has(operation.into) ? noFields : undefined;
     case 'read': {
       const { part, into } = operation;
       const type = flow.values[into]?.type;
@@ -85,32 +93,22 @@ function readBy(
         ? { fields: [part.step.name], captured: false }
         : undefined;
     }
-    case 'make':
-      return operation.made.kind === 'closure'
-        ? capturedReadsOf(operation.made.function, operation.parts, value, follows)
-        : undefined;
+    case 'make': {
+      const { made, parts } = operation;
+      if (made.kind !== 'closure') {
+        return undefined;
+      }
+      const captures = parts.flatMap((part, at) =>
+        part === name ? [made.function.captures[at]] : [],
+      );
+      const inner = captures.map((capture) =>
+        capture === undefined ? undefined : fieldReadsOf(made.function, capture, follows),
+      );
+      return inner.includes(undefined) ? undefined : { ...joined(inner), captured: true };
+    }
     default:
       return undefined;
   }
 }
 
-/**
- * What the closure of `inner` reads of `value`, which it captures as each of `parts` that is it:
- * `fieldReadsOf`'s answer inside it, a capture among them.
- */
-function capturedReadsOf(
-  inner: FlowFunction,
-  parts: readonly ValueId[],
-  value: ValueId,
-  follows: FollowsKeeps,
-): FieldReads | undefined {
-  const captures = parts.flatMap((part, position) =>
-    part === value ? [inner.captures[position]] : [],
-  );
-  const reads = captures.map((capture) =>
-    capture === undefined ? undefined : fieldReadsOf(inner, capture, follows),
-  );
-  return reads.includes(undefined)
-    ? undefined
-    : { fields: reads.flatMap((read) => read?.fields ?? []), captured: true };
-}
+const noFields: FieldReads = { fields: [], captured: false };
