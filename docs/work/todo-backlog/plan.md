@@ -13,25 +13,22 @@ Issues, their ids and the state each phase leaves: `design.md`. Evidence: `resea
 
 ## Process
 
-Eleven phases, batched by the code they touch, each in its own worktree, forked from this lead, at
-most three running at once. Reason: the batches share almost no files, so they parallelize, and
+Eleven phases, batched by the code they touch, each in its own worktree, forked from this lead, with no cap on how many run at once. Reason: the batches share almost no files, so they parallelize, and
 each is small enough for one fork to carry to its end.
 
-- **Order.** Wave 1: P8, P1, P2. Wave 2: P3, P4, P6. Wave 3: P5, P7, P9. Then P11, then P10
-  alone. P8 goes
-  first because a `verify` that can't pass makes every later merge a guess; P1, P2 and P6 early
-  because they hold the issues where a wrong program is accepted.
+- **Order.** Every phase starts as soon as what it needs has merged: P1, P2, P4, P5, P6, P7, P8
+  and P9 at once; P3 after P1; P11 after P1 and P3; P10 last and alone.
 - **Examiners.** A reviewer on every phase. QA on every phase but P3 (L1 structural; L2 and L3
   held by its own property and depth tests), P8 (no spec behaviour; its proof is `verify` passing)
   and P10 (a rename; its proof is `verify` and `npm run site`).
-- **Verify.** Forks run the tests their diff can affect; the lead runs `verify` once per wave
-  after its merges, queued (`herd queue`), and sends failures back to the phase that made them.
+- **Heavy tests, least often.** A fork runs only the test files its diff can affect: never the
+  slow tier, never the whole quick suite, and it doesn't wait on one. P8 alone measures the
+  suites, queued (`herd queue`). The lead runs `verify` twice: once when the first eight phases
+  have merged, once before the merge review, and sends failures back to the phase that made them.
 - **Close.** A merge review of the whole branch, mandatory since phases ran in parallel.
 - **Tracker.** A phase reproduces its tracker rows before fixing them (they were read, not
   re-run) and deletes each row it closes.
-- **Gate.** D1-D5 of `design.md` are the human's; P7's H4 waits on D3, P9 on D1 and D2, P10 on
-  D4, P11 on D5.
-  Nothing else waits on them.
+- **Decisions.** D1-D5 of `design.md` are decided (2026-12-25); nothing waits on the human.
 
 A phase is accepted when each of its issues has a test that was red before its fix and is green
 after, the sentence under "Then" in `design.md` is true, and its lines are gone from `TODO.md`
@@ -80,7 +77,7 @@ instance reference is recognised by schema identity.
 
 ## P7 · Hosting
 
-H1, H2, H3, H5, H6, H7, and H4 once D3 is decided. Accepted when the three hand-written loops are gone in
+H1-H7. Accepted when the three hand-written loops are gone in
 favour of `istalang/host`; the shop starts with an untakeable order present and lists it; a
 payment to a terminated order says it has ended; the six "built `ista`" copies are one kit; and,
 for H4, no program or page holds the `ista const running` idiom.
@@ -94,8 +91,9 @@ biome's typed rules included), a killed worker fails the run (a test forces one)
 
 ## P9 · If without else
 
-G1 as D1 decides, G2 as D2 decides. Accepted when the spec states the rule, the conformance cases
-hold it, and (D2a) 5180 names reading the fields first when only fields are read.
+G1 and G2 as D1 and D2 decided. Accepted when the spec states that an `if` without `else` in
+statement position drops its body's value, the conformance cases hold it (value position still
+5006), and 5180 names reading the fields first when only fields are read.
 
 ## P10 · The name
 

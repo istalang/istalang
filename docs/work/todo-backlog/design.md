@@ -110,7 +110,7 @@ this phase (`docs/reuse/runtime-and-persistence.md`).
 | H1 | the host's loop (activate, take turns, wake) is hand-written three times | `istalang/host` ships it; the shop's `host.mjs`, its `remote.mjs` and `examples/hosted-app/host/executor/` use it; `how-to/node-host` shows a host of a few lines |
 | H2 | one order the newest build can't take over stops the shop server from starting | the host reports it and starts the others; `frozen()` and `versions()` list it instead of throwing |
 | H3 | the shop answers a payment for a terminated order "is frozen. Send this again later." | it says the order has ended |
-| H4 | every restartable `main` writes `ista const running = f()` and an `ista async fn outcome()` around it | one std function starts named work or rejoins it; the 11 files holding the idiom use it (decision D3) |
+| H4 | every restartable `main` writes `ista const running = f()` and an `ista async fn outcome()` around it | one std function starts named work or rejoins it; the 11 files holding the idiom use it (D3: `runtime.once(name) f(…)`) |
 | H5 | four copies of "run the built `ista`" in `website/programs/` tests, two more in `examples/` | all six use one kit beside `builtCli()` |
 
 | H6 | tracker Q78: `HostBinding` isn't exported, so a host can't name `createRuntime`'s parameter | exported where `istalang/host` needs it named |
@@ -138,8 +138,8 @@ writing new ones.
 
 | Id | Issue | Then |
 |---|---|---|
-| G1 | `if full: items.pop()` is refused (5006), `for …: items.pop()` isn't | decision D1 |
-| G2 | `runtime.delegate charge(order.id, order.total)` captures the whole `order` | decision D2 |
+| G1 | `if full: items.pop()` is refused (5006), `for …: items.pop()` isn't | an `if` without `else` in statement position drops its body's value; in value position it stays 5006 (D1a) |
+| G2 | `runtime.delegate charge(order.id, order.total)` captures the whole `order` | capture stays per variable; 5180 also offers reading the fields first when only fields are read (D2a) |
 
 ## P10 · The name
 
@@ -148,8 +148,8 @@ writing new ones.
 | N1 | the tools and the repository's docs say "Istalang" | they say "Ista": tool output, `package.json`, docs, comments (250 lines, 122 files) |
 | N2 | the npm package is `istalang` | it is `ista`: `package.json`, the import `built-module.ts` writes, `examples/`, the skill bench, `docs/arch/`; `website/package.json` drops `"istalang": "file:.."` |
 
-Last and alone: it touches every folder. Renaming the GitHub repository is the human's act; the
-phase only changes the paths that name it.
+Last and alone: it touches every folder. The GitHub repository is already `istalang/ista` (the old path redirects): the phase changes
+the paths that name it and the checkout's remote.
 
 ## P11 · Copies through closures and handles (spec 7.2)
 
@@ -162,9 +162,9 @@ phase only changes the paths that name it.
 Same family as K1 (a program that checks clean and panics in a test build), deeper in the lifetime
 summaries; the three conformance files exist and are named in the tracker rows, the prototype is
 in `docs/work/done/inferred-contexts/research/5230-through-closures/`. After P1 and P3, which
-change the code it builds on. Decision D5.
+change the code it builds on (D5: in this task).
 
-## Decisions the plan needs from the human
+## Decisions (the human's, 2026-12-25: every recommendation below taken)
 
 **D1 · `if` without `else` (G1).** Today `if c: xs.pop()` is error 5006 because `pop` gives a
 value, while `for …: xs.pop()` and a bare `xs.pop()` drop theirs silently.
