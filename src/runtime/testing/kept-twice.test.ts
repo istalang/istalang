@@ -47,6 +47,7 @@ type KeepingPart = (second: (part: string) => string) => string;
 
 /** By what made the holder or keeps into it: `row` kept once, then `second` kept beside it. */
 const holders: readonly (readonly [string, Keeping])[] = [
+  ["a call's result", (second) => `let grid = wrap(row)\ngrid.push(${second})\ngrid[0].push(1)`],
   ['a literal, then a call', (second) => `let grid = [row]\ngrid.push(${second})\ngrid[0].push(1)`],
   [
     'a variable given another holder',
@@ -91,20 +92,6 @@ const holders: readonly (readonly [string, Keeping])[] = [
 ];
 
 describe('one value kept twice in one holder, written through after', () => {
-  // A call's summary doesn't tell a result holding its argument (`[r]`) from one that is it, so
-  // the `clone` that settles the write is the one given to the call (debts.md, D-P1-1).
-  const wrapped = (first: string) =>
-    `const row = [0]\nlet grid = wrap(${first})\ngrid.push(row)\ngrid[0].push(1)`;
-
-  it("is refused at the second keep: a call's result", () => {
-    expect(() => testDefinitionOf(running(wrapped('row')))).toThrow(keptTwice);
-  });
-
-  it("runs in a test build once the call is given a clone: a call's result", async () => {
-    const built = testDefinitionOf(running(wrapped('clone(row)')));
-    expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
-  });
-
   it.each(holders)('is refused at the second keep: %s', (_, keeping) => {
     expect(() => testDefinitionOf(running(`const row = [0]\n${keeping('row')}`))).toThrow(
       keptTwice,
