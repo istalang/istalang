@@ -66,15 +66,16 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
 
 /**
  * The type of `callee`, an expression other than a name, read open in its call's scope, as an
- * argument is (§6.2, §8.1): `bag()([1])` gives `bag` its `T` as `op_call(bag(), [1])` does. Where
- * its open type can't be called as it is, a function type's rather than a head finding its
- * `op_call`, it is settled first (`Scopes.choosing`).
+ * argument is (§6.2, §8.1): `bag()([1])` gives `bag` its `T` as `op_call(bag(), [1])` does.
  */
 function calledValue(context: BodyContext, callee: Expression, site: Call): Type {
   return callable(context, context.expression(callee), site);
 }
 
-/** `type`, a value's `site` calls, settled first where its open type can't be called as it is. */
+/**
+ * `type`, that of a value `site` calls, settled first (`Scopes.choosing`) where it can't be called
+ * open: a function type's, rather than a head finding its `op_call`.
+ */
 function callable(context: BodyContext, type: Type, site: Call): Type {
   return context.scopes.choosing(type, site, (open) => open.kind === 'nominal');
 }
