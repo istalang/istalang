@@ -45,6 +45,14 @@ const examples: [CommentedInput][] = [
   ],
   [{ text: 'fn f() -> Array<Int>:\n  [1, 2]\n', addition: { line: 1, indent: 0 } }],
   [{ text: 'fn f() -> Int:\n  g()\n', addition: { line: 1, indent: 4 } }],
+  // A body of one braced block too wide for its line, the comment after it at the body's depth:
+  // the block kept its braces on the first format and dropped them on the second.
+  [
+    {
+      text: 'ista async fn relatesContravariantReceiverAndAny() -> Int:\n  { const a, b, c = chosen(); a.a + b.a * 10 + c.a * 100 }\n',
+      addition: { line: 2, indent: 2 },
+    },
+  ],
 ];
 
 describe('a comment added anywhere a comment may stand', () => {
