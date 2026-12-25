@@ -10,7 +10,11 @@
  *   between them, and it stands no deeper than that child's line;
  * - otherwise closes the deepest list of items ending just before it that it lines up with (a body,
  *   a declaration's members, a `match`'s cases), printing after its last item, so a comment written
- *   at the end of a body stays in it, or trails the preceding child;
+ *   at the end of a body stays in it;
+ * - otherwise, deeper than the following child and closing no list, leads that child all the same
+ *   where a line may start before it, or else trails the preceding child: trailing it where the
+ *   comment could lead would print it at the following child's depth, which the next format reads
+ *   as leading, so the text would format twice to two texts;
  * - otherwise, right after an opening bracket, is left to the node owning the bracket (dangling),
  *   which prints it inside;
  * - otherwise leads the innermost construct around it that a line may start before: in
@@ -159,14 +163,18 @@ function ownLinePlace(context: Source, around: Surroundings, comment: PlacedComm
   if (leads && column <= columnOf(source, extentIn(tree, following).start)) {
     return [firstItemOf(tree, following), 'leading'];
   }
+  const closed = preceding === undefined ? undefined : closedItem(tree, preceding, column);
+  if (closed !== undefined) {
+    return [closed, 'trailing'];
+  }
+  if (leads) {
+    return [firstItemOf(tree, following), 'leading'];
+  }
   if (preceding !== undefined) {
-    return [closedItem(tree, preceding, column) ?? preceding, 'trailing'];
+    return [preceding, 'trailing'];
   }
   if (opener.test(tokenBefore(context, comment.span.start))) {
     return [enclosing, 'dangling'];
-  }
-  if (leads) {
-    return [following, 'leading'];
   }
   return leadingConstruct(context, path);
 }

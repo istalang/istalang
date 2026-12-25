@@ -9,9 +9,9 @@
 
 import { builders } from 'prettier/doc';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
-import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
+import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { lineMapOf } from '../../foundation/text/line-map.ts';
+import { lineEndAt, startsLine } from '../../foundation/text/line-map.ts';
 import { hasBlankLine } from '../comments/comments.ts';
 import type { Printer } from '../printer.ts';
 
@@ -114,21 +114,41 @@ export function hasComments(printer: Printer, node: SyntaxNode): boolean {
 
 /**
  * Whether a comment is written in `node`'s own lines: inside the text it and everything under it
- * cover, or, when that text spans lines, at the end of its last line, where a comment belongs to
- * whatever that line ends with, whichever node it was placed on. A compressed form would part
- * either from its code.
+ * cover, or at the end of the line its last item ends, where that item stands on a line of its
+ * own: the comment belongs to that item, whichever node it was placed on, and a compressed form
+ * would part the two. A comment after `node`'s closing bracket follows the bracket, and belongs to
+ * `node` whole.
  */
 export function holdsComments(printer: Printer, node: SyntaxNode): boolean {
   const extent = extentIn(printer.tree, node);
   if (printer.commentsIn(extent).length > 0) {
     return true;
   }
-  const lines = lineMapOf(printer.tree.source);
-  const last = lines.positionAt(extent.end).line;
-  if (lines.positionAt(extent.start).line === last) {
-    return false;
+  const lineEnd = lineEndAt(printer.tree.source.text, extent.end);
+  return (
+    endsWithItemLine(printer, node) &&
+    printer.commentsIn({ start: extent.end, end: lineEnd }).length > 0
+  );
+}
+
+/**
+ * Whether `node` ends with an item standing on a line of its own, where line breaks count. One
+ * starting a line in brackets doesn't: the break before it means nothing, so what the formatter
+ * prints can't depend on it.
+ */
+function endsWithItemLine(printer: Printer, node: SyntaxNode): boolean {
+  const { tree } = printer;
+  const { end } = extentIn(tree, node);
+  for (
+    let last = childrenOf(tree, node).at(-1);
+    last !== undefined && extentIn(tree, last).end === end;
+    last = childrenOf(tree, last).at(-1)
+  ) {
+    if (startsLine(tree.source.text, extentIn(tree, last).start) && !printer.inBrackets(last)) {
+      return true;
+    }
   }
-  return printer.commentsIn({ start: extent.end, end: lines.lineSpan(last).end }).length > 0;
+  return false;
 }
 
 /**

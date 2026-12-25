@@ -5,7 +5,8 @@
  * A one-item body stays on its header's line when the line fits a compressed form's width
  * (compact.ts), which the caller's group decides, unless the item opens a body of its own outside
  * brackets: an `else` after it would then belong to it (spec §10.1, "Continuing a construct"). A
- * collection literal keeps its opening bracket on the header's line when it breaks; a struct
+ * collection literal keeps its opening bracket on the header's line when it breaks, unless a
+ * comment stands between the two; a struct
  * literal never does, moving to the next line whole. A body with a docstring is always indented, the
  * docstring first.
  *
@@ -31,7 +32,7 @@ import { huggedValue } from '../expressions/collections.ts';
 import type { Printer } from '../printer.ts';
 import { standingIn } from './brackets.ts';
 import { bracedOrIndented } from './compact.ts';
-import { blankBetween, itemLines } from './item-lines.ts';
+import { blankBetween, hasComments, itemLines } from './item-lines.ts';
 import { hugging, parenthesized } from './lists.ts';
 
 const { hardline, ifBreak, indent, line } = builders;
@@ -143,7 +144,8 @@ export function body(
     return [header, bracedBody(printer, only, braced, contents)];
   }
   const indented = indent([line, contents]);
-  return huggedValue(printer, only) === undefined
+  // A comment before the body stands between the header and the value, which then hugs nothing.
+  return huggedValue(printer, only) === undefined || hasComments(printer, block)
     ? [header, indented]
     : [header, hugging([' ', contents, ''], indented)];
 }

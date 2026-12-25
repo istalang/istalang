@@ -219,6 +219,39 @@ export function commentTexts(tree: SyntaxTree): readonly string[] {
   return tree.comments.map(({ span }) => textOf(tree.source, span));
 }
 
+/** Where a comment is added to a text: the line it ends, or stands before on a line of its own. */
+export interface AddedComment {
+  readonly line: number;
+  /** The columns an own-line comment is indented by; `undefined` for an end-of-line one. */
+  readonly indent: number | undefined;
+}
+
+export const addedComment = '# added-comment';
+
+/** `text` with `addedComment` where `added` says. */
+export function withComment(text: string, { line, indent }: AddedComment): string {
+  const written = splitLines(text);
+  const at = written[line] ?? '';
+  const changed =
+    indent === undefined
+      ? `${at}${at.trim() === '' ? '' : ' '}${addedComment}`
+      : `${' '.repeat(indent)}${addedComment}\n${at}`;
+  return written.with(line, changed).join('\n');
+}
+
+/**
+ * Whether `changed` is `original` with one comment more and nothing else: a `#` inside a literal
+ * spanning lines, or on a line a header's continuation stands on, adds none or changes the code.
+ */
+export function addsOnlyComment(original: SyntaxTree, changed: SyntaxTree): boolean {
+  return (
+    changed.diagnostics.length === 0 &&
+    dump(changed, changed.root) === dump(original, original.root) &&
+    commentTexts(changed).toSorted().join('\n') ===
+      commentTexts(original).concat(addedComment).toSorted().join('\n')
+  );
+}
+
 /** The lines `tree` spans from `start` to `end`, zero-based. */
 function linesOf(tree: SyntaxTree, start: number, end: number): readonly number[] {
   const lineMap = lineMapOf(tree.source);
