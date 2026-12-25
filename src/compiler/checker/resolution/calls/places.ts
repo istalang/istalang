@@ -31,7 +31,8 @@
  *   functions must run at once (collection-functions.ts). Which steps reach an element, and the
  *   calls writing them, are element-writes.ts's.
  * - An element whose `op_setIndex` takes its container by value changes what the container holds a
- *   handle to, not the container, so it needs no place to stand in, only its value.
+ *   handle to, not the container, so the place starts at that element, whatever its container is
+ *   read from, whether the assignment ends there or at a part of it.
  * - A field a key reads, `s[k]` (§10.2), is a field path, as `s.name` is: no accessor. A key of one
  *   name is one field. A key that may name several is no place to pass by `&`, which would let the
  *   callee write another field's type; a value written to it must fit each field it may name
@@ -64,6 +65,7 @@ import {
   isElementStep,
   isSlot,
   isUndecided,
+  takesContainerByValue,
   writesElement,
 } from './element-writes.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
@@ -134,10 +136,10 @@ function changePlace(
   use: PlaceUse,
   end?: EndElement,
 ): boolean {
-  const { root, steps } = placePath(node);
-  if (end !== undefined && !end.byReference) {
-    return isUndecided(context, end) || writesElement(context, end.node);
-  }
+  const { root, steps: reached } = placePath(node);
+  // The place starts at an element written into a container taken by value: that isn't changed.
+  const start = reached.findLastIndex((step) => takesContainerByValue(context, step, end));
+  const steps = start === -1 ? reached : reached.slice(start);
   const read = steps.find(
     (step) =>
       step.kind === 'MemberAccess' && context.calls.of(step) !== undefined && step !== end?.node,
@@ -157,7 +159,7 @@ function changePlace(
     context.report(refused);
     return false;
   }
-  if (root.kind === 'Dereference') {
+  if (start !== -1 || root.kind === 'Dereference') {
     return writesElements(context, steps, { use, end }) && referencesOneField(context, steps, use);
   }
   if (root.kind !== 'Identifier') {

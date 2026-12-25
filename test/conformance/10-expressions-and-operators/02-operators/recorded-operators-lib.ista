@@ -1,0 +1,32 @@
+# The library side of recorded-operators-imported.test.ista: the types that record, their operators,
+# and values of them a using module reaches without naming either type.
+
+from '/std/decimal' import Decimal
+
+struct Condition { text: String }
+
+struct Column<T> { name: String }
+
+struct Table { id: Column<Int>, price: Column<Decimal> }
+
+const table = Table:
+  id: Column<Int>{name: "id"}
+  price: Column<Decimal>{name: "price"}
+
+fn op_equal<T: Stringable>(self: Column<T>, value: T) -> Condition:
+  Condition{text: `${self.name} = ${value}`}
+
+fn op_less<T: Stringable>(self: Column<T>, value: T) -> Condition:
+  Condition{text: `${self.name} < ${value}`}
+
+fn op_and(self: Condition, other: Condition | Bool) -> Condition:
+  Condition{text: `(${self.text} and ${shown(other)})`}
+
+fn op_not(self: Condition) -> Condition:
+  Condition{text: `not ${self.text}`}
+
+fn includes(self: Array<Int>, item: Column<Int>) -> Condition:
+  Condition{text: `${item.name} in ${self.length()}`}
+
+fn shown(condition: Condition | Bool) -> String:
+  if condition is Bool: `${condition}` else: condition.text

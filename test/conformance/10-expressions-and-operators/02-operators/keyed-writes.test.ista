@@ -50,6 +50,7 @@ fn keyedWrites() -> Array<Test>: [
   test("choose by the value among several overloads", chosen)
   test("write a value its branches give", branching)
   test("take a key in brackets alike", brackets)
+  test("write part of an element of a container taken by value", parts)
   test("write a container taken by &", byReference)
   test("forget what was known of a container they change", forgets)
   test("compute the value, then write", order)
@@ -129,6 +130,26 @@ fn brackets():
   row["a"] = 1
   row["a"] += 1
   assertEq(row.a, 2)
+
+struct Point { x: Int, y: Int }
+shared struct Plane { points: Map<Int, Point> }
+struct View { plane: Plane }
+
+fn op_index(self: View, key: Int) -> Point: self.plane->points[key]
+fn op_setIndex(self: View, key: Int, value: Point): self.plane->points[key] = value
+
+struct Views { view: View }
+
+fn _moved(view: View):
+  view[1].x = 5
+  view[1].y += 2
+
+fn parts():
+  const views = Views{view: View{plane: new Plane{points: [1: Point{x: 1, y: 1}]}}}
+  _moved(views.view)
+  assertEq(views.view[1], Point{x: 5, y: 3})
+  views.view[1].x = views.view[1].y + 1
+  assertEq(views.view[1], Point{x: 4, y: 3})
 
 struct Both { row: Row }
 

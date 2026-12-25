@@ -117,6 +117,26 @@ export function isUndecided(context: BodyContext, { node, types }: EndElement): 
   return types.length > 1 && context.calls.of(node) === undefined;
 }
 
+/**
+ * Whether `step` reaches an element its container's `op_setIndex` functions write taking it by
+ * value, so writing it leaves the container as it is; `end`, the element the assignment ends at.
+ */
+export function takesContainerByValue(
+  context: BodyContext,
+  step: PlaceStep,
+  end: EndElement | undefined,
+): boolean {
+  if (step === end?.node) {
+    return !end.byReference;
+  }
+  return (
+    step.kind === 'Index' &&
+    isElementStep(context, step) &&
+    !isSlot(context, step) &&
+    elementTaken(context, elementAt(context, step))?.byReference === false
+  );
+}
+
 /** Makes the `op_setIndex` writing back the element `step` reads, changed; false after a report. */
 export function writesElement(context: BodyContext, step: ElementStep): boolean {
   const written = context.calls.endOf(step) ?? elementAt(context, step);

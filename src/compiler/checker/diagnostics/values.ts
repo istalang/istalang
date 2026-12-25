@@ -120,7 +120,7 @@ export const valueTemplates = {
   keyedNotPlace: {
     code: 5228,
     message: (name: string) =>
-      `'${name}' is a key read through an index, not a field: it can't be assigned or passed by '&' (§10.2).`,
+      `'${name}' is a key read through an index, not a field: no part of it can be assigned, nor can it be passed by '&', and assigning it whole takes an 'op_setIndex' with that key (§10.2).`,
   },
   keyedOrMember: {
     code: 5226,

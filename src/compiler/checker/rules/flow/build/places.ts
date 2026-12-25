@@ -15,8 +15,9 @@
  *   (resolution/calls/places.ts).
  * - An assignment ending at an element writes it with `op_setIndex` alone, never reading it: a
  *   `Map` may not hold the key yet. So does one ending at a keyed member, `x.k = v`, its key the
- *   member's name. One whose `op_setIndex` takes its container by value is passed the container as
- *   read where the place is entered, since it changes what that holds a handle to.
+ *   member's name.
+ * - An element whose `op_setIndex` takes its container by value is written into the container as
+ *   read where the place is entered, since that changes what it holds a handle to.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -103,10 +104,13 @@ function stepInto(
     site: index,
     name: undefined,
   });
+  const holder = takesByValue(builder, builder.body.implicitCallOf(index, 'write'))
+    ? valuePlace(valueAt(builder, place), index.target)
+    : entered;
   return {
-    place: element(place),
+    place: element(holder.place),
     changing: (change) =>
-      changed(entered, (now) => {
+      changed(holder, (now) => {
         const fresh = element(now);
         change(fresh);
         writeElement(builder, index, { container: now, key, element: fresh.root });
@@ -242,8 +246,12 @@ function enteredContainer(
   if (!takesByValue(builder, call)) {
     return enteredAt(builder, element.target);
   }
-  const root = builder.expression(element.target);
-  return { place: { root, path: [], site: element.target, name: undefined }, changing: undefined };
+  return valuePlace(builder.expression(element.target), element.target);
+}
+
+/** `value`, read at `site`, as a container no write into it changes. */
+function valuePlace(value: ValueId, site: Expression): EnteredPlace {
+  return { place: { root: value, path: [], site, name: undefined }, changing: undefined };
 }
 
 /**
