@@ -103,3 +103,10 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** a live run that panics releases the host's values it holds (a connection, a file), newest first, by their own `dispose`. No Ista cleanup runs (`onExit`), and a persistent instance stays frozen, as before.
 - **Alternatives:** disposing everything the run held, which needs unwinding a panicking call and broke an invariant when tried; a timeout in the driver, which only hides it.
 - **Where:** spec §12, `src/runtime`, P4b.
+
+## Many tables check slowly: paid in the compiler
+
+- **Question:** 60 tables with a query each check in 21 s; the plan's limit is five times a one-line module, about 5 s. Checking itself keeps it (4.6 s); the rest is running each constant's `tableOf` and `query` in a small program of its own, each compiling the same library functions again.
+- **Decided:** P3 is held to the checking alone, and I make constants cheaper in the compiler, which helps every program with constants.
+- **Alternatives:** trimming `tableOf`, a guess of 13 s at best.
+- **Where:** `src/compiler/lowering/synthesized/side-programs/`.
