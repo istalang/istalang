@@ -133,7 +133,8 @@ delete(from: users, where: expr { it.id == 3 })
 - **`update`'s `set`** is given a `Patch<R>`. `it.age = v`, `v` a value or an `Expr` of the column's type,
   records the write through a keyed `op_setIndex` (§8.2); a generated column is no key of it. It reads as
   code does: `it.visits` is what was written above, else the column, so `it.visits += 1` twice adds 2. Being
-  code, it may write in an `if`; one that wrote nothing is an error when rendered.
+  code, it may write in an `if`; one that wrote nothing is an error when rendered. A value is taken only from what a
+  database keeps as the column does: a `String`'s `Expr` into a `Json` column is refused when rendered.
 - **`update` and `delete`** require `where`; `where: expr { true }` says all rows.
 - **Not in v1:** right and full joins, window functions, unions of queries, chained builders.
 
