@@ -6,7 +6,9 @@
  * - a gap holding a comment: a line break before it would make an end-of-line comment own-line;
  * - a gap on the line a multi-line literal starts on: its copy moves with that line's indentation;
  * - inside `${}`, line breaks: they would make a single-line template a multi-line one, which is
- *   copied as written.
+ *   copied as written;
+ * - inside a template one of whose values needs lines of its own, as an `if` in an `if`'s body does:
+ *   the template is copied as written (expressions/literals.ts).
  * A variant whose tree changed is no variant of the input (an indented block nested in brackets
  * minds its columns), so it is skipped.
  */
@@ -22,6 +24,7 @@ import { dump } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { encloses, type Span } from '../foundation/text/span.ts';
 import { commentTexts, formattableInputs } from './format.test-kit.ts';
 import { formatTree } from './format.ts';
+import { opensBody } from './layout/bodies.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
 
 interface Gap {
@@ -38,6 +41,11 @@ function gapsBetween(tokens: readonly Token[], spacesOnly: boolean): readonly (G
     offset: tokens[index]?.span.end ?? token.span.start,
     spacesOnly,
   }));
+}
+
+/** Whether `node` is a body that stands on lines of its own, never on its header's. */
+function needsLines(node: SyntaxNode): boolean {
+  return node.kind === 'Block' && (node.statements.length > 1 || node.statements.some(opensBody));
 }
 
 /** The gaps of `text` where whitespace may be added without changing what it says. */
@@ -61,6 +69,10 @@ function freeGaps(text: string): readonly Gap[] {
     .filter((token) => token.kind === 'template' || token.kind === 'rawString')
     .filter((token) => lineBreak.test(text.slice(token.span.start, token.span.end)))
     .map((token) => token.span.start);
+  const copied = nodesUnder(tree, tree.root)
+    .filter((node) => node.kind === 'TemplateLiteral')
+    .filter(({ values }) => values.some((value) => nodesUnder(tree, value).some(needsLines)))
+    .map((node) => extentIn(tree, node));
   const templateGaps = tokens.flatMap((token) =>
     token.kind === 'template' && !multiLineStarts.includes(token.span.start)
       ? token.values.flatMap((value) => gapsBetween(value.tokens, true))
@@ -77,7 +89,8 @@ function freeGaps(text: string): readonly Gap[] {
         tree.comments.some((comment) => encloses(gap, comment.span)) ||
         multiLineStarts.some(
           (start) => start >= gap.end && !lineBreak.test(text.slice(gap.end, start)),
-        )
+        ) ||
+        copied.some((template) => encloses(template, gap))
       ),
   );
 }
@@ -114,6 +127,14 @@ const variants = fc.constantFrom(...inputs).chain(({ name, text, gaps }) =>
 );
 
 describe('whitespace where line breaks mean nothing', () => {
+  it('has no free gap in a template copied as written', () => {
+    const template = '`${if f: if o: "x" else: "q"  else: "z"}`';
+    const text = `fn t(f: Bool, o: Bool) -> String: ${template}\n`;
+    const start = text.indexOf(template);
+    expect(freeGaps(text).filter(({ offset }) => offset > start)).toEqual([]);
+    expect(formatTree(parseText(text))).toContain(template);
+  });
+
   it('changes nothing the formatter prints', () => {
     fc.assert(
       fc.property(variants, ({ text, variant }) => {
