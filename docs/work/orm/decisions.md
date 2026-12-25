@@ -82,3 +82,10 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **A column type no field makes,** such as `varchar` in a database changed by hand, is `Other("varchar")`, so `check` can say it.
 - **SQL is written from what this database has,** so after two branches merge, rebuilding a table on SQLite keeps the other branch's column.
 - **Where:** `design.md` §4, §7, P5a.
+
+## `ista run` prints nothing for a program that gives nothing
+
+- **Question:** a `main` returning `Unit` ended its output with a line `null`, so `ista run migrate -- sql … > file.sql` wrote it into the file.
+- **Decided:** it prints nothing. A `none` still prints `null`.
+- **Alternatives:** leaving `null`, which every such program's output ends with.
+- **Where:** spec §17.3, `src/cli/commands/run.ts`.
