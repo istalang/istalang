@@ -68,10 +68,11 @@
     }
   },
   "scripts": {
-    "build": "tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild istalang --ignore-scripts --silent",
-    "typecheck": "tsc -p tsconfig.json && tsc -p examples && tsc -p website",
-    "lint": "biome ci && depcruise src examples website",
+    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild istalang --ignore-scripts --silent",
+    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p website",
+    "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples website",
     "fix": "biome check --write",
+    "own-install": "node scripts/own-install.ts",
     "test": "vitest run --project quick --bail=1",
     "test:full": "vitest run --project quick && vitest run --project slow",
     "test:nightly": "ISTA_NIGHTLY=1 npm run test:full",

@@ -33,6 +33,9 @@
  * tests needing a server of their own (`*.nightly.test.ts`): the ORM example's, on a real Postgres. By hand:
  * `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.
  *
+ * A run needs its checkout's own install, or it would test another checkout's build of the package
+ * (scripts/own-install.ts): the config refuses a checkout without one, whichever way vitest started.
+ *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
  * the current code; `quick` builds nothing, and a quick test asking for the build fails, naming the
@@ -46,6 +49,7 @@
 
 import { configDefaults, defineConfig } from 'vitest/config';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
+import { requireOwnInstall, thisCheckout } from './scripts/own-install.ts';
 import { LimitReporter } from './test/limit-reporter.ts';
 import { isNightly } from './test/nightly.ts';
 import { randomRunsPlugin } from './test/random-runs.ts';
@@ -81,6 +85,8 @@ const nightlyTests = tests.map((pattern) =>
 
 /** What a day's run leaves out of both projects. */
 const leftToNight = isNightly ? [] : nightlyTests;
+
+requireOwnInstall(thisCheckout);
 
 export default defineConfig({
   plugins: [
