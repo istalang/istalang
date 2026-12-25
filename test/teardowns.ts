@@ -1,8 +1,8 @@
 /**
  * Cleanups a kit schedules for the end of the test, or the test file, running now. The quick
  * project runs its files unisolated (vitest.config.ts), and a kit serves both projects: there a
- * kit module is evaluated once per worker, so a hook it registers at its top level binds to the first test file importing it alone, and every
- * later file's servers and directories would outlive it. Kits queue cleanups here instead, and
+ * kit module is evaluated once per worker, so a hook it registers at its top level binds to the
+ * first test file importing it alone, and every later file's servers and directories would outlive it. Kits queue cleanups here instead, and
  * test/teardowns-setup.ts, which vitest runs before every file, drains them after each test and
  * each file.
  *

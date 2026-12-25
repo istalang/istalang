@@ -39,8 +39,5 @@ export const longTestTimeout = 120_000 * nightly;
  */
 export const runLimit = 2_400_000;
 
-/**
- * `runLimit` of a night's run (test/nightly.ts), which spends all that a day's saves: as many times
- * a day's limit as it was when both were set.
- */
-export const nightlyRunLimit = 6 * runLimit;
+/** `runLimit` of a night's run (test/nightly.ts), which draws every random case a day's draws a share of. */
+export const nightlyRunLimit = dailyOneIn * runLimit;

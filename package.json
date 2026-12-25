@@ -99,8 +99,8 @@
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
-    "examples": "npm run dev --workspace examples",
-    "site": "npm run build --workspace website"
+    "examples": "node scripts/own-install.ts --check && npm run dev --workspace examples",
+    "site": "node scripts/own-install.ts --check && npm run build --workspace website"
   },
   "devDependencies": {
     "@arash16/tsm": "0.1.1",

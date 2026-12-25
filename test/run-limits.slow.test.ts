@@ -12,27 +12,27 @@ import { longTestTimeout } from './timeouts.ts';
 import { startedNode, vitestRunOf } from './vitest-runs.test-kit.ts';
 
 it('kills a run whose test never ends, naming its file', { timeout: longTestTimeout }, async () => {
-  const { code, errors } = await vitestRunOf({
+  const { code, err } = await vitestRunOf({
     'vitest.config.ts': `import { runLimitsPlugin } from ${JSON.stringify(resolve('test/run-limits.ts'))};
      export default { plugins: [runLimitsPlugin(10_000)], test: { globals: true } };`,
     'endless.test.ts': `it('never ends', () => { for (;;) {} });`,
   });
-  expect(errors).toContain('passed its limit of 10 s');
+  expect(err).toContain('passed its limit of 10 s');
   expect(code).toBe(overLimitCode);
 });
 
 it('kills the worker of a test that never yields past its own limit, naming the test', {
   timeout: longTestTimeout,
 }, async () => {
-  const { code, output, errors } = await vitestRunOf({
+  const { code, out, err } = await vitestRunOf({
     'vitest.config.ts': `export default { test: { globals: true, isolate: false, maxWorkers: 1, testTimeout: 1000, setupFiles: [${JSON.stringify(resolve('test/teardowns-setup.ts'))}] } };`,
     'a.test.ts': `it('never ends', () => { for (;;) {} });`,
     'b.test.ts': `beforeEach(() => new Promise((done) => setTimeout(done, 6500)), 20_000);
      it('waits for a hook past its own limit', () => {});
      it('has no limit', () => new Promise((done) => setTimeout(done, 6500)), 0);`,
   });
-  expect(errors).toContain('a.test.ts > never ends never yielded and passed its limit of 1 s');
-  expect(output).toContain('2 passed');
+  expect(err).toContain('a.test.ts > never ends never yielded and passed its limit of 1 s');
+  expect(out).toContain('2 passed');
   expect(code).toBe(1);
 });
 

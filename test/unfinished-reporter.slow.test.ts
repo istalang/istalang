@@ -25,38 +25,38 @@ const allThreeLast =
 it('fails a run whose worker ran out of heap, naming its file and the files behind it', {
   timeout: longTestTimeout,
 }, async () => {
-  const { code, errors } = await vitestRunOf({
+  const { code, err } = await vitestRunOf({
     'vitest.config.ts': config(1),
     'a.test.ts': fillsTheHeap,
     'b.test.ts': passes,
     'c.test.ts': passes,
   });
-  expect(errors).toMatch(allThreeLast);
+  expect(err).toMatch(allThreeLast);
   expect(code).toBe(1);
 });
 
 it("names only the dead worker's file where another worker ran the rest", {
   timeout: longTestTimeout,
 }, async () => {
-  const { code, output, errors } = await vitestRunOf({
+  const { code, out, err } = await vitestRunOf({
     'vitest.config.ts': config(2),
     'a.test.ts': fillsTheHeap,
     'b.test.ts': passes,
   });
-  expect(errors).toContain('1 test file never finished');
-  expect(errors).not.toContain('b.test.ts\n');
-  expect(output).toContain('1 passed');
+  expect(err).toContain('1 test file never finished');
+  expect(err).not.toContain('b.test.ts\n');
+  expect(out).toContain('1 passed');
   expect(code).toBe(1);
 });
 
 it('leaves a run that stopped at its first failure alone', {
   timeout: longTestTimeout,
 }, async () => {
-  const { code, errors } = await vitestRunOf({
+  const { code, err } = await vitestRunOf({
     'vitest.config.ts': config(1, 'bail: 1,'),
     'a.test.ts': `it('fails', () => { throw new Error('no'); });`,
     'b.test.ts': passes,
   });
-  expect(errors).not.toContain('never finished');
+  expect(err).not.toContain('never finished');
   expect(code).toBe(1);
 });
