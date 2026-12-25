@@ -22,10 +22,10 @@
  *   two.
  * - Only a value that may hold an unbounded node copies twice held, a handle's none, naming state
  *   that holds it; and one from `clone` is a holder of its own.
- * - **Where paths meet,** a holder may hold what it does on either (`may`), so a keep on one path,
- *   then a second after they meet, is the second; but a value kept brings only what it holds on
- *   both (`must`): `state`, written `before` ahead of a loop and `after` at each pass's end, brings
- *   neither surely, so keeping it each pass keeps `before` once.
+ * - **Where paths meet,** a holder may hold what it does on either, and a value kept brings what
+ *   it may hold: it may ask for a `clone` that costs nothing, never miss one (§7.2). So `state`,
+ *   written `before` ahead of a loop and `after` at each pass's end, kept each pass, is taken to
+ *   keep `before` each time.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -56,11 +56,7 @@ export function keptTwiceSites(
       return known;
     },
   });
-  const reaching = runForward(flow, keeping(false), {
-    may: new Map(),
-    must: new Map(),
-    written: new Map(),
-  });
+  const reaching = runForward(flow, keeping(false), { held: new Map(), written: new Map() });
   // Each block once more from what settled reaching it, reporting.
   const reported = keeping(true);
   flow.blocks.forEach(({ operations }, block) => {
@@ -81,15 +77,10 @@ interface Held {
   readonly written: string;
 }
 
-/** What each holder (`holderKey`) holds, by `heldKey`. */
-type Holdings = Map<string, Map<string, Held>>;
-
 /** What is known at a position (the banner). */
 interface Known {
-  /** What each holder may hold, on some path here. */
-  readonly may: Holdings;
-  /** What each holder holds on every path here. */
-  readonly must: Holdings;
+  /** By holder (`holderKey`), the values it may hold, by `heldKey`. */
+  readonly held: Map<string, Map<string, Held>>;
   /** By variable, the writes that may have given the value it holds now. */
   readonly written: Map<ValueId, Set<string>>;
 }
@@ -98,37 +89,29 @@ const heldKey = ({ variable, written }: Held) => `${variable}@${written}`;
 
 /** What `states` know together, in maps of their own. */
 function joined(states: readonly Known[]): Known {
-  const [first, ...others] = states;
-  const all: Known = { may: new Map(), must: new Map(), written: new Map() };
-  for (const { may, written } of states) {
-    for (const [holder, values] of may) {
-      all.may.set(holder, new Map([...(all.may.get(holder) ?? []), ...values]));
+  const all: Known = { held: new Map(), written: new Map() };
+  for (const { held, written } of states) {
+    for (const [holder, values] of held) {
+      all.held.set(holder, new Map([...(all.held.get(holder) ?? []), ...values]));
     }
     for (const [variable, writes] of written) {
       all.written.set(variable, new Set([...(all.written.get(variable) ?? []), ...writes]));
     }
   }
-  for (const [holder, values] of first?.must ?? []) {
-    const onAll = [...values].filter(([key]) =>
-      others.every(({ must }) => must.get(holder)?.has(key)),
-    );
-    all.must.set(holder, new Map(onAll));
-  }
   return all;
 }
 
-/** How much `known` holds: `may` and `written` only grow where paths meet, `must` only shrinks. */
-function countOf({ may, must, written }: Known): string {
-  const size = (maps: Iterable<{ readonly size: number }>) =>
-    [...maps].reduce((count, each) => count + each.size, 0);
-  return `${size(may.values()) + size(written.values())} ${size(must.values())}`;
+/** How much `known` holds, which only grows where paths meet. */
+function countOf({ held, written }: Known): number {
+  const sizes = [...held.values(), ...written.values()].map((each) => each.size);
+  return sizes.reduce((count, size) => count + size, 0);
 }
 
 /**
- * What `value` holds now, as `holdings` has it: its variable's value, where it is one, and what
- * was kept in it; nothing for a `clone`'s value, a holder of its own, or one holding no node.
+ * What `value` may hold now: its variable's value, where it is one, and what was kept in it;
+ * nothing for a `clone`'s value, a holder of its own, or one holding no node.
  */
-function heldBy(copy: CopyFlow, known: Known, holdings: Holdings, value: ValueId): readonly Held[] {
+function heldBy(copy: CopyFlow, known: Known, value: ValueId): readonly Held[] {
   if (copy.fromClone(value) || !copy.mayHoldNodes(value)) {
     return [];
   }
@@ -139,7 +122,7 @@ function heldBy(copy: CopyFlow, known: Known, holdings: Holdings, value: ValueId
           written,
         }))
       : [];
-  return [...own, ...(holdings.get(`value:${value}`)?.values() ?? [])];
+  return [...own, ...(known.held.get(`value:${value}`)?.values() ?? [])];
 }
 
 /**
@@ -164,7 +147,7 @@ function keptAfter(
 ): void {
   const whole = wholeWriteOf(operation);
   // Read before the value written whole is forgotten: it may be given what it held itself.
-  const taken = whole === undefined ? undefined : bringingOf(copy, known, whole.from);
+  const taken = whole === undefined ? undefined : heldBy(copy, known, whole.from);
   const into = whole?.into ?? ('into' in operation ? operation.into : undefined);
   // A collection built in steps is a part of its own next step, and stays the value it was.
   if (into !== undefined && !puts.some(({ value }) => value === into)) {
@@ -203,10 +186,10 @@ function putEach(
       holder === `value:${value}` || holder === `value:${String(copy.sourceOf(value))}`;
     if (holder !== undefined && !itself && !once.has(use)) {
       once.add(use);
-      const bringing = bringingOf(copy, known, value);
-      const held = known.may.get(holder);
+      const bringing = heldBy(copy, known, value);
+      const held = known.held.get(holder);
       const site = copy.siteOf(value);
-      if (site !== undefined && bringing.must.some((each) => held?.has(heldKey(each)))) {
+      if (site !== undefined && bringing.some((each) => held?.has(heldKey(each)))) {
         report?.(site);
       }
       hold(known, holder, bringing);
@@ -214,27 +197,12 @@ function putEach(
   }
 }
 
-/** What a value put in a holder brings: what it may hold, and what it holds on every path. */
-interface Bringing {
-  readonly may: readonly Held[];
-  readonly must: readonly Held[];
-}
-
-function bringingOf(copy: CopyFlow, known: Known, value: ValueId): Bringing {
-  return {
-    may: heldBy(copy, known, known.may, value),
-    must: heldBy(copy, known, known.must, value),
-  };
-}
-
 /** Notes that `holder` holds what `bringing` brings. */
-function hold(known: Known, holder: string, bringing: Bringing): void {
-  for (const side of ['may', 'must'] as const) {
-    const holds = known[side].get(holder) ?? new Map<string, Held>();
-    known[side].set(holder, holds);
-    for (const each of bringing[side]) {
-      holds.set(heldKey(each), each);
-    }
+function hold({ held }: Known, holder: string, bringing: readonly Held[]): void {
+  const holds = held.get(holder) ?? new Map<string, Held>();
+  held.set(holder, holds);
+  for (const each of bringing) {
+    holds.set(heldKey(each), each);
   }
 }
 
@@ -260,14 +228,12 @@ function writtenWhole(copy: CopyFlow, known: Known, value: ValueId, operation: O
 }
 
 /** Forgets what `value` holds, and that anything holds it, once it is written whole or let go of. */
-function forget({ may, must }: Known, value: ValueId): void {
-  for (const holdings of [may, must]) {
-    holdings.delete(`value:${value}`);
-    for (const values of holdings.values()) {
-      for (const [key, { variable }] of values) {
-        if (variable === value) {
-          values.delete(key);
-        }
+function forget({ held }: Known, value: ValueId): void {
+  held.delete(`value:${value}`);
+  for (const values of held.values()) {
+    for (const [key, { variable }] of values) {
+      if (variable === value) {
+        values.delete(key);
       }
     }
   }

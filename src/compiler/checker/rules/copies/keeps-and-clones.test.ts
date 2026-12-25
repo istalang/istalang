@@ -143,8 +143,26 @@ fn f(ys: Array<Int>) -> Array<Int>: pick(false, ys, ys)`),
     ).toEqual(none);
   });
 
-  it('is no error for a variable kept each pass that held another value before the loop', () => {
+  it('is an error where the holder kept holds it on one path only', () => {
+    const f = (body: string) =>
+      demandsOf(
+        `fn f(a: Array<Int>, c: Bool) -> Array<Array<Array<Int>>>:\n${body.replaceAll(/^/gmu, '  ')}\n`,
+      ).codes;
+    const grid = 'let grid = [[a]]\n';
     expect(
+      f(`${grid}const inner: Array<Array<Int>> = if c: [a] else: []\ngrid.push(inner)\ngrid`),
+    ).toEqual([codes.twice]);
+    expect(
+      f(`${grid}let inner: Array<Array<Int>> = []\nif c: inner = [a]\ngrid.push(inner)\ngrid`),
+    ).toEqual([codes.twice]);
+    expect(
+      f(`${grid}let inner: Array<Array<Int>> = []\nif c: inner.push(a)\ngrid.push(inner)\ngrid`),
+    ).toEqual([codes.twice]);
+  });
+
+  it('asks for a clone of a variable kept each pass that held another value before the loop', () => {
+    // Where the paths meet at the loop's top, `state` may still hold `before` (the banner).
+    const stepped = (kept: string) =>
       demandsOf(`struct Step { before: Array<Int>, after: Array<Int> }
 fn next(xs: Array<Int>) -> Array<Int>?: if xs.length() < 3: [...xs, 1] else: none
 fn f(before: Array<Int>) -> Array<Step>:
@@ -154,10 +172,11 @@ fn f(before: Array<Int>) -> Array<Step>:
     match next(state):
       case None: return steps
       case after:
-        steps.push(Step{before: state, after})
+        steps.push(Step{before: ${kept}, after})
         state = after
-  steps`),
-    ).toEqual(none);
+  steps`).codes;
+    expect(stepped('state')).toEqual([codes.twice]);
+    expect(stepped('clone(state)')).toEqual([]);
   });
 
   it('is no error for a variable written again each pass, kept each pass', () => {
