@@ -4,9 +4,6 @@ from '/lib/orm/schema/shapes' import (
   TableShape
 )
 
-fn _column(name: String, type: ColumnType) -> ColumnInfo:
-  ColumnInfo{name, type, optional: false}
-
 const migration = Migration:
   name: "0001_initial"
   after: []
@@ -15,13 +12,27 @@ const migration = Migration:
       TableShape{
         name: "customers"
         columns: [
-          TableColumn{column: _column("email", ColumnType.Text)}
           TableColumn{
-            column: _column("id", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "email"
+              type: ColumnType.Text
+              optional: false
+            }
+          }
+          TableColumn{
+            column: ColumnInfo{
+              name: "id"
+              type: ColumnType.Integer
+              optional: false
+            }
             generated: true
           }
           TableColumn{
-            column: _column("since", ColumnType.Time)
+            column: ColumnInfo{
+              name: "since"
+              type: ColumnType.Time
+              optional: false
+            }
             generated: true
           }
         ]
@@ -34,16 +45,34 @@ const migration = Migration:
         name: "products"
         columns: [
           TableColumn{
-            column: _column("id", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "id"
+              type: ColumnType.Integer
+              optional: false
+            }
             generated: true
           }
           TableColumn{
-            column: _column("in_stock", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "in_stock"
+              type: ColumnType.Integer
+              optional: false
+            }
             default: 0
           }
-          TableColumn{column: _column("name", ColumnType.Text)}
           TableColumn{
-            column: _column("price", ColumnType.Decimal)
+            column: ColumnInfo{
+              name: "name"
+              type: ColumnType.Text
+              optional: false
+            }
+          }
+          TableColumn{
+            column: ColumnInfo{
+              name: "price"
+              type: ColumnType.Decimal
+              optional: false
+            }
           }
         ]
         primaryKey: ["id"]
@@ -55,21 +84,39 @@ const migration = Migration:
         name: "orders"
         columns: [
           TableColumn{
-            column: _column("customer_id", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "customer_id"
+              type: ColumnType.Integer
+              optional: false
+            }
             references: Reference{
               table: "customers"
               column: "id"
             }
           }
           TableColumn{
-            column: _column("id", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "id"
+              type: ColumnType.Integer
+              optional: false
+            }
             generated: true
           }
           TableColumn{
-            column: _column("placed_at", ColumnType.Time)
+            column: ColumnInfo{
+              name: "placed_at"
+              type: ColumnType.Time
+              optional: false
+            }
             generated: true
           }
-          TableColumn{column: _column("state", ColumnType.Text)}
+          TableColumn{
+            column: ColumnInfo{
+              name: "state"
+              type: ColumnType.Text
+              optional: false
+            }
+          }
         ]
         primaryKey: ["id"]
         indexes: [
@@ -82,15 +129,27 @@ const migration = Migration:
         name: "order_lines"
         columns: [
           TableColumn{
-            column: _column("order_id", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "order_id"
+              type: ColumnType.Integer
+              optional: false
+            }
             references: Reference{table: "orders", column: "id"}
           }
           TableColumn{
-            column: _column("product_id", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "product_id"
+              type: ColumnType.Integer
+              optional: false
+            }
             references: Reference{table: "products", column: "id"}
           }
           TableColumn{
-            column: _column("quantity", ColumnType.Integer)
+            column: ColumnInfo{
+              name: "quantity"
+              type: ColumnType.Integer
+              optional: false
+            }
           }
         ]
         primaryKey: ["order_id", "product_id"]

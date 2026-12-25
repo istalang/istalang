@@ -45,3 +45,9 @@ fn spelled(error: DbError) -> String:
       `the database can't be reached: ${message}`
     case Uncertain(message):
       `the connection was lost while committing, which may have happened: ${message}`
+
+fn said<T>(result: Result<T, DbError>) -> Result<T, String>:
+  """`result`, its error in words."""
+  match result:
+    case Ok(value): Ok(value)
+    case Err(error): Err(spelled(error))

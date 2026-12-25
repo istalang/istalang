@@ -1,0 +1,123 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, TableColumn, TableShape
+from './merge' import mergeable
+from './operations' import Migration, Op
+
+@Suite{"branches merged"}
+fn mergeSuite() -> Array<Test>: [
+  test("the last of each, where neither touches what the other does", merged)
+  test("one of one branch alone is nothing to merge", single)
+  test("what touches the same column is refused", columns)
+  test("what makes, drops or renames the same table is refused", tables)
+  test("what can't be applied in either order is refused", ordered)
+]
+
+const _id = TableColumn:
+  column: ColumnInfo:
+    name: "id"
+    type: ColumnType.Integer
+    optional: false
+  generated: true
+
+fn _column(name: String, type: ColumnType = ColumnType.Integer) -> TableColumn:
+  TableColumn{column: ColumnInfo{name, type, optional: true}}
+
+fn _table(name: String) -> TableShape:
+  TableShape{
+    name
+    columns: [_id, _column("a"), _column("b")]
+    primaryKey: ["id"]
+  }
+
+const _first = Migration:
+  name: "1"
+  after: []
+  ops: [Op.CreateTable(_table("t")), Op.CreateTable(_table("u"))]
+
+# What merging one branch of the operations \`ones\` and one of \`others\` gives.
+fn _merged(ones: Array<Op>, others: Array<Op>) -> Result<Array<String>, String>:
+  mergeable([
+    _first
+    Migration{name: "2_x", after: ["1"], ops: ones}
+    Migration{name: "2_y", after: ["1"], ops: others}
+  ])
+
+fn merged():
+  assertEq(
+    _merged(
+      [
+        Op.AddColumn("t", _column("c"))
+        Op.CreateTable(_table("v"))
+        Op.AddIndex("t", IndexInfo{columns: ["a"]})
+      ]
+      [
+        Op.AlterColumn("t", _column("b", ColumnType.Text))
+        Op.DropTable("u")
+        Op.AddIndex("t", IndexInfo{columns: ["b"]})
+      ]
+    )
+    Ok(["2_x", "2_y"])
+  )
+  # A branch of several, each touching what its own did before.
+  assertEq(
+    mergeable([
+      _first
+      Migration{
+        name: "2_x"
+        after: ["1"]
+        ops: [Op.AddColumn("t", _column("c"))]
+      }
+      Migration{
+        name: "3_x"
+        after: ["2_x"]
+        ops: [Op.RenameColumn("t", "c", "d")]
+      }
+      Migration{
+        name: "2_y"
+        after: ["1"]
+        ops: [Op.DropColumn("t", "b")]
+      }
+    ])
+    Ok(["2_y", "3_x"])
+  )
+
+fn single():
+  assertEq(mergeable([_first]), Err("There is nothing to merge: 1 is the one last migration"))
+  assertEq(mergeable([]), Err("There is nothing to merge: there is no migration"))
+
+fn _refused(ones: Array<Op>, others: Array<Op>, both: String):
+  assertEq(
+    _merged(ones, others)
+    Err(`2_x and 2_y both change ${both}: undo it in one of them, or write one after the other`)
+  )
+
+fn columns():
+  const wide = _column("a", ColumnType.Text)
+  _refused([Op.AddColumn("t", _column("c"))], [Op.AddColumn("t", _column("c"))], "t.c")
+  _refused([Op.AlterColumn("t", wide)], [Op.AlterColumn("t", wide)], "t.a")
+  _refused([Op.DropColumn("t", "a")], [Op.AlterColumn("t", wide)], "t.a")
+  _refused([Op.RenameColumn("t", "a", "c")], [Op.DropColumn("t", "a")], "t.a")
+  _refused([Op.RenameColumn("t", "a", "c")], [Op.AddColumn("t", _column("c"))], "t.c")
+
+fn tables():
+  _refused([Op.CreateTable(_table("v"))], [Op.CreateTable(_table("v"))], "v")
+  _refused([Op.DropTable("t")], [Op.DropTable("t")], "t")
+  _refused([Op.DropTable("t")], [Op.RenameTable("t", "v")], "t")
+  _refused([Op.RenameTable("t", "v")], [Op.RenameTable("u", "v")], "v")
+
+fn ordered():
+  assertEq(
+    _merged([Op.RenameTable("t", "v")], [Op.AddColumn("t", _column("c"))])
+    Err(
+      "2_x and 2_y can't be applied in both orders: 2_y can't be applied: at its operation 1, there is no table t"
+    )
+  )
+  # An index over a column goes with it, or can't be made.
+  assertEq(
+    _merged([Op.DropColumn("t", "a")], [
+      Op.AddIndex("t", IndexInfo{columns: ["a", "b"]})
+    ])
+    Err(
+      "2_x and 2_y can't be applied in both orders: 2_y can't be applied: at its operation 1, t can't be a table: an index names 'a', which is no column"
+    )
+  )

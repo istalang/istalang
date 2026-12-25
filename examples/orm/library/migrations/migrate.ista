@@ -5,20 +5,33 @@ from '../running/database' import db
 from '../schema/table' import Schema
 from '../sql/dialects' import Dialect
 from './apply' import apply
+from './baseline' import baseline
+from './check' import check
 from './files' import filesIn, print
+from './generate' import generate
 from './operations' import Migration
 from './plan' import isUnminded, planOf, stateAfter, withLibrary
 
-const _usage = "Say what to do: `apply`, or `sql <migration> --dialect sqlite|postgres`"
+const _usage = "Say what to do: `generate`, `apply [--baseline <migration>]`, `check`, or `sql <migration> --dialect sqlite|postgres`"
 
 live async fn migrate(schema: Schema, migrations: Array<Migration>, args: Array<String>):
   """What `args` ask of an app's `migrations`: `live async fn main(args: Array<String>): await migrate(schema, migrations, args)`."""
   _requireListed(migrations)
+  # Two last migrations stop all but what merges them.
+  if args is ["generate", ...asked]:
+    return _orStop(generate(schema, migrations, asked))
   const all = _orStop(withLibrary(migrations))
   match args:
     case ["apply"]:
       _orStop(await apply(db, all, fn name: print(`Applied ${name}.`)))
       print("The database has every migration.")
+    case ["apply", "--baseline", name]:
+      for warning in _orStop(await baseline(db, migrations, name)):
+        print(warning)
+      print(
+        `The database is taken as having ${name} and those before it. \`apply\` gives it the rest.`
+      )
+    case ["check"]: _orStop(await check(db, all, print))
     case ["sql", name, "--dialect", dialect]:
       for line in _orStop(_sqlOf(all, name, _dialectNamed(dialect))):
         print(line)

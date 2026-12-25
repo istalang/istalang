@@ -1,0 +1,60 @@
+# Two branches brought together: a migration with no operations, after the last of each, so that what follows comes after
+# both. A database may have been given either first, so both orders must leave the same tables. Where they touch the same
+# thing they are refused even if they do, since each was written not knowing of the other.
+
+from './differences' import differences
+from './operations' import Migration, Op
+from './order' import inOrder, lastOf, upTo
+from './plan' import stateAfter
+
+fn mergeable(migrations: Array<Migration>) -> Result<Array<String>, String>:
+  """The names of the last migrations, which one more can come after; or why it can't."""
+  const order = inOrder(migrations)?
+  const last = lastOf(order)
+  match last:
+    case []:
+      return Err("There is nothing to merge: there is no migration")
+    case [one]:
+      return Err(`There is nothing to merge: ${one} is the one last migration`)
+    case _: ()
+  for i in 0..last.length():
+    for other in last[(i + 1)..]:
+      _checkedPair(order, last[i], other)?
+  Ok(last)
+
+fn _checkedPair(order: Array<Migration>, one: String, other: String) -> Result<Unit, String>:
+  const (oneAll, otherAll) = (upTo(order, one), upTo(order, other))
+  const common = oneAll.filter(fn each: otherAll.some { it.name == each.name })
+  const own = fn(all: Array<Migration>): all.filter(
+    fn each: not common.some { it.name == each.name }
+  )
+  const (ones, others) = (own(oneAll), own(otherAll))
+  const touched = _touchedBy(others)
+  if _touchedBy(ones).find { it in touched } is String as both:
+    return Err(
+      `${one} and ${other} both change ${both}: undo it in one of them, or write one after the other`
+    )
+  const kept = match (
+    stateAfter([...common, ...ones, ...others])
+    stateAfter([...common, ...others, ...ones])
+  ):
+    case (Ok(oneFirst), Ok(otherFirst)):
+      differences(oneFirst, otherFirst).length() == 0
+    case (Err(why), _) | (_, Err(why)):
+      return Err(`${one} and ${other} can't be applied in both orders: ${why}`)
+  if kept: Ok(())
+  else:
+    Err(`${one} and ${other} leave other tables when applied the other way round`)
+
+# What the operations of `migrations` make otherwise: a table as a whole, or a column of one.
+fn _touchedBy(migrations: Array<Migration>) -> Array<String>:
+  migrations.flatMap { it.ops }.flatMap {
+    match it:
+      case CreateTable(table): [table.name]
+      case DropTable(table): [table]
+      case RenameTable(from, to): [from, to]
+      case AddColumn(table, column) | AlterColumn(table, column): [`${table}.${column.column.name}`]
+      case DropColumn(table, column): [`${table}.${column}`]
+      case RenameColumn(table, from, to): [`${table}.${from}`, `${table}.${to}`]
+      case AddIndex(...) | DropIndex(...) | Sql(...) | Run(...): []
+  }

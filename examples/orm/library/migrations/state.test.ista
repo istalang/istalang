@@ -48,7 +48,7 @@ fn disorder():
   assertEq(
     _named([_migration("a", []), _migration("b", ["a"]), _migration("c", ["a"])])
     Err(
-      "b and c are both last: write a migration after them all, `after: [\"b\", \"c\"]`, with no operations"
+      "b and c are both last: `ista run migrate -- generate --merge` writes a migration after them all"
     )
   )
   assertEq(

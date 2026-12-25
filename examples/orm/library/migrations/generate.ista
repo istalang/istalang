@@ -1,0 +1,155 @@
+# `migrate -- generate`: writes the next migration, so that replaying them all gives the tables of the schema, or one after
+# two branches (`--merge`). It asks no database. What it writes is source, reviewed and kept as any other.
+
+from '/std/regex' import Match
+from '../schema/annotations' import snakeCase
+from '../schema/table' import Schema
+from './changes' import operations
+from './files' import filesIn, print, writeModule
+from './merge' import mergeable
+from './operations' import Migration, Op
+from './order' import inOrder, lastOf, ordered
+from './plan' import stateAfter
+from './source' import listSource, migrationSource
+from './told' import Told
+
+struct _Asked:
+  name: String? = none
+  told: Told = Told{}
+  checks: Bool = false
+  merges: Bool = false
+
+const _usage = "`generate` takes `--name <name>`, `--rename <table or table.column>=<new name>`, `--drop <table or table.column>`, `--check` and `--merge`"
+
+live fn generate(
+  schema: Schema
+  migrations: Array<Migration>
+  args: Array<String>
+) -> Result<Unit, String>:
+  """Writes what `migrations` lack of `schema` as one more, or fails where `--check` finds that it would."""
+  const asked = _askedBy(args)?
+  const next = if asked.merges: _merging(migrations, asked)?
+  else: _changing(schema, migrations, asked)?
+  match next:
+    case None:
+      print("The migrations give the schema's tables: there is nothing to write.")
+    case Migration as made if asked.checks:
+      return Err(
+        `The migrations don't give the schema's tables: \`generate\` would write ${_pathOf(made.name)}: ${_described(made.ops)}`
+      )
+    case Migration as made: _write(migrations, made)?
+  Ok(())
+
+fn _askedBy(args: Array<String>) -> Result<_Asked, String>:
+  let asked = _Asked{}
+  let left = args
+  while left.length() > 0:
+    match left:
+      case ["--check", ...rest]:
+        asked.checks = true
+        left = rest
+      case ["--merge", ...rest]:
+        asked.merges = true
+        left = rest
+      case ["--name", name, ...rest]:
+        if not /^[a-z0-9_]+$/.test(name):
+          return Err(`A migration is named by small letters, digits and _, and not ${name}`)
+        asked.name = name
+        left = rest
+      case ["--drop", name, ...rest]:
+        asked.told.drops.push(name)
+        left = rest
+      case ["--rename", rename, ...rest]:
+        const at = rename.indexOf("=")
+        if at < 0: return Err(_usage)
+        asked.told.renames.push((rename[0..at], rename[(at + 1)..]))
+        left = rest
+      case _: return Err(_usage)
+  if asked.merges and (asked.told != Told{} or asked.checks):
+    return Err("`--merge` changes no table, so it takes nothing but `--name`")
+  Ok(asked)
+
+fn _changing(
+  schema: Schema
+  migrations: Array<Migration>
+  asked: _Asked
+) -> Result<Migration?, String>:
+  const order = ordered(migrations)?
+  const ops = operations(stateAfter(order)?, schema.tables.map { it.shape }, asked.told)?
+  if ops.length() == 0: return Ok(none)
+  const name = asked.name ?? if order.length() == 0: "initial"
+  else: _nameOf(ops)
+  Ok(
+    Migration{
+      name: _numbered(order, name)
+      after: lastOf(order)
+      ops
+    }
+  )
+
+fn _merging(migrations: Array<Migration>, asked: _Asked) -> Result<Migration?, String>:
+  const after = mergeable(migrations)?
+  Ok(
+    Migration{
+      name: _numbered(migrations, asked.name ?? "merge")
+      after
+      ops: []
+    }
+  )
+
+# One past the largest number a migration's name begins with.
+fn _numbered(migrations: Array<Migration>, name: String) -> String:
+  let last = 0
+  for each in migrations:
+    if /^\d+/.find(each.name) is Match as found and Int.parse(found.text) is Ok(number) and number > last:
+      last = number
+  `${(last + 1).toString().padStart(4, "0")}_${name}`
+
+const _longestName = 40
+
+# What the first of `ops` does, in words a file's name can hold.
+fn _nameOf(ops: Array<Op>) -> String:
+  const said = _words(ops[0])
+  const plain = /^_+|_+$/.replaceAll(
+    /[^a-z0-9]+/.replaceAll(snakeCase(said), "_")[0.._longestName]
+    ""
+  )
+  if ops.length() == 1: plain else: `${plain}_and_more`
+
+fn _words(op: Op) -> String:
+  match op:
+    case CreateTable(table): `create ${table.name}`
+    case DropTable(table): `drop ${table}`
+    case RenameTable(from, to): `rename ${from} ${to}`
+    case AddColumn(table, column):
+      `add ${table} ${column.column.name}`
+    case DropColumn(table, column): `drop ${table} ${column}`
+    case RenameColumn(table, from, to):
+      `rename ${table} ${from} ${to}`
+    case AlterColumn(table, column):
+      `alter ${table} ${column.column.name}`
+    case AddIndex(table, index):
+      `index ${table} ${index.columns.join(" ")}`
+    case DropIndex(table, index):
+      `unindex ${table} ${index.columns.join(" ")}`
+    case Sql(...) | Run(...): "own"
+
+fn _described(ops: Array<Op>) -> String:
+  ops.map(_words).join(", ")
+
+fn _pathOf(name: String) -> String: `migrations/m${name}.ista`
+
+live fn _write(migrations: Array<Migration>, made: Migration) -> Result<Unit, String>:
+  const files = filesIn("migrations")
+  const names = (inOrder(migrations)?).map { it.name }
+  for name in names:
+    if `m${name}.ista` not in files:
+      return Err(
+        `The migration ${name} is in no file ${_pathOf(name)}, where migrations/all.ista would look for it`
+      )
+  writeModule(_pathOf(made.name), migrationSource(made))
+  writeModule("migrations/all.ista", listSource([...names, made.name]))
+  print(
+    `Wrote ${_pathOf(made.name)}${if made.ops.length() == 0: "" else: `: ${_described(made.ops)}`}.`
+  )
+  Ok(())

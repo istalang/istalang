@@ -17,7 +17,9 @@ from './describe' import tablesIn
 from './library' import libraryMigrations
 from './operations' import Migration
 
-@Table{"_orm_migrations"}
+const appliedTable = "_orm_migrations"
+
+@Table{name: appliedTable}
 struct Applied:
   @PrimaryKey
   name: String
@@ -28,8 +30,7 @@ const _applied = tableOf<Applied>().generated("at")
 
 live async fn appliedIn(on: Connection) -> Result<Array<String>?, DbError>:
   """The names of the migrations the database has; `none` where it was never migrated."""
-  if _applied.info.shape.name not in (await tablesIn(on))?:
-    return Ok(none)
+  if appliedTable not in (await tablesIn(on))?: return Ok(none)
   const rows = (
     await on.all(
       query(
