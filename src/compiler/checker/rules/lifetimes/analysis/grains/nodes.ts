@@ -329,6 +329,17 @@ function givesState(at: At, callee: NodeId): boolean {
 }
 
 /**
+ * Whether what the function the closure `operation` calls captured at `index` gives was read out
+ * of state: the closure a body made, whose captures it knows.
+ */
+function capturedGivesState(at: At, operation: Operation, index: number | undefined): boolean {
+  const known = operation.op === 'callValue' ? at.state.callees.get(operation.callee) : undefined;
+  const captured =
+    known?.kind === 'closure' && index !== undefined ? known.parts[index] : undefined;
+  return captured !== undefined && givesState(at, captured);
+}
+
+/**
  * Whether what the witness standing for `witness` at the call `operation` gives was read out of
  * state: a function the call's instantiation names, by its summary; one only a caller names tells
  * nothing here, and that caller reads it at its own call.
@@ -378,6 +389,7 @@ function readsState(
       case 'result':
         return (
           (source.invoked !== undefined && givesState(at, source.invoked)) ||
+          capturedGivesState(at, operation, source.invokedCapture) ||
           (source.witness !== undefined && witnessGivesState(at, operation, source.witness)) ||
           resultReadsState(analysis.nodes, source, reads)
         );

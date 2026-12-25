@@ -425,6 +425,14 @@ fn caller(b: Box) -> Order: through(b)`;
     expect(copiesOf(main, 'caller')).toEqual(['result reachedBy b, of its state']);
   });
 
+  it('is said of what a closure called here got by calling a function it captured', () => {
+    const main = `${held}fn caller(b: Box) -> Order:
+  const read = fn(): b->order
+  const run = fn(): read()
+  run()`;
+    expect(copiesOf(main, 'caller')).toEqual(['result reachedBy b, of its state']);
+  });
+
   it('is said through the callers returning it, and through a closure calling what it captured', () => {
     const main = `${held}fn ofBox(b: Box) -> Order: b->order
 fn outer(w: Wrapped) -> Order: ofBox(w.box)

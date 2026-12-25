@@ -69,6 +69,11 @@ export interface ResultSource extends ResultRelation {
    * (the input an invocation's); none for any other input.
    */
   readonly invoked: ValueId | undefined;
+  /**
+   * The capture whose call gave the result, by its position among the called closure's captures:
+   * the input an invocation's of a function the closure captured, which its maker knows.
+   */
+  readonly invokedCapture: number | undefined;
   /** The witness whose call gave the result (the input an invocation's of one), where it is one. */
   readonly witness: WitnessInput | undefined;
 }
@@ -158,8 +163,6 @@ function relatedSources(
   const sourced = (items: boolean) => (relation: ResultRelation) => {
     const { input } = relation;
     const parameter = rootParameterOf(input);
-    const invoked =
-      input.kind === 'invocation' && input.of.kind === 'parameter' ? input.of : undefined;
     return {
       kind: 'result' as const,
       ...relation,
@@ -167,14 +170,26 @@ function relatedSources(
       argument: parameter === undefined ? undefined : argumentFilling(call, parameter),
       behind: isBehind(input),
       items,
-      invoked: invoked === undefined ? undefined : argumentFilling(call, invoked.index),
-      witness: input.kind === 'invocation' && input.of.kind === 'witness' ? input.of : undefined,
+      ...calledBy(call, input),
     };
   };
   return [
     ...result.relations.map(sourced(false)),
     ...(result.items?.relations ?? []).map(sourced(true)),
   ];
+}
+
+/** The function input whose call gave a result related to `input`, as `ResultSource` names each. */
+function calledBy(
+  call: OperationOf<'call'> | OperationOf<'callValue'>,
+  input: Input,
+): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
+  const called = input.kind === 'invocation' ? input.of : undefined;
+  return {
+    invoked: called?.kind === 'parameter' ? argumentFilling(call, called.index) : undefined,
+    invokedCapture: called?.kind === 'capture' ? called.index : undefined,
+    witness: called?.kind === 'witness' ? called : undefined,
+  };
 }
 
 /** Which of a value's sources a walk back steps through (`stepBack`); a copy's always. */

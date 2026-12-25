@@ -106,11 +106,6 @@ export interface CopyFlow {
   /** Whether `from` may run before `to`, on some path from one to the other. */
   readonly runsBefore: (from: FlowPosition, to: FlowPosition) => boolean;
   /**
-   * The container and key `call` reads an element of, where it gives one of the values an `Array`
-   * or a `Map` holds, a slot of its own (`elementSlotOf`); none for a slice or a type's own
-   * `op_index`, which compute what they give.
-   */
-  /**
    * The closure `call` calls, where the flow made it and names it once, as a variable written once
    * or a part of a struct or tuple it made: what calling it does, and the values it captured, in
    * its captures' order.
@@ -118,6 +113,11 @@ export interface CopyFlow {
   readonly closureCalledBy: (
     call: OperationOf<'callValue'>,
   ) => { readonly summary: Summary; readonly captured: readonly ValueId[] } | undefined;
+  /**
+   * The container and key `call` reads an element of, where it gives one of the values an `Array`
+   * or a `Map` holds, a slot of its own (`elementSlotOf`); none for a slice or a type's own
+   * `op_index`, which compute what they give.
+   */
   readonly elementReadBy: (
     call: OperationOf<'call'>,
   ) => { readonly of: ValueId; readonly key: ValueId } | undefined;

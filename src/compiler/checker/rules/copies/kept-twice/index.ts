@@ -155,30 +155,31 @@ function namedBy({ copy }: Reading, known: Known, value: ValueId): readonly Name
 
 const byKey = (names: readonly Named[]) => new Map(names.map((each) => [nameKey(each), each]));
 
-/** What a value written whole from `from` is given: what `from` names and what it holds. */
+/** The holder a value of the flow is, by its id (`holderKey`). */
+const valueHolder = (value: ValueId | undefined) => `value:${String(value)}`;
+
+/**
+ * What `value` brings where it is put or written whole: what it names and what was kept in it;
+ * nothing for a `clone`'s value, a holder of its own, or one holding no node.
+ */
 function takenFrom(
   reading: Reading,
   known: Known,
-  from: ValueId,
+  value: ValueId,
 ): { readonly names: readonly Named[]; readonly held: readonly Named[] } {
-  if (reading.copy.fromClone(from) || !reading.copy.mayHoldNodes(from)) {
+  if (reading.copy.fromClone(value) || !reading.copy.mayHoldNodes(value)) {
     return { names: [], held: [] };
   }
   return {
-    names: namedBy(reading, known, from),
-    held: [...(known.held.get(`value:${from}`)?.values() ?? [])],
+    names: namedBy(reading, known, value),
+    held: [...(known.held.get(valueHolder(value))?.values() ?? [])],
   };
 }
 
-/**
- * What `value` may hold now: what it names, a variable's value or a part of one, and what was kept
- * in it; nothing for a `clone`'s value, a holder of its own, or one holding no node.
- */
+/** What `value` may hold now: what it names, a variable's value or a part of one, and what it keeps. */
 function heldBy(reading: Reading, known: Known, value: ValueId): readonly Named[] {
-  if (reading.copy.fromClone(value) || !reading.copy.mayHoldNodes(value)) {
-    return [];
-  }
-  return [...namedBy(reading, known, value), ...(known.held.get(`value:${value}`)?.values() ?? [])];
+  const { names, held } = takenFrom(reading, known, value);
+  return [...names, ...held];
 }
 
 /**
@@ -186,13 +187,8 @@ function heldBy(reading: Reading, known: Known, value: ValueId): readonly Named[
  * some part, an item being one, where an item may hold a node.
  */
 function itemsOf(reading: Reading, known: Known, value: ValueId): readonly Named[] {
-  if (reading.copy.fromClone(value) || !reading.copy.mayHoldNodes(value)) {
-    return [];
-  }
-  const parts = reading.copy.itemsMayHoldNodes(value)
-    ? namedBy(reading, known, value).map(somePartOf)
-    : [];
-  return [...parts, ...(known.held.get(`value:${value}`)?.values() ?? [])];
+  const { names, held } = takenFrom(reading, known, value);
+  return [...(reading.copy.itemsMayHoldNodes(value) ? names.map(somePartOf) : []), ...held];
 }
 
 /**
@@ -235,7 +231,7 @@ function keptAfter(
   if (whole !== undefined && taken !== undefined) {
     // The value written is the one read: it names what that named, and holds what that held.
     known.named.set(whole.into, byKey(taken.names));
-    hold(known, `value:${whole.into}`, taken.held);
+    hold(known, valueHolder(whole.into), taken.held);
     return;
   }
   // What a write puts into a part ends what was read out of that part, and is no second keep of
@@ -280,8 +276,7 @@ function putEach(
     const use = `${holder} ${value}`;
     // No keep of a value in itself, or in the variable it is read out of: a call may keep what it
     // was given in that same argument.
-    const itself =
-      holder === `value:${value}` || holder === `value:${String(copy.sourceOf(value))}`;
+    const itself = holder === valueHolder(value) || holder === valueHolder(copy.sourceOf(value));
     if (holder !== undefined && !itself && !once.has(use)) {
       once.add(use);
       const brought = spread ? itemsOf(reading, known, value) : heldBy(reading, known, value);
@@ -290,7 +285,7 @@ function putEach(
       const site = copy.siteOf(value);
       const twice = bringing.some(
         (each) =>
-          (each.path.length > 0 && holder === `value:${each.variable}`) ||
+          (each.path.length > 0 && holder === valueHolder(each.variable)) ||
           held.some((other) => namesClash(other, each, copy.mayShare)),
       );
       if (site !== undefined && twice) {
@@ -336,7 +331,7 @@ function writtenWhole(copy: CopyFlow, known: Known, value: ValueId, operation: O
  * was the key of, once it is written whole or let go of.
  */
 function forget({ held, named }: Known, value: ValueId): void {
-  held.delete(`value:${value}`);
+  held.delete(valueHolder(value));
   named.delete(value);
   for (const values of [...held.values(), ...named.values()]) {
     for (const [key, { variable, keyedBy }] of values) {
@@ -367,11 +362,11 @@ function forgetUnder({ held, named }: Known, { root, path }: WrittenPart): void 
 function holderKey(into: KeptIn): string | undefined {
   switch (into.kind) {
     case 'value':
-      return `value:${into.value}`;
+      return valueHolder(into.value);
     case 'kept':
       return into.root === undefined ? undefined : 'state';
     case 'made':
-      return `value:${into.into}`;
+      return valueHolder(into.into);
     default:
       return unreachable('No other holder.');
   }

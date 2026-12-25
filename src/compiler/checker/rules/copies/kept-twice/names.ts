@@ -27,7 +27,6 @@
  * is `some` part, the whole it may be among them.
  */
 
-import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type {
   Operation,
   OperationOf,
@@ -290,9 +289,12 @@ function isPartOfArgument(source: ResultSource): boolean {
   );
 }
 
-/** Whether `call` is an `op_index` call the language made for an index expression. */
+/**
+ * Whether `call` is the `op_index` call the language made for an index expression: the one call
+ * made at an `Index`, its write back apart by its role.
+ */
 function isIndexCall(call: OperationOf<'call'>): boolean {
-  return call.site.kind === 'Index' && call.call.function.name.text === operatorFunctions.index;
+  return call.site.kind === 'Index' && call.role === undefined;
 }
 
 /** The step a part read takes, with the variables its key reads; none for a narrowing. */
