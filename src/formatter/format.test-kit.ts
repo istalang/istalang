@@ -216,7 +216,7 @@ function isWrittenAsField(tree: SyntaxTree, node: FunctionDeclaration): boolean 
 }
 
 /** The text of each comment of `tree`, in order. */
-export function commentTexts(tree: SyntaxTree): readonly string[] {
+function commentTexts(tree: SyntaxTree): readonly string[] {
   return tree.comments.map(({ span }) => textOf(tree.source, span));
 }
 
