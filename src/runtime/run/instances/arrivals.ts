@@ -12,8 +12,9 @@
  * - **In order.** Every run's arrivals are numbered as they come, so a world runs its runs in the
  *   order their turns arrived.
  * - **Host fillings.** A host filling is pending until filled, failed or cancelled (its future
- *   disposed first, or its run ended for good), and the run waits on the host only while one is pending. A host misusing one
- *   (filling it twice, an `onCancel` of its throwing) panics the run however it stands, even in the
+ *   disposed first, or its run ended for good). A value filled waits for its turn, and is cancelled
+ *   likewise until then, since nothing in the run holds it: the host hears that it goes unused.
+ *   The run waits on the host only while one is pending. A host misusing one (filling it twice, an `onCancel` of its throwing) panics the run however it stands, even in the
  *   step that finishes it: the first misuse is thrown before any turn is taken.
  */
 
@@ -40,7 +41,7 @@ export class Arrivals {
   #wake: (() => void) | undefined;
   /** How many host fillings are still pending. */
   #hostWork = 0;
-  /** What cancels each of them. */
+  /** What cancels each filling whose value the run hasn't taken, pending or arrived. */
   readonly #fillings = new Set<() => void>();
   /** The arrivals of the run its instance goes on in, once a segment run again replaced this one. */
   #successor: Arrivals | undefined;
@@ -144,7 +145,7 @@ export class Arrivals {
     return this.#hostWork > 0;
   }
 
-  /** Cancels every host filling still pending, the run taking nothing more of its host. */
+  /** Cancels every host filling whose value it hasn't taken, the run taking nothing more of its host. */
   cancelFillings(): void {
     for (const cancel of [...this.#fillings]) {
       cancel();
@@ -160,14 +161,8 @@ export class Arrivals {
     let state: 'pending' | 'resolved' | 'cancelled' = 'pending';
     const cancels: (() => void)[] = [];
     this.#hostWork += 1;
-    const done = (run: Run) => {
-      if (run === owner) {
-        this.#hostWork -= 1;
-      }
-    };
-    const traced = (panic: Panic) => new Panic(panic.message, { cause: site });
     const misused = (panic: Panic) => {
-      this.#misuse ??= traced(panic);
+      this.#misuse ??= traced(panic, site);
       this.#wakeWaiter();
     };
     const cancelling = (callback: () => void) => {
@@ -178,11 +173,13 @@ export class Arrivals {
         misused(new Panic(`A host's onCancel threw: ${why}`, { cause: error }));
       }
     };
+    /** Whether a value arrived that the run hasn't taken: until it does, nothing in the run holds it. */
+    let isArriving = false;
     const cancel = () => {
-      if (state === 'pending') {
+      if (state === 'pending' || isArriving) {
+        this.#hostWork -= state === 'pending' ? 1 : 0;
         state = 'cancelled';
         this.#fillings.delete(cancel);
-        this.#hostWork -= 1;
         for (const callback of cancels.splice(0)) {
           cancelling(callback);
         }
@@ -192,9 +189,10 @@ export class Arrivals {
     future.cancels.push(cancel);
     const settle = (turn: (run: Run, filled: Future) => void) => {
       state = 'resolved';
-      this.#fillings.delete(cancel);
       this.arrive(future, (run, filled) => {
-        done(run);
+        isArriving = false;
+        this.#fillings.delete(cancel);
+        this.#hostWork -= run === owner ? 1 : 0;
         turn(run, filled);
       });
     };
@@ -203,15 +201,18 @@ export class Arrivals {
         if (state !== 'pending') {
           return false;
         }
+        isArriving = true;
         settle((run, filled) => {
-          run.settleArrived(filled, copied(value));
+          if (state !== 'cancelled') {
+            run.settleArrived(filled, copied(value));
+          }
         });
         return true;
       },
       fail: (panic) => {
         if (state === 'pending') {
           settle(() => {
-            throw traced(panic);
+            throw traced(panic, site);
           });
         }
       },
@@ -227,3 +228,6 @@ export class Arrivals {
     };
   }
 }
+
+/** `panic` with the trace of where the extern was called, `site`. */
+const traced = (panic: Panic, site: Error) => new Panic(panic.message, { cause: site });

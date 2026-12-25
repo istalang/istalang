@@ -12,7 +12,7 @@ import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { ManualClock } from '../../clock.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
-import type { HostCall, HostExterns } from './host-natives.ts';
+import type { HostCall, HostExterns, HostResolver } from './host-natives.ts';
 
 /** The declarations of a lease the host gives and releases. */
 const leases = [
@@ -264,41 +264,55 @@ describe('a disposable host type', () => {
     },
   );
 
-  it('still being made as the live run asking for it panics is refused, so its host lets it go', async () => {
-    const took: boolean[] = [];
-    let cancelled = 0;
-    let answer = (): void => undefined;
-    const program = compiledEncoded(
-      [
-        ...leases,
-        'extern live async fn leased(name: String) -> Lease',
-        'live async fn _held():',
-        '  const lease = await leased("late")',
-        '  _ = describe(lease)',
-        'live async fn main() -> Int:',
-        '  const held = _held()',
-        '  if not ready(): panic("live")',
-        '  await held',
-        '  1',
-        '',
-      ].join('\n'),
-    );
+  /** A live `main` panicking once `signal` is given, while a call of its own awaits a lease. */
+  const awaitingLease = compiledEncoded(
+    [
+      ...leases,
+      'extern live async fn signal() -> Unit',
+      'extern live async fn leased(name: String) -> Lease',
+      'live async fn _held():',
+      '  const lease = await leased("late")',
+      '  _ = describe(lease)',
+      'live async fn main() -> Int:',
+      '  const held = _held()',
+      '  await signal()',
+      '  if not ready(): panic("live")',
+      '  await held',
+      '  1',
+      '',
+    ].join('\n'),
+  );
+
+  it.each([
+    { late: 'after its run panicked', isLate: true, took: false },
+    { late: 'in the turn its run panics in', isLate: false, took: true },
+  ])('given $late is told to be unused, so its host lets it go', async ({ isLate, took }) => {
     const { host, released } = leasingHost();
+    let resolver: HostResolver | undefined;
+    let cancelled = 0;
     const externs: HostExterns = {
       ...host,
-      '/pkg/main.leased(String)': (id: string, { resolver }: HostCall) => {
-        const { tryResolve, onCancel } = resolver();
-        onCancel(() => {
+      '/pkg/main.leased(String)': (_name: string, call: HostCall) => {
+        resolver = call.resolver();
+        resolver.onCancel(() => {
           cancelled += 1;
         });
-        answer = () => {
-          took.push(tryResolve({ id }));
-        };
+      },
+      '/pkg/main.signal()': (call: HostCall) => {
+        const signal = call.resolver();
+        // Both arrive before the run takes either: the signal first, on which it panics.
+        queueMicrotask(() => {
+          signal.resolve(null);
+          if (!isLate) {
+            taken = resolver?.tryResolve({ id: 'late' });
+          }
+        });
       },
     };
-    const ended = await startToEnd(testRuntime({ externs }), program);
+    let taken: boolean | undefined;
+    const ended = await startToEnd(testRuntime({ externs }), awaitingLease);
     expect(ended).toMatchObject({ kind: 'panicked', message: 'live' });
-    answer();
-    expect({ took, cancelled, released }).toEqual({ took: [false], cancelled: 1, released: [] });
+    taken ??= resolver?.tryResolve({ id: 'late' });
+    expect({ taken, cancelled, released }).toEqual({ taken: took, cancelled: 1, released: [] });
   });
 });
