@@ -161,7 +161,9 @@ export interface BodyFacts {
   readonly madeTypes: () => readonly MadeType[];
   /**
    * Every conversion the body records, nested functions' included, in every pass, each in the
-   * body's own types, at the site fitted: what an instantiation fits again (`fitsAt`).
+   * body's own types, at the site fitted: what an instantiation fits again (`fitsAt`), and a
+   * value assigned into its place, at the place written. A part written through a key naming
+   * several fields records no types of its own, so none is listed for it.
    */
   readonly madeFits: () => readonly MadeFit[];
   /**

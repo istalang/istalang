@@ -64,6 +64,8 @@ export interface VariableRecords {
   readonly isChangeable: (variable: VariableEntity) => boolean;
   readonly targetsOf: (owner: TargetOwner, pass?: Pass) => readonly TargetBinding[];
   readonly assignedOf: (assignment: Assignment, pass?: Pass) => readonly AssignedPart[];
+  /** Every part an assignment writes, in every pass. */
+  readonly assignedParts: () => readonly AssignedPart[];
 }
 
 /**
@@ -124,6 +126,7 @@ export class VariableScope implements Variables {
       },
       targetsOf: (owner, pass) => targets.get(owner, pass) ?? [],
       assignedOf: (assignment, pass) => assigned.get(assignment, pass) ?? [],
+      assignedParts: () => assigned.entries().flatMap(([, parts]) => parts),
     };
   }
 
@@ -188,6 +191,10 @@ export class VariableScope implements Variables {
 
   targetsOf(owner: TargetOwner, pass?: Pass): readonly TargetBinding[] {
     return this.recorded.targetsOf(owner, pass);
+  }
+
+  assignedParts(): readonly AssignedPart[] {
+    return this.recorded.assignedParts();
   }
 
   assignedOf(assignment: Assignment, pass?: Pass): readonly AssignedPart[] {
