@@ -118,7 +118,7 @@ const reads: readonly (readonly [string, Reading])[] = [
 ];
 
 /**
- * Reads the rule still misses (todo-backlog P11's QA report): each checks clean and fails its
+ * Reads the rule still misses (tracker B928): each checks clean and fails its
  * write in a test build. Common to the first group: the function value called is no closure the
  * calling body made and named, so what it runs isn't known there.
  */

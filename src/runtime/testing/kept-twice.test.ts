@@ -244,11 +244,8 @@ describe('a value kept twice in one holder by a function value, written through 
   );
 });
 
-/**
- * Second keeps the rule still misses (todo-backlog P11's QA report): each checks clean and fails
- * its write in a test build. `second` writes the value the loop or the closure keeps.
- */
-const missed: readonly (readonly [string, KeepingPart])[] = [
+/** By the loop or the closure making the second keep: `second` writes the value it keeps. */
+const byLoopsAndCaptures: readonly (readonly [string, KeepingPart])[] = [
   [
     "a loop's element beside the element by its key",
     (second) =>
@@ -258,11 +255,6 @@ const missed: readonly (readonly [string, KeepingPart])[] = [
     "a loop's element, in two loops over one collection",
     (second) =>
       `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor r in rows: grid.push(r)\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
-  ],
-  [
-    "a loop's element beside the collection spread",
-    (second) =>
-      `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
   ],
   [
     "a map's value in a loop beside the value by its key",
@@ -283,6 +275,35 @@ const missed: readonly (readonly [string, KeepingPart])[] = [
     'a local function keeping a value it captured, taking the holder by &',
     (second) =>
       `const row = [0]\nlet grid = [row]\nfn keep(g: &Array<Array<Int>>): g.push(${second('row')})\nkeep(&grid)\ngrid[0].push(1)`,
+  ],
+];
+
+describe("a loop's item or a captured value kept twice in one holder, written through after", () => {
+  const kept = (text: string) => text;
+  const cloned = (text: string) => `clone(${text})`;
+
+  it.each(byLoopsAndCaptures)('is refused at the second keep: %s', (_, keeping) => {
+    expect(() => testDefinitionOf(running(keeping(kept)))).toThrow(keptTwice);
+  });
+
+  it.each(byLoopsAndCaptures)(
+    'runs in a test build once the second keep is a clone: %s',
+    async (_, keeping) => {
+      const built = testDefinitionOf(running(keeping(cloned)));
+      expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
+    },
+  );
+});
+
+/**
+ * A second keep the rule still misses (tracker B928): it checks clean and fails its write in a
+ * test build. `second` writes the value the loop keeps.
+ */
+const missed: readonly (readonly [string, KeepingPart])[] = [
+  [
+    "a loop's element beside the collection spread",
+    (second) =>
+      `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
   ],
 ];
 

@@ -1,7 +1,8 @@
 # A part of a value kept twice in one holder is two holders of that part (§7.2), as a whole kept
 # twice is: a field, a tuple's part, an element by one key, a part read by a function, a value and
 # a part of it, a part of the holder beside where it lies; and a function value keeping into the
-# holder keeps as a function named does. Two fields, two elements at keys known to differ, an
+# holder keeps as a function named does, of what it is passed or captured; a loop's item is a part
+# of what it loops over. Two fields, two elements at keys known to differ, an
 # element each pass of a loop and a part written between its keeps are apart.
 
 struct S { xs: Array<Int> }
@@ -66,6 +67,31 @@ fn byAClosureKeepingInWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
   const keep = fn(esc r: Array<Int>): grid.push(r)
   keep(row)
   #~^ 5232 `row`
+  grid
+
+fn aLoopsItemBesideItsKey(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [rows[0]]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn inTwoLoops(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn byAClosureKeepingWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  const keep = fn(): grid.push(row)
+  keep()
+  #~^ 5232 `keep()`
+  grid
+
+fn oneLoop(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
   grid
 
 fn twoFields(two: Two) -> Array<Array<Int>>: [two.a, two.b]

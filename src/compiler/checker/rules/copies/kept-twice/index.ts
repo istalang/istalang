@@ -271,7 +271,7 @@ function putEach(
   const { copy } = reading;
   // One use put in several holders that are one here, two handles' state, is kept there once.
   const once = new Set<string>();
-  for (const { value, into, spread } of puts) {
+  for (const { value, into, spread, at } of puts) {
     const holder = holderKey(into);
     const use = `${holder} ${value}`;
     // No keep of a value in itself, or in the variable it is read out of: a call may keep what it
@@ -282,7 +282,7 @@ function putEach(
       const brought = spread ? itemsOf(reading, known, value) : heldBy(reading, known, value);
       const bringing = brought.filter((each) => !isPlaceOf(each, written));
       const held = [...(known.held.get(holder)?.values() ?? [])];
-      const site = copy.siteOf(value);
+      const site = at ?? copy.siteOf(value);
       const twice = bringing.some(
         (each) =>
           (each.path.length > 0 && holder === valueHolder(each.variable)) ||

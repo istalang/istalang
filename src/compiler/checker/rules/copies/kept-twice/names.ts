@@ -20,7 +20,7 @@
  * - **A key read out of a variable** names its element only while the variable holds that value:
  *   written again, the names keyed by it are forgotten, as a variable's own value is, so a loop
  *   keeping `rows[i]` each pass keeps an element of its own each time (`Named.keyedBy`). An item a
- *   cursor gives is its loop variable's value, named by the variable alone.
+ *   cursor gives is some part of what it iterates, apart from that loop's other items.
  *
  * Rejected: naming what a call gives by its summary's input paths. A summary relates a result to a
  * whole input, never to the part it read (`fn xsOf(s: S): s.xs` "aliases s"), so every such result
@@ -38,13 +38,15 @@ import type { Type } from '../../../types/type/index.ts';
 import { type ResultSource, sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
+import { originOf } from '../flow-values.ts';
 
 /** A step from a value to a part of it (the banner). */
 export type NameStep =
   | { readonly kind: 'part'; readonly key: string }
   | { readonly kind: 'element'; readonly constant: string | undefined; readonly key: ValueId }
   /** `key`: the key a type's own `op_index` was called with, which its write back names again. */
-  | { readonly kind: 'some'; readonly key?: ValueId };
+  /** `item`: the cursor's call that gave it, one loop's items being apart from each other. */
+  | { readonly kind: 'some'; readonly key?: ValueId; readonly item?: ValueId };
 
 /** A variable's value as the write `written` gave it, or the part of it `path` leads to. */
 export interface Named {
@@ -88,8 +90,17 @@ export function namesClash(
   const shared = Math.min(first.path.length, second.path.length);
   for (let index = 0; index < shared; index += 1) {
     const [one, other] = [first.path[index], second.path[index]];
-    if (one === undefined || other === undefined || one.kind === 'some' || other.kind === 'some') {
+    if (one === undefined || other === undefined) {
       return true;
+    }
+    if (one.kind === 'some' || other.kind === 'some') {
+      // Two items one loop gave are parts apart: a cursor gives each once.
+      return !(
+        one.kind === 'some' &&
+        other.kind === 'some' &&
+        one.item !== undefined &&
+        one.item === other.item
+      );
     }
     if (!stepsMayMeet(one, other)) {
       return false;
@@ -243,9 +254,28 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
     }
     case 'call':
       return namesOfResult(naming, operation);
+    case 'callValue':
+      return namesOfItem(naming, operation);
     default:
       return [];
   }
+}
+
+/**
+ * What an item a cursor gives names: some part of what its `iterate` was given, apart from the
+ * other items of that loop (`item`), so one loop keeps an item of its own each time, while its
+ * items clash with the collection's parts kept any other way, another loop's among them.
+ */
+function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly Named[] {
+  const { copy } = naming;
+  const cursor = originOf(copy, call.callee);
+  const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
+  const type = copy.flow.values[call.into]?.type;
+  return iterated?.kind === 'value'
+    ? naming
+        .namesOf(iterated.value)
+        .map((named) => stepped(named, { kind: 'some', item: call.into }, type))
+    : [];
 }
 
 /**

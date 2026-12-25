@@ -21,12 +21,13 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import { type Input, isBehind, rootInput } from '../lifetimes/input.ts';
+import { type Input, isBehind, rootInput, sameInput } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import {
   keptInResultState,
@@ -50,6 +51,11 @@ export type KeptIn =
 export interface KeptValue {
   readonly into: KeptIn;
   readonly value: ValueId;
+  /**
+   * Where a second keep of it is reported, where no expression of the flow gives the value: a
+   * value a closure captured, kept by the call running the closure.
+   */
+  readonly at?: NodeOf<string>;
   /** Whether it is the items `value`, a collection spread, holds that are put in, not `value`. */
   readonly spread?: true;
 }
@@ -127,10 +133,20 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
   const closure = copy.valueCallOf(call);
   if (closure !== undefined) {
     const { summary, captured } = closure;
-    return keptAs(call, {
+    const reading = {
       summary,
-      rootOf: (input) => argumentRootOf(copy, call, input) ?? capturedRootOf(copy, captured, input),
-    });
+      rootOf: (input: Input) =>
+        argumentRootOf(copy, call, input) ?? capturedRootOf(copy, captured, input),
+    };
+    // What it keeps of a value it captured it keeps as what it is passed: in the same holders.
+    const ofCaptures = captured.flatMap((value, index) =>
+      holdersKeptIn(call, { ...reading, kept: (to) => ownCaptureOf(to) === index }).map((into) => ({
+        value,
+        into,
+        at: call.site,
+      })),
+    );
+    return [...keptAs(call, reading), ...ofCaptures];
   }
   const callee = copy.flow.values[call.callee]?.type;
   const places = call.arguments.flatMap((each) => (each.kind === 'place' ? [each.place] : []));
@@ -156,7 +172,8 @@ function keptAs(
     ) {
       return [];
     }
-    return holdersKeptIn(call, { ...reading, parameter }).map((into) => ({
+    const kept = (to: Input) => ownParameterOf(to) === parameter;
+    return holdersKeptIn(call, { ...reading, kept, parameter }).map((into) => ({
       value: argument.value,
       into,
     }));
@@ -201,22 +218,40 @@ function resultKeeps(
   );
 }
 
+/** The capture whose own value `input` is, or a part inside its value, never behind a handle. */
+function ownCaptureOf(input: Input): number | undefined {
+  if (input.kind === 'capture') {
+    return input.index;
+  }
+  return input.kind === 'path' && !isBehind(input) ? ownCaptureOf(input.of) : undefined;
+}
+
 /**
- * The holders `call` keeps what it passes for `parameter` in, as `summary` says: each once, since
- * a summary keeps a value in a holder and in its parts alike.
+ * The holders `call` keeps a value in, as `summary`'s effects whose kept input `kept` accepts say:
+ * each once, since a summary keeps a value in a holder and in its parts alike; never the value's
+ * own input (`parameter`, where it is one), which is no holder beside it.
  */
 function holdersKeptIn(
   call: Calling,
   {
     summary,
+    kept,
     parameter,
     rootOf: rootIn,
-  }: { readonly summary: Summary; readonly parameter: number; readonly rootOf: RootOf },
+  }: {
+    readonly summary: Summary;
+    readonly kept: (to: Input) => boolean;
+    readonly parameter?: number;
+    readonly rootOf: RootOf;
+  },
 ): readonly KeptIn[] {
   const into = new Map<string, KeptIn>();
-  // What a callee keeps of a parameter in that same parameter is no keep beside it.
   const effects = summary.effects.filter(
-    ({ to, from }) => ownParameterOf(to) === parameter && rootParameterOf(from) !== parameter,
+    ({ to, from, inside }) =>
+      kept(to) &&
+      !inside &&
+      (parameter === undefined || rootParameterOf(from) !== parameter) &&
+      !sameInput(rootInput(from), rootInput(to)),
   );
   for (const { from } of effects) {
     const parameterRoot = rootParameterOf(from);
