@@ -48,8 +48,6 @@ import { unreachable } from '../../unreachable.ts';
 import { SequenceMemo, strongly } from '../index.ts';
 import {
   type Entry,
-  type Input,
-  type InputOptions,
   type InputRead,
   isMember,
   isTakeable,
@@ -60,6 +58,7 @@ import {
   type Table,
   type TableOptions,
 } from './entry.ts';
+import type { Input, InputOptions } from './input.ts';
 import {
   newNotesOfReads,
   notesFrom,
