@@ -32,7 +32,7 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { readingOf } from '../../../contexts/body/pass-records.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
+import type { ImplicitRole, ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
@@ -92,6 +92,11 @@ export interface WrittenCall {
 /** A call to resolve, as written. */
 export interface CallRequest {
   readonly site: ResolvedSite;
+  /**
+   * What the call does at `site` where the language makes it (§10.2), which records it as every
+   * implicit call is; none for a call or an operator written.
+   */
+  readonly role?: ImplicitRole | undefined;
   /** The function's name, or the operator, as messages name the call. */
   readonly name: string;
   readonly candidates: readonly Candidate[];
@@ -316,10 +321,11 @@ function completeResolved(
   if (applied === undefined) {
     return errorType;
   }
-  const { site, receiver } = request;
+  const { site, role, receiver } = request;
   const { signature } = applied.application;
   recordChosen(context, {
     site,
+    role,
     arguments: request.arguments,
     application: applied.application,
     instantiation: applied.instantiation,
@@ -376,6 +382,7 @@ export function appliedArgumentOf(
 /** A chosen function, instantiated, at the site calling it. */
 interface Chosen {
   readonly site: ResolvedSite;
+  readonly role: ImplicitRole | undefined;
   /** What the call passes, numbered as its binding numbers them. */
   readonly arguments: readonly WrittenArgument[];
   readonly application: Application;
@@ -390,10 +397,15 @@ interface Chosen {
  * is (rules/disposal/disposal.ts).
  */
 function recordChosen(context: BodyContext, chosen: Chosen): void {
-  const { site, application, instantiation, receiver } = chosen;
+  const { site, role, application, instantiation, receiver } = chosen;
   const frame = context.functions.current;
   const call = judgedCall(context, { at: site.span, frame, application, instantiation });
-  context.calls.record(site, receiver === undefined ? call : { ...call, receiver });
+  const recorded = receiver === undefined ? call : { ...call, receiver };
+  if (role === undefined) {
+    context.calls.record(site, recorded);
+  } else {
+    context.implicit.record(site, role, recorded);
+  }
   fillCalleeContext(context, {
     site,
     span: site.span,

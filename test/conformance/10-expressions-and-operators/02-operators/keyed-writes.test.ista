@@ -54,6 +54,7 @@ fn keyedWrites() -> Array<Test>: [
   test("write a container taken by &", byReference)
   test("forget what was known of a container they change", forgets)
   test("compute the value, then write", order)
+  test("give the function the value chooses its context", provided)
 ]
 
 fn _patched(set: fn(Patch<User>)) -> Array<String>:
@@ -209,3 +210,25 @@ fn order():
   row.a = seen(log, "value", 2)
   row.a += seen(log, "more", row.a)
   assertEq((row.a, log->ran), (4, ["value", "more"]))
+
+struct Told { by: String }
+struct Notes { last: String }
+
+fn op_setIndex<K in "a" | "b">(self: &Notes, key: K, value: Int) using{ who: String }:
+  self.last = `${who}: ${key} = ${value}`
+
+fn op_setIndex<K in "a" | "b">(self: &Notes, key: K, value: Told) using{ who: String }:
+  self.last = `${who}: ${key} by ${value.by}`
+
+fn _noted() using{ who: String } -> (String, String):
+  let notes = Notes{last: ""}
+  notes.a = 1
+  const first = notes.last
+  notes["b"] = Told{by: "x"}
+  (first, notes.last)
+
+fn provided():
+  assertEq(
+    Using{who: "me"} { _noted() }
+    ("me: a = 1", "me: b by x")
+  )

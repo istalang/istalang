@@ -86,7 +86,7 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   });
   const [single] = targets;
   if (more.length === 0 && single?.kind === 'undecided') {
-    writeByCall(context, node, single.element);
+    writeByCall(context, node, single);
     return;
   }
   const type = assignedValue(context, node.value, targets);

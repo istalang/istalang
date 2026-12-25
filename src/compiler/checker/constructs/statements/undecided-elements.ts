@@ -5,7 +5,9 @@
  * - An assignment to one alone is the call it stands for, `op_setIndex(x, "k", v)`: its value is an
  *   argument like any overloaded call's, so whatever a call takes there (`[]`, a `struct{…}`, a
  *   branching value) it takes. Rejected: guiding the value by the union of what the functions take,
- *   which types `if flag: 1 else: 2` as that union, and so as a value for none of them.
+ *   which types `if flag: 1 else: 2` as that union, and so as a value for none of them. The call is
+ *   recorded where every element's writing is, as the element's `write`, and the assignment's one
+ *   part is its value, which being an argument fitted already.
  * - One a value taken apart goes to in part, `(x.a, x.b) = pair`, has no argument written, so it is
  *   chosen by the part's type.
  */
@@ -31,8 +33,15 @@ import { writtenLiteral } from '../../types/written/written-literals.ts';
 import { writtenArgument } from '../expressions/calls/call-arguments.ts';
 import { stoppedOperation } from '../expressions/stopped-operations.ts';
 
-/** Checks `node`, `x.k = v` or `x[k] = v` writing `element` alone, as the call it stands for. */
-export function writeByCall(context: BodyContext, node: Assignment, element: EndElement): void {
+/**
+ * Checks `node`, `x.k = v` or `x[k] = v`, writing `element`, its one target `written`, alone, as the
+ * call it stands for.
+ */
+export function writeByCall(
+  context: BodyContext,
+  node: Assignment,
+  { node: written, element }: { readonly node: Expression; readonly element: EndElement },
+): void {
   const { container, key } = element;
   const { target } = element.node;
   const keyNode = element.node.kind === 'Index' ? element.node.index : element.node.member;
@@ -49,7 +58,8 @@ export function writeByCall(context: BodyContext, node: Assignment, element: End
       return stopped;
     }
     return resolveCall(context, {
-      site: node,
+      site: element.node,
+      role: 'write',
       name: operatorFunctions.setIndex,
       candidates: topLevelCandidates(context.checker, context.module, operatorFunctions.setIndex, [
         container,
@@ -71,7 +81,12 @@ export function writeByCall(context: BodyContext, node: Assignment, element: End
       hint: () => refusedValue(context, element, value, node.value.span),
     });
   });
-  runsAtOnce(context, context.calls.of(node), node.span);
+  const call = context.implicit.of(element.node, 'write');
+  if (call !== undefined) {
+    const type = context.typeOf(node.value);
+    context.variables.recordAssigned(node, [{ target: written, path: [], type, fits: [] }]);
+  }
+  runsAtOnce(context, call, element.node.span);
   context.narrowing.changedWithin(element.node);
 }
 
