@@ -2,7 +2,7 @@
 description: review of cleanup fork c3 (type-conditions, audit D and C#8) — verdict, findings and skip assessment; read before landing tc-c3
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [review, type-conditions, cleanup]

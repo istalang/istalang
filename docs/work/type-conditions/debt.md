@@ -2,7 +2,7 @@
 description: type-conditions debt pass — the feature's open tracker rows split into forks d1–d3, with examiners; read before working on or reviewing a debt fork
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [type-conditions, debt, tracker]

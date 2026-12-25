@@ -2,7 +2,7 @@
 description: cold review of type-conditions phase 3c (answers carry what callers need), diff 05f5dcb78..838391c52; read before fixing 3c or forking phase 4
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, review, phase-3c]

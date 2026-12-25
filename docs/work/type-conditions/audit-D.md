@@ -2,7 +2,7 @@
 description: type-conditions quality audit part D — simplification findings in src outside compiler/checker (parser, syntax, binder, lowering, formatter, editor, cli); read before a cleanup pass on proposal 22's non-checker code
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [audit, type-conditions, simplification]

@@ -2,7 +2,7 @@
 description: cleanup audit A of type conditions (proposal 22) — what in src/compiler/checker/types/ the branch adds or changes can shrink, merge or go; read before a cleanup fork on checker types
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [type-conditions, audit, cleanup, proposal-22]

@@ -727,7 +727,7 @@
 - unlabelledText(type: RecursiveType): string — prints an unlabelled recursive node as its body with `…` on cycle
 - ownerText(type: Type): string — parenthesizes union, function, or `any` types before `.` or `[`
 - writtenAndNamedText(type: Type): string — formats `written = named` when `type` carries an `alias` spelling; [exp]; callers: 1 outside folder
-- typeText(given: Type): string — formats `given` as Istalang source text; [exp]; callers: 75 outside folder
+- typeText(given: Type): string — formats `given` as Ista source text; [exp]; callers: 75 outside folder
 - functionTypeParts(type: FunctionType) — splits function text into `{ head, parameters, tail }` for signature help; [exp]; callers: 1 outside folder
 - fnParts(type: FunctionType): { head: string; parameters: readonly string[]; tail: string } — formats `Fn<...>` when mark or send is a variable
 - ownFutureValue(type: FunctionType): Type | undefined — unwraps `Future<V, K>` result when `K` matches `type.mark`

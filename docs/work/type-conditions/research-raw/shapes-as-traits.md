@@ -2,7 +2,7 @@
 description: consequences of a model that merges struct constraints (shapes) into traits — braces as an anonymous trait with stored-field, get, fn, static and associated-type members — across coherence, identity, any, derived traits, kinds, the checker's split, migration, unions/Never/type match/keyof; three alternatives and peers; evidence only, no decision; input for proposal 22 (type conditions)
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [research, spec, traits, structs, shapes, type-conditions]
@@ -215,7 +215,7 @@ Points that hold whatever the choice:
 | **Scala** | structural refinements `{ def size: Int }`, also `Foo { val x: Int }` | yes: `val` (a stable member) and `def` | `val` vs `def` is the closest peer to stored vs `get`, but both are members, never storage layout | n/a: members are on the value; Scala 2 via reflection, Scala 3 via `Selectable` | Structural refinements are slow or opt-in; given instances (type classes) stay named |
 | **OCaml** | object types `< size : int; .. >` (row variable), identity structural; class types are named abbreviations | no: instance variables never appear in types, methods only | n/a | methods live in the object | Records stay a separate nominal form: OCaml keeps "records" and "object interfaces" apart (alternative A's split) |
 | **Swift** | no anonymous protocols; compositions `P & Q` only | property requirements `var x: Int { get }` / `{ get set }` | `{ get }` met by stored or computed, `{ get set }` not by `let` or read-only computed; no way to require **storage** | extensions anywhere, but conformance is declared (`extension T: P`) and must be unique per program | Swift's `{ get }` is the model's `get`; Swift has no stored-only requirement and no `keyof` over protocol members |
-| **Rust** | none; `impl Trait` is anonymous use of a named trait; `Fn` sugar is the only inline bound | no (fields-in-traits RFC 1546 postponed) | n/a | orphan rule: the trait's or the type's crate | Istalang's coherence rule cites it (candidates.ts:24) |
+| **Rust** | none; `impl Trait` is anonymous use of a named trait; `Fn` sugar is the only inline bound | no (fields-in-traits RFC 1546 postponed) | n/a | orphan rule: the trait's or the type's crate | Ista's coherence rule cites it (candidates.ts:24) |
 
 Pattern across peers:
 - Languages that **merged** constraints into one anonymous, structural form (TypeScript, Go) either have no storage operations over the members (TS has `keyof` but no stored/provided split, so layout is never exposed) or **exclude fields** from the merged form (Go).

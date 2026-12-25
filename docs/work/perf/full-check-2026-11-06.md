@@ -2,7 +2,7 @@
 description: cold end-to-end compile profile (scan, parse, bind, check, lower) of the form builder and std tests at f999c924, after P22–P24 — phase times, subsystem shares, call counts against distinct keys, and ranked root fixes (tracker P22, P25, P32–P37); read before optimizing the full-check or lowering path
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-06
 last_updated: 2026-11-06
 tags: [performance, profiling, checker, lowering]

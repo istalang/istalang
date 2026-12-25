@@ -2,7 +2,7 @@
 description: fifth cold review of proposal 22 (type conditions), after the round-4 fixes (bare form reads parameters, `let` decided by use, formatter over resolved names) — soundness, consistency and completeness against the spec and the round-4 findings; read before revising proposal 22 again or writing its plan
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, type-match]

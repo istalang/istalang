@@ -2,7 +2,7 @@
 description: WIP phase briefs and integration checks for P12 products, packs, brackets and pattern refinement. Read beside the variadic tuple plan.
 owner: compiler
 status: draft
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-11-23
 tags: [proposal-12, variadic-tuples, verification]

@@ -2,7 +2,7 @@
 description: cross-area DRY, dead-code, feature-reduction and .ista-first audit at main @ 98218a1a, ranked by why changes touch many places — read before refactoring or planning debt paydown
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-13
 last_updated: 2026-11-13
 tags: [audit, dry-review, reduction, dead-code, ista-first, generality]

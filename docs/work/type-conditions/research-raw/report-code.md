@@ -2,7 +2,7 @@
 description: compiler and corpus inventory of type conditions (is Trait, is struct, in U, infer is, associated bounds, packs, type match cases) on main — pipeline, representation, checking, duplication, counts, struct-constraint use, marks inventory check, value-level is
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-02
 last_updated: 2026-12-02
 tags: [type-conditions, research, checker, parser, binder, constraints, marks, corpus]

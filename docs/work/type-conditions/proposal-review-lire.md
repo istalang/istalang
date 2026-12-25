@@ -2,7 +2,7 @@
 description: cold review of proposal 22 (type conditions) at bfd3cc9a6 — newcomer intuitiveness (TypeScript, Kotlin, Swift, Rust), consistency, one-way-per-problem and DRY across the proposal and the spec as it would read once applied; findings ranked by severity, root causes; read before revising proposal 22 again or writing its spec changes
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, shapes, language, spec]
@@ -158,7 +158,7 @@ error is about.
 
 ## Intuitiveness, for a newcomer
 
-Predicted readings where Istalang differs from the developer's home language. Every one of these is
+Predicted readings where Ista differs from the developer's home language. Every one of these is
 decided, and each has a diagnostic or hint. Listed so the spec's examples lead with them:
 
 | Writes | Expects (from) | Gets | Mitigation |

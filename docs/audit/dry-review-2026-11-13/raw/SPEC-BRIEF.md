@@ -1,6 +1,6 @@
 # Feature-reduction research (spec level)
 
-Repo: /Users/arash/Projects/istalang. You are a RESEARCH agent: change NO repository file; write only /private/tmp/claude-501/-Users-arash-Projects-istalang/d5ffc111-a5d9-4c10-86d7-e57ade604cf2/scratchpad/dry/spec-features.md.
+Repo: /Users/arash/Projects/istalang. You are a RESEARCH agent: change NO repository file; write only /private/tmp/claude-501/-Users-arash-Projects-ista/d5ffc111-a5d9-4c10-86d7-e57ade604cf2/scratchpad/dry/spec-features.md.
 Read docs/spec.md fully, docs/guide.md, docs/arch/architecture.md, docs/arch/definition.md, docs/arch/boundary.md,
 and every non-test std module src/stdlib/**/*.ista (not *.test.ista).
 

@@ -2,7 +2,7 @@
 description: phase 4b scout report, checker: trait identity, any(), witness results, object safety, getters — read before implementing converted traits or changing trait identity
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, research, traits]
@@ -10,7 +10,7 @@ tags: [type-conditions, research, traits]
 
 ## Brief
 
-Why: I'm implementing "converted traits" in the Istalang compiler (repo /Users/arash/Projects/istalang/.claude/worktrees/tc-phase4, TypeScript). Today a trait bound `TraitBound { trait: TraitDeclaration; arguments }` (src/compiler/checker/types/type/index.ts) always names a declared `trait`. I must add a second variant: a trait converted from a struct type or a shape (no declaration; its requirements are only getters `fn get x(self: Self) -> U`, one per field; keyed by the shape's key), so `any(Point)` holds any type with `.x`/`.y`. To plan that I need a precise map of everything that reads a TraitBound's declaration. Return evidence (paths with line numbers, short quotes, signatures), not conclusions; say "not found" explicitly.
+Why: I'm implementing "converted traits" in the Ista compiler (repo /Users/arash/Projects/istalang/.claude/worktrees/tc-phase4, TypeScript). Today a trait bound `TraitBound { trait: TraitDeclaration; arguments }` (src/compiler/checker/types/type/index.ts) always names a declared `trait`. I must add a second variant: a trait converted from a struct type or a shape (no declaration; its requirements are only getters `fn get x(self: Self) -> U`, one per field; keyed by the shape's key), so `any(Point)` holds any type with `.x`/`.y`. To plan that I need a precise map of everything that reads a TraitBound's declaration. Return evidence (paths with line numbers, short quotes, signatures), not conclusions; say "not found" explicitly.
 
 Map, under src/compiler/checker and src/compiler/syntax:
 1. Every read of `TraitBound.trait` / `constraint.trait` / `bound.trait` (and of a `TraitDeclaration` reached from a bound) outside types/traits/trait-record.ts: group by what is read (name, typeParameters, members/body, span, module/home via bindings, identity as a map key, `Self` key in ParameterKey, variance of the trait's parameters, defaults). For each group list the files. Note which go through a helper (e.g. a `traitName`, `moduleOf`) vs reading the node directly.

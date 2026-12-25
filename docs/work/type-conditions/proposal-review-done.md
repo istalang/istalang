@@ -2,7 +2,7 @@
 description: cold review of proposal 22 (type conditions) at c6077a927 (three kinds, shapes stored-only, traits require getters) — newcomer intuitiveness (TypeScript, Kotlin, Swift, Rust), consistency, one-way-per-problem and DRY across the proposal and the spec as it would read once applied, including sections the proposal doesn't list; read before revising proposal 22 again or writing its spec changes
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, shapes, language, spec]

@@ -1,7 +1,7 @@
 # Brief: spec inventory of type conditions
 
 Why: proposal 22 (docs/proposals/done/22-type-conditions.md, not written yet) designs one consistent set of
-type conditions for Istalang, starting from a new subtype bound `T extends U` ("any type fitting U").
+type conditions for Ista, starting from a new subtype bound `T extends U` ("any type fitting U").
 The design must be available the same way everywhere a type condition appears and must be sound. The
 author needs every place the spec states, tests or binds a type condition, with its exceptions.
 
@@ -28,5 +28,5 @@ Report, as evidence (file + heading, short verbatim quote), never as design advi
 
 Write your full report to
 docs/work/type-conditions/research-raw/report-spec.md (front-matter: description, owner: tech-lead,
-status: active, applies_to: istalang, last_verified/last_updated: 2026-12-02, tags) and return a
+status: active, applies_to: ista, last_verified/last_updated: 2026-12-02, tags) and return a
 10-line summary. Do not edit anything else.

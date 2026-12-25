@@ -2,7 +2,7 @@
 description: how to profile the toolchain — which script under scripts/profile/ answers which question (cold compile phases, whole-check hot spots, exact call counts, allocations, toolchain-wide shares) and how to trace a cost to its caller; read before any performance work or before writing a new profiling harness
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-17
 last_updated: 2026-12-21
 tags: [performance, profiling, tooling]

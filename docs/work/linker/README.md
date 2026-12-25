@@ -2,7 +2,7 @@
 description: ways to run a Definition beyond today's JavaScript backend (codegen) — a native interpreter and a native binary — with what each gains, the use cases each enables and what each changes in our code and design, plus why durability is snapshots and not memory dumps; read before proposing a new runtime target or changing how the runtime runs code
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-06
 last_updated: 2026-12-06
 tags: [runtime, executors, definition, durability, performance, ideas]
@@ -32,7 +32,7 @@ Keep these, and a snapshot one executor commits is one any other resumes.
 
 A Go or Rust binary can checkpoint its whole process (CRIU-style) and restore it later. A dump saves a process. A snapshot saves the program's state, in a form the language defines.
 
-| Concern | Process memory dump | Istalang snapshot |
+| Concern | Process memory dump | Ista snapshot |
 | --- | --- | --- |
 | Resuming elsewhere | Needs the same binary, OS, kernel features and CPU architecture; a rebuilt binary can't read an old dump | Canonical JSON pinned to a Definition by hash; any runtime resumes it, and old instances finish on their own code after a deploy |
 | When state is saved | Any moment: mid-syscall, mid-write, holding a lock | Only at commit points; a crash between them re-runs the segment from the last commit |

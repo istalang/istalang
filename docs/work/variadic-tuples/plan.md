@@ -2,7 +2,7 @@
 description: WIP standalone P12 implementation phases, acceptance criteria and dependencies. Read before finalizing the variadic tuple plan.
 owner: compiler
 status: draft
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-11-23
 tags: [proposal-12, variadic-tuples, planning]

@@ -8,7 +8,7 @@ The shop's migration is written by it, and its `main` calls `requireMigrated` fi
 migrated, on one store.
 
 DEVIATED:
-- The externs are three: list a folder, write a module (laid out by `istalang/formatter`), print. Nothing reads a file: `all.ista` is written anew
+- The externs are three: list a folder, write a module (laid out by `ista/formatter`), print. Nothing reads a file: `all.ista` is written anew
   from the migrations the program has. design.md §1 (`files.ts`) and §7 ("read a text file, write one, list a folder") still say reading; yours.
 - A change of a table's primary key is refused, no operation making one: design.md §7 doesn't list it.
 - `--baseline` records the library's own migrations only where its tables are there, as they should be; where none is, the next `apply` makes them,

@@ -2,7 +2,7 @@
 description: inconsistencies in proposals 6 (familiar forms), 12 (variadic tuples) and 18 (packages) against the spec, the implementation and each other, to fix before implementing them; § numbers are the spec's after its 2026-11-19 reorganization; traps are out of scope
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-19
 tags: [review, proposals, spec]

@@ -2,7 +2,7 @@
 description: phase 4b scout report, lowering, Definition and codegen: any layout, trait keys, result conversion — read before implementing converted traits or changing trait identity
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, research, traits]
@@ -10,7 +10,7 @@ tags: [type-conditions, research, traits]
 
 ## Brief
 
-Why: I'm implementing "converted traits" in the Istalang compiler (repo /Users/arash/Projects/istalang/.claude/worktrees/tc-phase4, TypeScript). A trait bound will gain a variant with no declaration: a trait converted from a struct type or shape, whose only requirements are getters (`.x` read), keyed by the shape's key, e.g. `any(Point)` holding a `Point3` and reading `.x`. Its witnesses are either a stored field read or a getter call (`Witness = call | field`, already exists). I need to know what lowering, the Definition and codegen assume about a trait, so the new variant flows through. Return evidence (paths with line numbers, short quotes, signatures), not conclusions; say "not found" explicitly.
+Why: I'm implementing "converted traits" in the Ista compiler (repo /Users/arash/Projects/istalang/.claude/worktrees/tc-phase4, TypeScript). A trait bound will gain a variant with no declaration: a trait converted from a struct type or shape, whose only requirements are getters (`.x` read), keyed by the shape's key, e.g. `any(Point)` holding a `Point3` and reading `.x`. Its witnesses are either a stored field read or a getter call (`Witness = call | field`, already exists). I need to know what lowering, the Definition and codegen assume about a trait, so the new variant flows through. Return evidence (paths with line numbers, short quotes, signatures), not conclusions; say "not found" explicitly.
 
 Map, under src/compiler/lowering, src/definition, src/codegen, src/runtime and docs/arch/definition.md:
 1. How an `any(…)` value (trait object) is laid out and lowered: where a value is boxed into an `any` type (search `fitted`, `anyField`, `MetField`, `readMetField`, trait object, vtable/witness table), and how a call or a field read through `any` dispatches.

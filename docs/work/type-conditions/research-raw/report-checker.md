@@ -2,7 +2,7 @@
 description: checker seams for proposal 22 (type conditions) on main — trait fields and getter witnesses, any(Trait) scheme, every satisfaction check with inputs/callers/representation, inference bound collection and rule 4, type match matching and infer constraints, the "shape" rename blast radius, how struct constraints and traits are keyed; evidence only, input for the type-conditions plan's phasing
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [type-conditions, research, checker, traits, getters, any, conformance, inference, type-match, shapes, rename, identity]

@@ -2,7 +2,7 @@
 description: scope and acceptance criteria of each type-conditions phase (proposal 22, phases 1–7) — read before implementing, examining or reviewing a phase
 owner: tech-lead
 status: draft
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [type-conditions, plan, phases, proposal-22]

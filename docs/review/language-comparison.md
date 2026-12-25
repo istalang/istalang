@@ -1,14 +1,14 @@
 ---
-description: Istalang compared with TypeScript, Rust and Go, feature by feature, plus measured codebase size, test ratio, duplication and file-cap results, with the commands that reproduce them — read before judging scope, planning type-system work, or refreshing these numbers
+description: Ista compared with TypeScript, Rust and Go, feature by feature, plus measured codebase size, test ratio, duplication and file-cap results, with the commands that reproduce them — read before judging scope, planning type-system work, or refreshing these numbers
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-05
 last_updated: 2026-11-05
 tags: [review, language, comparison, metrics, duplication]
 ---
 
-# Istalang compared with TypeScript, Rust and Go
+# Ista compared with TypeScript, Rust and Go
 
 Measured on branch `p4-computed` at `cfd9b3c2`, whose `docs/spec.md` includes proposals 1–4: type names, structural types, union types and computed types. Section numbers refer to that spec.
 
@@ -18,7 +18,7 @@ Measured on branch `p4-computed` at `cfd9b3c2`, whose `docs/spec.md` includes pr
 
 ### Types
 
-| Feature | Istalang | TypeScript | Rust | Go |
+| Feature | Ista | TypeScript | Rust | Go |
 | --- | --- | --- | --- | --- |
 | Tagged sum types | `enum`, variants with fields (§3.11) | discriminated unions by convention | `enum` | — |
 | Exhaustive matching | built in; reports examples of missing cases and warns about unreachable ones (§3.11) | only indirectly, e.g. assigning the leftover to `never` | built in | — |
@@ -38,7 +38,7 @@ Measured on branch `p4-computed` at `cfd9b3c2`, whose `docs/spec.md` includes pr
 
 ### Abstraction
 
-| Feature | Istalang | TypeScript | Rust | Go |
+| Feature | Ista | TypeScript | Rust | Go |
 | --- | --- | --- | --- | --- |
 | Conformance | structural: a type meets a trait when the functions exist; no `impl` blocks (§3.10) | structural | nominal `impl` | structural, methods only |
 | Coherence | functions must be declared beside the type or the trait (§3.10) | n/a | orphan rule (same idea) | n/a |
@@ -59,7 +59,7 @@ Measured on branch `p4-computed` at `cfd9b3c2`, whose `docs/spec.md` includes pr
 
 ### Memory and execution
 
-| Feature | Istalang | TypeScript | Rust | Go |
+| Feature | Ista | TypeScript | Rust | Go |
 | --- | --- | --- | --- | --- |
 | Memory model | values are copied; `&` only on parameters, never stored (§3.7); shared structs for identity (§3.18) | GC references | ownership and lifetimes | GC and pointers |
 | Releasing resources | holder-based, deterministic at block end; `drop`, `defer` (§7) | `using` (TS 5.2) | `Drop` | `defer` |
@@ -71,7 +71,7 @@ Measured on branch `p4-computed` at `cfd9b3c2`, whose `docs/spec.md` includes pr
 
 ## What follows from the tables
 
-- **Two families of type features.** Istalang has TypeScript's type computation (literal and union types, `keyof`, indexed access, mapped types, conditional types with `infer`). It also has Rust's nominal ADTs and traits (associated types, static requirements, coherence, one copy per instantiation). TypeScript has only the first family, Rust only the second, and Go neither. The checker implements both, which fits it being the largest folder (38% of `src`, below).
+- **Two families of type features.** Ista has TypeScript's type computation (literal and union types, `keyof`, indexed access, mapped types, conditional types with `infer`). It also has Rust's nominal ADTs and traits (associated types, static requirements, coherence, one copy per instantiation). TypeScript has only the first family, Rust only the second, and Go neither. The checker implements both, which fits it being the largest folder (38% of `src`, below).
 - **Missing compared with at least one of the three:** template literal types, intersection types, key remapping and modifiers in mapped types, narrowing by control flow, type predicates (TypeScript); associated types with type parameters, const generics, macros, ownership and lifetimes, parallelism (Rust); reflection and parallel goroutines (Go). §14 defers the first three type-system items it names (associated types with type parameters, mapped-type modifiers, type predicates); the rest are absent by design.
 - **Not found in any of the three:** durable execution at `await`, deterministic segments, holder-based disposal as language rules, revertible sends, instantiation per union member (`S in U`), and code checked once per field without macros.
 
@@ -97,7 +97,7 @@ Measured on branch `p4-computed` at `cfd9b3c2`, whose `docs/spec.md` includes pr
 | `src/cli/` | 1,073 |
 | the rest | 2,393 |
 
-- **Standard library in Istalang:** 3,778 lines of `.ista` under `src/`.
+- **Standard library in Ista:** 3,778 lines of `.ista` under `src/`.
 - **Tests:** 220 test files in `src/` with 28,981 lines, plus 14,999 lines of `.ts` and `.ista` in `test/`. Together that is 0.54 times the source.
 - **Spec:** 1,838 lines, 36,025 words.
 - **The 400-line cap:** 4 files exceed it: `src/compiler/parser/parser.ts` (422), `src/compiler/checker/constructs/patterns/matching.ts` (413), `src/compiler/checker/body-checker.ts` (404), `src/runtime/scheduler/segment/index.ts` (402).
@@ -131,8 +131,8 @@ Measured with jscpd 4 over `src/**/*.ts`, without `*.test.ts` and `*.test-kit.ts
 
 What these figures support:
 
-- Istalang's checker, 30,638 lines in 203 files, is smaller than TypeScript's `checker.ts` alone.
-- TypeScript's checker also covers JavaScript's semantics, which Istalang lacks: classes, inheritance, JSX, narrowing by control flow and declaration files. So the two sizes don't divide into a size per feature; that needs a count per feature.
+- Ista's checker, 30,638 lines in 203 files, is smaller than TypeScript's `checker.ts` alone.
+- TypeScript's checker also covers JavaScript's semantics, which Ista lacks: classes, inheritance, JSX, narrowing by control flow and declaration files. So the two sizes don't divide into a size per feature; that needs a count per feature.
 - The rustc figures are six years old and count different scopes. They show only that rustc was already 4.7 times the size of all of `src/` here in 2020.
 
 ## Reproducing

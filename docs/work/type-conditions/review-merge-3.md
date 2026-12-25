@@ -2,7 +2,7 @@
 description: merge review part 3 of 4 for type-conditions (proposal 22) — checker outside types/ and resolution/, binder, parser, syntax; read before acting on its findings
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [type-conditions, review, merge, proposal-22]

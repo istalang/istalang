@@ -2,7 +2,7 @@
 description: cold review of the type-conditions condition model after its structural phases (b6a1ddaab..f1b81a4dc, src non-test), ranked by lines saved and risk; read before phase 4 forks or before shrinking the model
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, review, condition-model]

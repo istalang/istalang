@@ -557,7 +557,7 @@
 - literalShape(node) — builds a `nullaryShape` for a boolean, string, or signed number literal; [exp]; callers: 1 outside folder
 - literalKey(node) — returns the constructor key string for a literal expression `node`
 - literalValueKey(value) — formats a `LiteralValue` into its constructor key string
-- witnessText(checker, shape, type) — formats a missing `WitnessShape` as an Istalang pattern string; [exp]; callers: 1 outside folder
+- witnessText(checker, shape, type) — formats a missing `WitnessShape` as an Ista pattern string; [exp]; callers: 1 outside folder
 - structWitness(name, fields, parts) — formats a missing struct witness (`Name{…}` or `Name{f is p}`)
 - variantWitness(name, fields, parts) — formats a missing variant call pattern witness (`Name(…)` or `Name(f: p, ...)`)
 - arrayWitness(checker, shape, items) — formats a missing array witness (`[_, ..._]`)

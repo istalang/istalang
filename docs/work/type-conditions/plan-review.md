@@ -2,7 +2,7 @@
 description: cold review of proposal 22 (type conditions) and its plan (plan.md, phases.md, contract.md) against the spec and the code on main — read before revising the plan or forking phase 1
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [type-conditions, review, plan, proposal-22]

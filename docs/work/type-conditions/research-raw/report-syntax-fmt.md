@@ -2,7 +2,7 @@
 description: evidence for sizing proposal 22's syntax and formatter work — formatter printer tables, comment placement and test style; the checker→formatter facts seam (formattingOf, formatCheckedModule); condition printing in messages and hover; how braces, `struct`, contextual words and declarations parse; editor/LSP and VS Code grammar dependents; how spec examples are tested
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [type-conditions, research, parser, formatter, editor, lsp, spec-examples]

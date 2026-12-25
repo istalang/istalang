@@ -2,7 +2,7 @@
 description: prioritized refactoring and generalization plan from code reviews
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-10-26
 last_updated: 2026-10-27
 tags: [review, architecture, refactoring, plan]
