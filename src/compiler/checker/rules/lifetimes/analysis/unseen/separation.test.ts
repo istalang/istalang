@@ -29,7 +29,9 @@ const staleField = [
 
 /**
  * A callee writing what one plain function parameter gave after running another, which a relay
- * wraps in a closure of its own so nothing replays it, and a caller handing both one shelf.
+ * hands on as one of two closures, which one a test decides, so nothing replays it (one closure
+ * calling it, or one read back out of a struct, would be seen through), and a caller handing both
+ * one shelf.
  */
 const plainFunctionsSharing = [
   'shared struct Lease { n: Int }',
@@ -39,7 +41,10 @@ const plainFunctionsSharing = [
   '  const shelf = g()',
   '  _ = f()',
   '  y->next = shelf->item',
-  'ista fn relay(f: ista fn() -> Int, g: ista fn() -> Shelf, y: Link): stale(ista fn(): f(), g, y)',
+  'ista fn relay(f: ista fn() -> Int, g: ista fn() -> Shelf, y: Link):',
+  '  let run = ista fn(): f()',
+  '  if y->next == none: run = ista fn(): f() + 1',
+  '  stale(run, g, y)',
   'ista fn subject():',
   '  const y = new Link{lease: new Lease{n: 5}}',
   '  const w = new Link{next: y}',

@@ -35,6 +35,7 @@ import {
   type Input,
   type InvokedInput,
   invokedKey,
+  isFunctionValueInput,
   rootInput,
   sameInput,
 } from '../input.ts';
@@ -85,6 +86,13 @@ export interface Summary {
   readonly reassigns: readonly Input[];
   /** The inputs the unseen code it runs may reach. */
   readonly access: readonly Input[];
+  /**
+   * Those of `access` the unseen code may come to hold: all but the ones every such code was only
+   * given to read, a plain parameter's argument. A parameter's own words say it for a function; a
+   * closure's captures have none, so a caller applying its summary reads it here: a capture its
+   * body only passes to plain parameters stays its maker's.
+   */
+  readonly holdable: readonly Input[];
   /**
    * What it puts into an `any` whose witnesses only its instantiation names: each call
    * instantiating it checks them, or lifts them to its own callers (dispatch.ts).
@@ -212,13 +220,15 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
     }),
 };
 
-/** An invoked function input as `mapping` takes it: a parameter to the one it maps to, if any. */
+/** An invoked function input as `mapping` takes it: a function value to the one it maps to, if any. */
 function mappedInvoked(of: InvokedInput, mapping: SummaryMapping): InvokedInput | undefined {
   if (of.kind === 'witness') {
     return of;
   }
   const mapped = mapping.input(of);
-  return mapped?.kind === 'parameter' ? { kind: 'parameter', index: mapped.index } : undefined;
+  return mapped !== undefined && isFunctionValueInput(mapped)
+    ? { kind: mapped.kind, index: mapped.index }
+    : undefined;
 }
 
 /** `invocations`, one per input, each argument what any of them gives there. */
@@ -244,6 +254,7 @@ const summaryFields: { readonly [Field in keyof Summary]: SummaryField<Summary[F
   calls: inputsField,
   reassigns: inputsField,
   access: inputsField,
+  holdable: inputsField,
   effects: listField<Effect>(effectKey, (effect, mapping) => {
     const from = mapping.input(effect.from);
     const to = mapping.input(effect.to);

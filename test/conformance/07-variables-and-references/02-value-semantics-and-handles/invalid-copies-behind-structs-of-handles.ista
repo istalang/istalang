@@ -1,4 +1,3 @@
-#@ known-bug: B919
 # A value read out of a handle's state is a second holder of it (§7.2), which code running meanwhile
 # may copy, whether the reader was given the handle itself or a struct holding it.
 
@@ -22,6 +21,6 @@ fn heldFromAHandle(b: Box, hook: Hook) -> Int:
 
 fn heldFromAStruct(w: Wrapped, hook: Hook) -> Int:
   const o = ofWrapped(w)
-  #~?^ 5230 `ofWrapped(w)`
+  #~^ 5230 `ofWrapped(w)`
   (hook->run)()
   o.lines.length()

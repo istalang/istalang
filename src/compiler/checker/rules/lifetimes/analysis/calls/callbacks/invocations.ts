@@ -5,7 +5,8 @@
  * (`Invocation`); a caller knowing what stands for that input substitutes it there
  * (substituted-invocations.ts).
  *
- * - **Function inputs** are its function parameters and its witnesses: a requirement called on one
+ * - **Function inputs** are its function parameters, the functions a closure captured and its
+ *   witnesses: a requirement called on one
  *   of its own type parameters (`op_compare(a, b)` under `T: Comparable`) runs whatever witness
  *   each instantiation gives, so it is a parameter only the call instantiating it passes. One rule
  *   for both: the witness's result, writes and openings reach the caller as a lambda's do.
@@ -24,25 +25,31 @@ import type { RequirementCall } from '../../../../../surface/calls/resolved-call
 import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
 import { argumentTaking } from '../../../../../types/type/functions/argument-taking.ts';
 import type { Type } from '../../../../../types/type/index.ts';
-import { type InvokedInput, inputKey, invokedKey, type WitnessInput } from '../../../input.ts';
+import {
+  type FunctionValueInput,
+  type InvokedInput,
+  inputKey,
+  invokedKey,
+  type WitnessInput,
+} from '../../../input.ts';
 import { joinedArgument } from '../../../summaries/given-value.ts';
 import type { Invocation } from '../../../summaries/summary-items.ts';
 import { nodesAreValues } from '../../../type-facts/reach.ts';
-import { resultRelations } from '../../callers/summarize.ts';
+import { resultRelations } from '../../callers/result-relations.ts';
 import { type At, functionBindings, nodesGiven } from '../../state/bindings.ts';
 import type { NodeId } from '../../state/node-numbering.ts';
 import { cellMayChange } from '../../state/value-change.ts';
 import { heldByWords, noteUnseenOpenings, relateByTypes } from '../../unseen/index.ts';
-import { type GivenArgument, runGiven, unseenGiven } from '../unseen-given.ts';
+import { type GivenArgument, runGiven, type UnseenGiven, unseenGiven } from '../unseen-given.ts';
 
 /**
- * A call of the function parameter at `index`: noted with how its arguments relate to the
+ * A call of the function value `of` this body was given: noted with how its arguments relate to the
  * function's inputs, the paths it may change ended, and its result the invocation input.
  */
-export function invokedParameter(
+export function invokedValue(
   at: At,
   { into, callee, arguments: args }: OperationOf<'callValue'>,
-  index: number,
+  of: FunctionValueInput,
 ): void {
   at.analysis.calledInput(at.state, callee);
   const calleeType = at.analysis.nodes.typeOf(callee);
@@ -51,7 +58,7 @@ export function invokedParameter(
     at,
     {
       into,
-      of: { kind: 'parameter', index },
+      of,
       type: resultOf(calleeType),
       called: callee,
       confined: false,
@@ -127,7 +134,7 @@ function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): 
   // A value of this body's own no caller sees: what it passed may keep or change it unseen.
   const substituted = !given.flat().some((node) => relatesToNoInput(at, node));
   const unseen = substituted
-    ? { ...unseenGiven(at, undefined, args), confined, substituted }
+    ? { ...onlyCalling(unseenGiven(at, undefined, args), called), confined, substituted }
     : { ...unseenGiven(at, called, args), confined };
   storageMayChange(at, heldByWords(at.analysis, at.state, { ...unseen, unseen: false }));
   if (substituted && called !== undefined && !nodesAreValues(at.analysis.context.facts.grain)) {
@@ -137,6 +144,16 @@ function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): 
   }
   runGiven(at, unseen, false);
   invokedOwn(at, { into, of, type, args });
+}
+
+/**
+ * `given`, with the function value `called` only called by the code it runs, as where that code
+ * is given it (../unseen-given.ts): substituted, the code reaches only what it is given, yet
+ * storage it may change comes to hold no function value for being called. What a closure does to
+ * itself is its maker's to substitute.
+ */
+function onlyCalling(given: UnseenGiven, called: NodeId | undefined): UnseenGiven {
+  return called === undefined ? given : { ...given, readOnly: [called, ...given.readOnly] };
 }
 
 /** Whether `node` relates to none of the body's inputs: no caller sees it (unseen/index.ts). */

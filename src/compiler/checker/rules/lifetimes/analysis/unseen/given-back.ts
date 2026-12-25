@@ -22,7 +22,7 @@
 
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Argument, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { type Input, inputKey, rootInput } from '../../input.ts';
+import { type Input, inputKey, isFunctionValueInput, rootInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { type BackSteps, sourcesOf, stepBack } from '../../summaries/value-sources.ts';
 import type { BodyAnalysis } from '../body.ts';
@@ -49,6 +49,9 @@ function givenBackInputs(input: Input): readonly GivenBackInput[] {
     return [input];
   }
   const root = rootInput(input);
+  if (root.kind === 'invocation' && isFunctionValueInput(root.of)) {
+    return [{ kind: 'givenBack', of: root.of }];
+  }
   if (root.kind === 'global' || root.kind === 'anyGlobal') {
     return [{ kind: 'anyGlobal' }];
   }
@@ -165,7 +168,7 @@ function ownGivenBack(summary: Summary | undefined): readonly GivenBackInput[] {
 
 /** Whether `input` is a value the body holds from its start: a parameter, a capture, its closure. */
 function isEntry(input: Input): boolean {
-  return input.kind === 'parameter' || input.kind === 'capture' || input.kind === 'self';
+  return isFunctionValueInput(input) || input.kind === 'self';
 }
 
 function givenBackInput(of: Input): GivenBackInput {

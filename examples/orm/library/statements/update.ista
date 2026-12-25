@@ -11,8 +11,8 @@ from './writes' import Write, writeOf
 
 fn update<R: {}, G: keyof(R)>(
   esc table: TableOf<R, G>
-  esc set: inert fn(Patch<R, G>)
-  esc where: Condition<R>
+  set: inert fn(Patch<R, G>)
+  where: Condition<R>
 ) -> Write<R>:
   """
   Changes the rows for which `where` holds: `update(users, set: expr { it.age = 31 }, where: expr { it.id == 3 })`.
@@ -20,7 +20,7 @@ fn update<R: {}, G: keyof(R)>(
   """
   _onRows(table, "update ", " set ", where, fn row: _assigned(table.info, patched(row, set)))
 
-fn delete<R: {}, G: keyof(R)>(esc from: TableOf<R, G>, esc where: Condition<R>) -> Write<R>:
+fn delete<R: {}, G: keyof(R)>(esc from: TableOf<R, G>, where: Condition<R>) -> Write<R>:
   """Deletes the rows for which `where` holds: `delete(from: users, where: expr { it.id == 3 })`."""
   _onRows(from, "delete from ", "", where, fn _: sqlText(""))
 
@@ -28,8 +28,8 @@ fn _onRows<R: {}, G: keyof(R)>(
   esc table: TableOf<R, G>
   verb: String
   then: String
-  esc where: Condition<R>
-  esc change: inert fn(Row<R>) -> Sql
+  where: Condition<R>
+  change: inert fn(Row<R>) -> Sql
 ) -> Write<R>:
   const rows = table.origin()
   writeOf(

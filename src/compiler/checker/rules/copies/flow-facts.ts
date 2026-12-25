@@ -13,12 +13,15 @@
  *   holder keeps, so it counts as no `clone` (rule 2): the value is the source's, handed on.
  */
 
+import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { isCloneFunction } from '../../surface/declared/language-functions.ts';
+import { isCloneFunction, isLanguageFunction } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
@@ -32,7 +35,10 @@ import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import type { Type } from '../../types/type/index.ts';
+import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf, type GivingCall } from '../flow/given-values.ts';
+import type { KnownValueCall } from '../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
@@ -53,6 +59,13 @@ export interface CopyFlow {
    * handle holds none, its state being the holder.
    */
   readonly mayHoldNodes: (value: ValueId) => boolean;
+  /**
+   * Whether an item `value`, a collection, holds may hold such a node: an `Array`'s item, a `Map`'s
+   * key or value; any other type's, unknown, may.
+   */
+  readonly itemsMayHoldNodes: (value: ValueId) => boolean;
+  /** Whether values of the two types may share a node (`TypeRelations.mayShare`). */
+  readonly mayShare: (first: Type, second: Type) => boolean;
   /** Whether `value` may reach a disposable, so letting go of it may run `dispose`. */
   readonly mayReachDisposable: (value: ValueId) => boolean;
   /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
@@ -91,6 +104,19 @@ export interface CopyFlow {
   readonly sourceOf: (value: ValueId) => ValueId | undefined;
   /** Whether `from` may run before `to`, on some path from one to the other. */
   readonly runsBefore: (from: FlowPosition, to: FlowPosition) => boolean;
+  /**
+   * What `call` runs, where the lifetime analysis knows the function its callee is: a closure the
+   * flow made, however it reached the call, or a function named as a value.
+   */
+  readonly valueCallOf: (call: OperationOf<'callValue'>) => KnownValueCall | undefined;
+  /**
+   * The container and key `call` reads an element of, where it gives one of the values an `Array`
+   * or a `Map` holds, a slot of its own (`elementSlotOf`); none for a slice or a type's own
+   * `op_index`, which compute what they give.
+   */
+  readonly elementReadBy: (
+    call: OperationOf<'call'>,
+  ) => { readonly of: ValueId; readonly key: ValueId } | undefined;
 }
 
 /** An operation and where it stands. */
@@ -109,11 +135,14 @@ export function copyFlowOf(
   {
     parameters,
     summaryAt,
+    valueCall,
     relations,
   }: {
     readonly parameters: FlowParameters;
     readonly summaryAt: SummaryAt;
-    readonly relations: Pick<TypeRelations, 'holdsUnbounded'>;
+    /** What a call of a function value runs, where the lifetime analysis knows (`Lifetimes.valueCallOf`). */
+    readonly valueCall: (call: OperationOf<'callValue'>) => KnownValueCall | undefined;
+    readonly relations: Pick<TypeRelations, 'holdsUnbounded' | 'mayShare'>;
   },
 ): CopyFlow {
   const { positions, producers, writers } = operationsOf(flow);
@@ -143,14 +172,7 @@ export function copyFlowOf(
     producerOf: (value) => producers.get(value),
     writersOf: (value) => writers.get(value) ?? [],
     liveAfter,
-    mayHoldNodes: (value) => {
-      const type = flow.values[value]?.type;
-      return type === undefined || relations.holdsUnbounded(type);
-    },
-    mayReachDisposable: (value) => {
-      const type = flow.values[value]?.type;
-      return type === undefined || checker.reachesDisposable(type);
-    },
+    ...typeFactsOf(checker, flow, relations),
     holdsAt: (value, at) => holderEnds().holdsAt(value, at),
     lingersBefore: (holder, at) => holderEnds().lingersBefore(holder, at),
     heldThroughout,
@@ -167,9 +189,80 @@ export function copyFlowOf(
     givesMade,
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
+    elementReadBy: (call) => elementRead(checker, flow, call),
+    valueCallOf: valueCall,
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
+}
+
+/** What the demands read of a flow's values by their types alone. */
+function typeFactsOf(
+  checker: CheckerContext,
+  flow: FlowFunction,
+  relations: Pick<TypeRelations, 'holdsUnbounded' | 'mayShare'>,
+): Pick<CopyFlow, 'mayHoldNodes' | 'itemsMayHoldNodes' | 'mayShare' | 'mayReachDisposable'> {
+  const typeOf = (value: ValueId) => flow.values[value]?.type;
+  const unknownOr = (type: Type | undefined, holds: (known: Type) => boolean) =>
+    type === undefined || holds(type);
+  return {
+    mayHoldNodes: (value) => unknownOr(typeOf(value), relations.holdsUnbounded),
+    itemsMayHoldNodes: (value) => itemsMayHold(checker, relations, typeOf(value)),
+    mayShare: (first, second) => relations.mayShare(first, second),
+    mayReachDisposable: (value) =>
+      unknownOr(typeOf(value), (type) => checker.reachesDisposable(type)),
+  };
+}
+
+/** Whether an item of a collection of `type` may hold an unbounded node (`itemsMayHoldNodes`). */
+function itemsMayHold(
+  checker: CheckerContext,
+  relations: Pick<TypeRelations, 'holdsUnbounded'>,
+  type: Type | undefined,
+): boolean {
+  const items =
+    type === undefined
+      ? undefined
+      : (wellKnownArguments(checker, wellKnown.array, type) ??
+        wellKnownArguments(checker, wellKnown.map, type));
+  return items === undefined || items.some((each) => relations.holdsUnbounded(each));
+}
+
+/**
+ * Whether `declaration` is one of the prelude's extern `op_index`, an `Array`'s or a `Map`'s, which
+ * give a value the container holds, where a type's own `op_index` computes what it gives.
+ */
+function isPreludeIndex(checker: CheckerContext, declaration: FunctionDeclaration): boolean {
+  return (
+    declaration.isExtern &&
+    isLanguageFunction(checker, { role: 'prelude', name: operatorFunctions.index }, declaration)
+  );
+}
+
+/** The element `call` reads (`CopyFlow.elementReadBy`). */
+function elementRead(
+  checker: CheckerContext,
+  flow: FlowFunction,
+  call: OperationOf<'call'>,
+): { readonly of: ValueId; readonly key: ValueId } | undefined {
+  const [container, key] = call.arguments;
+  if (
+    call.call.kind !== 'function' ||
+    !isPreludeIndex(checker, call.call.function) ||
+    container?.kind !== 'value' ||
+    key?.kind !== 'value'
+  ) {
+    return undefined;
+  }
+  const [containerType, keyType] = [
+    flow.values[container.value]?.type,
+    flow.values[key.value]?.type,
+  ];
+  return containerType !== undefined &&
+    keyType !== undefined &&
+    elementSlotOf(checker, containerType, keyType) !== undefined
+    ? { of: container.value, key: key.value }
+    : undefined;
 }
 
 /** `flow`'s operations by position, and each value's producer and writes. */

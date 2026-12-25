@@ -6,7 +6,7 @@
  * apply it alike.
  */
 
-import { type Input, isBehind, sameInput } from '../../input.ts';
+import { exactInputKey, type Input, isBehind, sameInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { Effect } from '../../summaries/summary-items.ts';
 import { partWholes } from '../callers/inputs.ts';
@@ -77,8 +77,14 @@ function unseenCallOf(
   plain: ReadonlySet<number>,
 ): UnseenCall {
   const given = summary.access.flatMap((input) => bound(input).nodes);
+  // What the code may only read: what fills a plain parameter, by its words, and what every such
+  // code inside was only given to read, a closure's capture among them (`Summary.holdable`).
+  const holdable = new Set(summary.holdable.map(exactInputKey));
   const readOnly = summary.access
-    .filter((input) => isParameterPart(input, (index) => plain.has(index)))
+    .filter(
+      (input) =>
+        isParameterPart(input, (index) => plain.has(index)) || !holdable.has(exactInputKey(input)),
+    )
     .flatMap((input) => bound(input).nodes);
   return { given, readOnly, unseen: true };
 }

@@ -9,6 +9,7 @@
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import { isFunctionValueInput } from '../../input.ts';
 import { mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { isInputRooted } from '../callers/inputs.ts';
@@ -56,8 +57,8 @@ export function entryState(analysis: BodyAnalysis): FlowState {
 function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
   const state = emptyState(reach);
   for (const { input, value, type } of nodes.inputs) {
-    if (input.kind === 'parameter' && type?.kind === 'function') {
-      state.callees.set(value, { kind: 'parameter', index: input.index });
+    if (isFunctionValueInput(input) && type?.kind === 'function') {
+      state.callees.set(value, { kind: input.kind, index: input.index });
     }
   }
   return state;

@@ -125,7 +125,7 @@ fn requestsView():
         case Failed(why):
           alert("The requests could not be loaded", tone: Tone.Danger) { text(why) }
         case _:
-          const answer = _found(found())
+          const answer = _found(clone(found()))
           table(
             _columns
             selection: selected

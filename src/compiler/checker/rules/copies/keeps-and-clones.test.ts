@@ -413,3 +413,26 @@ ista async fn f() -> Array<S>:
     ).toEqual(none);
   });
 });
+
+describe('a value kept twice in one holder by a function value', () => {
+  it('counts what a function value nobody knows takes esc as kept in each place it is passed by &', () => {
+    const twice = (second: string) =>
+      demandsOf(`fn f(keep: fn(&Array<Array<Int>>, esc Array<Int>) -> Unit, esc row: Array<Int>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  keep(&grid, row)
+  keep(&grid, ${second})
+  grid`);
+    expect(twice('row')).toEqual({ codes: [codes.twice], spanTexts: ['row'] });
+    expect(twice('clone(row)')).toEqual(none);
+  });
+
+  it('is no keep where the function value takes the value plain', () => {
+    expect(
+      demandsOf(`fn f(read: fn(&Array<Array<Int>>, Array<Int>) -> Unit, row: Array<Int>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  read(&grid, row)
+  read(&grid, row)
+  grid`),
+    ).toEqual(none);
+  });
+});

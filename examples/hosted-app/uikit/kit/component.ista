@@ -60,10 +60,10 @@ fn handleComponent<E, C: { [_]: Prop<E> }>(self: C, path: Array<String>, value: 
 # A computed of a component is one, as it is when encoded or handled: a part whose shape follows
 # state, its components set up anew when what it read changes, so it may make no state.
 fn toJson<C: Encoded & Inert>(self: Computed<C>) -> Json:
-  self().toJson()
+  clone(self()).toJson()
 
 fn handle<C: Component<E>, E>(self: Computed<C>, path: Array<String>, value: Json) -> Handled<E>:
-  self().handle(path, value)
+  clone(self()).handle(path, value)
 
 # Props are drawn here, the traits' module, where a witness for a union's members may be declared.
 
@@ -71,7 +71,7 @@ fn handle<C: Component<E>, E>(self: Computed<C>, path: Array<String>, value: Jso
 # when it does; nothing a person does lands on one, even a state it holds: only a prop declared
 # `Editable` takes edits.
 fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
-  json.encode(valueOf(self))
+  json.encode(clone(valueOf(self)))
 
 fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
@@ -79,7 +79,7 @@ fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> H
 # A nullable one, `Reactive<T?>`, has overloads of its own: the union isn't inferred as a
 # `Reactive<T>` with a `T?`, its members being split between the two.
 fn drawn<T: Inert & Encodable>(self: Reactive<T?>) -> Json:
-  json.encode(valueOf(self))
+  json.encode(clone(valueOf(self)))
 
 fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
@@ -88,7 +88,7 @@ fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> 
 # `drawn` reads as a `Reactive`'s does, but a field typed `Editable<T>` meets `Drawn` only through a
 # witness declared for that type itself: the union fitting `Reactive<T>` doesn't make one.
 fn drawn<T: Inert & Encodable>(self: Editable<T>) -> Json:
-  json.encode(valueOf(self))
+  json.encode(clone(valueOf(self)))
 
 fn handle<T: Inert, E>(self: Editable<T>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() > 0: return nothingThere()

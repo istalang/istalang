@@ -20,7 +20,7 @@ import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { keptValuesOf } from './keeps.ts';
+import { heldInResult, keptValuesOf } from './keeps.ts';
 
 /** The warnings of the `clone`s `copy`'s flow writes that count for nothing (the banner). */
 export function cloneUseDiagnostics(
@@ -89,7 +89,8 @@ export function cloneSitesOf(
 
 /**
  * Whether `clone` call `call` hands its source on (the banner's unneeded `clone`): a variable at its
- * last use, holding only what the flow made, which no keep gave another holder before; never one
+ * last use, holding only what the flow made, which no keep gave another holder before, a call's
+ * result holding it among them; never one
  * in a cell (captured, or taken by `&`), read out of the cell, where lowering moves only a register
  * (lowering/functions/code/last-use-moves.ts).
  */
@@ -109,9 +110,11 @@ export function handsItsSourceOn(
     operations.some(
       (operation, index) =>
         copy.runsBefore({ block, index }, at) &&
-        keptValuesOf(copy, summaryAt, operation).some(
-          ({ value }) => copy.sourceOf(value) === source,
-        ),
+        // A call's result holding it is one more holder it was given (`heldInResult`).
+        [
+          ...keptValuesOf(copy, summaryAt, operation),
+          ...heldInResult(copy, summaryAt, operation),
+        ].some(({ value }) => copy.sourceOf(value) === source),
     ),
   );
   return (

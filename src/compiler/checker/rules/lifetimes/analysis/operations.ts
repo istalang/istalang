@@ -25,12 +25,17 @@ import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/
 import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed/computed-types.ts';
-import type { Type } from '../../../types/type/index.ts';
+import { isFunctionValueInput } from '../input.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { endLends, openLentAtWait } from './calls/call-items.ts';
-import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
-import { applySummary, unknownCall } from './calls/calls.ts';
+import { invokedValue, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
+import {
+  applySummary,
+  unknownCall,
+  unknownRequirementCall,
+  unknownWitnessCall,
+} from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue, readGivenPart, withDefaults } from './calls/given.ts';
@@ -39,6 +44,7 @@ import { givenArguments, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { noteDisposalOpening, noteReplacedOpening } from './copy-openings/state-openings.ts';
+import { noteValueCall } from './copy-openings/value-calls.ts';
 import {
   type At,
   closureBindings,
@@ -49,9 +55,15 @@ import {
 import type { FlowState } from './state/flow-state/facts.ts';
 import { materialize, readByKind } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
-import { carryPaths, partReadKindOf } from './state/paths.ts';
+import { partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
-import { changeValue, madeOfParts } from './state/value-change.ts';
+import {
+  calleeRead,
+  calleesMade,
+  changeValue,
+  madeOfParts,
+  madeParts,
+} from './state/value-change.ts';
 import { anyValuesGivenBack, givenBackOf } from './unseen/given-back.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {
@@ -76,6 +88,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       requiredRead(at, operation, part);
       return;
     }
+    calleeRead(at, operation);
     if (!analysis.nodes.isTracked(into)) {
       return;
     }
@@ -132,6 +145,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
         state.callees.set(into, { kind: 'function', call: made.call });
       }
     }
+    calleesMade(at, operation);
     if (!analysis.nodes.isTracked(into)) {
       return;
     }
@@ -167,7 +181,8 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
           givenArguments(at, operation),
           anyValuesGivenBack(at.analysis, operation.arguments),
         );
-        unknownCall(at, into, { ...given, confined: call.function.isConfined });
+        const unseen = { ...given, confined: call.function.isConfined };
+        unknownRequirementCall(at, into, unseen, call.requirement);
         if (analysis.recording) {
           requiredEscaping(at, call, site);
         }
@@ -191,6 +206,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     const { into, callee, site } = operation;
     const { analysis, state } = at;
     const known = state.callees.get(callee);
+    noteValueCall(at, operation);
     noteLends(at, operation, lendingCalleeOf(at, known, callee));
     if (known?.kind === 'items') {
       if (analysis.nodes.isTracked(into)) {
@@ -208,8 +224,8 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
         const made = { site, into, ...calledAs(known.call) };
         applySummary(at, made, summary, parameterBindings(at, operation));
       }
-    } else if (known?.kind === 'parameter') {
-      invokedParameter(at, operation, known.index);
+    } else if (known !== undefined && isFunctionValueInput(known)) {
+      invokedValue(at, operation, known);
     } else {
       unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);
     }
@@ -280,6 +296,7 @@ export function runOperation(analysis: BodyAnalysis, state: FlowState, operation
   // A value an operation gives is made here only where a copy or a make says so.
   if ('into' in operation) {
     state.madeHere.delete(operation.into);
+    state.stateShares.delete(operation.into);
   }
   handlerBy('op', handlers, operation)(at, operation);
   endLends(state, operation);
@@ -343,7 +360,8 @@ function requiredRead(
     nodes: nodesGiven(at, [{ kind: 'value', value: from }]),
     taking: 'unsaid' as const,
   };
-  unknownCall(at, into, unseenGiven(at, undefined, [read]));
+  const run = isComputed(on) ? unknownWitnessCall : unknownCall;
+  run(at, into, unseenGiven(at, undefined, [read]));
   if (at.analysis.recording && isComputed(on)) {
     putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
   }
@@ -368,47 +386,6 @@ function readOf(at: At, { into, from, part }: OperationOf<'read'>): void {
   }
   state.reach.fresh(into);
   readByKind(state.reach, kind, { into, from });
-}
-
-/**
- * The parts of a value made here, each the path a read of it names, so reading one gives that
- * part, apart from the others (design.md §5.7), with the paths named in it, as a copy of it has.
- */
-function madeParts({ analysis, state }: At, { into, made, parts }: OperationOf<'make'>): void {
-  const type = analysis.nodes.typeOf(into);
-  if (type === undefined || (made.kind !== 'struct' && made.kind !== 'tuple')) {
-    return;
-  }
-  const fields = made.kind === 'struct' ? made.fields : undefined;
-  for (const [part, node] of partsMade(type, parts, fields)) {
-    const partType = analysis.nodes.typeOf(node);
-    if (partType !== undefined && state.reach.isLive(node) && analysis.nodes.isTracked(node)) {
-      const path = analysis.nodes.path(into, part, partType);
-      state.reach.copy(path, node);
-      carryPaths(analysis.nodes, state, path, node);
-      state.reach.addAlias(path, into);
-    }
-  }
-}
-
-/**
- * The parts a value made of `parts` (a struct of `type`, each the field `fields` names, or a tuple)
- * has, each as a read names it: a field by its name.
- */
-function partsMade(
-  type: Type,
-  parts: readonly NodeId[],
-  fields: readonly (string | undefined)[] | undefined,
-): readonly (readonly [Part, NodeId])[] {
-  return parts.flatMap((part, index): (readonly [Part, NodeId])[] => {
-    if (fields === undefined) {
-      return [[{ kind: 'step', step: index }, part]];
-    }
-    const name = fields[index];
-    return name === undefined
-      ? []
-      : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
-  });
 }
 
 /** A call of a function value nobody sees the code of, given the value and its arguments. */

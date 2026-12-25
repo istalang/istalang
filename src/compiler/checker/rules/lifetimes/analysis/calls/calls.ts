@@ -14,6 +14,7 @@
 
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
+import type { RequirementOrigin } from '../../../../surface/calls/call-requirements.ts';
 import { allWitnessCalls, type FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../../../../types/type/functions/argument-taking.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
-import { type Input, inputKey } from '../../input.ts';
+import { type Input, inputKey, isFunctionValueInput } from '../../input.ts';
 import { typesBreak } from '../../summaries/escaping.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
@@ -84,11 +85,9 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   giveResult(at, made, summary, { bound, places });
   const handed = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
   const substituted = new Set(
-    summary.invocations.flatMap(({ of }) => (of.kind === 'parameter' ? [of.index] : [])),
+    summary.invocations.flatMap(({ of }) => (isFunctionValueInput(of) ? [inputKey(of)] : [])),
   );
-  const calledBackInputs = summary.calls.filter(
-    (input) => !(input.kind === 'parameter' && substituted.has(input.index)),
-  );
+  const calledBackInputs = summary.calls.filter((input) => !substituted.has(inputKey(input)));
   for (const node of calledBackInputs.flatMap((input) => bound(input).nodes)) {
     calledBack(at, node, handed, new Set());
   }
@@ -322,4 +321,30 @@ export function unknownCall(at: At, into: ValueId, given: UnseenGiven, unseen = 
     }
   }
   runGiven(at, given, unseen);
+}
+
+/**
+ * A call through a requirement only an instantiation names the witness of: code nobody sees
+ * (`unknownCall`), whose result the grain besides judges as that witness's (`witnessResult`).
+ */
+export function unknownWitnessCall(at: At, into: ValueId, given: UnseenGiven): void {
+  unknownCall(at, into, given);
+  // Past the code's own run: what it gives is no holder beside state while it runs.
+  at.analysis.context.policy.witnessResult(at, into, given.given);
+}
+
+/**
+ * A call through `requirement`, no witness known for it: one only an instantiation names
+ * (`unknownWitnessCall`) where it is on a type computed from types not known yet, or read from a
+ * struct by a key not known yet; a trait bound's on an `any` and a union's members' are whatever
+ * value is there, which no instantiation names, plain code nobody sees.
+ */
+export function unknownRequirementCall(
+  at: At,
+  into: ValueId,
+  given: UnseenGiven,
+  { kind }: RequirementOrigin,
+): void {
+  const run = kind === 'computed' || kind === 'keyed' ? unknownWitnessCall : unknownCall;
+  run(at, into, given);
 }

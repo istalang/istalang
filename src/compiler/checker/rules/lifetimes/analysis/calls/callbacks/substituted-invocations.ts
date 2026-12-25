@@ -18,7 +18,13 @@
 import type { FunctionCall } from '../../../../../surface/calls/resolved-call.ts';
 import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../../types/type/index.ts';
-import { type Input, inputKey, invokedKey, type WitnessInput } from '../../../input.ts';
+import {
+  type Input,
+  inputKey,
+  invokedKey,
+  isFunctionValueInput,
+  type WitnessInput,
+} from '../../../input.ts';
 import type { Summary } from '../../../summaries/summary.ts';
 import type { Invocation } from '../../../summaries/summary-items.ts';
 import { capturedBindings } from '../../captures.ts';
@@ -167,10 +173,9 @@ function runPassed(
     runner.apply(at, closure, known.summary, bindings);
   } else if (known?.kind === 'function') {
     runDeclared(at, substituted, { call: known.call, bound: (summary) => summary }, runner);
-  } else if (known?.kind === 'parameter') {
+  } else if (known !== undefined && isFunctionValueInput(known)) {
     analysis.calledInput(state, function_);
-    const of = { kind: 'parameter', index: known.index } as const;
-    invokedOwn(at, { into: result, of, type: substituted.type, args });
+    invokedOwn(at, { into: result, of: known, type: substituted.type, args });
   } else {
     runner.unknown(at, result, unseenGiven(at, function_, args, givenBack));
   }

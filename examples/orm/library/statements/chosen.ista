@@ -22,7 +22,7 @@ fn chosenAs<T>(self: Expr<T>, field: String) -> Chosen:
   Chosen{
     field
     sql: self.value()
-    type: self.type
+    type: clone(self.type)
     optional: self.nulls == Nulls.MeanNone
   }
 
@@ -32,7 +32,7 @@ fn chosenIn<P: { [_]: Selected }>(columns: P) -> Array<Chosen>:
   """What the fields of `columns` choose."""
   [for field, each in ...columns: each.chosenAs(field)]
 
-fn columnsOf(esc info: TableInfo, say: inert fn(String) -> Sql) -> Array<Chosen>:
+fn columnsOf(info: TableInfo, say: inert fn(String) -> Sql) -> Array<Chosen>:
   """Every column of a table, `say` saying each by its name."""
   info.columnOf.keys().map(fn field: {
     const ColumnInfo{name, type, optional} = info.column(field).column

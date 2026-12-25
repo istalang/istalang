@@ -1,4 +1,3 @@
-#@ known-bug: B920
 # A value a function value reads out of a handle's state is a second holder of it (§7.2) in the
 # function calling that value: a closure made there, one it passes to a call, or one a struct holds.
 
@@ -13,19 +12,19 @@ fn call<T>(body: fn() -> T) -> T: body()
 fn fromAClosure(b: Box) -> Int:
   const read = fn(): b->order
   const o = read()
-  #~?^ 5230 `read()`
+  #~^ 5230 `read()`
   b->order.lines.push(3)
   o.lines.length()
 
 fn fromAPassedClosure(b: Box) -> Int:
   const o = call(fn(): b->order)
-  #~?^ 5230 `call(fn(): b->order)`
+  #~^ 5230 `call(fn(): b->order)`
   b->order.lines.push(3)
   o.lines.length()
 
 fn fromAStoredClosure(b: Box) -> Int:
   const reader = Reader{read: fn(): b->order}
   const o = (reader.read)()
-  #~?^ 5230 `(reader.read)()`
+  #~^ 5230 `(reader.read)()`
   b->order.lines.push(3)
   o.lines.length()

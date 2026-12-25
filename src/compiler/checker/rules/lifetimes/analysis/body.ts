@@ -24,7 +24,7 @@ import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violated, Violation } from '../findings/finding.ts';
-import { exactInputKey, type Input } from '../input.ts';
+import { exactInputKey, type Input, isFunctionValueInput } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { Summary } from '../summaries/summary.ts';
 import {
@@ -122,6 +122,8 @@ export class BodyAnalysis {
   readonly separates: boolean;
   /** The inputs code it runs unseen may reach. */
   readonly access = new Map<string, Input>();
+  /** Those of `access` some unseen code may come to hold (`Summary.holdable`). */
+  readonly holdable = new Map<string, Input>();
   #recording = false;
   unseen = false;
 
@@ -302,8 +304,8 @@ export class BodyAnalysis {
   /** The function input `callee` is, as given: a function parameter, a capture or its own closure. */
   functionInputOf(state: FlowState, callee: NodeId): Input | undefined {
     const known = state.callees.get(callee);
-    if (known?.kind === 'parameter') {
-      return { kind: 'parameter', index: known.index };
+    if (known !== undefined && isFunctionValueInput(known)) {
+      return known;
     }
     const named = this.canonOf(state, callee);
     return this.nodes.inputs.find(

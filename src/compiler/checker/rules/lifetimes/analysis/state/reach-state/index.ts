@@ -394,10 +394,19 @@ export class ReachState {
 
   /** `node` and everything it reaches or holds are handed to code the body doesn't see. */
   escape(node: NodeId): void {
+    this.#handOver(node, [node, ...this.reachedFrom(node), ...this.aliasesOf(node)]);
+  }
+
+  /** What `node` reaches is handed to code the body doesn't see: never it, nor what it may be. */
+  escapeReached(node: NodeId): void {
+    this.#handOver(node, this.reachedFrom(node));
+  }
+
+  #handOver(node: NodeId, handed: readonly NodeId[]): void {
     if (!this.#live.has(node)) {
       return;
     }
-    for (const each of [node, ...this.reachedFrom(node), ...this.aliasesOf(node)]) {
+    for (const each of handed) {
       this.#escaped.add(each);
       this.#leaked.add(each);
     }

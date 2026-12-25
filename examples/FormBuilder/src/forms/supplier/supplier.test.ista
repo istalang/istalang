@@ -286,7 +286,7 @@ ista async fn defaultRows():
     form.enter("n27@p1", "9.5")
     form.add("n28@p1")
     form.enter("n29@p1@r1", "\"eu\"")
-    const prices = form.model.fields.prices.seen()
+    const prices = clone(form.model.fields.prices.seen())
     assertEq(prices[0].amount, 9.5)
     assertEq(prices[0].regions, ["eu"])
     assertEq(value(form, "n59"), "9.5")

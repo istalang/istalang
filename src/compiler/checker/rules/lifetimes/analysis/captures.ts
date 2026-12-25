@@ -2,6 +2,13 @@
  * A closure owns a slot for each value or cell it captured. Its creation operands may be reused
  * or released, so direct calls and higher-order calls both bind the slots on the callable value.
  * A mutable slot retains the cell and reads its contents at invocation.
+ *
+ * A slot of a constant captured by value names that constant while it lives (`FlowState.canon`, as
+ * a temporary copied from a variable does): nothing changes a constant, a changeable variable
+ * being captured as its cell, so a call binds the capture as the constant, and its parts as the
+ * constant's own. Bound as parts of the slot they would be a second set of nodes for one value,
+ * each aliasing the constant whole and so its every part, and an effect on one part of the
+ * capture would land on all of them. The slot itself stands once the constant ends.
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
@@ -17,7 +24,7 @@ import type { MadeClosure } from './state/flow-state/facts.ts';
 import { materialize } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
-import { endPathsFrom, endPathsThrough } from './state/paths.ts';
+import { carryCallee, carryPaths, endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { tracedThrough } from './state/reach-state/via.ts';
 import { changeValue } from './state/value-change.ts';
 import { givenBackOf } from './unseen/given-back.ts';
@@ -79,26 +86,23 @@ export function captureClosure(
 function retainSlot(
   { analysis, state }: At,
   into: NodeId,
-  { part, held, cell, slot }: ReturnType<typeof slotsOf>[number],
+  captured: ReturnType<typeof slotsOf>[number],
 ): void {
+  const { held, cell, slot } = captured;
   if (cell && !state.reach.isLive(held) && analysis.nodes.isTracked(held)) {
     state.reach.fresh(held);
+  }
+  if (!(cell || runsWithin({ analysis, state }, held, into))) {
+    carryCallee(state, slot, held);
   }
   if (!state.reach.isLive(held)) {
     return;
   }
   state.reach.copy(slot, held);
-  if (cell) {
-    state.canon.set(slot, held);
-    const type = analysis.nodes.typeOf(part);
-    // A cell no write filled yet holds what its variable starts as: a parameter, as given.
-    const written = analysis.nodes.path(held, { kind: 'behind' }, type);
-    const content = state.reach.isLive(written) ? written : part;
-    if (state.reach.isLive(content)) {
-      const saved = analysis.nodes.path(slot, { kind: 'behind' }, type);
-      state.reach.copy(saved, content);
-    }
+  if (state.callees.get(slot)?.kind === 'closure') {
+    carryPaths(analysis.nodes, state, slot, held);
   }
+  nameSlot({ analysis, state }, captured);
   if (analysis.nodes.isTracked(into)) {
     // A captured variable's cell is its storage: what the closure reaches through it, it reaches
     // as that variable does, never as a second holder (state/reach-state/via.ts).
@@ -107,6 +111,47 @@ function retainSlot(
   if (!nodesAreValues(analysis.context.facts.grain)) {
     analysis.leak(state, held);
   }
+}
+
+/**
+ * What a live capture's slot names (the banner): a cell, with what it holds now saved behind the
+ * slot; the constant a value was copied from.
+ */
+function nameSlot(
+  { analysis, state }: At,
+  { part, held, cell, slot }: ReturnType<typeof slotsOf>[number],
+): void {
+  const named = cell ? held : analysis.canonOf(state, held);
+  if (named !== undefined) {
+    state.canon.set(slot, named);
+  }
+  if (!cell) {
+    return;
+  }
+  const type = analysis.nodes.typeOf(part);
+  // A cell no write filled yet holds what its variable starts as: a parameter, as given.
+  const written = analysis.nodes.path(held, { kind: 'behind' }, type);
+  const content = state.reach.isLive(written) ? written : part;
+  if (state.reach.isLive(content)) {
+    const saved = analysis.nodes.path(slot, { kind: 'behind' }, type);
+    state.reach.copy(saved, content);
+  }
+}
+
+/**
+ * Whether what `node` runs is the closure made at `into`, or holds it: in a loop a closure may
+ * capture the one its last pass made, whose captures would nest one deeper each pass, so what such
+ * a capture runs stays unknown.
+ */
+function runsWithin({ analysis, state }: At, node: NodeId, into: NodeId): boolean {
+  const known = state.callees.get(node);
+  return (
+    known?.kind === 'closure' &&
+    (known.value === into ||
+      slotsOf(analysis.nodes, known, node).some(({ slot }) =>
+        runsWithin({ analysis, state }, slot, into),
+      ))
+  );
 }
 
 export function capturedBindings(
@@ -118,7 +163,8 @@ export function capturedBindings(
   const slots = slotsOf(analysis.nodes, closure, callee);
   for (const { part, index, cell, slot } of slots) {
     const live = state.reach.isLive(slot);
-    let value = slot;
+    // A capture by value binds as the constant its slot names, while that lives (the banner).
+    let value = cell ? slot : (analysis.canonOf(state, slot) ?? slot);
     if (live && cell) {
       bindings.set(inputKey({ kind: 'cell', index }), { nodes: [slot], owner: undefined });
       value = analysis.nodes.path(slot, { kind: 'behind' }, analysis.nodes.typeOf(part));
@@ -126,10 +172,11 @@ export function capturedBindings(
         materialize(analysis.nodes, state, value);
       }
     }
-    // A capture holding nothing tracked is no node, yet what it gives back still binds.
+    // A capture holding nothing tracked is no node, yet what it runs and gives back still binds.
     bindings.set(inputKey({ kind: 'capture', index }), {
       nodes: live ? [value] : [],
       owner: undefined,
+      ...(state.callees.has(value) ? { known: value } : {}),
       givenBack: () => givenBackOf(analysis, part),
     });
   }

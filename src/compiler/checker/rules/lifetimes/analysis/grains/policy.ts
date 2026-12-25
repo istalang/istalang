@@ -31,6 +31,7 @@ import {
   nodeMadePart,
   nodeOrigins,
   nodeReassigned,
+  nodeWitnessResult,
   nodeWrite,
   sharedWithState,
 } from './nodes.ts';
@@ -97,6 +98,11 @@ export interface GrainPolicy {
   readonly keptInState: (at: At, value: NodeId) => void;
   /** What a callee reassigning `place`, given by `&`, does beyond what every grain does. */
   readonly reassigned: (at: At, place: Place) => void;
+  /**
+   * What a call through a requirement only an instantiation names the witness of gives, beyond
+   * what every grain does: `into`, of code given `given` (nodes.ts `nodeWitnessResult`).
+   */
+  readonly witnessResult: (at: At, into: NodeId, given: readonly NodeId[]) => void;
   /** Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`). */
   readonly origins: (at: At, operation: Operation) => void;
 }
@@ -124,6 +130,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     written: () => undefined,
     keptInState: () => undefined,
     reassigned: () => undefined,
+    witnessResult: () => undefined,
     origins: () => undefined,
     placeWritten: (at, variable, { value }) =>
       changeValue(at, variable, { kind: 'mutation', from: value }),
@@ -140,6 +147,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     written: nodeWrite,
     keptInState: sharedWithState,
     reassigned: nodeReassigned,
+    witnessResult: nodeWitnessResult,
     origins: nodeOrigins,
     placeWritten: (at, variable, written) =>
       written.lands === 'in'

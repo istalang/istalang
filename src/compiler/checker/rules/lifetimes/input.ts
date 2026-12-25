@@ -29,8 +29,23 @@ export interface WitnessInput {
   readonly requirement: TraitBoundRequirement & { readonly on: TypeBinder };
 }
 
-/** A function input a body may call: a function parameter, or a witness its instantiation gives. */
-export type InvokedInput = { readonly kind: 'parameter'; readonly index: number } | WitnessInput;
+/** A function value among a body's inputs: a function parameter, or a function a closure captured. */
+export type FunctionValueInput =
+  | { readonly kind: 'parameter'; readonly index: number }
+  | { readonly kind: 'capture'; readonly index: number };
+
+/**
+ * Whether `input` is a function value among a body's inputs (`FunctionValueInput`), whatever union
+ * it is read out of: an input, an invoked input, what a body knows a value runs.
+ */
+export function isFunctionValueInput<Each extends { readonly kind: string }>(
+  input: Each,
+): input is Each & FunctionValueInput {
+  return input.kind === 'parameter' || input.kind === 'capture';
+}
+
+/** A function input a body may call: a function value, or a witness its instantiation gives. */
+export type InvokedInput = FunctionValueInput | WitnessInput;
 
 /** The value produced by invoking a function input, with its result type in the declaring function. */
 interface InvocationResult {
@@ -108,10 +123,10 @@ export function inputKey(input: Input): string {
   }
 }
 
-/** A key naming the function input `invoked`: a parameter by position, a witness by its requirement. */
+/** A key naming the function input `invoked`: a value by position, a witness by its requirement. */
 export function invokedKey(invoked: InvokedInput): string {
-  if (invoked.kind === 'parameter') {
-    return String(invoked.index);
+  if (isFunctionValueInput(invoked)) {
+    return inputKey(invoked);
   }
   const { on, traitBound, member } = invoked.requirement;
   const bound = boundKeyOf(traitBound, typeKeys.identityOf, typeKeys.typeKey);

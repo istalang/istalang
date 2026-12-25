@@ -233,7 +233,7 @@ ista async fn later(b: Box, other: Future<Unit, Ista>) -> Order:
   await other
   b->items = []
   first`;
-    expect(copiesOf(main, 'kept')).toEqual(['result reachedBy b', 'writes b Box']);
+    expect(copiesOf(main, 'kept')).toEqual(['result reachedBy b, of its state', 'writes b Box']);
     expect(copiesOf(main, 'later')).toContain('gives shares b');
   });
 
@@ -394,5 +394,73 @@ fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):
   it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {
     const main = 'fn add(xs: &Array<Array<Int>>, esc row: Array<Int>): xs.push(row)';
     expect(copiesOf(main, 'add')).toContain('keeps row in xs');
+  });
+});
+
+describe('a result read out of state (proposal 25B, rule 2)', () => {
+  const held = `struct Order { lines: Array<Int> }
+shared struct Box { order: Order }
+struct Wrapped { box: Box, rows: Array<Array<Int>> }
+`;
+
+  it('is said of a value read behind a handle the input is, or holds as a part', () => {
+    const main = `${held}fn ofBox(b: Box) -> Order: b->order
+fn ofWrapped(w: Wrapped) -> Order: w.box->order`;
+    expect(copiesOf(main, 'ofBox')).toEqual(['result reachedBy b, of its state']);
+    expect(copiesOf(main, 'ofWrapped')).toEqual(['result reachedBy w, of its state']);
+  });
+
+  it('is not said of an item the input holds itself, whatever handles it holds beside', () => {
+    const main = `${held}fn rowOf(w: Wrapped) -> Array<Int>: w.rows[0]
+fn boxOf(w: Wrapped) -> Box: w.box`;
+    expect(copiesOf(main, 'rowOf')).toEqual(['result reachedBy w']);
+    expect(copiesOf(main, 'boxOf')).toEqual(['result aliases w']);
+  });
+
+  it('is said of what a witness the call names read out of state', () => {
+    const main = `${held}trait Reads { fn read(self: Self) -> Order }
+fn read(self: Box) -> Order: self->order
+fn through<N: Reads>(n: N) -> Order: n.read()
+fn caller(b: Box) -> Order: through(b)`;
+    expect(copiesOf(main, 'caller')).toEqual(['result reachedBy b, of its state']);
+  });
+
+  it('is said of what a closure called here got by calling a function it captured', () => {
+    const main = `${held}fn caller(b: Box) -> Order:
+  const read = fn(): b->order
+  const run = fn(): read()
+  run()`;
+    expect(copiesOf(main, 'caller')).toEqual(['result reachedBy b, of its state']);
+  });
+
+  it('is said through the callers returning it, and through a closure calling what it captured', () => {
+    const main = `${held}fn ofBox(b: Box) -> Order: b->order
+fn outer(w: Wrapped) -> Order: ofBox(w.box)
+fn nested<T>(body: fn() -> T) -> T:
+  const run = fn(): body()
+  run()
+fn throughAClosure(b: Box) -> Order: nested(fn(): b->order)`;
+    expect(copiesOf(main, 'outer')).toEqual(['result reachedBy w, of its state']);
+    expect(copiesOf(main, 'throughAClosure')).toEqual(['result reachedBy b, of its state']);
+  });
+
+  it('is said of what a witness only an instantiation names gives, given what may reach a handle', () => {
+    // No body here names the witness, nor would a generic caller's: each field's `read` is its
+    // type's own, chosen where `S` is known.
+    const main = `${held}trait Reads { fn read(self: Self) -> Order }
+struct Group<S: { [_]: Reads }>:
+  fields: S
+  type Data = match S:
+    case _: { [F in keyof(S)]: Order }
+fn first<S: { [_]: Reads }, K in keyof(S)>(self: Group<S>, key: K) -> Order: self.fields[key].read()
+fn outer<S: { [_]: Reads }, K in keyof(S)>(self: Group<S>, key: K) -> Order: self.first(key)`;
+    expect(copiesOf(main, 'first')).toContain('result reachedBy self, of its state');
+    expect(copiesOf(main, 'outer')).toContain('result reachedBy self, of its state');
+  });
+
+  it('is not said of what a requirement on an `any` gives, whatever value is there', () => {
+    const main = `${held}trait Reads { fn read(self: Self) -> Order }
+fn ofAny(n: any Reads) -> Order: n.read()`;
+    expect(copiesOf(main, 'ofAny')).toEqual(['result reachedBy n']);
   });
 });

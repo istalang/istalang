@@ -14,6 +14,9 @@
  * - **What a future gives** relates as what its async calls' summaries say it settles with
  *   (`Summary.gives`), as a call's result does: awaited or not, one value from one call; a part
  *   read out of a future of a function value nobody names.
+ * - **What a function value's call gives** relates as the function it runs says, where the reader
+ *   knows it (`valueCalled`): a closure the flow made, a function named as a value. A result a
+ *   callee got by calling a function it was given names the value passed for it (`invoked`).
  * - **An item a cursor's call gives** comes from what its `iterate` was given, where the reader
  *   knows the cursor's `iterate` (`cursorOf`).
  *
@@ -38,9 +41,9 @@ import type {
 import { isBehindPart } from '../../flow/behind-parts.ts';
 import { futuresOf } from '../../flow/given-values.ts';
 import { parameterFilledBy } from '../../flow/passed-places.ts';
-import { type Input, isBehind } from '../input.ts';
+import { type Input, isBehind, type WitnessInput } from '../input.ts';
 import type { Summary } from './summary.ts';
-import type { ResultRelation } from './summary-items.ts';
+import type { GivenValue, ResultRelation } from './summary-items.ts';
 
 /** Where an operation's value comes from, one step back (the banner). */
 export type ValueSource =
@@ -61,6 +64,18 @@ export interface ResultSource extends ResultRelation {
   readonly behind: boolean;
   /** Whether the relation is of what the result holds behind its node (`GivenValue.items`). */
   readonly items: boolean;
+  /**
+   * The function value the call passes for the function parameter whose call gave the result
+   * (the input an invocation's); none for any other input.
+   */
+  readonly invoked: ValueId | undefined;
+  /**
+   * The capture whose call gave the result, by its position among the called closure's captures:
+   * the input an invocation's of a function the closure captured, which its maker knows.
+   */
+  readonly invokedCapture: number | undefined;
+  /** The witness whose call gave the result (the input an invocation's of one), where it is one. */
+  readonly witness: WitnessInput | undefined;
 }
 
 /** What `sourcesOf` reads beside the operation. */
@@ -71,6 +86,8 @@ interface SourceReading {
   readonly summaryOf: (call: FunctionCall) => Summary | undefined;
   /** The `iterate` call the cursor `callee` came from, where the reader knows it. */
   readonly cursorOf?: (callee: ValueId) => Operation | undefined;
+  /** What calling the function value `callee` does, where the reader knows the function it runs. */
+  readonly valueCalled?: (callee: ValueId) => Summary | undefined;
 }
 
 /** What a `make` makes. */
@@ -102,7 +119,11 @@ export function sourcesOf(operation: Operation, reading: SourceReading): readonl
     case 'callValue': {
       const cursor = reading.cursorOf?.(operation.callee);
       const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
-      return iterated?.kind === 'value' ? [{ kind: 'iterated', from: iterated.value }] : [];
+      if (iterated?.kind === 'value') {
+        return [{ kind: 'iterated', from: iterated.value }];
+      }
+      const summary = reading.valueCalled?.(operation.callee);
+      return summary === undefined ? [] : relatedSources(operation, summary.result);
     }
     default:
       return [];
@@ -131,25 +152,44 @@ function resultSources(
     return [];
   }
   const summary = reading.summaryOf(call.call);
-  if (summary === undefined) {
-    return [{ kind: 'unseen' }];
-  }
-  const result = summary[given];
+  return summary === undefined ? [{ kind: 'unseen' }] : relatedSources(call, summary[given]);
+}
+
+/** How what `call` gives relates to its inputs as `result` says, its items' relations among them. */
+function relatedSources(
+  call: OperationOf<'call'> | OperationOf<'callValue'>,
+  result: GivenValue,
+): readonly ValueSource[] {
   const sourced = (items: boolean) => (relation: ResultRelation) => {
-    const parameter = rootParameterOf(relation.input);
+    const { input } = relation;
+    const parameter = rootParameterOf(input);
     return {
       kind: 'result' as const,
       ...relation,
       parameter,
       argument: parameter === undefined ? undefined : argumentFilling(call, parameter),
-      behind: isBehind(relation.input),
+      behind: isBehind(input),
       items,
+      ...calledBy(call, input),
     };
   };
   return [
     ...result.relations.map(sourced(false)),
     ...(result.items?.relations ?? []).map(sourced(true)),
   ];
+}
+
+/** The function input whose call gave a result related to `input`, as `ResultSource` names each. */
+function calledBy(
+  call: OperationOf<'call'> | OperationOf<'callValue'>,
+  input: Input,
+): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
+  const called = input.kind === 'invocation' ? input.of : undefined;
+  return {
+    invoked: called?.kind === 'parameter' ? argumentFilling(call, called.index) : undefined,
+    invokedCapture: called?.kind === 'capture' ? called.index : undefined,
+    witness: called?.kind === 'witness' ? called : undefined,
+  };
 }
 
 /** Which of a value's sources a walk back steps through (`stepBack`); a copy's always. */

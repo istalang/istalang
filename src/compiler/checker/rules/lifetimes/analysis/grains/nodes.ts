@@ -7,7 +7,8 @@
  * - **Sharing a node with state** (`stateShares`, proposal 25B, rule 2), which alone puts a value
  *   beside state code run unseen or a disposal opens (../copy-openings/index.ts): a read of state
  *   (`nodeOrigins`): a value read behind a handle, a call's result holding what is behind an
- *   input's handle or an argument reading state, a cursor over one, a value made with one inside
+ *   input's handle or an argument reading state, what a function value the body knows gives of
+ *   state (a closure it made, called here or by the callee it is passed to), a cursor over one, a value made with one inside
  *   it, and a copy of any; and a value written into state, by a write behind a handle, as a part
  *   of a handle made, or kept there by a callee (`sharedWithState`), with what it shares with. A function value joins only as
  *   a call's result, a cursor: one read of state is state's own, which no write opens. A result
@@ -15,6 +16,8 @@
  *   own, made to be held across what may change state. Neither does a value that can hold no node
  *   (`mayShareWithState`): an `Int` read behind a handle, so a value made with it inside shares
  *   nothing with state by it.
+ *   What a requirement's call gives, its witness one only an instantiation names, joins as a
+ *   read of state where the code was given what may reach a handle (`nodeWitnessResult`).
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
@@ -26,7 +29,6 @@ import type {
   Place,
 } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
-import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
 import {
   type BackSteps,
@@ -36,17 +38,17 @@ import {
   type ResultSource,
   sourcesOf,
   stepBack,
-  type ValueSource,
 } from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
-import { mayHoldNode, namesState } from '../copy-openings/holders.ts';
+import { namesState } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
 import { walkedBack } from '../state/flow-writes.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeNodeOf, placeTarget } from '../state/places.ts';
+import { knownSummaryOf, mayShareWithState, readsState, unseenReadsState } from './state-reads.ts';
 
 /** A part `part` a value `into` made holds, at `index` among its parts. */
 export interface MadePart {
@@ -246,16 +248,22 @@ function cameFrom(at: At, value: NodeId): ReadonlySet<NodeId> {
   });
 }
 
+/** Whether a call's result and the own value of the argument `source` passes hold one node. */
+function sharesArgumentNode(source: ResultSource): boolean {
+  return (
+    !(source.items || source.behind) &&
+    source.relation !== 'movedFrom' &&
+    source.relation !== 'shares' &&
+    isOwnInput(source)
+  );
+}
+
 /** What shares a node with a value one step back (`cameFrom`): a call's result holding it inside. */
 const sharing: BackSteps = {
   part: true,
   made: true,
   iterated: false,
-  result: (source) =>
-    !(source.items || source.behind) &&
-    source.relation !== 'movedFrom' &&
-    source.relation !== 'shares' &&
-    isOwnInput(source),
+  result: sharesArgumentNode,
 };
 
 const copiedFromOfFlows = new WeakMap<FlowFunction, Map<NodeId, ReadonlySet<NodeId>>>();
@@ -276,6 +284,16 @@ function holdsNodeByValue({ analysis }: At, node: NodeId): boolean {
 }
 
 /**
+ * Records that `into`, given by a requirement's call nobody here names the witness of, shares a
+ * node with state where it may be a read of it (state-reads.ts `unseenReadsState`).
+ */
+export function nodeWitnessResult(at: At, into: NodeId, given: readonly NodeId[]): void {
+  if (mayShareWithState(at, into) && unseenReadsState(at, given)) {
+    at.state.stateShares.add(into);
+  }
+}
+
+/**
  * Records whether the value `operation` gives shares a node with state by reading it, and the
  * arguments a call keeps in the state of the handle it gives (the banner).
  */
@@ -285,11 +303,15 @@ export function nodeOrigins(at: At, operation: Operation): void {
     return;
   }
   const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
-  const sources = sourcesOf(operation, { flow: at.analysis.nodes.flow, summaryOf });
-  if (mayShareWithState(at, into) && readsState(at, sources, into)) {
+  const sources = sourcesOf(operation, {
+    flow: at.analysis.nodes.flow,
+    summaryOf,
+    valueCalled: (callee) => knownSummaryOf(at, callee),
+  });
+  // The value left the set as its operation began (../operations.ts `runOperation`), so what
+  // running it found of state stays (`nodeWitnessResult`).
+  if (mayShareWithState(at, into) && readsState(at, sources, { operation, into })) {
     at.state.stateShares.add(into);
-  } else {
-    at.state.stateShares.delete(into);
   }
   const type = at.analysis.nodes.typeOf(into);
   const handle = type !== undefined && isHandleType(type);
@@ -298,66 +320,4 @@ export function nodeOrigins(at: At, operation: Operation): void {
       sharedWithState(at, source.argument);
     }
   }
-}
-
-/**
- * Whether `value` may share a node with state at all: all but a value whose type is known and
- * holds no node. Wider than `holdsNodeByValue`, which asks who holds a node by value: a handle read
- * out of state names it, a function value read holds what it captured, and a future's frame holds
- * what its call was given (`mayHoldNode`), each a read of state its readers follow. Decided where
- * the value is given, not where a holder is read, so what is made of an `Int` read behind a handle
- * inherits no share from it.
- */
-function mayShareWithState({ analysis }: At, value: NodeId): boolean {
-  const type = analysis.nodes.typeOf(value);
-  return (
-    (type !== undefined && isHandleType(type)) || mayHoldNode(analysis, { kind: 'value', value })
-  );
-}
-
-/** Whether `into`, given by an operation of `sources`, holds a read of state (the banner). */
-function readsState(
-  { analysis, state }: At,
-  sources: readonly ValueSource[],
-  into: NodeId,
-): boolean {
-  const reads = (value: NodeId) => state.stateShares.has(value);
-  const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
-  return sources.some((source) => {
-    switch (source.kind) {
-      case 'copy':
-        return reads(source.from);
-      case 'part':
-        return !isFunction && (source.part.kind === 'behind' || reads(source.from));
-      case 'made':
-        return !isFunction && reads(source.from);
-      case 'result':
-        return resultReadsState(analysis.nodes, source, reads);
-      default:
-        return false;
-    }
-  });
-}
-
-/** Whether a call's result holds state by `source`: behind an input's handle, or an argument that does. */
-function resultReadsState(
-  nodes: { readonly typeOf: (node: NodeId) => Type | undefined },
-  source: ResultSource,
-  reads: (value: NodeId) => boolean,
-): boolean {
-  // A result only sharing with an input, a `clone`'s, is a holder of its own of what it shares.
-  if (source.items || source.relation === 'movedFrom' || source.relation === 'shares') {
-    return false;
-  }
-  if (source.behind) {
-    return true;
-  }
-  const { argument, relation } = source;
-  if (!isOwnInput(source) || argument === undefined) {
-    return false;
-  }
-  // A handle reaching the result holds it in its state; a result holding the handle holds no
-  // state by that, a handle being no node a write opens. A value holds it as a part.
-  const type = nodes.typeOf(argument);
-  return type !== undefined && isHandleType(type) ? relation === 'reachedBy' : reads(argument);
 }

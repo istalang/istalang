@@ -6,6 +6,7 @@
  */
 
 import type { FlowBlock, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { Summary } from '../../summaries/summary.ts';
 import type { ClonePartner, CopyHolder } from './holders.ts';
 
 /** An opening as noted, before the run says where it was made. */
@@ -25,11 +26,23 @@ export type OpenedBy =
   | { readonly by: 'disposal'; readonly letGo: readonly LetGo[] };
 
 /**
+ * What a call of a function value runs, where the body knows it (`FlowState.callees`): what calling
+ * it does, and the values a closure it made captured, in its captures' order; none for a function
+ * named as a value.
+ */
+export interface KnownValueCall {
+  readonly summary: Summary;
+  readonly captured: readonly ValueId[];
+}
+
+/**
  * What a body's recording run notes for the copy demands: the openings each operation, and each
  * returning exit, made, which the run (../index.ts), knowing where, settles once it has run.
  */
 export class CopyRecord {
   readonly openings: CopyOpening[] = [];
+  /** By call of a function value, what it runs; absent where the body can't tell. */
+  readonly valueCalls = new Map<Operation, KnownValueCall>();
   readonly #noted: NotedOpening[] = [];
 
   /** Notes an opening of the operation or exit running. */

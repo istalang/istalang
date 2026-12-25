@@ -48,15 +48,10 @@ describe('the ownership messages, read off FormBuilder as a library shows them',
   // Made outside the test, which any throw would let pass as failing.
   const unclonedForms = formsWith(`clone(${uncloned})`, uncloned);
   const line = unclonedForms.slice(0, unclonedForms.indexOf(uncloned)).split('\n').length;
-  // The report at the uncloned call alone: fixing B918 and B919 brings others elsewhere in the
-  // library (docs/work/done/inferred-contexts/research/5230-through-closures), which must not
-  // keep this failing.
+  // The report at the uncloned call alone, whatever the library reports elsewhere.
   const reportThere = new RegExp(`forms\\.ista:${line}:\\d+: error 5230`, 'gu');
 
-  // B918, B919: `validate` returns what it read through `tracked`, which calls its body inside a
-  // closure, and reads it behind a struct of handles; the checker reports it there once both are
-  // fixed, and this test goes red.
-  it.fails('names the other holder of a value a wait may copy, in one report', {
+  it('names the other holder of a value a wait may copy, in one report', {
     timeout: longTestTimeout,
   }, () => {
     const errors = errorsWith(unclonedForms);

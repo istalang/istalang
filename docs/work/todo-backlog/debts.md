@@ -12,8 +12,8 @@ tags: [todo-backlog, debts]
 
 | Id | Debt | Size | From |
 |---|---|---|---|
-| D-P1-1 | 5232 and 5233 can contradict at a third keep: in `examples/orm/library/sql/cells.test.ista` (`columns`, before f0a0beaf62), `inner` kept in three `ResultColumn`s with `clone` on the last two gave 5232 at the last keep without `clone` and 5233 (unneeded clone) with it; the phase moved the `clone`s to the first two keeps. Not reproduced smaller: `[inner, clone(inner), clone(inner)]` of a local list is clean. Reproduced small by p1's QA: `fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]`, then `const row = [0]`, `let grid = wrap(row)`, `grid.push(row)`, `grid[0].push(1)` gives 5232 at the second `row`; written `grid.push(clone(row))` as it asks, it gives 5230 at `wrap(row)` and 5233 on the `clone`; only `wrap(clone(row))` settles it (`src/runtime/testing/kept-twice.test.ts`, "a call's result"). Find which rule is wrong (kept-twice counting a keep at the variable's last use, or `clone-uses` calling a needed clone unneeded) and make them agree; a conformance case under 7.2. | small | p1 review, seen by the implementer, 2026-12-25 |
-| D-P1-2 | "A call's result holds its argument" is spelled three times: `heldInResult` (copies/keeps.ts), `BackSteps.result` of `temporarySteps` (copies/flow-values.ts) and of `sharing` (lifetimes/analysis/grains/nodes.ts), each its own test of `relation` and `input`. One named predicate per meaning in `value-sources.ts`. P3 rewrites that file: fold it there. | small | p1 review 2026-12-25 |
+| D-P1-1 | 5232 and 5233 can contradict at a third keep: in `examples/orm/library/sql/cells.test.ista` (`columns`, before f0a0beaf62), `inner` kept in three `ResultColumn`s with `clone` on the last two gave 5232 at the last keep without `clone` and 5233 (unneeded clone) with it; the phase moved the `clone`s to the first two keeps. Not reproduced smaller: `[inner, clone(inner), clone(inner)]` of a local list is clean. Reproduced small by p1's QA: `fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]`, then `const row = [0]`, `let grid = wrap(row)`, `grid.push(row)`, `grid[0].push(1)` gives 5232 at the second `row`; written `grid.push(clone(row))` as it asks, it gives 5230 at `wrap(row)` and 5233 on the `clone`; only `wrap(clone(row))` settles it (`src/runtime/testing/kept-twice.test.ts`, "a call's result"). Find which rule is wrong (kept-twice counting a keep at the variable's last use, or `clone-uses` calling a needed clone unneeded) and make them agree; a conformance case under 7.2. | small | p1 review, seen by the implementer, 2026-12-25 Paid in P11 (4c16565972): `clone-uses` called a needed clone unneeded; `handsItsSourceOn` reads `heldInResult` too, held by conformance `invalid-kept-parts.ista` `besideACallsResult`. |
+| D-P1-2 | "A call's result holds its argument" is spelled three times: `heldInResult` (copies/keeps.ts), `BackSteps.result` of `temporarySteps` (copies/flow-values.ts) and of `sharing` (lifetimes/analysis/grains/nodes.ts), each its own test of `relation` and `input`. One named predicate per meaning in `value-sources.ts`. P3 rewrites that file: fold it there. | small | p1 review 2026-12-25 Paid in P11: `holdsArgument`, `isReadOutOfArgument` (copies/result-arguments.ts), `isPartOfArgument` (kept-twice/names.ts), `sharesArgumentNode` (grains/nodes.ts), each beside its users as cohesion places them. |
 ## Found in P9 (QA)
 
 - [ ] **A kept closure reading a parameter inside a string template raises no 5180.** `fn(): order.id`
@@ -86,3 +86,13 @@ Each is known to P8 (`research/test-tiers.md`) or made reachable by it, and has 
 - [x] **The package's exports are stated twice by hand.** `tsdown.config.ts`'s `entry` lists the source
   of every module package.json's `exports` names; `packageSources` (`test/package-sources.ts`) now
   derives those sources. The entries should be that derivation plus the executable.
+
+## Found in P11 (review)
+
+- [ ] **A function value holding nothing tracked is no node, so what it runs is a second fact carried by hand.**
+  `FlowState.callees` rides beside the reach paths, and every path operation grew an "or it runs
+  something" arm in P11: `isKnownPath` in `carryPaths` and `endPathsFrom`, the turned guard in
+  `copyValue` (`!isTracked(into) || isLive(from)`), `calleesMade` beside `madeParts`, `calleeRead`
+  beside `readOf`, `known` in `capturedBindings`, and a `tsm.json` export exception for
+  `state/paths.ts`. Ask whether a function value always being a node (its callee a fact of the
+  node, carried by the one `copy`) deletes the arms; bigger than P11, pre-existing shape.

@@ -1,0 +1,124 @@
+# A part of a value kept twice in one holder is two holders of that part (§7.2), as a whole kept
+# twice is: a field, a tuple's part, an element by one key, a part read by a function, a value and
+# a part of it, a part of the holder beside where it lies; and a function value keeping into the
+# holder keeps as a function named does, of what it is passed or captured; a loop's item is a part
+# of what it loops over. Two fields, two elements at keys known to differ, an
+# element each pass of a loop and a part written between its keeps are apart.
+
+struct S { xs: Array<Int> }
+
+struct Two { a: Array<Int>, b: Array<Int> }
+
+fn firstOf(rows: Array<Array<Int>>) -> Array<Int>: rows[0]
+
+fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]
+
+fn aField(s: S) -> Array<Array<Int>>:
+  let grid = [s.xs]
+  grid.push(s.xs)
+  #~^ 5232 `s.xs`
+  grid
+
+fn aFieldInOneLiteral(s: S) -> Array<Array<Int>>: [s.xs, s.xs]
+#~^ 5232 `s.xs`
+
+fn anElement(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [rows[0]]
+  grid.push(rows[0])
+  #~^ 5232 `rows[0]`
+  grid
+
+fn aTuplesPart(t: (Array<Int>, Int)) -> Array<Array<Int>>:
+  let grid = [t.0]
+  grid.push(t.0)
+  #~^ 5232 `t.0`
+  grid
+
+fn anElementOfTheHolder() -> Array<Array<Int>>:
+  let grid = [[0]]
+  grid.push(grid[0])
+  #~^ 5232 `grid[0]`
+  grid
+
+fn aValueAndAPartOfIt(s: S) -> (S, Array<Int>): (s, s.xs)
+#~^ 5232 `s.xs`
+
+fn aFieldInAnotherField() -> Two:
+  let two = Two{a: [0], b: []}
+  two.b = two.a
+  #~^ 5232 `two.a`
+  two
+
+fn whatAFunctionReadOutOfIt(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [firstOf(rows)]
+  grid.push(rows[0])
+  #~^ 5232 `rows[0]`
+  grid
+
+fn byAClosureTakingTheHolder(row: Array<Int>) -> Array<Array<Int>>:
+  const keep = fn(g: &Array<Array<Int>>, esc r: Array<Int>): g.push(r)
+  let grid = [row]
+  keep(&grid, row)
+  #~^ 5232 `row`
+  grid
+
+fn byAClosureKeepingInWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  const keep = fn(esc r: Array<Int>): grid.push(r)
+  keep(row)
+  #~^ 5232 `row`
+  grid
+
+fn aLoopsItemBesideItsKey(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [rows[0]]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn inTwoLoops(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn byAClosureKeepingWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  const keep = fn(): grid.push(row)
+  keep()
+  #~^ 5232 `keep()`
+  grid
+
+fn oneLoop(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  grid
+
+fn twoFields(two: Two) -> Array<Array<Int>>: [two.a, two.b]
+
+fn twoElements(rows: Array<Array<Int>>) -> Array<Array<Int>>: [rows[0], rows[1]]
+
+fn anElementEachPass(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for i in 0..rows.length(): grid.push(rows[i])
+  grid
+
+fn writtenBetween() -> Array<Array<Int>>:
+  let s = S{xs: [0]}
+  let grid = [s.xs]
+  s.xs = [5]
+  grid.push(s.xs)
+  grid
+
+fn writtenBackWhereItLies() -> Two:
+  let two = Two{a: [0], b: [1]}
+  two.a = two.a
+  two
+
+# A clone at the second keep counts where a call's result holds the value kept first.
+fn besideACallsResult() -> Array<Array<Int>>:
+  const row = [0]
+  let grid = wrap(row)
+  grid.push(clone(row))
+  grid[0].push(1)
+  grid

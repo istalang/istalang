@@ -84,7 +84,7 @@ fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>
         const k = _rowKey(key, x, prefix, i)
         match before.filter(fn m: m.row.key == k and (byKey or m.data == x)).at(0):
           case None:
-            _Made{data: x, row: _row(graph, binding, k, x)}
+            _Made{data: x, row: clone(_row(graph, binding, k, x))}
           case kept: kept
       }
     ]
@@ -110,7 +110,7 @@ fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>
   }
 
 fn seen<R: FormNode & Inert>(self: List<R>) -> Array<R.Seen>: [
-  for row in self.rows.read(): row.node.seen()
+  for row in clone(self.rows.read()): row.node.seen()
 ]
 
 fn scope<R: FormNode & Inert>(self: List<R>) -> Array<R.Seen>:
@@ -118,7 +118,7 @@ fn scope<R: FormNode & Inert>(self: List<R>) -> Array<R.Seen>:
 
 fn read<R: FormNode & Inert>(self: List<R>) -> Result<Array<R.Data>>:
   let out: Array<R.Data> = []
-  for row in self.rows.read(): out.push(row.node.read()?)
+  for row in clone(self.rows.read()): out.push(row.node.read()?)
   Ok(out)
 
 # Rows made from the value, as rows from data are, keyed alike, then loaded: a loaded value is the
