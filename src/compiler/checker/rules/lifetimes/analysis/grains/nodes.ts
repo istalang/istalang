@@ -29,7 +29,7 @@ import type {
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
-import { isBehind } from '../../input.ts';
+import { isBehind, type WitnessInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import {
   type BackSteps,
@@ -299,7 +299,7 @@ export function nodeOrigins(at: At, operation: Operation): void {
     summaryOf,
     valueCalled: (callee) => knownSummaryOf(at, callee),
   });
-  if (mayShareWithState(at, into) && readsState(at, sources, into)) {
+  if (mayShareWithState(at, into) && readsState(at, sources, { operation, into })) {
     at.state.stateShares.add(into);
   } else {
     at.state.stateShares.delete(into);
@@ -329,6 +329,21 @@ function givesState(at: At, callee: NodeId): boolean {
 }
 
 /**
+ * Whether what the witness standing for `witness` at the call `operation` gives was read out of
+ * state: a function the call's instantiation names, by its summary; one only a caller names tells
+ * nothing here, and that caller reads it at its own call.
+ */
+function witnessGivesState({ analysis }: At, operation: Operation, witness: WitnessInput): boolean {
+  if (operation.op !== 'call' || operation.call.kind !== 'function') {
+    return false;
+  }
+  const met = analysis.context.witnessFor(witness, operation.call);
+  const relations =
+    met?.kind === 'function' ? (analysis.context.calleeSummary(met)?.result.relations ?? []) : [];
+  return relations.some(({ input, ofState }) => ofState === true || isBehind(input));
+}
+
+/**
  * Whether `value` may share a node with state at all: all but a value whose type is known and
  * holds no node. Wider than `holdsNodeByValue`, which asks who holds a node by value: a handle read
  * out of state names it, a function value read holds what it captured, and a future's frame holds
@@ -344,7 +359,11 @@ function mayShareWithState({ analysis }: At, value: NodeId): boolean {
 }
 
 /** Whether `into`, given by an operation of `sources`, holds a read of state (the banner). */
-function readsState(at: At, sources: readonly ValueSource[], into: NodeId): boolean {
+function readsState(
+  at: At,
+  sources: readonly ValueSource[],
+  { operation, into }: { readonly operation: Operation; readonly into: NodeId },
+): boolean {
   const { analysis, state } = at;
   const reads = (value: NodeId) => state.stateShares.has(value);
   const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
@@ -359,6 +378,7 @@ function readsState(at: At, sources: readonly ValueSource[], into: NodeId): bool
       case 'result':
         return (
           (source.invoked !== undefined && givesState(at, source.invoked)) ||
+          (source.witness !== undefined && witnessGivesState(at, operation, source.witness)) ||
           resultReadsState(analysis.nodes, source, reads)
         );
       default:

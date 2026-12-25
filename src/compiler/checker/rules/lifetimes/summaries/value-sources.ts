@@ -41,7 +41,7 @@ import type {
 import { isBehindPart } from '../../flow/behind-parts.ts';
 import { futuresOf } from '../../flow/given-values.ts';
 import { parameterFilledBy } from '../../flow/passed-places.ts';
-import { type Input, isBehind } from '../input.ts';
+import { type Input, isBehind, type WitnessInput } from '../input.ts';
 import type { Summary } from './summary.ts';
 import type { GivenValue, ResultRelation } from './summary-items.ts';
 
@@ -69,6 +69,8 @@ export interface ResultSource extends ResultRelation {
    * (the input an invocation's); none for any other input.
    */
   readonly invoked: ValueId | undefined;
+  /** The witness whose call gave the result (the input an invocation's of one), where it is one. */
+  readonly witness: WitnessInput | undefined;
 }
 
 /** What `sourcesOf` reads beside the operation. */
@@ -166,6 +168,7 @@ function relatedSources(
       behind: isBehind(input),
       items,
       invoked: invoked === undefined ? undefined : argumentFilling(call, invoked.index),
+      witness: input.kind === 'invocation' && input.of.kind === 'witness' ? input.of : undefined,
     };
   };
   return [

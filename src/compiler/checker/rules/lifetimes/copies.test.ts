@@ -417,6 +417,14 @@ fn boxOf(w: Wrapped) -> Box: w.box`;
     expect(copiesOf(main, 'boxOf')).toEqual(['result aliases w']);
   });
 
+  it('is said of what a witness the call names read out of state', () => {
+    const main = `${held}trait Reads { fn read(self: Self) -> Order }
+fn read(self: Box) -> Order: self->order
+fn through<N: Reads>(n: N) -> Order: n.read()
+fn caller(b: Box) -> Order: through(b)`;
+    expect(copiesOf(main, 'caller')).toEqual(['result reachedBy b, of its state']);
+  });
+
   it('is said through the callers returning it, and through a closure calling what it captured', () => {
     const main = `${held}fn ofBox(b: Box) -> Order: b->order
 fn outer(w: Wrapped) -> Order: ofBox(w.box)
