@@ -1,0 +1,108 @@
+# What becomes of what is gone from a schema, as `--rename` and `--drop` say it: by the names the migrations give tables
+# and columns, `users` and `users.team_id`, all of the tables as they are before any of it is done.
+
+from '../schema/shapes' import columnNamed
+from '../schema/soundness' import repeated
+from './operations' import Op
+from './state' import State
+
+struct Told:
+  """`renames: [("users.team_id", "squad_id")]`, `drops: ["users.age"]`."""
+  renames: Array<(String, String)> = []
+  drops: Array<String> = []
+
+# One name become another, of a table or of a column of one.
+struct Rename { from: String, to: String }
+
+struct Fates:
+  """What is told, read against the tables it is said of; a column by its table's name before any rename."""
+  tables: Array<Rename> = []
+  columns: Map<String, Array<Rename>> = [:]
+  droppedTables: Array<String> = []
+  droppedColumns: Array<(String, String)> = []
+
+fn fatesOf(told: Told, has: State, wants: State) -> Result<Fates, String>:
+  """`told` as it is of the tables `has`, or why it can't be."""
+  if repeated([...told.renames.map { it.0 }, ...told.drops]) is String as twice:
+    return Err(`${twice} is said twice`)
+  let fates = Fates{}
+  for (from, to) in told.renames:
+    match _placeOf(has, from)?:
+      case (table, None):
+        fates.tables.push(Rename{from: table, to})
+      case (table, String as column):
+        fates.columns[table] = [
+          ...fates.columns.get(table) ?? []
+          Rename{from: column, to}
+        ]
+  for name in told.drops:
+    match _placeOf(has, name)?:
+      case (table, None): fates.droppedTables.push(table)
+      case (table, String as column):
+        fates.droppedColumns.push((table, column))
+  _checked(fates, wants)?
+  Ok(fates)
+
+# The table, and maybe its column, that `name` is.
+fn _placeOf(state: State, name: String) -> Result<(String, String?), String>:
+  for table in state:
+    if table.name == name: return Ok((name, none))
+    for each in table.columns:
+      if `${table.name}.${each.column.name}` == name:
+        return Ok((table.name, each.column.name))
+  Err(`the migrations have no table or column ${name}`)
+
+fn renamedBy(renames: Array<Rename>, name: String) -> String:
+  """What `name` becomes."""
+  renames.find { it.from == name }?.to ?? name
+
+# Only what a schema has is renamed to, and only what it lacks dropped.
+fn _checked(fates: Fates, wants: State) -> Result<Unit, String>:
+  const wanted = fn(name: String): wants.find { it.name == name }
+  _checkedNames(fates.tables, wants.map { it.name }, "table")?
+  for name in fates.droppedTables:
+    if wanted(name) != none and not fates.tables.some { it.to == name }:
+      return Err(`${name} is still a table of the schema`)
+  for table, renames in fates.columns:
+    const now = renamedBy(fates.tables, table)
+    const columns = wanted(now)?.columns ?? []
+    _checkedNames(renames, columns.map { it.column.name }, `column of ${now}`)?
+  for (table, column) in fates.droppedColumns:
+    const now = renamedBy(fates.tables, table)
+    if wanted(now)?.columnNamed(column) != none and not (fates.columns.get(table) ?? []).some { it.to == column }:
+      return Err(`${now}.${column} is still in the schema`)
+  Ok(())
+
+fn _checkedNames(
+  renames: Array<Rename>
+  names: Array<String>
+  what: String
+) -> Result<Unit, String>:
+  for each in renames:
+    if each.to not in names:
+      return Err(`the schema has no ${what} named ${each.to}`)
+  match repeated(renames.map { it.to }):
+    case None: Ok(())
+    case twice: Err(`two are renamed to ${twice}`)
+
+fn inTurn(renames: Array<Rename>, passing: String) -> Array<Rename>:
+  """
+  `renames`, all said at once, one after another: one whose new name another has still waits for it, and a circle of them
+  goes by the name `passing`.
+  """
+  let order: Array<Rename> = []
+  let left = renames.filter { it.from != it.to }
+  while left.length() > 0:
+    # Names one database tells apart by case and another doesn't.
+    const next = left.find(
+      fn each: not left.some { it != each and it.from.toLowerCase() == each.to.toLowerCase() }
+    )
+    match next:
+      case None:
+        const Rename{from, to} = left[0]
+        order.push(Rename{from, to: passing})
+        left[0] = Rename{from: passing, to}
+      case each:
+        order.push(each)
+        left = left.filter { it != each }
+  order

@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
 import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { filesExterns } from './files.test-kit.ts';
 
 const program = programOf(`
 from '/std/json' import Json
@@ -150,17 +151,14 @@ const ran = (
   driver: Driver,
   started: string,
   arguments_: readonly unknown[],
-  { files = [], print = () => undefined }: Printing = {},
+  { files = [], print }: Printing = {},
 ) =>
   gives(
     runtimeOver(driver, {
-      externs: {
-        '/pkg/migrations/files.filesIn(String)': () => files,
-        '/pkg/migrations/files.print(String)': (line: string) => {
-          print(line);
-          return null;
-        },
-      },
+      externs: filesExterns({
+        files: new Map(files.map((name) => [`migrations/${name}`, ''])),
+        print,
+      }),
     }),
     program,
     started,

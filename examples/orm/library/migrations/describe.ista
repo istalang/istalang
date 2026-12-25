@@ -43,6 +43,14 @@ live async fn tablesIn(on: Connection) -> Result<Array<String>, DbError>:
   const rows = (await _read<_Table>(on, formsOf(on.dialect).catalog.tables))?
   Ok(rows.map { it.name })
 
+live async fn looseIn(on: Connection) -> Result<Array<String>, DbError>:
+  """The names of the tables that hold a value of any type in any column."""
+  match formsOf(on.dialect).catalog.loose:
+    case None: Ok([])
+    case asked:
+      const rows = (await _read<_Table>(on, asked))?
+      Ok(rows.map { it.name })
+
 live async fn describe(on: Connection) -> Result<State, DbError>:
   """The database's tables, as `asFound` gives those a migration makes."""
   const catalog = formsOf(on.dialect).catalog

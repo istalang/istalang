@@ -1,0 +1,321 @@
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../running/done' import librarySchema
+from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
+from './changes' import operations
+from './library' import libraryMigrations
+from './operations' import Op
+from './plan' import stateAfter
+from './source' import jsonSource, opSource, textSource
+from './state' import State
+from './tables.test' import columnOf, counted, tableOf
+from './told' import Told
+
+@Suite{"the operations a schema's changes are"}
+fn changesSuite() -> Array<Test>: [
+  test("none for the same tables, their columns in any order", unchanged)
+  test("none for the library's own tables", library)
+  test("what is gone is refused until it is told, every one at once", untold)
+  test("a rename, a chain and a swap, of columns and of tables", renames)
+  test("a table and a column renamed at once, by the names they had", both)
+  test("a name freed by a drop", freed)
+  test("what is told of nothing is refused", mistold)
+  test("a required column with no value for the rows there is refused", required)
+  test("a type that would lose values is refused", narrowed)
+  test("another primary key is refused", keyed)
+  test("a column of the primary key isn't dropped", keyDropped)
+  test("one renamed is asked after, and renamed", keyRenamed)
+  test("tables that come to refer to each other", circle)
+]
+
+fn _spelled(made: Result<Array<Op>, String>) -> Result<Array<String>, String>:
+  Ok((made?).map(opSource))
+
+fn _gives(made: Result<Array<Op>, String>, ops: Array<Op>):
+  assertEq(_spelled(made), Ok(ops.map(opSource)))
+
+fn _refused(has: State, wants: State, why: String, told: Told = Told{}):
+  assertEq(_spelled(operations(has, wants, told)), Err(why))
+
+fn unchanged():
+  const (a, b) = (columnOf("a"), columnOf("b"))
+  const (one, other) = (
+    IndexInfo{columns: ["a"]}
+    IndexInfo{columns: ["b"]}
+  )
+  _gives(
+    operations([tableOf("t", [a, b], [one, other]), tableOf("u", [])], [
+      tableOf("u", [])
+      tableOf("t", [b, a], [other, one])
+    ])
+    []
+  )
+
+fn library():
+  _gives(
+    match stateAfter(libraryMigrations):
+      case Ok(state):
+        operations(state, librarySchema.tables.map { it.shape })
+      case Err(why): Err(why)
+    []
+  )
+
+fn untold():
+  const has = [
+    tableOf("users", [columnOf("team_id"), columnOf("age"), columnOf("name", ColumnType.Text)])
+    tableOf("posts", [])
+  ]
+  const wants = [
+    tableOf("users", [columnOf("squad_id"), columnOf("nick", ColumnType.Text)])
+    tableOf("notes", [])
+  ]
+  _refused(
+    has
+    wants
+    "posts is gone from the schema: say --drop posts or --rename posts=notes; users.team_id is gone from the schema: say --drop users.team_id or --rename users.team_id=squad_id or --rename users.team_id=nick; users.age is gone from the schema: say --drop users.age or --rename users.age=squad_id or --rename users.age=nick; users.name is gone from the schema: say --drop users.name or --rename users.name=nick"
+  )
+  _gives(
+    operations(
+      has
+      wants
+      Told{
+        renames: [("users.team_id", "squad_id"), ("posts", "notes"), ("users.name", "nick")]
+        drops: ["users.age"]
+      }
+    )
+    [
+      Op.DropColumn("users", "age")
+      Op.RenameTable("posts", "notes")
+      Op.RenameColumn("users", "team_id", "squad_id")
+      Op.RenameColumn("users", "name", "nick")
+    ]
+  )
+
+fn _columns(...names: Array<String>) -> State: [tableOf("t", names.map { columnOf(it) })]
+
+fn renames():
+  # A new name another column has waits for that one.
+  _gives(
+    operations(
+      _columns("a", "b")
+      _columns("b", "c")
+      Told{renames: [("t.a", "b"), ("t.b", "c")]}
+    )
+    [Op.RenameColumn("t", "b", "c"), Op.RenameColumn("t", "a", "b")]
+  )
+  _gives(
+    operations(
+      _columns("a", "b")
+      _columns("a", "b")
+      Told{renames: [("t.a", "b"), ("t.b", "a")]}
+    )
+    [
+      Op.RenameColumn("t", "a", "_orm_passing")
+      Op.RenameColumn("t", "b", "a")
+      Op.RenameColumn("t", "_orm_passing", "b")
+    ]
+  )
+  const tables = [tableOf("a", [columnOf("x")]), tableOf("b", [])]
+  _gives(
+    operations(
+      tables
+      [tableOf("b", [columnOf("x")]), tableOf("a", [])]
+      Told{renames: [("a", "b"), ("b", "a")]}
+    )
+    [
+      Op.RenameTable("a", "_orm_passing")
+      Op.RenameTable("b", "a")
+      Op.RenameTable("_orm_passing", "b")
+    ]
+  )
+
+fn both():
+  _gives(
+    operations(
+      [tableOf("users", [columnOf("team_id")])]
+      [tableOf("people", [columnOf("squad_id")])]
+      Told{
+        renames: [("users.team_id", "squad_id"), ("users", "people")]
+      }
+    )
+    [Op.RenameTable("users", "people"), Op.RenameColumn("people", "team_id", "squad_id")]
+  )
+  # What is refused of a table renamed is said by the name it is told by.
+  _refused(
+    [tableOf("users", [columnOf("age")])]
+    [tableOf("people", [])]
+    "users.age is gone from the schema: say --drop users.age"
+    Told{renames: [("users", "people")]}
+  )
+
+fn freed():
+  _gives(
+    operations(
+      [tableOf("a", [columnOf("x"), columnOf("y", ColumnType.Text)]), tableOf("b", [])]
+      [tableOf("b", [columnOf("y")])]
+      Told{
+        renames: [("a", "b"), ("a.x", "y")]
+        drops: ["b", "a.y"]
+      }
+    )
+    [
+      Op.DropTable("b")
+      Op.DropColumn("a", "y")
+      Op.RenameTable("a", "b")
+      Op.RenameColumn("b", "x", "y")
+    ]
+  )
+
+fn mistold():
+  const has = _columns("a", "b")
+  const refused = fn(why: String, told: Told): _refused(has, _columns("b", "c"), why, told)
+  refused(
+    "the migrations have no table or column t.z"
+    Told{drops: ["t.z"]}
+  )
+  refused(
+    "the migrations have no table or column z"
+    Told{renames: [("z", "y")]}
+  )
+  refused("t.b is still in the schema", Told{drops: ["t.b"]})
+  refused("t is still a table of the schema", Told{drops: ["t"]})
+  refused(
+    "the schema has no column of t named z"
+    Told{renames: [("t.a", "z")]}
+  )
+  refused(
+    "the schema has no table named z"
+    Told{renames: [("t", "z")]}
+  )
+  refused(
+    "t.a is said twice"
+    Told{renames: [("t.a", "c")], drops: ["t.a"]}
+  )
+  refused(
+    "two are renamed to c"
+    Told{renames: [("t.a", "c"), ("t.b", "c")]}
+  )
+  refused(
+    "t can't be a table: it has two columns named 'b'"
+    Told{renames: [("t.a", "b")]}
+  )
+
+fn required():
+  const has = [tableOf("t", [columnOf("a", optional: true)])]
+  _refused(
+    has
+    [tableOf("t", [columnOf("a", optional: true), columnOf("n", optional: false)])]
+    "t.n is new and required: give it a @DefaultValue for the rows there, or make it optional"
+  )
+  _refused(
+    has
+    [tableOf("t", [columnOf("a", optional: false)])]
+    "t.a would be required: give it a @DefaultValue for the rows that hold none"
+  )
+  const given = columnOf("a", optional: false, default: 0)
+  _gives(operations(has, [tableOf("t", [given])]), [Op.AlterColumn("t", given)])
+
+fn narrowed():
+  _refused(
+    [tableOf("t", [columnOf("a", ColumnType.Text)])]
+    _columns("a")
+    "t.a holds String and would hold Int, which not every value of it is: add a column of another name, fill it in a Run, and drop this one after"
+  )
+  const wider = columnOf("a", ColumnType.Text)
+  _gives(operations(_columns("a"), [tableOf("t", [wider])]), [Op.AlterColumn("t", wider)])
+
+fn keyed():
+  const twoKeys = TableShape:
+    name: "t"
+    columns: [counted, columnOf("a", optional: false)]
+    primaryKey: ["id", "a"]
+  _refused(
+    [tableOf("t", [columnOf("a", optional: false)])]
+    [
+      TableShape{
+        ...twoKeys
+        columns: [
+          TableColumn{...counted, generated: false}
+          columnOf("a", optional: false)
+        ]
+      }
+    ]
+    "the primary key of t is id and would be id, a, which no migration changes: declare another table, fill it in a Run, and drop this one after"
+  )
+
+fn keyRenamed():
+  const now = TableShape:
+    name: "t"
+    columns: [
+      TableColumn{...counted, column: columnOf("uid").column}
+    ]
+    primaryKey: ["uid"]
+  _refused(
+    [tableOf("t")]
+    [now]
+    "t.id is gone from the schema: say --drop t.id or --rename t.id=uid"
+  )
+  _gives(
+    operations(
+      [tableOf("t")]
+      [now]
+      Told{renames: [("t.id", "uid")]}
+    )
+    [Op.RenameColumn("t", "id", "uid")]
+  )
+
+fn keyDropped():
+  const has = [
+    TableShape{
+      ...tableOf("t", [columnOf("a")])
+      columns: [columnOf("id"), columnOf("a")]
+      primaryKey: ["id", "a"]
+    }
+  ]
+  _refused(
+    has
+    [
+      TableShape{
+        ...has[0]
+        columns: [columnOf("id")]
+        primaryKey: ["id"]
+      }
+    ]
+    "t.a is of the primary key of t, which no migration changes: declare another table, fill it in a Run, and drop this one after"
+    Told{drops: ["t.a"]}
+  )
+
+fn circle():
+  const (a, b) = (
+    tableOf("a", [
+      columnOf(
+        "b_id"
+        references: Reference{table: "b", column: "id"}
+      )
+    ])
+    tableOf("b", [
+      columnOf(
+        "a_id"
+        references: Reference{table: "a", column: "id"}
+      )
+    ])
+  )
+  _gives(operations([], [a, b]), [Op.CreateTable(a), Op.CreateTable(b)])
+
+@Suite{"a value as source"}
+fn sourceSuite() -> Array<Test>: [
+  test("a text, whatever it holds", texts)
+  test("a JSON value, a whole float told from an integer", jsons)
+]
+
+fn texts():
+  assertEq(textSource("it's \"so\"\\\n\t"), "\"it's \\\"so\\\"\\\\\\n\\t\"")
+  assertEq(textSource("\x00\x08\x0c\x1f \${x} é🙂"), "\"\\u{0000}\\u{8}\\u{c}\\u{001f} \${x} é🙂\"")
+
+fn jsons():
+  assertEq(jsonSource(1), "1")
+  assertEq(jsonSource(1.0), "1.0")
+  assertEq(jsonSource(-2.5), "-2.5")
+  assertEq(jsonSource(none), "none")
+  assertEq(jsonSource(true), "true")
+  assertEq(jsonSource(["a", ["b": none, "c": []], [:]]), "[\"a\", [\"b\": none, \"c\": []], [:]]")

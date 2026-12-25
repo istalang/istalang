@@ -10,11 +10,13 @@ from '/std/log' import * as log
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 from '/lib/orm/expressions/expr' import expr
+from '/lib/orm/migrations/applied' import requireMigrated
 from '/lib/orm/running/database' import db
 from '/lib/orm/sql/errors' import DbError
 from '/lib/orm/statements/insert' import Conflict, insert
 from '/lib/orm/statements/query' import query
 from '/std/decimal' import Decimal
+from './migrations/all' import migrations
 from './schema' import customers, orderLines, orders, products
 
 struct Wanted { product: String, quantity: Int }
@@ -112,4 +114,6 @@ ista async fn _bought() -> Result<Receipt?, DbError>:
   await _purchase
 
 live async fn main() -> Result<Receipt?, DbError>:
+  # Before the purchase, which would end, and be kept, as a statement refused for want of its table.
+  await requireMigrated(db, migrations)
   await runtime.run("purchase") _bought()

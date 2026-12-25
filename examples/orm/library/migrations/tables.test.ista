@@ -1,0 +1,37 @@
+# Tables in few words, for the tests of migrations.
+
+from '/std/json' import Json
+from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
+
+const counted = TableColumn:
+  column: ColumnInfo:
+    name: "id"
+    type: ColumnType.Integer
+    optional: false
+  generated: true
+
+fn columnOf(
+  name: String
+  type: ColumnType = ColumnType.Integer
+  optional: Bool = false
+  default: Json = none
+  references: Reference? = none
+) -> TableColumn:
+  TableColumn{
+    column: ColumnInfo{name, type, optional}
+    default
+    references
+  }
+
+# One counted by its `id`, with `columns` beside it.
+fn tableOf(
+  name: String
+  columns: Array<TableColumn> = []
+  indexes: Array<IndexInfo> = []
+) -> TableShape:
+  TableShape{
+    name
+    columns: [counted, ...columns]
+    primaryKey: ["id"]
+    indexes
+  }

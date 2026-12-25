@@ -1,0 +1,118 @@
+# Whether a database is what its migrations say: `migrate -- check`, and what `apply --baseline` asks before it takes one
+# made by other means. A table no migration knows is told and refuses nothing, since a database may hold more than one
+# program's. What a database keeps weaker than a migration would make it (README, "What is kept") is a warning, so that an
+# older one can be taken on.
+
+from '../running/connections' import Connection
+from '../running/database' import Database
+from '../sql/dialects' import Dialect
+from '../sql/errors' import inWords
+from '../schema/shapes' import (
+  ColumnInfo, ColumnType, IndexInfo, indexName, Reference
+  spelledType, TableColumn
+)
+from './applied' import appliedIn, appliedTable
+from './describe' import asFound, describe, looseIn
+from './differences' import Difference, differences
+from './operations' import Migration
+from './plan' import stateAfter
+from './state' import State
+
+struct Compared:
+  """What a database is beside what it should be."""
+  differences: Array<Difference>
+  # In words, as are the tables no migration knows, by their names.
+  warnings: Array<String>
+  others: Array<String>
+
+live async fn check(
+  db: Database
+  migrations: Array<Migration>
+  told: live fn(String) -> Unit
+) -> Result<Unit, String>:
+  """Tells what `db` has otherwise than those of `migrations` it was given say, and which are left; fails for a difference."""
+  const on = inWords(await Connection.open(db))?
+  const has = inWords(await appliedIn(on))? ?? []
+  const given = migrations.filter { it.name in has }
+  const Compared{differences, warnings, others} = (await comparedWith(on, stateAfter(given)?))?
+  const names = migrations.map { it.name }
+  const strange = has.filter { it not in names }.map {
+    `it was given the migration ${it}, which isn't here`
+  }
+  for each in warnings: told(`Warning: ${each}.`)
+  for each in others:
+    told(`No migration knows the table ${each}.`)
+  for each in names.filter { it not in has }:
+    told(`${each} is not applied yet.`)
+  const wrong = [...strange, ...differences.map(differenceSpelled)]
+  if wrong.length() > 0:
+    return Err(`The database isn't what its migrations say: ${wrong.join("; ")}`)
+  told("The database is what the migrations it was given say.")
+  Ok(())
+
+live async fn comparedWith(on: Connection, state: State) -> Result<Compared, String>:
+  """The database `on` reaches, beside the tables `state`."""
+  const found = inWords(await describe(on))?
+  const loose = inWords(await looseIn(on))?
+  const wants = asFound(state, on.dialect)
+  let compared = Compared:
+    differences: []
+    warnings: []
+    others: []
+  for each in differences(found, wants):
+    match each:
+      case Unknown(table):
+        if table.name != appliedTable:
+          compared.others.push(table.name)
+      case ChangedColumn(table, has, wants) if _isUncollated(has, wants):
+        compared.warnings.push(
+          `${table}.${has.column.name} is ordered as the database's language does, and not by code point: make it \`text collate "C"\``
+        )
+      case _: compared.differences.push(each)
+  for table in wants:
+    if table.name in loose:
+      compared.warnings.push(
+        `${table.name} isn't \`strict\`, so a value of any type can be stored in any of its columns`
+      )
+  Ok(compared)
+
+# A text no different but for its order, which only Postgres has more than one of.
+fn _isUncollated(has: TableColumn, wants: TableColumn) -> Bool:
+  match has.column.type:
+    case Other(name) if name.startsWith("text"):
+      wants == TableColumn{...has, column: ColumnInfo{...has.column, type: ColumnType.Text}}
+    case _: false
+
+fn differenceSpelled(each: Difference) -> String:
+  """`each` of a database, `has` being what it has."""
+  match each:
+    case Missing(table): `it has no table ${table.name}`
+    case Unknown(table):
+      `the table ${table.name} is of no migration`
+    case MissingColumn(table, column):
+      `it has no column ${table}.${column.column.name}`
+    case UnknownColumn(table, column):
+      `${table}.${column.column.name} is of no migration`
+    case ChangedColumn(table, has, wants):
+      `${table}.${wants.column.name} is ${_columnSpelled(has)}, not ${_columnSpelled(wants)}`
+    case ChangedKey(table, has, wants):
+      `the primary key of ${table} is ${_keySpelled(has)}, not ${_keySpelled(wants)}`
+    case MissingIndex(table, index):
+      `it has no index ${_indexSpelled(table, index)}`
+    case UnknownIndex(table, index):
+      `the index ${_indexSpelled(table, index)} is of no migration`
+
+fn _keySpelled(key: Array<String>) -> String:
+  if key.length() == 0: "none" else: key.join(", ")
+
+fn _indexSpelled(table: String, index: IndexInfo) -> String:
+  const unique = if index.unique: "unique, " else: ""
+  `${indexName(table, index)} (${unique}over ${index.columns.join(", ")})`
+
+fn _columnSpelled(each: TableColumn) -> String:
+  const ColumnInfo{type, optional} = each.column
+  let said = `${spelledType(type)}${if optional: "?" else: ""}`
+  if each.generated: said += " the database fills"
+  if each.references is Reference{table, column}:
+    said += ` referring to ${table}.${column}`
+  said

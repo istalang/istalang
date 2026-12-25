@@ -16,7 +16,7 @@ from '../running/database' import Database
 from '../running/externs' import Answer, execute, failureOf
 from '../running/transactions' import connection, Tx
 from '../sql/dialects' import formsOf
-from '../sql/errors' import DbError, spelled
+from '../sql/errors' import DbError, inWords, spelled
 from './applied' import appliedIn, createApplied, recordApplied
 from './operations' import Migration
 from './plan' import isUnminded, planOf, stateAfter
@@ -41,21 +41,34 @@ live async fn apply(
       case Overtaken: ()
       case Done: return Ok(())
 
-# Waits for whoever holds the database, as Postgres does by itself: SQLite waits only as long as its driver says.
-live async fn _waiting(db: Database) -> _Turn:
+live async fn _held(db: Database) -> _Turn:
+  await waited(db)
+  _Turn.Overtaken
+
+live async fn begun(on: Connection) -> Result<Tx?, String>:
+  """A transaction no other that migrates runs beside; `none` where the database is held longer than its driver waits."""
+  const tx = match await Tx.begun(on):
+    case Err(Busy): return Ok(none)
+    case first: inWords(first)?
+  if formsOf(on.dialect).migrationLock is String as lock:
+    _ = inWords(await execute(tx.session, lock, []))?
+  Ok(tx)
+
+# As Postgres does by itself: SQLite waits only as long as its driver says.
+live async fn waited(db: Database):
+  """Waits for whoever holds the database, before another try."""
   log.warn(
     "Applying migrations waits for another transaction"
     struct{database: db.name}
   )
   # The driver's own wait stops the whole process, so what holds the database, if it is here, runs meanwhile.
   await time.delay(1s)
-  _Turn.Overtaken
 
 live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn, String>:
   const on = match await Connection.open(db):
-    case Err(Busy): return Ok(await _waiting(db))
-    case connected: _said(connected)?
-  const known = _said(await appliedIn(on))?
+    case Err(Busy): return Ok(await _held(db))
+    case connected: inWords(connected)?
+  const known = inWords(await appliedIn(on))?
   const has = known ?? []
   const next = match migrations.find { it.name not in has }:
     case None: return Ok(_Turn.Done)
@@ -63,20 +76,18 @@ live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn,
   const before = stateAfter(migrations.filter { it.name in has })?
   const plan = clone(planOf(next, before, db.dialect)?)
   if isUnminded(plan):
-    _ = _said(await execute(on.session, "pragma foreign_keys = off", []))?
-  const tx = match await Tx.begun(on):
-    case Err(Busy): return Ok(await _waiting(db))
-    case begun: _said(begun)?
-  if formsOf(db.dialect).migrationLock is String as lock:
-    _ = _said(await execute(tx.session, lock, []))?
-  if _said(await appliedIn(on))? != known:
+    _ = inWords(await execute(on.session, "pragma foreign_keys = off", []))?
+  const tx = match (await begun(on))?:
+    case None: return Ok(await _held(db))
+    case first: first
+  if inWords(await appliedIn(on))? != known:
     return Ok(_Turn.Overtaken)
-  if known == none: _said(await createApplied(tx))?
+  if known == none: inWords(await createApplied(tx))?
   match await _done(tx, plan):
     case Err(why):
       return Err(`${next.name} failed, and nothing of it is applied: ${why}`)
     case Ok(...): ()
-  _said(await recordApplied(tx, next.name))?
+  inWords(await recordApplied(tx, next.name))?
   match await tx.commit():
     case Ok(...): Ok(_Turn.Applied(next.name))
     case Err(error):
@@ -89,7 +100,7 @@ live async fn _done(tx: Tx, works: Array<Work>) -> Result<Unit, String>:
         if await execute(tx.session, text, []) is Err(error):
           return Err(`${spelled(error)}, at ${text}`)
       case Known(table):
-        const unknown = _said(await unknownIn(tx.connection(), table))?
+        const unknown = inWords(await unknownIn(tx.connection(), table))?
         if unknown.length() > 0:
           return Err(
             `${table.name} has what no operation of the migrations applied made (${unknown.join(", ")}), and rebuilding it would lose that; apply the migration that adds a column, or drop it, and drop an index or a trigger by a Sql before and make it again after`
@@ -101,14 +112,9 @@ live async fn _done(tx: Tx, works: Array<Work>) -> Result<Unit, String>:
         if failureOf(tx.session) is DbError as error:
           return Err(spelled(error))
   if isUnminded(works):
-    const Answer{rows} = _said(await execute(tx.session, "pragma foreign_key_check", []))?
+    const Answer{rows} = inWords(await execute(tx.session, "pragma foreign_key_check", []))?
     if rows.length() > 0:
       return Err(
         `rows of ${json.stringify(rows[0][0])} refer to rows of ${json.stringify(rows[0][2])} that aren't there`
       )
   Ok(())
-
-fn _said<T>(result: Result<T, DbError>) -> Result<T, String>:
-  match result:
-    case Ok(value): Ok(value)
-    case Err(error): Err(spelled(error))

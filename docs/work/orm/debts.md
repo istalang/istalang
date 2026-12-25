@@ -25,3 +25,4 @@ status: active
   fn fine() -> Int: one(1, fn(b): fn(n: Int): b * n)(2)
   ```
 - [ ] For Arash to decide (decisions.md); on main too, as slow. Found by P1's reviewer: an array literal of many lambdas checks slowly, 50 in about 2 s and 200 in about 60 s. Repro: `const xs = [`, 200 lines `fn(x: Int): x + <i>`, `]`, then `xs.length()`.
+- [x] Paid in P5b: a column type was named as a field writes it in two places, `schema/columns.ista` and `migrations/differences.ista`; `spelledType` (`schema/shapes.ista`) is the one.

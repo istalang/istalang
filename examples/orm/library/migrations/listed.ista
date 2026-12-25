@@ -1,0 +1,37 @@
+# The files of `migrations/`: one a migration, named as it is, and `all.ista`, which lists them, since a program reads no
+# folder of modules. The two may disagree, and nothing else would say so.
+
+from './files' import filesIn
+from './operations' import Migration
+
+const _folder = "migrations"
+const listPath = `${_folder}/all.ista`
+
+fn moduleOf(name: String) -> String:
+  """The module declaring the migration `name`, as one beside it imports it: `./m0001_initial`."""
+  `./m${name}`
+
+fn pathOf(name: String) -> String:
+  """The file declaring the migration `name`, from the package's folder."""
+  `${_folder}/${_fileOf(name)}`
+
+fn _fileOf(name: String) -> String: `m${name}.ista`
+
+live fn unlisted(migrations: Array<Migration>) -> String?:
+  """What to say of a file that `migrations`, all the program has, leave out; it would never be applied."""
+  const files = migrations.map { _fileOf(it.name) }
+  const left = filesIn(_folder).find {
+    /^m\d.*\.ista$/.test(it) and not it.endsWith(".test.ista") and it not in files
+  }
+  match left:
+    case None: none
+    case file:
+      `${_folder}/${file} holds a migration that ${listPath} doesn't list: import it there`
+
+live fn unfiled(migrations: Array<Migration>) -> String?:
+  """What to say of a migration that isn't in the file of its name, where a list written anew would import it from."""
+  const files = filesIn(_folder)
+  match migrations.find { _fileOf(it.name) not in files }:
+    case None: none
+    case Migration{name}:
+      `The migration ${name} is not in a file ${pathOf(name)}: put it there`

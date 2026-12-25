@@ -12,6 +12,7 @@ import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
 import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { randomTables, tableNumbers } from './random-tables.test-kit.ts';
 
 const program = programOf(`
 from '/std/json' import * as json, Json
@@ -33,62 +34,13 @@ from './sql/fragments' import joined, parameter, Part, quotedName, Sql, sqlName,
 # What each table's columns hold, row by row, as JSON.
 type Rows = Map<String, Map<String, Array<Json>>>
 
-const _tables = ["user", "order", "Odd 'name'", "a_b", "a \\"table\\" of the longest name there is: sixty-three bytes, all in"]
-const _columns = ["name", "group", "Two \\"words\\"", "b_c", "c", "é"]
-const _types = [
-  ColumnType.Integer, ColumnType.Text, ColumnType.Boolean, ColumnType.Real
-  ColumnType.Decimal, ColumnType.Time, ColumnType.Json
-]
-
-# The numbers a case is made of, read one after another, 0 past the last.
-struct Picks { numbers: Array<Int>, next: Int = 0 }
-fn _pick(picks: &Picks, below: Int) -> Int:
-  const number = picks.numbers.at(picks.next) ?? 0
-  picks.next += 1
-  number % below
-
-# The value of the row \`row\` in a column of \`type\`, alike for a number and its text, so that widening one is known.
-fn _value(type: ColumnType, row: Int) -> Json:
-  match type:
-    case Integer: row
-    case Text: row.toString()
-    case Boolean: row % 2 == 0
-    case Real: row + 0.5
-    case ColumnType.Decimal: json.encode(Decimal.from(row))
-    case ColumnType.Time: json.encode(Time{value: row})
-    case _: ["it's", row]
-
+${randomTables}
 fn _widened(value: Json, from: ColumnType, to: ColumnType) -> Json:
   if from == to or value == none: return value
   match value:
     case Bool as bit: if bit: 1 else: 0
     case Int as whole: whole.toString()
     case _: value
-
-fn _id(generated: Bool) -> TableColumn:
-  TableColumn{column: ColumnInfo{name: "id", type: ColumnType.Integer, optional: false}, generated}
-
-fn _column(picks: &Picks, name: String, isNew: Bool) -> TableColumn:
-  const type = _types[_pick(&picks, 7)]
-  const optional = _pick(&picks, 2) == 0
-  const defaulted = _pick(&picks, 3) == 0 or (isNew and not optional)
-  if type == ColumnType.Time and not optional and _pick(&picks, 2) == 0:
-    return TableColumn{column: ColumnInfo{name, type, optional}, generated: true}
-  TableColumn{column: ColumnInfo{name, type, optional}, default: if defaulted: _value(type, 7) else: none}
-
-fn _table(picks: &Picks, name: String, others: Array<String>, isFirst: Bool) -> TableShape:
-  let columns = [_id(_pick(&picks, 2) == 0)]
-  for column in _columns[0.._pick(&picks, 4)]:
-    if _pick(&picks, 3) == 0:
-      const to = others[_pick(&picks, others.length())]
-      columns.push(TableColumn{column: ColumnInfo{name: column, type: ColumnType.Integer, optional: true}, references: Reference{table: to, column: "id"}})
-    else: columns.push(_column(&picks, column, false))
-  let indexes: Array<IndexInfo> = []
-  if columns.length() > 1 and _pick(&picks, 2) == 0:
-    indexes.push(IndexInfo{columns: [columns[1].column.name], unique: not isFirst and _pick(&picks, 2) == 0})
-  if columns.length() > 2 and _pick(&picks, 2) == 0:
-    indexes.push(IndexInfo{columns: [columns[2].column.name, "id"], unique: true})
-  TableShape{name, columns, primaryKey: ["id"], indexes}
 
 fn _operation(picks: &Picks, state: State) -> Op:
   const free = _tables.filter(fn name: not state.some { it.name == name })
@@ -113,7 +65,7 @@ fn _operation(picks: &Picks, state: State) -> Op:
     case 6 if unused.length() > 0:
       Op.RenameColumn(table.name, if _pick(&picks, 3) == 0: "id" else: some.column.name, unused[_pick(&picks, unused.length())])
     case 7 | 8 if others.length() > 0:
-      const wider = _types.filter { widens(some.column.type, it) }
+      const wider = _types.filter { it != some.column.type and widens(some.column.type, it) }
       const type = if wider.length() == 0 or _pick(&picks, 2) == 0: some.column.type else: wider[_pick(&picks, wider.length())]
       const optional = _pick(&picks, 2) == 0
       Op.AlterColumn(table.name, TableColumn{
@@ -301,41 +253,31 @@ interface RandomMigrationsOf {
   readonly made: () => Driver | Promise<Driver>;
 }
 
-// About seven numbers an operation.
-const shortestCase = 20;
-const longestCase = 140;
 const cases = 40;
 
 /** Declares the property over the databases `made` gives. */
 export function testRandomMigrations({ name, made }: RandomMigrationsOf): void {
   it(`leave on ${name} the tables they say, as created at once, and every row's values`, async () => {
     await fc.assert(
-      fc.asyncProperty(
-        fc.array(fc.nat({ max: 5039 }), {
-          minLength: shortestCase,
-          maxLength: longestCase,
-          size: 'max',
-        }),
-        async (numbers) => {
-          // A SQLite file answers at once, so nothing else would let the watch of a test that hangs hear of it.
-          await setImmediate();
-          const start = async (started: string) =>
-            gives(runtimeOver(await made()), program, started, { arguments: [numbers] });
-          const migrated = (await start('migrated')) as {
-            readonly value: {
-              readonly wanted: unknown;
-              readonly found: unknown;
-              readonly rows: unknown;
-              readonly stored: unknown;
-            };
+      fc.asyncProperty(tableNumbers, async (numbers) => {
+        // A SQLite file answers at once, so nothing else would let the watch of a test that hangs hear of it.
+        await setImmediate();
+        const start = async (started: string) =>
+          gives(runtimeOver(await made()), program, started, { arguments: [numbers] });
+        const migrated = (await start('migrated')) as {
+          readonly value: {
+            readonly wanted: unknown;
+            readonly found: unknown;
+            readonly rows: unknown;
+            readonly stored: unknown;
           };
-          expect(migrated).toEqual({ _type: 'Ok', value: expect.anything() });
-          const { wanted, found, rows, stored } = migrated.value;
-          expect(found).toEqual(wanted);
-          expect(stored).toEqual(rows);
-          expect(await start('created')).toEqual({ _type: 'Ok', value: wanted });
-        },
-      ),
+        };
+        expect(migrated).toEqual({ _type: 'Ok', value: expect.anything() });
+        const { wanted, found, rows, stored } = migrated.value;
+        expect(found).toEqual(wanted);
+        expect(stored).toEqual(rows);
+        expect(await start('created')).toEqual({ _type: 'Ok', value: wanted });
+      }),
       { numRuns: cases },
     );
   });

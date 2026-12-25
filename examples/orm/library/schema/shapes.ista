@@ -20,10 +20,23 @@ enum ColumnType:
 fn widens(from: ColumnType, to: ColumnType) -> Bool:
   """Whether every value of `from` is one of `to` too, so that a column can come to hold `to` and lose nothing."""
   match (from, to):
+    case _ if from == to: true
     case (Boolean, Integer): true
     case (Integer, ColumnType.Decimal | Text): true
     case (ColumnType.Decimal, Text): true
     case _: false
+
+fn spelledType(type: ColumnType) -> String:
+  """A column type as a struct's field writes it; one no field makes by its own name."""
+  match type:
+    case Boolean: "Bool"
+    case Integer: "Int"
+    case Real: "Float"
+    case ColumnType.Decimal: "Decimal"
+    case Text: "String"
+    case ColumnType.Time: "Time"
+    case ColumnType.Json: "JSON"
+    case Other(name): name
 
 struct ColumnInfo:
   name: String
@@ -43,6 +56,10 @@ struct TableColumn:
 fn isCounted(self: TableColumn) -> Bool:
   """Whether the database numbers its rows by it."""
   self.generated and self.column.type == ColumnType.Integer
+
+fn isUnfilled(self: TableColumn) -> Bool:
+  """Whether nothing says what the rows without a value of their own hold in it, though they must hold one."""
+  not self.column.optional and self.default == none and not self.generated
 
 struct IndexInfo { columns: Array<String>, unique: Bool = false }
 

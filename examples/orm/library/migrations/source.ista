@@ -1,0 +1,147 @@
+# A migration as the text of the file that declares it, in any layout: what writes the file lays it out (files.ista).
+
+from '/std/json' import * as json, Json
+from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
+from './listed' import moduleOf
+from './operations' import Migration, Op
+
+fn migrationSource(migration: Migration) -> String:
+  """The module declaring `migration`, whose operations are none of the program's own."""
+  const ops = migration.ops.map(opSource)
+  const declaring = `const migration = Migration{name: ${textSource(migration.name)}, after: ${_list(migration.after.map(textSource))}, ops: ${_list(ops)}}`
+  const shapes = migration.ops.flatMap(_shapesOf).unique()
+  let imports = [
+    _import(
+      "migrations/operations"
+      if ops.length() == 0: ["Migration"]
+      else: ["Migration", "Op"]
+    )
+  ]
+  if shapes.length() > 0:
+    imports.push(_import("schema/shapes", shapes))
+  [...imports, "", declaring, ""].join("\n")
+
+# What of schema/shapes the source of `op` names.
+fn _shapesOf(op: Op) -> Array<String>:
+  const ofColumns = fn(columns: Array<TableColumn>): [
+    "TableColumn"
+    "ColumnInfo"
+    "ColumnType"
+    ...[for each in columns if each.references != none: "Reference"]
+  ]
+  match op:
+    case CreateTable(table): [
+      "TableShape"
+      ...ofColumns(table.columns)
+      ...table.indexes.map(fn _: "IndexInfo")
+    ]
+    case AddColumn(_, column) | AlterColumn(_, column):
+      ofColumns([column])
+    case AddIndex(...) | DropIndex(...): ["IndexInfo"]
+    case _: []
+
+fn listSource(names: Array<String>) -> String:
+  """The module `all.ista`, listing the migrations `names`."""
+  [
+    "# Every migration, in the order they are applied: `ista run migrate -- generate` writes this list."
+    ""
+    _import("migrations/operations", ["Migration"])
+    ...names.map { `from '${moduleOf(it)}' import migration as ${_alias(it)}` }
+    ""
+    `const migrations: Array<Migration> = ${_list(names.map(_alias))}`
+    ""
+  ].join("\n")
+
+fn _import(module: String, names: Array<String>) -> String:
+  `from '/lib/orm/${module}' import ${names.join(", ")}`
+
+fn _alias(name: String) -> String:
+  `m${/\W/.replaceAll(name, "_")}`
+
+fn _list(items: Array<String>) -> String: `[${items.join(", ")}]`
+
+fn opSource(op: Op) -> String:
+  """`op` as an entry of a migration's `ops`."""
+  match op:
+    case CreateTable(table):
+      `Op.CreateTable(${_tableSource(table)})`
+    case DropTable(table): `Op.DropTable(${textSource(table)})`
+    case RenameTable(from, to):
+      `Op.RenameTable(${_texts(from, to)})`
+    case AddColumn(table, column):
+      `Op.AddColumn(${textSource(table)}, ${_columnSource(column)})`
+    case DropColumn(table, column):
+      `Op.DropColumn(${_texts(table, column)})`
+    case RenameColumn(table, from, to):
+      `Op.RenameColumn(${_texts(table, from, to)})`
+    case AlterColumn(table, column):
+      `Op.AlterColumn(${textSource(table)}, ${_columnSource(column)})`
+    case AddIndex(table, index):
+      `Op.AddIndex(${textSource(table)}, ${_indexSource(index)})`
+    case DropIndex(table, index):
+      `Op.DropIndex(${textSource(table)}, ${_indexSource(index)})`
+    case Sql(...) | Run(...):
+      panic("A step of the program's own is written by hand.")
+
+fn _tableSource(table: TableShape) -> String:
+  const indexes = if table.indexes.length() == 0: ""
+  else: `, indexes: ${_list(table.indexes.map(_indexSource))}`
+  `TableShape{name: ${textSource(table.name)}, columns: ${_list(table.columns.map(_columnSource))}, primaryKey: ${_list(table.primaryKey.map(textSource))}${indexes}}`
+
+fn _columnSource(each: TableColumn) -> String:
+  const ColumnInfo{name, type, optional} = each.column
+  let parts = [
+    `column: ColumnInfo{name: ${textSource(name)}, type: ${_typeSource(type)}, optional: ${optional}}`
+  ]
+  if each.generated: parts.push("generated: true")
+  if each.default != none:
+    parts.push(`default: ${jsonSource(each.default)}`)
+  if each.references is Reference{table, column}:
+    parts.push(`references: Reference{table: ${textSource(table)}, column: ${textSource(column)}}`)
+  `TableColumn{${parts.join(", ")}}`
+
+fn _typeSource(type: ColumnType) -> String:
+  match type:
+    case Boolean: "ColumnType.Boolean"
+    case Integer: "ColumnType.Integer"
+    case Real: "ColumnType.Real"
+    case ColumnType.Decimal: "ColumnType.Decimal"
+    case Text: "ColumnType.Text"
+    case ColumnType.Time: "ColumnType.Time"
+    case ColumnType.Json: "ColumnType.Json"
+    case Other(name): `ColumnType.Other(${textSource(name)})`
+
+fn _indexSource(index: IndexInfo) -> String:
+  const unique = if index.unique: ", unique: true" else: ""
+  `IndexInfo{columns: ${_list(index.columns.map(textSource))}${unique}}`
+
+fn _texts(...texts: Array<String>) -> String:
+  texts.map(textSource).join(", ")
+
+fn jsonSource(value: Json) -> String:
+  """`value` as Istalang writes it where a `Json` is expected."""
+  match value:
+    case String as text: textSource(text)
+    case Array<Json> as items: _list(items.map(jsonSource))
+    case Map<String, Json> as fields:
+      if fields.size() == 0: "[:]"
+      else:
+        _list([for name, each in fields: `${textSource(name)}: ${jsonSource(each)}`])
+    # Written whole, it would be an Int, which is another JSON to `==`.
+    case Float as number:
+      const text = number.toString()
+      if /^-?\d+$/.test(text): `${text}.0` else: text
+    case _: `${value}`
+
+fn textSource(text: String) -> String:
+  """`text` as a string literal."""
+  `"${[for letter in text: _letterSource(letter)].join("")}"`
+
+# JSON escapes what a literal must, a control by its code and two by a letter Istalang has no escape of.
+fn _letterSource(letter: String) -> String:
+  match json.stringify(letter)[1..-1]:
+    case "\\b": "\\u{8}"
+    case "\\f": "\\u{c}"
+    case escaped if escaped.startsWith("\\u"):
+      `\\u{${escaped[2..]}}`
+    case escaped: escaped

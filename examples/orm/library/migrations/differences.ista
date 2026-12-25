@@ -1,0 +1,48 @@
+# How two states differ, table by table and by names alone: what a database has and what its migrations say, or what
+# they say and what a schema wants. A table's columns and indexes have no order that means anything.
+
+from '../schema/shapes' import columnNamed, IndexInfo, TableColumn, TableShape
+from './state' import State
+
+enum Difference:
+  """One thing two states say otherwise: what the one has, and the other wants."""
+  Missing(table: TableShape)
+  Unknown(table: TableShape)
+  MissingColumn(table: String, column: TableColumn)
+  UnknownColumn(table: String, column: TableColumn)
+  ChangedColumn(table: String, has: TableColumn, wants: TableColumn)
+  ChangedKey(table: String, has: Array<String>, wants: Array<String>)
+  MissingIndex(table: String, index: IndexInfo)
+  UnknownIndex(table: String, index: IndexInfo)
+
+fn differences(has: State, wants: State) -> Array<Difference>:
+  """What `has` lacks of `wants`, has beside it, or has otherwise."""
+  [
+    ...has.filter(fn table: not _isIn(table, wants)).map { Difference.Unknown(it) }
+    ...wants.flatMap(
+      fn table: match has.find { it.name == table.name }:
+        case None: [Difference.Missing(table)]
+        case found: _between(found, table)
+    )
+  ]
+
+fn _isIn(table: TableShape, state: State) -> Bool:
+  state.some { it.name == table.name }
+
+fn _between(has: TableShape, wants: TableShape) -> Array<Difference>:
+  const name = wants.name
+  [
+    ...has.columns.filter { wants.columnNamed(it.column.name) == none }.map {
+      Difference.UnknownColumn(name, it)
+    }
+    ...wants.columns.flatMap(
+      fn column: match has.columnNamed(column.column.name):
+        case None: [Difference.MissingColumn(name, column)]
+        case found if found == column: []
+        case found: [Difference.ChangedColumn(name, found, column)]
+    )
+    ...if has.primaryKey == wants.primaryKey: []
+    else: [Difference.ChangedKey(name, has.primaryKey, wants.primaryKey)]
+    ...has.indexes.filter { it not in wants.indexes }.map { Difference.UnknownIndex(name, it) }
+    ...wants.indexes.filter { it not in has.indexes }.map { Difference.MissingIndex(name, it) }
+  ]

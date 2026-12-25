@@ -9,7 +9,7 @@ from '/std/json' import * as json, Encodable, Json
 from '/std/decimal' import Decimal
 from '/std/time' import Time
 from './annotations' import Target
-from './shapes' import ColumnInfo, ColumnType
+from './shapes' import ColumnInfo, ColumnType, spelledType
 
 struct Field:
   """A field of a table's struct, as its type and annotations say it."""
@@ -103,13 +103,9 @@ fn defaultOf(field: Field) -> Result<Json, String>:
 
 fn _spelled(type: ColumnType) -> String:
   match type:
-    case Boolean: "a Bool"
-    case Integer: "an Int"
-    case Real: "a Float"
-    case ColumnType.Decimal: "a Decimal"
-    case Text: "a String"
-    case ColumnType.Time: "a Time"
     case ColumnType.Json | Other(...): "a value of its own type"
+    case Integer: `an ${spelledType(type)}`
+    case _: `a ${spelledType(type)}`
 
 fn _hint(type: ColumnType) -> String:
   match type:

@@ -170,41 +170,73 @@ then, and gives its connection back.
 ## Migrations
 
 A migration is a file of operations, and what the tables should be is what replaying them all gives; `migrations/all.ista` lists
-them. One folder serves both databases, each operation's SQL being written as it is applied.
+them. One folder serves both databases, each operation's SQL being written as it is applied. The shop's `migrate.ista` is all an app
+needs for the command, its hosts listed in `package.ista`, and `const migrations: Array<Migration> = []` in `all.ista` to begin with:
+
+```sh
+ista run migrate -- generate                          # writes what the schema has and the migrations lack; no database needed
+export DATABASE_URL=sqlite:shop.db                    # or postgres://…
+ista run migrate -- apply                             # gives the database each migration it lacks
+ista run migrate -- check                             # is the database what its migrations say?
+ista run migrate -- sql 0001_initial --dialect postgres     # what apply would run; no database needed
+```
+
+A refusal or a failure exits with 1, saying why.
+
+### Making one
+
+Change the structs, run `generate`, and read what it wrote (`migrations/m0002_add_customers_nick.ista`):
 
 ```ista fragment
-# migrations/m0002_nick.ista
 const migration = Migration:
-  name: "0002_nick"
+  name: "0002_add_customers_nick"
   after: ["0001_initial"]
   ops: [
-    Op.RenameColumn("customers", "email", "mail")
-    Op.AddColumn("customers", TableColumn{column: ColumnInfo{name: "nick", type: ColumnType.Text, optional: false}, default: ""})
-    Op.Sql(sqlite: ["…"], postgres: ["…"])
-    Op.Run(live async fn tx: …)              # the program's own step, in the same transaction
+    Op.AddColumn("customers", TableColumn{column: ColumnInfo{name: "nick", type: ColumnType.Text, optional: true}})
   ]
 ```
 
-The shop's `migrate.ista` is all an app needs for the command, its hosts listed in `package.ista`:
+- **`--name words`** names it.
+- **Nothing is guessed.** What is gone from the schema may be renamed or dropped, so `generate` refuses, listing it all, until each is
+  told, by the names the migrations have: `--rename customers.email=mail`, `--rename customers=people`, `--drop products.price`.
+  Said together, names may change hands: `--rename t.a=b --rename t.b=a` swaps them.
+- **What would lose values, or leave rows with none, is refused:** a new required column needs a `@DefaultValue`, and so does one made
+  required. A type may only widen: `Bool` to `Int`, `Int` to `Decimal` or `String`, `Decimal` to `String`. For more, add a column, fill it
+  in a `Run`, and drop the old one. A table's primary key stays what it is.
+- **`--check`** writes nothing, and fails where it would write: for CI.
+- **`--merge`,** after two branches each added one, writes a migration with no operations after both. It refuses where they change the
+  same column, or create, drop or rename the same table, or can't be applied in both orders. In `all.ista`, both lines stay.
 
-```sh
-DATABASE_URL=sqlite:shop.db ista run migrate -- apply                      # or postgres://…
-ista run migrate -- sql 0001_initial --dialect postgres                    # what apply would run, no database needed
+A step of your own goes in the same list, or in a migration written by hand:
+
+```ista fragment
+    Op.Sql(sqlite: ["…"], postgres: ["…"])
+    Op.Run(live async fn tx: …)              # in the migration's transaction
 ```
 
-- **`apply`** gives the database each migration it lacks, in the order of `after` and then of names, each in a transaction of its own:
-  one that fails leaves nothing of it. Two running at once apply each once. A refusal or a failure exits with 1.
-- **At its start,** an app's `main` calls `requireMigrated(db, migrations)`, which stops it for a database it can't reach or one
-  lacking a migration, rather than leave a write waiting for it.
-- **What a migration may do:** a new required column needs a default, and a column's type may only widen: `Bool` to `Int`, `Int` to
-  `Decimal` or `String`, `Decimal` to `String`. For more, add a column, fill it in a `Run`, and drop the old one. At its end every
-  reference must be to a table there.
 - **Names are the database's,** `customer_id`, and a migration imports nothing of the app's schema, which goes on changing: a `Run`
   declares the structs it needs. One already applied isn't edited.
+- At a migration's end every reference must be to a table there.
+
+### Applying them
+
+- **`apply`** goes in the order of `after` and then of names, each migration in a transaction of its own: one that fails leaves nothing
+  of it. Two running at once apply each once.
+- **At its start,** an app's `main` calls `requireMigrated(db, migrations)`, which stops it for a database it can't reach or one
+  lacking a migration, rather than leave a write waiting for it.
 - **On SQLite** changing a column rebuilds its table: a copy takes its place. `apply` refuses, naming it, where the table has what no
   operation of the migrations applied made, since that would be lost: a column added by a `Sql` or by another branch's migration, an
   index or a trigger. Drop a view over the table first. A migration that rebuilds or drops a table runs with foreign keys off, so
   nothing cascades in it, and all of them are checked before it is committed; any other runs with them on.
+
+### A database changed by hand, or made by other means
+
+- **`check`** compares the database's own tables with what the migrations it was given say, and fails for a difference, saying each. It
+  also says which migrations are left, and names tables no migration knows, neither of which fails it. Defaults aren't compared.
+- **`apply --baseline 0001_initial`** takes a database that has those tables already: it records that migration and those before it as
+  applied, and runs nothing, a `Sql` or `Run` of theirs either. Anything different is refused, as `check` says it.
+- **Both warn** of what the database keeps weaker than a migration would make it: a text not `collate "C"` on Postgres is ordered by its
+  language, and a table not `strict` on SQLite holds a value of any type in any column.
 
 ## What is kept
 
