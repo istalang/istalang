@@ -3,7 +3,7 @@ title: Deliver an event to running work
 description: How a payment, a click or a report from another service reaches the one instance that waits for it, how the same event sent twice counts once, and when to answer its sender.
 references:
   - website/programs/shop/orders.ista
-  - website/programs/shop/host.mjs
+  - src/hosting/host.ts
   - website/programs/shop/server.mjs
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/07-variables-and-references/01-variables.md
@@ -41,7 +41,7 @@ The route `POST /payments` calls `paid` with `host.call`. It names the function 
 npx ista build orders.ista --out orders.mjs --interface orders.json
 ```
 
-`host.call` is part of the shop's host, which [Write a host in Node.js](/how-to/node-host/) builds. Live Ista code makes the same call with [`rt.call`](/reference/instances/).
+`host.call` is the host's, which [Write a host in Node.js](/how-to/node-host/) sets up. Live Ista code makes the same call with [`rt.call`](/reference/instances/).
 
 ## Try it
 
