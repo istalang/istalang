@@ -11,7 +11,7 @@ from '/std/json' import * as json, Encodable
 from '/std/decimal' import Decimal
 from '/std/time' import Time
 from '../schema/shapes' import ColumnType
-from '../sql/fragments' import joined, parameter, Part, refused, Sql, sqlText
+from '../sql/fragments' import joined, parameter, Part, Sql, sqlText
 
 enum Nulls:
   """What a null given by a piece of SQL stands for."""
@@ -58,7 +58,7 @@ fn op_equal<T in Ordered | Bool>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
   equal(self, other)
 
 fn _jsonCompared() -> Expr<Bool>:
-  _condition(computed(ColumnType.Json), Nulls.Impossible)
+  _condition(weighed(ColumnType.Json), Nulls.Impossible)
 
 fn _isNone<T>(self: Expr<T>) -> Expr<Bool>:
   _condition(self.value() + sqlText(" is null"), Nulls.Impossible)
@@ -117,17 +117,13 @@ fn op_greaterOrEqual<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool
 
 fn _ordered<A, B>(left: Expr<A>, operator: String, right: Expr<B>) -> Expr<Bool>:
   _condition(
-    computed(left.type) + left.sql + sqlText(` ${operator} `) + right.sql
+    weighed(left.type) + left.sql + sqlText(` ${operator} `) + right.sql
     _failing(left, right)
   )
 
-fn computed(type: ColumnType) -> Sql:
-  """What says that values of `type` are ordered or computed with, an error where they can't be."""
-  if type == ColumnType.Json:
-    refused(
-      "A column kept as JSON is compared only with none, and neither ordered nor computed with."
-    )
-  else: Sql{parts: [Part.Computed(type)]}
+fn weighed(type: ColumnType) -> Sql:
+  """What says that values of `type` are ordered or computed with, an error where the dialect can't."""
+  Sql{parts: [Part.Computed(type)]}
 
 # --- and, or, not
 
@@ -149,6 +145,9 @@ fn _joined(left: Expr<Bool>, operator: String, given: Expr<Bool> | Bool) -> Expr
   )
 
 fn op_not(self: Expr<Bool>) -> Expr<Bool>:
+  # The databases read a plain `not` of a comparison as the opposite one, `is not null` for `is null`, so an index serves it.
+  if self.nulls == Nulls.Impossible:
+    return _condition(sqlText("not ") + self.sql, Nulls.Impossible)
   _condition(self.sql + sqlText(" is not true"), Nulls.Impossible)
 
 # --- in
@@ -206,40 +205,40 @@ type _Given<T> = match T:
   case Decimal: Decimal
 
 fn op_add(self: Expr<String>, value: String) -> Expr<String>:
-  _computed(self, "||", _sent(value, self.type))
+  _arithmetic(self, "||", _sent(value, self.type))
 
 fn op_add(value: String, other: Expr<String>) -> Expr<String>:
-  _computed(_sent(value, other.type), "||", other)
+  _arithmetic(_sent(value, other.type), "||", other)
 
 fn op_add(self: Expr<String>, other: Expr<String>) -> Expr<String>:
-  _computed(self, "||", other)
+  _arithmetic(self, "||", other)
 
 fn op_add<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
-  _computed(self, "+", _sent(value, self.type))
+  _arithmetic(self, "+", _sent(value, self.type))
 
 fn op_add<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
-  _computed(_sentNumber(value, other.type), "+", other)
+  _arithmetic(_sentNumber(value, other.type), "+", other)
 
 fn op_add<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
-  _computed(self, "+", other)
+  _arithmetic(self, "+", other)
 
 fn op_subtract<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
-  _computed(self, "-", _sent(value, self.type))
+  _arithmetic(self, "-", _sent(value, self.type))
 
 fn op_subtract<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
-  _computed(_sentNumber(value, other.type), "-", other)
+  _arithmetic(_sentNumber(value, other.type), "-", other)
 
 fn op_subtract<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
-  _computed(self, "-", other)
+  _arithmetic(self, "-", other)
 
 fn op_multiply<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
-  _computed(self, "*", _sent(value, self.type))
+  _arithmetic(self, "*", _sent(value, self.type))
 
 fn op_multiply<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
-  _computed(_sentNumber(value, other.type), "*", other)
+  _arithmetic(_sentNumber(value, other.type), "*", other)
 
 fn op_multiply<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
-  _computed(self, "*", other)
+  _arithmetic(self, "*", other)
 
 fn _sentNumber<T>(value: Number, type: ColumnType) -> Expr<T>:
   const encoded = match value:
@@ -248,9 +247,9 @@ fn _sentNumber<T>(value: Number, type: ColumnType) -> Expr<T>:
     case Decimal as exact: json.encode(exact)
   Expr{sql: parameter(encoded, type), type}
 
-fn _computed<T>(left: Expr<T>, operator: String, right: Expr<T>) -> Expr<T>:
+fn _arithmetic<T>(left: Expr<T>, operator: String, right: Expr<T>) -> Expr<T>:
   Expr{
-    sql: computed(left.type) +
+    sql: weighed(left.type) +
       sqlText("(") +
       left.sql +
       sqlText(` ${operator} `) +

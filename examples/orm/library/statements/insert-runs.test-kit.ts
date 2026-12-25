@@ -2,16 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
-import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { created, gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 const program = programOf(`
 from './schema/annotations' import PrimaryKey
 from './schema/table' import generated, Schema, tableOf
 from './sql/creation' import createTables
-from './statements/insert' import Conflict, insert
 from './running/database' import db
-from './sql/errors' import DbError
 from './running/externs' import execute
+from './statements/insert' import Conflict, insert
+from './sql/errors' import DbError
 from './running/transactions' import Tx
 
 struct User { @PrimaryKey id: Int, email: String, nick: String, age: Int }
@@ -21,14 +21,10 @@ struct Ticket:
   id: Int
 const tickets = tableOf<Ticket>().generated("id")
 
-live async fn _created() -> Result<Tx, DbError>:
-  const tx = (await Tx.open(db))?
-  for statement in createTables(Schema.of([users, tickets]), db.dialect):
-    _ = (await execute(tx.session, statement, []))?
-  Ok(tx)
-
+const schema = Schema.of([users, tickets])
+${created}
 live async fn reordered() -> Result<Array<User>, DbError>:
-  const tx = (await _created())?
+  const tx = (await _created(schema))?
   const rows = [
     struct{age: 1, nick: "n", email: "e"}
     struct{nick: "m", age: 2, email: "f"}
@@ -36,14 +32,14 @@ live async fn reordered() -> Result<Array<User>, DbError>:
   await tx.all(insert(into: users, rows: rows))
 
 live async fn noRows() -> Result<Array<User>, DbError>:
-  const tx = (await _created())?
+  const tx = (await _created(schema))?
   const rows: Array<Omit<User, "id">> = []
   _ = (await tx.all(insert(into: users, rows: rows, onConflict: Conflict.Skip)))?
   _ = (await tx.all(insert(into: users, rows: rows, onConflict: Conflict.Replace(["id"]))))?
   await tx.all(insert(into: users, rows: rows))
 
 live async fn onlyGenerated() -> Result<Int, DbError>:
-  const tx = (await _created())?
+  const tx = (await _created(schema))?
   await tx.run(insert(into: tickets, row: struct{}, onConflict: Conflict.Skip))
 `);
 

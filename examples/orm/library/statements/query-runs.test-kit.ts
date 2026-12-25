@@ -1,9 +1,8 @@
 /** Queries run on a real database, any driver's, from ista code and in a transaction: what query.test.ista pins as text. */
 
-import { beforeAll, describe, expect, it } from 'vitest';
-import { whenFileDone } from '../../../../test/teardowns.ts';
+import { describe, expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
-import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { created, programOf, startsOn } from '../library.test-kit.ts';
 
 const program = programOf(`
 from '/std/decimal' import Decimal
@@ -13,11 +12,11 @@ from './expressions/expr' import expr, Expr
 from './schema/annotations' import Column, PrimaryKey
 from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
+from './running/externs' import execute
 from './statements/insert' import insert
 from './statements/query' import asc, desc, exists, Query, query
 from './running/database' import db
 from './sql/errors' import DbError
-from './running/externs' import execute
 from './running/transactions' import Tx
 
 struct Home { city: String, floors: Array<Int> }
@@ -38,10 +37,9 @@ struct Item { @PrimaryKey id: Int, orderId: Int, price: Int }
 const users = tableOf<User>()
 const orders = tableOf<Order>()
 const items = tableOf<Item>()
-
+${created}
 live async fn create() -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  for statement in createTables(Schema.of([users, orders, items]), db.dialect): _ = (await execute(tx.session, statement, []))?
+  const tx = (await _created(Schema.of([users, orders, items])))?
   const user = fn(id: Int, email: String, age: Int?, teamId: Int): struct{
     id, email, age, teamId, since: Time{value: id}, paid: Decimal(id) + 1.10, isAdmin: id == 1, home: Home{city: email, floors: [id]}
   }
@@ -148,15 +146,7 @@ const ok = (value: unknown) => ({ _type: 'Ok', value });
 
 /** Declares the tests of queries on the database `made` gives. */
 export function testQueries(name: string, made: () => Driver | Promise<Driver>): void {
-  let driver: Driver;
-  const start = (started: string, ...arguments_: unknown[]) =>
-    gives(runtimeOver(driver), program, started, { arguments: arguments_ });
-
-  beforeAll(async () => {
-    driver = await made();
-    whenFileDone(() => driver.close());
-    await start('create');
-  });
+  const start = startsOn(program, made);
 
   describe(`a query on ${name}`, () => {
     it('gives ista code its rows', async () => {

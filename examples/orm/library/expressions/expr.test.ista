@@ -8,7 +8,7 @@ from '../sql/dialects' import Dialect
 from '../sql/said.test' import Said, said
 from '../statements/query' import asc, desc
 from '../statements/sources' import origin, rowIn
-from './expr' import conditionOf, Expr, expr
+from './expr' import conditionOf, Expr
 
 @Suite{"a condition's SQL"}
 fn conditionSuite() -> Array<Test>: [
@@ -17,7 +17,7 @@ fn conditionSuite() -> Array<Test>: [
   test("asks for none by `is null`", nones)
   test("orders, a null never holding", orders)
   test("takes the column on either side, and chains", flipped)
-  test("negates by `is not true`", negated)
+  test("negates by `not`, or `is not true` where it may be null", negated)
   test("joins conditions, a constant that decides nothing left out", joins)
   test("looks among values, none of them apart", among)
   test("finds a text by its place in another, never by a pattern", texts)
@@ -102,7 +102,7 @@ fn columns():
 
 fn nones():
   _saysOnBoth(it.maybeCount == none, "(maybe_count is null)")
-  _saysOnBoth(it.maybeCount != none, "((maybe_count is null) is not true)")
+  _saysOnBoth(it.maybeCount != none, "(not (maybe_count is null))")
   _saysOnBoth(it.any == none, "(any is null)")
   _saysOnBoth(it.maybeAny == none, "(maybe_any is null)")
   const absent: Int? = none
@@ -134,8 +134,8 @@ fn flipped():
   )
 
 fn negated():
-  _saysOnBoth(not it.flag, "(flag is not true)")
-  _says(it.count != 3, "((count = ?1) is not true)", "((count = $1::bigint) is not true)", [3])
+  _saysOnBoth(not it.flag, "(not flag)")
+  _says(it.count != 3, "(not (count = ?1))", "(not (count = $1::bigint))", [3])
   _says(
     not (it.maybeCount < 3)
     "((maybe_count < ?1) is not true)"

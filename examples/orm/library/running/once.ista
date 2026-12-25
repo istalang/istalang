@@ -8,16 +8,15 @@
 #   write again under a new key. What decides is the failure the transaction recorded, never what the block gave, which
 #   may be an error of its own or hide the database's.
 
-from '/std/json' import * as json, Decodable, Encodable, Json
-from '../schema/shapes' import ColumnType
+from '/std/json' import * as json, Decodable, Encodable
+from '../expressions/expr' import expr
 from '../sql/errors' import DbError, passes
-from '../sql/fragments' import parameter, sqlName, sqlText
 from '../statements/insert' import Conflict, insert
-from '../statements/writes' import chosenOf, resultOf
+from '../statements/query' import query
 from './database' import Database
 from './done' import done
 from './externs' import failureOf
-from './transactions' import Performed, Tx
+from './transactions' import Tx
 
 enum Attempt<R>:
   """What one run of a write's job came to."""
@@ -69,15 +68,15 @@ live async fn _worked<R: Encodable & Decodable>(
   Ok(value)
 
 live async fn _resultOf<R: Decodable>(tx: Tx, key: String) -> Result<R, DbError>:
-  const info = done.info
-  const wanted = sqlName(info.column("key").column.name) + sqlText(" = ") + parameter(key, ColumnType.Text)
-  const from = sqlText(" from ") + sqlName(info.shape.name) + sqlText(" where ")
-  const saved = sqlText("select ") + chosenOf(info, ["result"]) + from + wanted
-  const Performed{rows} = (await tx.perform<{ result: R }>(saved, resultOf(info, ["result"])))?
-  match rows.at(0):
+  const saved = query(pick: ["result"], from: done, where: expr { it.key == key })
+  match (await tx.first(saved))?:
     case None:
       Err(tx.failed(DbError.Shape(`The write ${key} is done, yet its result is gone.`)))
-    case row: Ok(row.result)
+    case row:
+      match json.decode<R>(row.result):
+        case Ok(result): Ok(result)
+        case Err(error):
+          Err(tx.failed(DbError.Shape(error.message)))
 
 fn _unmigrated(message: String) -> DbError:
   DbError.Invalid(

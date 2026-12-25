@@ -47,10 +47,6 @@ fn aliased(level: Int, index: Int) -> Sql:
   """The name of a statement's source where the statement declares it."""
   Sql{parts: [Part.Alias(level, index)], level}
 
-fn chosen(value: Sql, type: ColumnType) -> Sql:
-  """`value`, of `type`, as a result's column says it for it to cross."""
-  Sql{parts: [Part.Chosen(value.parts, type)], level: value.level}
-
 fn op_add(left: Sql, right: Sql) -> Sql:
   Sql{
     parts: [...left.parts, ...right.parts]

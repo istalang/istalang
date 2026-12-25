@@ -7,6 +7,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { beforeAll } from 'vitest';
 import { loadedSideRunner } from '../../../src/cli/compile-entry.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import { projectModuleId } from '../../../src/compiler/program/module-ids.ts';
@@ -24,12 +25,25 @@ import {
   type TestRuntime,
   testRuntime,
 } from '../../../src/runtime/runtime.test-kit.ts';
-import { whenTestDone } from '../../../test/teardowns.ts';
+import { whenFileDone, whenTestDone } from '../../../test/teardowns.ts';
 import { databaseExterns } from './host/database.ts';
 import type { Driver } from './host/driver.ts';
 
 /** The module a test's program is: its functions are `/pkg/program`'s, its imports the library's. */
 const program = projectModuleId('program');
+
+/**
+ * What a test's program makes its tables by, written in it: `_created(schema)` gives the transaction that made them, not
+ * committed yet. It needs `Schema`, `createTables`, `execute`, `Tx`, `db` and `DbError` imported.
+ */
+export const created = `
+live async fn _created(...schemas: Array<Schema>) -> Result<Tx, DbError>:
+  const tx = (await Tx.open(db))?
+  for schema in schemas:
+    for statement in createTables(schema, db.dialect):
+      _ = (await execute(tx.session, statement, []))?
+  Ok(tx)
+`;
 
 const sideRunner = await loadedSideRunner();
 
@@ -100,6 +114,22 @@ export async function gives(
     throw new Error(`It didn't finish: ${JSON.stringify(ended)}`);
   }
   return decodeJson(ended.outcome);
+}
+
+/**
+ * Gives what a live function of `encoded` gives, by its name and arguments, on the one database `made` gives a test file,
+ * whose tables the program's `create` makes first.
+ */
+export function startsOn(encoded: EncodedDefinition, made: () => Driver | Promise<Driver>) {
+  let driver: Driver;
+  const start = (name: string, ...arguments_: unknown[]) =>
+    gives(runtimeOver(driver), encoded, name, { arguments: arguments_ });
+  beforeAll(async () => {
+    driver = await made();
+    whenFileDone(() => driver.close());
+    await start('create');
+  });
+  return start;
 }
 
 /** The path of a database in a directory of its own, removed `when` its user is done, a test by default. */

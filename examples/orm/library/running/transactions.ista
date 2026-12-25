@@ -1,14 +1,13 @@
-# A transaction in live code. Every statement runs through `perform`, so what one gives, and that its failure is the
-# transaction's, is said once.
+# A transaction in live code. Every statement runs through its connection's `perform` (connections.ista).
 
-from '/std/json' import * as json, Decodable
-from '../sql/cells' import ResultColumn, rowOf
+from '/std/json' import Decodable
+from '../sql/cells' import ResultColumn
 from '../sql/dialects' import Dialect
 from '../sql/errors' import DbError
 from '../sql/fragments' import Sql
-from '../sql/rendering' import rendered, Statement
 from '../statements/writes' import Write
-from './externs' import * as externs, Answer, Session
+from './externs' import * as externs, Session
+from './connections' import Connection, Performed
 from './database' import Database
 
 struct Tx:
@@ -28,16 +27,6 @@ live async fn Tx.open(db: Database) -> Result<Tx, DbError>:
   const session = (await externs.connect(db.name))?
   (await externs.begin(session))?
   Ok(Tx{session, dialect: db.dialect})
-
-live async fn Tx.unbegun(db: Database) -> Result<Tx, DbError>:
-  """What reads outside a transaction run on: each statement by itself, on a connection of their own."""
-  Ok(
-    Tx{
-      session: (await externs.connect(db.name))?
-      dialect: db.dialect
-      _commits: false
-    }
-  )
 
 live async fn commit(self: Tx) -> Result<Unit, DbError>:
   """Makes the transaction's changes last. `Uncertain` where the connection was lost meanwhile: they may have."""
@@ -68,31 +57,17 @@ live async fn first<R: Decodable>(self: Tx, write: Write<R>) -> Result<R?, DbErr
   const rows = (await self.all(write))?
   Ok(rows.at(0))
 
-struct Performed<R> { rows: Array<R>, changed: Int }
-
 live async fn perform<R: Decodable>(
   self: Tx
   sql: Sql
   columns: Array<ResultColumn>
 ) -> Result<Performed<R>, DbError>:
-  """Runs `sql`, whose rows hold `columns`, the fields of an `R`: what every other function here is made of."""
-  const Statement{text, parameters} = match rendered(sql, self.dialect):
-    case Ok(statement): statement
-    case Err(error): return Err(self.failed(error))
-  const Answer{rows, changed} = (await externs.execute(self.session, text, parameters))?
-  let read: Array<R> = []
-  for cells in rows:
-    match rowOf(columns, cells, self.dialect):
-      case Err(message):
-        return Err(self.failed(DbError.Shape(message)))
-      case Ok(row):
-        match json.decode<R>(row):
-          case Err(error):
-            return Err(self.failed(DbError.Shape(error.message)))
-          case Ok(value): read.push(value)
-  Ok(Performed{rows: read, changed})
+  """Runs `sql`, whose rows hold `columns`, the fields of an `R`; a refusal of it fails the transaction."""
+  await self.connection().perform(sql, columns)
 
 live fn failed(self: Tx, error: DbError) -> DbError:
   """Fails the transaction with `error`, unless something failed it before; `error` itself."""
-  externs.fail(self.session, error)
-  error
+  self.connection().failed(error)
+
+live fn connection(self: Tx) -> Connection:
+  Connection{session: self.session, dialect: self.dialect}

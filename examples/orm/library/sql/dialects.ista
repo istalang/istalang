@@ -106,6 +106,7 @@ fn _inJsonText(form: ColumnForm) -> ColumnForm:
     toCell: fn value: json.stringify(value)
     ofCell: ofJsonText
     literal: fn value: _literal(json.stringify(value))
+    uncomputed: "A column kept as JSON is compared only with none, and neither ordered nor computed with."
   }
 
 fn _sqliteColumn(type: ColumnType) -> ColumnForm:

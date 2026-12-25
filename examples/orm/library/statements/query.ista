@@ -2,24 +2,18 @@
 # dialect sends it to a program, and plain where another statement reads it.
 
 from '/std/json' import Json
-from '../expressions/expr' import among, computed, conditionOf, equal, Expr, Nulls, value
+from '../expressions/expr' import among, conditionOf, equal, Expr, Nulls, value, weighed
 from '../schema/shapes' import ColumnInfo, ColumnType
-from '../sql/cells' import ResultColumn, ResultType
+from '../sql/cells' import ResultColumn
 from '../sql/fragments' import (
-  aliased, chosen, highest, joined, parameter, Part, refused, Sql
-  sqlName, sqlText
+  aliased, highest, joined, parameter, Part, refused, Sql, sqlName
+  sqlText
 )
+from './chosen' import Chosen, crossing, heldBy
 from './sources' import columnIn, fieldOf, numbered, Origin, Row, rowIn, Source
 
 # Found with a `Query`, wherever one is given to a `Database` or a `Tx`.
 from '../running/queries' export all, count, first
-
-# A column of a query's rows: the field it is read by, and the SQL giving it.
-struct Chosen:
-  field: String
-  sql: Sql
-  type: ColumnType
-  optional: Bool
 
 struct Order:
   """What rows are sorted by, made by `asc` or `desc`."""
@@ -175,16 +169,11 @@ fn _declared<R: {}, S: {}>(
 
 fn asked<R>(self: Query<R>) -> Sql:
   """The query as a program asks it, each column as its value crosses."""
-  _selected(self, fn each: chosen(each.sql, each.type))
+  _selected(self, crossing)
 
 fn askedColumns<R>(self: Query<R>) -> Array<ResultColumn>:
   """What the rows of `asked` hold."""
-  self._chosen.map(
-    fn each: ResultColumn{
-      name: each.field
-      type: ResultType.Value(each.type)
-    }
-  )
+  heldBy(self._chosen)
 
 fn atMost<R>(self: Query<R>, limit: Int) -> Query<R>:
   """The query giving no more than its first `limit` rows."""
@@ -198,19 +187,19 @@ fn counted<R>(self: Query<R>) -> Sql:
 fn _inner<R>(self: Query<R>) -> Sql:
   sqlText("(") + _selected(self, _named) + sqlText(")")
 
-fn _named(each: Chosen) -> Sql:
-  each.sql + sqlText(" as ") + sqlName(each.field)
+fn _named(columns: Array<Chosen>) -> Sql:
+  joined(columns.map(fn each: each.sql + sqlText(" as ") + sqlName(each.field)), ", ")
 
 # A level above every source the query declares, one it wraps its own rows with among them.
 fn _above<R>(self: Query<R>) -> Int: self._inner().level + 1
 
-# `column` says each column chosen. Rows made distinct are so before they are read: what a column crosses as is made of it
+# `say` says the columns chosen. Rows made distinct are so before they are read: what a column crosses as is made of it
 # then, and Postgres sorts distinct rows only by what they hold.
-fn _selected<R>(query: Query<R>, column: inert fn(Chosen) -> Sql) -> Sql:
+fn _selected<R>(query: Query<R>, say: inert fn(Array<Chosen>) -> Sql) -> Sql:
   if query._chosen.length() == 0:
     return refused("A query chooses no column.")
   if not query._distinct:
-    return _select(query._chosen.map(column)) + query._from + _ending(query, query._orderBy)
+    return sqlText("select ") + say(query._chosen) + query._from + _ending(query, query._orderBy)
   const level = query.level + 1
   const outer = query._chosen.map(
     fn each: Chosen{...each, sql: columnIn(level, 0, each.field)}
@@ -218,9 +207,10 @@ fn _selected<R>(query: Query<R>, column: inert fn(Chosen) -> Sql) -> Sql:
   const orders = query._orderBy.map(fn order: _amongDistinct(order, query._chosen, outer))
   joined(
     [
-      _select(outer.map(column))
+      sqlText("select ")
+      say(outer)
       sqlText(" from (select distinct ")
-      joined(query._chosen.map(_told), ", ")
+      _told(query._chosen)
       query._from
       sqlText(") as ")
       aliased(level, 0)
@@ -229,14 +219,11 @@ fn _selected<R>(query: Query<R>, column: inert fn(Chosen) -> Sql) -> Sql:
     ""
   )
 
-# A column that rows are told apart by, which JSON can't be.
-fn _told(each: Chosen) -> Sql:
-  if each.type == ColumnType.Json:
+# The columns that rows are told apart by, none of which JSON can be.
+fn _told(columns: Array<Chosen>) -> Sql:
+  if columns.some { it.type == ColumnType.Json }:
     refused("Rows holding a column kept as JSON can't be told apart, so not made distinct.")
-  else: _named(each)
-
-fn _select(columns: Array<Sql>) -> Sql:
-  sqlText("select ") + joined(columns, ", ")
+  else: _named(columns)
 
 # `order` by the column of `outer` that holds what it sorts by.
 fn _amongDistinct(order: Order, columns: Array<Chosen>, outer: Array<Chosen>) -> Order:
@@ -251,7 +238,7 @@ fn _amongDistinct(order: Order, columns: Array<Chosen>, outer: Array<Chosen>) ->
 fn _ending<R>(query: Query<R>, orders: Array<Order>) -> Sql:
   let parts: Array<Sql> = []
   if orders.length() > 0:
-    const sorted = orders.map(fn order: computed(order.type) + order.sql + sqlText(order.direction))
+    const sorted = orders.map(fn order: weighed(order.type) + order.sql + sqlText(order.direction))
     parts.push(sqlText(" order by ") + joined(sorted, ", "))
   match query._limit:
     case None:

@@ -5,10 +5,9 @@
  */
 
 import fc from 'fast-check';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { whenFileDone } from '../../../../test/teardowns.ts';
+import { describe, expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
-import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { created, programOf, startsOn } from '../library.test-kit.ts';
 
 const program = programOf(`
 from '/std/decimal' import Decimal
@@ -18,12 +17,12 @@ from './expressions/expr' import conditionOf, expr, Expr, Ordered
 from './schema/annotations' import PrimaryKey
 from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
+from './running/externs' import execute
 from './statements/insert' import insert
-from './statements/query' import asc, desc, exists, Order, query
+from './statements/query' import asc, desc, Order, query
 from './statements/sources' import fieldOf, Row
 from './running/database' import db
 from './sql/errors' import DbError
-from './running/externs' import execute
 from './running/transactions' import Tx
 
 struct Item:
@@ -41,12 +40,12 @@ struct Item:
   maybeName: String?
   at: Time
   maybeAt: Time?
+  note: Array<Int>?
 
 const items = tableOf<Item>()
-
+${created}
 live async fn create() -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  for statement in createTables(Schema.of([items]), db.dialect): _ = (await execute(tx.session, statement, []))?
+  const tx = (await _created(Schema.of([items])))?
   await tx.commit()
 
 # A condition as data, its columns named by their fields.
@@ -54,6 +53,7 @@ enum Condition:
   Flag
   MaybeFlag(value: Bool?)
   Flags
+  Unnoted
   Constant(value: Bool)
   Compares(kind: String, left: String, operator: String, right: String)
   Meets(kind: String, field: String, operator: String, value: Json, isFirst: Bool)
@@ -80,6 +80,7 @@ fn _asked(row: Row<Item>, condition: Condition) -> Expr<Bool> | Bool:
     case Flag: row.flag
     case MaybeFlag(value): row.maybeFlag == value
     case Flags: row.flag == row.maybeFlag
+    case Unnoted: row.note == none
     case Constant(value): value
     case Begins(text): row.maybeName.startsWith(text)
     case Holds(text): row.name.contains(text)
@@ -154,6 +155,7 @@ fn _kept(item: Stored, all: Array<Stored>, condition: Condition) -> Bool:
     case Flag: item.flag
     case MaybeFlag(value): item.maybeFlag == value
     case Flags: item.flag == item.maybeFlag
+    case Unnoted: item.note == none
     case Constant(value): value
     case Begins(text): item.maybeName?.startsWith(text) ?? false
     case Holds(text): text in item.name
@@ -274,6 +276,7 @@ const items = fc
     fc.record({
       flag: fc.boolean(),
       maybeFlag: fc.option(fc.boolean()),
+      note: fc.option(fc.constant([1n])),
       ...Object.fromEntries(
         kindNames.flatMap((kind) => [
           [kind, drawn(kind)],
@@ -332,6 +335,7 @@ function asked(ordered: readonly Kind[]) {
       { weight: 6, arbitrary: ofKind },
       { weight: 1, arbitrary: variant('Flag', {}) },
       { weight: 1, arbitrary: variant('Flags', {}) },
+      { weight: 1, arbitrary: variant('Unnoted', {}) },
       { weight: 1, arbitrary: variant('MaybeFlag', { value: fc.option(fc.boolean()) }) },
       { weight: 1, arbitrary: variant('Constant', { value: fc.boolean() }) },
       { weight: 1, arbitrary: variant('Begins', { text: drawn('name') }) },
@@ -372,15 +376,7 @@ interface Found {
 
 /** Declares the tests of conditions on the database `made` gives. */
 export function testMeanings({ name, made, ordersDecimals }: MeaningsOf): void {
-  let driver: Driver;
-  const start = (started: string, ...arguments_: unknown[]) =>
-    gives(runtimeOver(driver), program, started, { arguments: arguments_ });
-
-  beforeAll(async () => {
-    driver = await made();
-    whenFileDone(() => driver.close());
-    await start('create');
-  });
+  const start = startsOn(program, made);
 
   describe(`a condition on ${name}`, () => {
     it('gives the rows Ista keeps by the same condition, in the order Ista puts them', async () => {
