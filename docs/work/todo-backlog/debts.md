@@ -1,0 +1,33 @@
+---
+description: bugs found while examining the todo-backlog phases that sit outside the phase that found them — read before closing the task or planning its follow-up
+status: active
+applies_to: todo-backlog
+last_verified: 2026-12-25
+last_updated: 2026-12-25
+tags: [todo-backlog, debts]
+---
+
+# todo-backlog: debts
+
+## Found in P9 (QA)
+
+- [ ] **A kept closure reading a parameter inside a string template raises no 5180.** `fn(): order.id`
+  pushed into a `&` parameter's array reports 5180 on `order`; `fn(): "id ${order.id}"` kept the
+  same way checks clean, and so does `"n ${order.lines.length()}"`. Not re-run on the phase's base;
+  the phase changed only 5180's message.
+
+  ```
+  struct Order { id: String, total: Int, lines: Array<String> }
+  struct Box { fns: Array<fn() -> String> }
+  fn kept(order: Order, box: &Box):
+    box.fns.push(fn(): "id ${order.id}")   # clean; `fn(): order.id` is 5180
+  ```
+
+- [ ] **5180's offer can name a constant that already exists.** With a parameter `id` beside `order`,
+  the message offers `const id = order.id`, which redeclares `id`.
+
+- [x] **A lambda's one-line body is not a statement for §11.1.** `fn trim(…): if full: items.pop()` and
+  `{ if it: items.pop() }` compile; `fn(c: Bool): if c: items.pop()` is 5006, with or without
+  `-> Unit`. §6.4 calls that body an expression, §11.1's list of value positions doesn't name it:
+  the spec should say which it is.
+  Paid in P9: it is the lambda's one statement, as a declared function's one-line body is; §11.1 says so.
