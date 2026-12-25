@@ -152,3 +152,57 @@ fn suite() -> Array<Test>: [test("read back", readBack)]
     expect(outcome).toBe('copies › read back: passed');
   });
 });
+
+describe('a place passed by `&`', () => {
+  // A temporary passed by `&` moves into a cell for its call (lowering/flow/places): a copy there
+  // would leave its register a second holder no `clone` made, so the callee's write would fail.
+  const stock = testDefinitionOf(
+    testModule(`
+struct Stock { counts: Map<String, Int> }
+fn op_index(self: Stock, product: String) -> Int: self.counts.get(product) ?? 0
+fn op_setIndex(self: &Stock, product: String, count: Int): self.counts[product] = count
+fn Stock.default() -> Stock: Stock{counts: [:]}
+
+struct Shelf { rows: Array<Array<Int>> }
+fn Shelf.empty() -> Shelf: Shelf{rows: [[]]}
+fn grown(xs: &Array<Int>): xs.push(1)
+
+fn built():
+  let stock: Stock = ["lamp": 4, "desk": 2]
+  stock["lamp"] -= 1
+  assertEq(stock["lamp"] + stock["desk"], 5)
+
+fn partOfATemporary():
+  assertEq(Shelf.empty().rows[0].length(), 0)
+
+@Suite{"places"}
+fn suite() -> Array<Test>: [test("built", built), test("part", partOfATemporary)]
+`),
+  );
+
+  it('writes a temporary in place: a map literal building a type of the program', async () => {
+    expect(outcomesOf(await reportsOfDefinition(stock))).toEqual([
+      'places › built: passed',
+      'places › part: passed',
+    ]);
+  });
+
+  it('moves the temporary into its cell, no copy of it before', () => {
+    const instructions = stock.functions.flatMap((entry) =>
+      entry.kind === 'code' && entry.name.endsWith('.built') ? entry.instructions : [],
+    );
+    // Each key's `op_setIndex` takes the temporary by `&`: its register goes into the cell and
+    // is loaded back out of it, where a copy would put another register in.
+    const movedBack = instructions.filter(
+      (cell) =>
+        cell.kind === 'newCell' &&
+        instructions.some(
+          (each) =>
+            each.kind === 'load' &&
+            each.dst === cell.value &&
+            each.place.root.register === cell.dst,
+        ),
+    );
+    expect(movedBack).toHaveLength(2);
+  });
+});

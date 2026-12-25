@@ -1,0 +1,35 @@
+# A copy event needs two holders of one node (§7.2). A value that can hold no node, an `Int` read
+# out of a handle's state, shares none with that state, and neither does a value made with it
+# inside: so reading it beside a pending call that writes the state, or before a disposal that may
+# run, asks for no `clone`, where the read of a list beside it does.
+
+struct Best { shop: String }
+
+shared struct Street { asked: Array<String> = [], waits: Array<Slot<Int>> = [] }
+
+shared struct Bought { best: Best? = none, at: Int = -1 }
+
+struct Ran { best: Best?, asked: Array<String>, at: Int }
+
+ista async fn answer(street: Street, shop: String) -> Best:
+  const slot = Slot.create<Int>()
+  street->waits.push(slot)
+  street->asked.push(shop)
+  _ = await slot.read()
+  Best{shop}
+
+ista async fn buy(street: Street, bought: Bought):
+  bought->best = await answer(street, "a")
+  bought->at = 3
+
+ista async fn readBesideAPendingCall() -> Ran:
+  const street = new Street{}
+  const bought = new Bought{}
+  const buying = buy(street, bought)
+  Ran{best: clone(bought->best), asked: clone(street->asked), at: bought->at}
+
+ista async fn readAfterTheCall() -> Ran:
+  const street = new Street{}
+  const bought = new Bought{}
+  await buy(street, bought)
+  Ran{best: clone(bought->best), asked: clone(street->asked), at: bought->at}

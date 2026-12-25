@@ -1,6 +1,7 @@
 # Every copy event is written in the source (§7.2): of the holders a write finds, all but one come
 # from `clone`, demanded where the extra holder appears; keeping one value twice, in a handle's state
-# or in one collection, writes `clone` at the second keep; a `clone` counting for nothing warns, one
+# or in one collection, directly or inside a value the function made, writes `clone` at the second
+# keep; a `clone` counting for nothing warns, one
 # of a handle outside generic code and one at its source's last use; and where the checker can't
 # tell which holder a write copies for, as an async call's frame holding what it was given, it
 # reports the copy at the write as uncaused.
@@ -30,6 +31,20 @@ fn keptTwiceInOneCollection(o: Array<Int>) -> Array<Array<Int>>:
 fn keptTwiceInATuple(xs: Array<Int>) -> (Array<Int>, Array<Int>):
   (xs, xs)
   #~^ 5232 `xs`
+
+fn keptTwiceInTheHolderMadeOfIt() -> Array<Array<Int>>:
+  const row = [0]
+  let grid = [row]
+  grid.push(row)
+  #~^ 5232 `row`
+  grid
+
+fn keptTwiceThroughAHolderKept(row: Array<Int>) -> Array<Array<Array<Int>>>:
+  let grid = [[row]]
+  const inner = [row]
+  grid.push(inner)
+  #~^ 5232 `inner`
+  grid
 
 fn cloneOfAHandle(h: Outbox) -> Outbox:
   const y = clone(h)

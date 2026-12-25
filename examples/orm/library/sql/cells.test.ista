@@ -47,7 +47,7 @@ fn nested():
   const read: Json = ["id": 9_223_372_036_854_775_807, "at": "1970-01-01T00:00:00.005Z", "ok": true]
   assertEq(
     rowOf(columns, [written, `[${written}]`, none], Dialect.SQLite)
-    Ok(["one": read, "many": [read], "missing": none])
+    Ok(["one": read, "many": [clone(read)], "missing": none])
   )
 
 fn misfits():

@@ -12,7 +12,9 @@
  *   of a handle made, or kept there by a callee (`sharedWithState`), with what it shares with. A function value joins only as
  *   a call's result, a cursor: one read of state is state's own, which no write opens. A result
  *   only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder of its
- *   own, made to be held across what may change state.
+ *   own, made to be held across what may change state. Neither does a value that can hold no node
+ *   (`mayShareWithState`): an `Int` read behind a handle, so a value made with it inside shares
+ *   nothing with state by it.
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
@@ -38,7 +40,7 @@ import {
 } from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
-import { namesState } from '../copy-openings/holders.ts';
+import { mayHoldNode, namesState } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
 import { walkedBack } from '../state/flow-writes.ts';
@@ -284,7 +286,7 @@ export function nodeOrigins(at: At, operation: Operation): void {
   }
   const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
   const sources = sourcesOf(operation, { flow: at.analysis.nodes.flow, summaryOf });
-  if (readsState(at, sources, into)) {
+  if (mayShareWithState(at, into) && readsState(at, sources, into)) {
     at.state.stateShares.add(into);
   } else {
     at.state.stateShares.delete(into);
@@ -296,6 +298,18 @@ export function nodeOrigins(at: At, operation: Operation): void {
       sharedWithState(at, source.argument);
     }
   }
+}
+
+/**
+ * Whether `value` may share a node with state at all: a handle, naming it, or what may hold a node
+ * (`mayHoldNode`). Decided where the value is given, not where a holder is read, so what is made of
+ * a value holding no node inherits no share from it.
+ */
+function mayShareWithState({ analysis }: At, value: NodeId): boolean {
+  const type = analysis.nodes.typeOf(value);
+  return (
+    (type !== undefined && isHandleType(type)) || mayHoldNode(analysis, { kind: 'value', value })
+  );
 }
 
 /** Whether `into`, given by an operation of `sources`, holds a read of state (the banner). */

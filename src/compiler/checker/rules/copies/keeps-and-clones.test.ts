@@ -39,6 +39,66 @@ fn f():
   });
 });
 
+describe('a value kept twice in one holder through another', () => {
+  const rows = (body: string) =>
+    demandsOf(`fn f(row: Array<Int>) -> Array<Array<Int>>:\n${body.replaceAll(/^/gmu, '  ')}\n`);
+  const nested = (body: string) =>
+    demandsOf(
+      `fn f(row: Array<Int>) -> Array<Array<Array<Int>>>:\n${body.replaceAll(/^/gmu, '  ')}\n`,
+    );
+
+  it('is an error where the holder was made of it, then keeps it', () => {
+    expect(rows('let grid = [row]\ngrid.push(row)\ngrid')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['row'],
+    });
+  });
+
+  it('is an error at the holder kept, which hands on what it keeps', () => {
+    expect(nested('let grid = [[row]]\ngrid.push([row])\ngrid')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['[row]'],
+    });
+    expect(nested('let grid = [[row]]\nlet inner = [row]\ngrid.push(inner)\ngrid')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['inner'],
+    });
+    expect(
+      demandsOf('fn f(xs: Array<Int>) -> Array<(Int, Array<Int>)>: [(1, xs), (2, xs)]').codes,
+    ).toEqual([codes.twice]);
+  });
+
+  it('is no error where a clone is kept, of it or of the holder keeping it', () => {
+    expect(rows('let grid = [row]\ngrid.push(clone(row))\ngrid')).toEqual(none);
+    expect(nested('let grid = [[row]]\nlet inner = [row]\ngrid.push(clone(inner))\ngrid')).toEqual(
+      none,
+    );
+  });
+
+  it('is no error for a holder made of the key of each pass of a field loop', () => {
+    expect(
+      demandsOf(`struct Cases<C> { cases: C }
+fn f<C>(self: Cases<C>) -> Int:
+  let ids: Array<(String, keyof(C))> = []
+  for k, c in ...self.cases: ids.push(("id", k))
+  ids.length()`),
+    ).toEqual(none);
+  });
+
+  it('is no error for a handle kept, which names the state keeping the value', () => {
+    expect(
+      demandsOf(`shared struct Queue { items: Array<Array<Int>> = [] }
+shared struct Watch { queue: Queue }
+fn queued(self: Queue, esc message: Array<Int>) -> Int:
+  self->items.push(message)
+  self->items.length()
+fn f(self: Queue, esc message: Array<Int>) -> Watch:
+  const number = queued(self, message)
+  new Watch{queue: self}`),
+    ).toEqual(none);
+  });
+});
+
 describe('a value sent to another instance', () => {
   const sending = `${runtimeImport}
 ista async fn echo(xs: Array<Int>) -> Array<Int>: xs

@@ -97,3 +97,25 @@ fn link<T>(x: Box<T>, y: Box<T>, esc v: T):
     ).toEqual({ codes: [codes.extra], spanTexts: ['v'] });
   });
 });
+
+describe('a value holding no node, read out of state', () => {
+  const reading = (at: string) => `shared struct Bought { best: Array<Int> = [], at: Int = -1 }
+struct Ran { best: Array<Int>, at: Int }
+ista async fn buy(bought: Bought): bought->at = 3
+ista async fn ran() -> Ran:
+  const bought = new Bought{}
+  const buying = buy(bought)
+  Ran{best: clone(bought->best), at: ${at}}
+`;
+
+  it('shares nothing with it, nor does a value made with it inside', () => {
+    expect(demandsOf(reading('bought->at'))).toEqual(none);
+    expect(demandsOf(reading('1'))).toEqual(none);
+  });
+
+  it('leaves a value holding one a holder beside state', () => {
+    expect(
+      demandsOf(reading('bought->at').replace('clone(bought->best)', 'bought->best')).codes,
+    ).toEqual([codes.extra]);
+  });
+});

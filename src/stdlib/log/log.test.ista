@@ -19,9 +19,9 @@ fn suite() -> Array<Test>: [
     const empty: json.Json = [:]
     assertEq(calls(written), [
       (Level.Debug, "d", empty)
-      (Level.Info, "i", empty)
-      (Level.Warn, "w", empty)
-      (Level.Error, "e", empty)
+      (Level.Info, "i", clone(empty))
+      (Level.Warn, "w", clone(empty))
+      (Level.Error, "e", clone(empty))
     ])
   })
   test("fields arrive as their JSON", fn(): {
