@@ -15,9 +15,9 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { istaProcessWith, type Run } from '../../../../test/built-modules.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { tempProject } from '../../../project/project.test-kit.ts';
-import { istaProcessWith, type Run } from '../../cli.test-kit.ts';
 import { testRepository } from './vendoring/git.test-kit.ts';
 
 /** A manifest of `name` at `version`, with link lines (already indented) after its fields. */

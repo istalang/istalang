@@ -1,17 +1,13 @@
 /** The shop's modules, and programs built where its host runs them, as the tests of its host take them. */
 
-import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import process from 'node:process';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import type { LiveProgram, LiveStart } from 'ista/live';
 import type { Runtime } from 'ista/runtime';
 import type { InstanceStore } from 'ista/store';
+import { istaProcess } from '../../../test/built-modules.test-kit.ts';
 
 export const shop = import.meta.dirname;
-const ista = fileURLToPath(new URL('../../../dist/cli/main.js', import.meta.url));
 
 export type HostExterns = NonNullable<LiveStart['externs']>;
 
@@ -19,10 +15,13 @@ export type HostExterns = NonNullable<LiveStart['externs']>;
 export const module = <Exports>(name: string): Promise<Exports> => import(join(shop, name));
 
 /** Builds the program at `entry` of the package at `cwd` to the shop's `builds/<name>.mjs`. */
-export async function build(cwd: string, entry: string, name: string): Promise<void> {
+export function build(cwd: string, entry: string, name: string): void {
   const out = join(shop, 'builds', `${name}.mjs`);
   mkdirSync(dirname(out), { recursive: true });
-  await promisify(execFile)(process.execPath, [ista, 'build', entry, '--out', out], { cwd });
+  const { code, err } = istaProcess(cwd, 'build', entry, '--out', out);
+  if (code !== 0) {
+    throw new Error(`${entry} doesn't build: ${err}`);
+  }
 }
 
 /** The program built at `path`. */

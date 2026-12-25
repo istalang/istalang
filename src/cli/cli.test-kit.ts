@@ -1,29 +1,13 @@
 /**
- * The CLI's tests run `ista` in-process, or as a process of its own, on real projects on disk
- * (project/project.test-kit.ts), so tests exercise the file system the way users will.
+ * The CLI's tests run `ista` in-process on real projects on disk (project/project.test-kit.ts), so
+ * tests exercise the file system the way users will; the built one, as a process of its own, is
+ * test/built-modules.test-kit.ts's.
  */
 
-import { spawnSync } from 'node:child_process';
-import process, { env } from 'node:process';
 import { PassThrough, Readable } from 'node:stream';
-import { fileURLToPath } from 'node:url';
-import { distRoot } from '../../test/built-modules.test-kit.ts';
-import { longTestTimeout } from '../../test/timeouts.ts';
+import type { Run } from '../../test/built-modules.test-kit.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
-
-/** The built `ista` executable, which only the slow project builds (test/built-modules.test-kit.ts). */
-export function builtCli(): string {
-  return fileURLToPath(new URL('cli/main.js', distRoot()));
-}
-
-/** What one `ista` run produced. */
-export interface Run {
-  /** Its exit code; null for a process a signal ended, such as one past its time limit. */
-  readonly code: number | null;
-  readonly out: string;
-  readonly err: string;
-}
 
 /**
  * Runs `ista` with `args` in `cwd`, in-process. What it runs is held to the static lifetimes by
@@ -56,28 +40,4 @@ export async function istaWith(
     ...options,
   });
   return { code, out, err };
-}
-
-/**
- * Runs the built `ista` executable with `args` in `cwd`, as a process of its own: what only a real
- * process shows, such as its exit code once nothing is left to run. `env` adds to the environment
- * it inherits.
- */
-export function istaProcess(cwd: string, ...args: string[]): Run {
-  return istaProcessWith({}, cwd, ...args);
-}
-
-/** Runs the built `ista` as `istaProcess` does, with `env` added to its environment. */
-export function istaProcessWith(
-  added: Readonly<Record<string, string>>,
-  cwd: string,
-  ...args: string[]
-): Run {
-  const run = spawnSync(process.execPath, [builtCli(), ...args], {
-    cwd,
-    env: { ...env, ...added },
-    encoding: 'utf8',
-    timeout: longTestTimeout,
-  });
-  return { code: run.status, out: run.stdout, err: run.stderr };
 }
