@@ -26,7 +26,7 @@ describe('an instantiation the expansion rule missed', () => {
     const endless = `fn endless<T>(x: T) -> Int: endless([x])
 live async fn main() -> Int: endless(1)
 `;
-    expect(() => loweredUnchecked(endless)).toThrow(/'endless'.*5111/su);
+    expect(() => loweredUnchecked(endless)).toThrow(namesEndless);
   });
 
   it('lowers a recursion over one instance, and types nested as deep as code writes them', () => {
