@@ -112,7 +112,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - An in-memory module's id is a project's: its key without `.ista` (`idOf`), a test module one by its file's name.
 - Never copy spec example code into a test file; extract it by section heading with `specCode` / `specExamples` (`test/spec-examples.ts`).
 - A language-level test (only `.ista` in, only diagnostics, a run value or an outcome out) is a conformance file (`test/conformance/<chapter>/<section>/`), never a `*.test.ts` case; a test of a compiler unit's own API stays beside it. Its expectation comes from the spec, never from what the toolchain does today.
-- A kit's cleanup is queued with `whenTestDone` or `whenFileDone` (`test/teardowns.ts`), never a vitest hook at the kit's top level: files run unisolated, so such a hook binds to the first file importing the kit alone. State every file shares and something must remove belongs to the run (a global setup and its teardown), never the worker, whose exit listeners a SIGTERM skips.
+- A kit's cleanup is queued with `whenTestDone` or `whenFileDone` (`test/teardowns.ts`), never a vitest hook at the kit's top level: the quick tier's files run unisolated, so such a hook binds to the first file importing the kit alone. State every file shares and something must remove belongs to the run (a global setup and its teardown), never the worker, whose exit listeners a SIGTERM skips.
 - Recorded expectations update through vitest's `-u` alone (`test/updating.ts`), never an environment switch of their own.
 
 ## Recipes
