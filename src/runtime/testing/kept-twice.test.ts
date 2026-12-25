@@ -17,6 +17,7 @@ struct Bag { items: Array<Array<Int>> }
 struct S { xs: Array<Int> }
 shared struct Kept { rows: Array<Array<Int>> = [], last: Array<Int> = [] }
 fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]
+fn firstOf(rows: Array<Array<Int>>) -> Array<Int>: rows[0]
 fn addTo(g: &Array<Array<Int>>, esc x: Array<Int>): g.push(x)
 `;
 
@@ -38,6 +39,9 @@ fn suite() -> Array<Test>: [test("twice", written)]
 
 /** A body keeping `row` in one holder, then `second`, then writing through the holder. */
 type Keeping = (second: string) => string;
+
+/** A body keeping a part, then the part as `second` writes it, then writing through the holder. */
+type KeepingPart = (second: (part: string) => string) => string;
 
 /** By what made the holder or keeps into it: `row` kept once, then `second` kept beside it. */
 const holders: readonly (readonly [string, Keeping])[] = [
@@ -114,26 +118,98 @@ describe('one value kept twice in one holder, written through after', () => {
   );
 });
 
-describe('a part of a value kept twice in one holder', () => {
-  // The value kept is no variable's whole value but a part read out of one: a field, an element,
-  // a tuple's part, an element of the holder itself. Each checks clean today and fails its write
-  // in a test build (todo-backlog P1's QA report): `it.fails` until the rule counts them.
-  const parts: readonly (readonly [string, string])[] = [
-    ['a field', 'const s = S{xs: [0]}\nlet grid = [s.xs]\ngrid.push(s.xs)\ngrid[0].push(1)'],
-    ['a field, in one literal', 'const s = S{xs: [0]}\nlet grid = [s.xs, s.xs]\ngrid[0].push(1)'],
-    ['an element', 'const rows = [[0]]\nlet grid = [rows[0]]\ngrid.push(rows[0])\ngrid[0].push(1)'],
-    ["a tuple's part", 'const t = ([0], 1)\nlet grid = [t.0]\ngrid.push(t.0)\ngrid[0].push(1)'],
-    ['an element of the holder itself', 'let grid = [[0]]\ngrid.push(grid[0])\ngrid[0].push(1)'],
-    ['a value and a part of it', 'const s = S{xs: [0]}\nlet both = (s, s.xs)\nboth.1.push(1)'],
-  ];
+/** By the part kept: read out of its variable once, then `second` kept beside it. */
+const parts: readonly (readonly [string, KeepingPart])[] = [
+  [
+    'a field',
+    (second) =>
+      `const s = S{xs: [0]}\nlet grid = [s.xs]\ngrid.push(${second('s.xs')})\ngrid[0].push(1)`,
+  ],
+  [
+    'a field, in one literal',
+    (second) => `const s = S{xs: [0]}\nlet grid = [s.xs, ${second('s.xs')}]\ngrid[0].push(1)`,
+  ],
+  [
+    'an element',
+    (second) =>
+      `const rows = [[0]]\nlet grid = [rows[0]]\ngrid.push(${second('rows[0]')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a tuple's part",
+    (second) =>
+      `const t = ([0], 1)\nlet grid = [t.0]\ngrid.push(${second('t.0')})\ngrid[0].push(1)`,
+  ],
+  [
+    'an element of the holder itself',
+    (second) => `let grid = [[0]]\ngrid.push(${second('grid[0]')})\ngrid[0].push(1)`,
+  ],
+  [
+    'a value and a part of it',
+    (second) => `const s = S{xs: [0]}\nlet both = (s, ${second('s.xs')})\nboth.1.push(1)`,
+  ],
+  [
+    'a part and its value',
+    (second) => `const s = S{xs: [0]}\nlet both = (s.xs, ${second('s')})\nboth.0.push(1)`,
+  ],
+  [
+    'a field of the holder, in another of its fields',
+    (second) => `let two = Two{a: [0], b: []}\ntwo.b = ${second('two.a')}\ntwo.a.push(1)`,
+  ],
+  [
+    'a part a variable was given',
+    (second) =>
+      `const s = S{xs: [0]}\nconst xs = s.xs\nlet grid = [xs]\ngrid.push(${second('s.xs')})\ngrid[0].push(1)`,
+  ],
+  [
+    'what a function read out of its argument',
+    (second) =>
+      `const rows = [[0]]\nlet grid = [firstOf(rows)]\ngrid.push(${second('rows[0]')})\ngrid[0].push(1)`,
+  ],
+  [
+    'an element by one variable key',
+    (second) =>
+      `const rows = [[0]]\nconst i = 0\nlet grid = [rows[i]]\ngrid.push(${second('rows[i]')})\ngrid[0].push(1)`,
+  ],
+];
 
-  it.fails.each(parts)('is refused at the second keep: %s', (_, body) => {
-    expect(() => testDefinitionOf(running(body))).toThrow(anyDemand);
+/** Parts that are apart, or no longer what was kept: one holder keeps both with no `clone`. */
+const apart: readonly (readonly [string, string])[] = [
+  ['two fields', 'let two = Two{a: [0], b: [1]}\nlet grid = [two.a, two.b]\ngrid[0].push(1)'],
+  [
+    'two elements at constant keys',
+    'const rows = [[0], [1]]\nlet grid = [rows[0], rows[1]]\ngrid[0].push(1)',
+  ],
+  ["a tuple's two parts", 'const t = ([0], [1])\nlet grid = [t.0, t.1]\ngrid[0].push(1)'],
+  [
+    'an element each pass of a loop',
+    'const rows = [[0], [1]]\nlet grid: Array<Array<Int>> = []\nfor i in 0..2: grid.push(rows[i])\ngrid[0].push(1)',
+  ],
+  [
+    'a field written between its keeps',
+    'let s = S{xs: [0]}\nlet grid = [s.xs]\ns.xs = [5]\ngrid.push(s.xs)\ngrid[0].push(1)',
+  ],
+  [
+    'a part written back where it lies',
+    'let two = Two{a: [0], b: [1]}\ntwo.a = two.a\ntwo.a.push(1)',
+  ],
+];
+
+describe('a part of a value kept twice in one holder, written through after', () => {
+  const kept = (text: string) => text;
+  const cloned = (text: string) => `clone(${text})`;
+
+  it.each(parts)('is refused at the second keep: %s', (_, keeping) => {
+    expect(() => testDefinitionOf(running(keeping(kept)))).toThrow(keptTwice);
   });
 
-  it.each(parts)('fails its write in a test build, no clone written: %s', async (_, body) => {
-    const [outcome] = outcomesOf(await reportsOfDefinition(testDefinitionOf(running(body))));
-    expect(outcome).toContain('A write copied an array another holder shares');
+  it.each(parts)('runs in a test build once the second keep is a clone: %s', async (_, keeping) => {
+    const built = testDefinitionOf(running(keeping(cloned)));
+    expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
+  });
+
+  it.each(apart)('is no second keep, and runs its write: %s', async (_, body) => {
+    const built = testDefinitionOf(running(body));
+    expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
   });
 });
 

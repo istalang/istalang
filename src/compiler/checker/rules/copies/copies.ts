@@ -32,7 +32,7 @@ import { type CopyEvent, copyEventsOf, holderValues } from './events.ts';
 import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
 import { keptTwiceSites } from './kept-twice.ts';
 
-type CopiesLifetimes = Pick<Lifetimes, 'summaryAt' | 'copyOpeningsOf'>;
+type CopiesLifetimes = Pick<Lifetimes, 'summaryAt' | 'closureSummaryOf' | 'copyOpeningsOf'>;
 
 /** A flow whose copies are checked, with how its parameters take their arguments. */
 interface Subject {
@@ -72,6 +72,7 @@ export class Copies {
       const copy = copyFlowOf(this.#checker, subject.flow, {
         parameters: subject.parameters,
         summaryAt: this.#summaryAt,
+        closureSummary: (closure) => this.#lifetimes.closureSummaryOf(declaration, closure),
         relations: this.#relations,
       });
       const openings = this.#lifetimes.copyOpeningsOf(declaration, subject.flow);

@@ -18,7 +18,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { isCloneFunction } from '../../surface/declared/language-functions.ts';
+import { isCloneFunction, isElementRead } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
@@ -32,10 +32,13 @@ import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { elementSlotOf } from '../../types/type/well-known.ts';
 import { clonesOf, type GivingCall } from '../flow/given-values.ts';
+import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
+import { originOf } from './flow-values.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
@@ -91,6 +94,21 @@ export interface CopyFlow {
   readonly sourceOf: (value: ValueId) => ValueId | undefined;
   /** Whether `from` may run before `to`, on some path from one to the other. */
   readonly runsBefore: (from: FlowPosition, to: FlowPosition) => boolean;
+  /**
+   * The container and key `call` reads an element of, where it gives one of the values an `Array`
+   * or a `Map` holds, a slot of its own (`elementSlotOf`); none for a slice or a type's own
+   * `op_index`, which compute what they give.
+   */
+  /**
+   * The closure `call` calls, where the flow made it and its variable is written once: what
+   * calling it does, and the values it captured, in its captures' order.
+   */
+  readonly closureCalledBy: (
+    call: OperationOf<'callValue'>,
+  ) => { readonly summary: Summary; readonly captured: readonly ValueId[] } | undefined;
+  readonly elementReadBy: (
+    call: OperationOf<'call'>,
+  ) => { readonly of: ValueId; readonly key: ValueId } | undefined;
 }
 
 /** An operation and where it stands. */
@@ -109,10 +127,13 @@ export function copyFlowOf(
   {
     parameters,
     summaryAt,
+    closureSummary,
     relations,
   }: {
     readonly parameters: FlowParameters;
     readonly summaryAt: SummaryAt;
+    /** What calling the closure of a nested flow does, where known. */
+    readonly closureSummary: (closure: FlowFunction) => Summary | undefined;
     readonly relations: Pick<TypeRelations, 'holdsUnbounded'>;
   },
 ): CopyFlow {
@@ -167,9 +188,43 @@ export function copyFlowOf(
     givesMade,
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
+    elementReadBy: (call) => elementRead(checker, flow, call),
+    closureCalledBy: (call) => {
+      const made = originOf(copy, call.callee);
+      const summary =
+        made?.op === 'make' && made.made.kind === 'closure'
+          ? closureSummary(made.made.function)
+          : undefined;
+      return summary === undefined || made?.op !== 'make'
+        ? undefined
+        : { summary, captured: made.parts };
+    },
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
+}
+
+/** The element `call` reads (`CopyFlow.elementReadBy`). */
+function elementRead(
+  checker: CheckerContext,
+  flow: FlowFunction,
+  call: OperationOf<'call'>,
+): { readonly of: ValueId; readonly key: ValueId } | undefined {
+  const [container, key] = call.arguments;
+  if (
+    call.call.kind !== 'function' ||
+    !isElementRead(checker, call.call.function) ||
+    container?.kind !== 'value' ||
+    key?.kind !== 'value'
+  ) {
+    return undefined;
+  }
+  const [containerType, keyType] = [flow.values[container.value]?.type, flow.values[key.value]?.type];
+  return containerType !== undefined &&
+    keyType !== undefined &&
+    elementSlotOf(checker, containerType, keyType) !== undefined
+    ? { of: container.value, key: key.value }
+    : undefined;
 }
 
 /** `flow`'s operations by position, and each value's producer and writes. */
