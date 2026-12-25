@@ -3,6 +3,7 @@
  * and what they compare between an input and its output.
  */
 
+import fc from 'fast-check';
 import { conformanceFiles } from '../../test/conformance/harness/tree.ts';
 import { specExamples } from '../../test/spec-examples.ts';
 import { parsesClean } from '../compiler/parser/clean-examples.test-kit.ts';
@@ -240,16 +241,58 @@ export function withComment(text: string, { line, indent }: AddedComment): strin
 }
 
 /**
- * Whether `changed` is `original` with one comment more and nothing else: a `#` inside a literal
- * spanning lines, or on a line a header's continuation stands on, adds none or changes the code.
+ * Whether `variant` says what `text` says: no diagnostics, the same tree, and the same comments
+ * with `added` among them. A `#` inside a literal spanning lines, or on a line a header's
+ * continuation stands on, adds no comment or changes the code, so that is no variant of its text.
  */
-export function addsOnlyComment(original: SyntaxTree, changed: SyntaxTree): boolean {
+export function saysTheSame(text: string, variant: string, added: readonly string[] = []): boolean {
+  const original = parseText(text);
+  const changed = parseText(variant);
   return (
     changed.diagnostics.length === 0 &&
     dump(changed, changed.root) === dump(original, original.root) &&
     commentTexts(changed).toSorted().join('\n') ===
-      commentTexts(original).concat(addedComment).toSorted().join('\n')
+      commentTexts(original).concat(added).toSorted().join('\n')
   );
+}
+
+const indentOf = (line: string | undefined): number =>
+  line === undefined ? 0 : line.length - line.trimStart().length;
+
+/** A formattable input and a comment added to it. */
+export interface CommentedInput {
+  readonly text: string;
+  readonly addition: AddedComment;
+}
+
+/**
+ * Every formattable input with a comment added at the end of any of its lines, or on a line of its
+ * own before one, at that line's depth, the line's before, deeper or at the margin; only where the
+ * comment adds nothing else (`saysTheSame`).
+ */
+export const commentedInputs: fc.Arbitrary<CommentedInput> = fc
+  .constantFrom(...formattableInputs)
+  .chain(({ text }) => {
+    const written = splitLines(text);
+    return fc
+      .nat({ max: Math.max(written.length - 1, 0) })
+      .chain((line) =>
+        fc
+          .constantFrom<number | undefined>(
+            undefined,
+            0,
+            indentOf(written[line]),
+            indentOf(written[line - 1]),
+            indentOf(written[line]) + 2,
+          )
+          .map((indent) => ({ text, addition: { line, indent } })),
+      );
+  })
+  .filter(({ text, addition }) => addsOnlyComment(text, addition));
+
+/** Whether `addition` adds its comment to `text` and nothing else. */
+export function addsOnlyComment(text: string, addition: AddedComment): boolean {
+  return saysTheSame(text, withComment(text, addition), [addedComment]);
 }
 
 /** The lines `tree` spans from `start` to `end`, zero-based. */

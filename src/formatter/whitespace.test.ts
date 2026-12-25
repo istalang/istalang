@@ -21,15 +21,8 @@ import { scan } from '../compiler/parser/parse.ts';
 import type { Token } from '../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
-import { dump } from '../compiler/syntax/tree/tree.test-kit.ts';
-import { splitLines } from '../foundation/text/line-map.ts';
 import { encloses, type Span } from '../foundation/text/span.ts';
-import {
-  addsOnlyComment,
-  commentTexts,
-  formattableInputs,
-  withComment,
-} from './format.test-kit.ts';
+import { commentedInputs, formattableInputs, saysTheSame, withComment } from './format.test-kit.ts';
 import { formatTree } from './format.ts';
 import { opensBody } from './layout/bodies.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
@@ -141,27 +134,9 @@ const variants = fc.constantFrom(...inputs).chain(({ text }) => variantsOf(text)
  * The same over a text with one more comment at the end of a line: where a comment prints, and
  * the form of what it follows, can't depend on a line break that means nothing either.
  */
-const commentedVariants = fc
-  .constantFrom(...inputs)
-  .chain(({ text }) =>
-    fc.nat({ max: splitLines(text).length - 1 }).map((line) => ({
-      text,
-      commented: withComment(text, { line, indent: undefined }),
-    })),
-  )
-  .filter(({ text, commented }) => addsOnlyComment(parseText(text), parseText(commented)))
-  .chain(({ commented }) => variantsOf(commented));
-
-/** Whether `variant` says what `text` says: the same tree, and the same comments. */
-function saysTheSame(text: string, variant: string): boolean {
-  const original = parseText(text);
-  const changed = parseText(variant);
-  return (
-    changed.diagnostics.length === 0 &&
-    dump(changed, changed.root) === dump(original, original.root) &&
-    commentTexts(changed).join('\n') === commentTexts(original).join('\n')
-  );
-}
+const commentedVariants = commentedInputs
+  .filter(({ addition }) => addition.indent === undefined)
+  .chain(({ text, addition }) => variantsOf(withComment(text, addition)));
 
 describe('whitespace where line breaks mean nothing', () => {
   it('has no free gap in a template copied as written', () => {

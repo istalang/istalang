@@ -14,18 +14,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { splitLines } from '../../foundation/text/line-map.ts';
 import {
-  type AddedComment,
   addsOnlyComment,
-  formattableInputs,
+  type CommentedInput,
+  commentedInputs,
   roundTripOf,
   withComment,
 } from '../format.test-kit.ts';
 import { describeComment } from './comments.ts';
-
-const indentOf = (line: string | undefined): number =>
-  line === undefined ? 0 : line.length - line.trimStart().length;
 
 /** Each comment of `tree` in text order: whether it stands on a line of its own. */
 function ownLines(tree: SyntaxTree): readonly boolean[] {
@@ -38,46 +34,28 @@ function kindsOf(tree: SyntaxTree): { readonly ownLine: number; readonly endOfLi
   return { ownLine: own, endOfLine: tree.comments.length - own };
 }
 
-const additions = fc.constantFrom(...formattableInputs).chain(({ name, text }) => {
-  const lines = splitLines(text);
-  return fc
-    .nat({ max: Math.max(lines.length - 1, 0) })
-    .chain((line) =>
-      fc
-        .constantFrom<number | undefined>(
-          undefined,
-          0,
-          indentOf(lines[line]),
-          indentOf(lines[line - 1]),
-          indentOf(lines[line]) + 2,
-        )
-        .map((indent) => ({ name, text, addition: { line, indent } })),
-    );
-});
-
 /** Comments the corpus places nowhere, each of which once went unprinted or moved. */
-const examples: [{ name: string; text: string; addition: AddedComment }][] = [
-  [{ name: 'a body-less shape', text: 'shape A\n', addition: { line: 1, indent: 0 } }],
+const examples: [CommentedInput][] = [
+  [{ text: 'shape A\n', addition: { line: 1, indent: 0 } }],
   [
     {
-      name: 'braces holding a broken list',
       text: 'struct Cell { pair: (Int,\n  Cell) }\nfn f(): 0\n',
       addition: { line: 1, indent: undefined },
     },
   ],
+  [{ text: 'fn f() -> Array<Int>:\n  [1, 2]\n', addition: { line: 1, indent: 0 } }],
+  [{ text: 'fn f() -> Int:\n  g()\n', addition: { line: 1, indent: 4 } }],
 ];
 
 describe('a comment added anywhere a comment may stand', () => {
   it('is printed once, where it stood, by a format that formats to itself', () => {
     fc.assert(
-      fc.property(additions, ({ text, addition }) => {
-        const original = parseText(text);
+      fc.property(commentedInputs, ({ text, addition }) => {
+        fc.pre(addsOnlyComment(text, addition));
         const variant = withComment(text, addition);
-        const changed = parseText(variant);
-        fc.pre(addsOnlyComment(original, changed));
         const { actual, expected, reparsed } = roundTripOf(variant);
         expect(actual).toEqual(expected);
-        expect(kindsOf(reparsed)).toEqual(kindsOf(changed));
+        expect(kindsOf(reparsed)).toEqual(kindsOf(parseText(variant)));
       }),
       { numRuns: 400, examples },
     );
