@@ -108,6 +108,12 @@ fn columnIn(level: Int, index: Int, name: String) -> Sql:
   """The column `name` of the source `index` declared at `level`. Naming a source declares none, so it raises no level."""
   Sql{parts: [Part.Alias(level, index)]} + sqlText(".") + sqlName(name)
 
+fn isColumn(sql: Sql) -> Bool:
+  """Whether `sql` is a source's column as `columnIn` names it, nothing computed."""
+  match sql.parts:
+    case [Alias(...), Text("."), Text(...)]: true
+    case _: false
+
 trait Leveled:
   """What may declare sources, and the highest level of one, 0 for none."""
   fn get level(self: Self) -> Int

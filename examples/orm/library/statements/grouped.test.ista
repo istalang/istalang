@@ -59,19 +59,23 @@ fn aggregates():
   )
 
 fn keys():
+  # A computed key is a column of a query that is grouped, which a query inside may read.
   const said = fn(
-    old: String
-  ): `select ${old} from "user" as t1_0 group by ${old}, t1_0."team_id" having ${old} order by count(*) desc, ${old}`
+    mark: String
+  ): `select t2_0."by old" from (select t1_0."at" as "at", t1_0."id" as "id", t1_0."total" as "total", t1_0."user_id" as "userId", (t1_0."total" > ${mark}) as "by old", t1_0."user_id" as "by user" from "order" as t1_0 where (t1_0."id" > ${mark})) as t2_0 group by t2_0."by old", t2_0."by user" having t2_0."by old" order by count(*) desc, t2_0."by old"`
   _says(
     query(
-      from: users
-      groupBy: expr { struct{old: it.age > 60, team: it.teamId} }
-      having: expr fn(by, u): by.old
-      columns: expr fn(by, u): struct{old: by.old}
-      orderBy: expr fn(by, u): [desc(count()), asc(by.old)]
+      from: orders
+      where: expr { it.id > 60 }
+      groupBy: expr {
+        struct{old: it.total > 60, user: it.userId}
+      }
+      having: expr fn(by, o): by.old
+      columns: expr fn(by, o): struct{old: by.old}
+      orderBy: expr fn(by, o): [desc(count()), asc(by.old)]
     )
-    said(`((t1_0."age" > ?1) is true)`)
-    said(`((t1_0."age" > $1::bigint) is true)`)
+    said("?1")
+    said("$1::bigint")
     [60]
   )
 
