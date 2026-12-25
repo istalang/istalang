@@ -19,14 +19,18 @@ type _KindOf<T> = match T:
 
 fn columnOf<R: { [_]: Decodable }, K in keyof(R)>() -> ColumnInfo:
   """The column of `R`'s field `K`. It is optional where the field's JSON may be null, as `none`'s, `Unit`'s and a `Json`'s is."""
-  const kinds = [for Kind in keyof({ [F in _KindOf<R[K]>]: Unit }): Kind as String]
-  const present = kinds.filter { it != "none" }
   ColumnInfo{
     name: columnName<R, K>()
-    type: if present.length() == 1: _typeNamed(present[0])
-    else: ColumnType.Json
+    type: typeOf<R[K]>()
     optional: json.decode<R[K]>(none) is Ok(...)
   }
+
+fn typeOf<T>() -> ColumnType:
+  """What a column of `T`'s values holds."""
+  const kinds = [for Kind in keyof({ [F in _KindOf<T>]: Unit }): Kind as String]
+  const present = kinds.filter { it != "none" }
+  if present.length() == 1: _typeNamed(present[0])
+  else: ColumnType.Json
 
 fn _typeNamed(kind: String) -> ColumnType:
   match kind:

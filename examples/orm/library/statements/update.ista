@@ -1,0 +1,52 @@
+# Updates and deletes, values as an insert is. Both name their table as a query does, so a query in one may read its row.
+
+from '../expressions/aggregates' import uncomputed
+from '../expressions/expr' import conditionOf
+from '../expressions/patch' import Patch, patched
+from '../schema/table' import TableInfo, TableOf
+from '../sql/fragments' import joined, refused, Sql, sqlName, sqlText
+from './query' import Condition
+from './sources' import numbered, origin, placed, Row, rowOf
+from './writes' import Write, writeOf
+
+fn update<R: {}, G: keyof(R)>(
+  esc table: TableOf<R, G>
+  esc set: inert fn(Patch<R, G>)
+  esc where: Condition<R>
+) -> Write<R>:
+  """
+  Changes the rows for which `where` holds: `update(users, set: expr { it.age = 31 }, where: expr { it.id == 3 })`.
+  `where: expr { true }` says every row.
+  """
+  _onRows(table, "update ", " set ", where, fn row: _assigned(table.info, patched(row, set)))
+
+fn delete<R: {}, G: keyof(R)>(esc from: TableOf<R, G>, esc where: Condition<R>) -> Write<R>:
+  """Deletes the rows for which `where` holds: `delete(from: users, where: expr { it.id == 3 })`."""
+  _onRows(from, "delete from ", "", where, fn _: sqlText(""))
+
+fn _onRows<R: {}, G: keyof(R)>(
+  esc table: TableOf<R, G>
+  verb: String
+  then: String
+  esc where: Condition<R>
+  esc change: inert fn(Row<R>) -> Sql
+) -> Write<R>:
+  const rows = table.origin()
+  writeOf(
+    table.info
+    numbered {
+      const target = rows.placed(it)
+      const row = rowOf<R>(target.columns)
+      const changed = change(row)
+      const kept = uncomputed(conditionOf(where(row)).sql)
+      sqlText(verb) + target.sql + sqlText(then) + changed + sqlText(" where ") + kept
+    }
+  )
+
+fn _assigned(info: TableInfo, written: Map<String, Sql>) -> Sql:
+  const each = [
+    for (field, sql) in written: sqlName(info.columnOf[field]) + sqlText(" = ") + uncomputed(sql)
+  ]
+  if each.length() == 0:
+    refused("The `set` of an update writes no column.")
+  else: joined(each, ", ")

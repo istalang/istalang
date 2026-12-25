@@ -1,0 +1,136 @@
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../expressions/aggregates' import count
+from '../expressions/expr' import expr
+from '../expressions/raw' import sql
+from '../sql/dialects' import Dialect
+from '../sql/said.test' import said, saidBoth
+from './nested' import oneOf
+from './query' import exists, query
+from './tables.test' import orders, users
+from './update' import delete, update
+
+@Suite{"an update's and a delete's SQL"}
+fn updateSuite() -> Array<Test>: [
+  test("writes values and columns, each read as written above", written)
+  test("writes in an if, and once for each row of what decides", decided)
+  test("reads its own row in a query", correlated)
+  test("a delete, of some rows and of all", deleted)
+  test("gives the rows it changed", returning)
+  test("SQL written by hand, its columns and values apart", byHand)
+  test("what no dialect takes", refusals)
+]
+
+fn written():
+  const text = `update "user" as t1_0 set "age" = ?1, "visits" = ((t1_0."visits" + ?2) + ?2), "team_id" = ((t1_0."visits" + ?2) + ?2), "any" = ?3 where (t1_0."id" = ?4)`
+  saidBoth(
+    update(
+      users
+      set: expr {
+        it.age = 31
+        it.visits += 1
+        it.visits += 1
+        it.teamId = it.visits
+        it.any = "x"
+      }
+      where: expr { it.id == 4 }
+    ).sql
+    text
+    text.replace("?1", "$1::bigint").replaceAll("?2", "$2::bigint").replace(
+      "?3"
+      "$3::jsonb"
+    ).replace("?4", "$4::bigint")
+    [31, 1, "\"x\"", 4]
+  )
+
+fn _changed(older: Bool, by: Int?) -> String:
+  said(
+    update(
+      users
+      set: expr {
+        if older: it.age = none
+        match by:
+          case None: it.visits = 0
+          case amount: it.visits = it.visits - amount
+      }
+      where: expr { true }
+    ).sql
+  ).text
+
+fn decided():
+  assertEq(_changed(false, 3), `update "user" as t1_0 set "visits" = (t1_0."visits" - ?1) where ?2`)
+  assertEq(_changed(true, none), `update "user" as t1_0 set "age" = ?1, "visits" = ?2 where ?3`)
+
+fn correlated():
+  const total = `(select t2_0."total" from (select t1_0."total" as "total" from "order" as t1_0 where (t1_0."user_id" = t3_0."id") limit ?1) as t2_0)`
+  const text = `update "user" as t3_0 set "age" = ${total} where exists (select t1_0."id" as "id" from "order" as t1_0 where (t1_0."user_id" = t3_0."id"))`
+  saidBoth(
+    update(
+      users
+      set: expr fn u: {
+        u.age = oneOf(query(pick: ["total"], from: orders, where: expr { it.userId == u.id }))
+      }
+      where: expr fn u: exists(query(pick: ["id"], from: orders, where: expr { it.userId == u.id }))
+    ).sql
+    text
+    text.replace("?1", "$1::bigint")
+    [1]
+  )
+
+fn deleted():
+  saidBoth(
+    delete(from: users, where: expr { it.id == 3 }).sql
+    `delete from "user" as t1_0 where (t1_0."id" = ?1)`
+    `delete from "user" as t1_0 where (t1_0."id" = $1::bigint)`
+    [3]
+  )
+  assertEq(
+    said(delete(from: users, where: expr { true }).sql)
+    said(sql`delete from "user" as t1_0 where ${true}`.sql)
+  )
+
+fn returning():
+  const write = delete(from: orders, where: expr { it.total == 3 })
+  const text = `delete from "order" as t1_0 where (t1_0."total" = ?1) returning "at", "id", "total", "user_id"`
+  saidBoth(
+    write.sql + write.returning
+    text
+    text.replace("?1", "$1::bigint").replace(`"at"`, `(extract(epoch from "at") * 1000)::bigint`)
+    [3]
+  )
+
+fn byHand():
+  const text = "'; drop table"
+  const older: Int? = none
+  const lowered = fn(
+    sent: String
+    amount: String
+  ): `update "user" as t1_0 set "mail" = (lower(t1_0."mail") || ${sent}), "age" = (coalesce(null, t1_0."age", ${amount})) where ((t1_0."id" % 2 = 0) and (t1_0."id" > ${amount}))`
+  saidBoth(
+    update(
+      users
+      set: expr fn u: {
+        const lower = sql`lower(${u.email})`
+        u.email = sql`${lower} || ${text}`.typed<String>()
+        u.age = sql`coalesce(${older}, ${u.age}, ${7})`.typed<Int?>()
+      }
+      where: expr fn u: sql`${u.id} % 2 = 0`.typed<Bool>() and u.id > 7
+    ).sql
+    lowered("?1", "?2")
+    lowered("$1::text", "$2::bigint")
+    [text, 7]
+  )
+
+fn refusals():
+  assertEq(
+    said(update(users, set: expr { () }, where: expr { true }).sql).text
+    "The `set` of an update writes no column."
+  )
+  assertEq(
+    said(update(users, set: expr { it.visits = count() }, where: expr { true }).sql).text
+    "An aggregate stands only in the columns, `having` and order of a query with `groupBy`."
+  )
+  assertEq(
+    said(delete(from: users, where: expr { count() > 3 }).sql, Dialect.Postgres).text
+    "An aggregate stands only in the columns, `having` and order of a query with `groupBy`."
+  )

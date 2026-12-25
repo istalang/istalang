@@ -122,8 +122,15 @@ export async function gives(
  */
 export function startsOn(encoded: EncodedDefinition, made: () => Driver | Promise<Driver>) {
   let driver: Driver;
-  const start = (name: string, ...arguments_: unknown[]) =>
-    gives(runtimeOver(driver), encoded, name, { arguments: arguments_ });
+  let starts = 0;
+  const start = (name: string, ...arguments_: unknown[]) => {
+    // An instance draws its writes' keys by its name, and one of another start's would find that start's write.
+    starts += 1;
+    return gives(runtimeOver(driver), encoded, name, {
+      arguments: arguments_,
+      instance: `start-${starts}`,
+    });
+  };
   beforeAll(async () => {
     driver = await made();
     whenFileDone(() => driver.close());

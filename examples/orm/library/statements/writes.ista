@@ -2,7 +2,7 @@
 
 from '../schema/shapes' import ColumnInfo
 from '../schema/table' import column, TableInfo
-from '../sql/cells' import ResultColumn
+from '../sql/cells' import ResultColumn, ResultType
 from '../sql/fragments' import Sql, sqlName, sqlText
 from './chosen' import Chosen, crossing, heldBy
 
@@ -24,4 +24,9 @@ fn writeOf<R>(info: TableInfo, sql: Sql) -> Write<R>:
 
 fn _columnOf(info: TableInfo, field: String) -> Chosen:
   const ColumnInfo{name, type, optional} = info.column(field).column
-  Chosen{field, sql: sqlName(name), type, optional}
+  Chosen{
+    field
+    sql: sqlName(name)
+    type: ResultType.Value(type)
+    optional
+  }

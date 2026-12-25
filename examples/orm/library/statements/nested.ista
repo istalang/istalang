@@ -1,0 +1,58 @@
+# Rows of another query as a column's value. They cross as JSON in one column, written by the database and read back by
+# their columns' types (sql/cells.ista), so no digit is lost. Both databases gather rows in the order of the query they are
+# read from, where nothing else stands around it.
+"""The rows of a query as a column of another: `many(query(from: orderLines, where: fn line: line.orderId == it.id))`."""
+
+from '../expressions/expr' import Expr, Nulls
+from '../sql/cells' import held, ResultType
+from '../sql/fragments' import Member, Part, refused, Sql, sqlText
+from './chosen' import Chosen
+from './query' import askedColumns, atMost, origin, Query
+from './sources' import Origin
+
+fn one<R: {}>(rows: Query<R>) -> Expr<R?>:
+  """The first row of `rows`, by its order, `none` where it has none."""
+  const first = rows.atMost(1)
+  Expr{
+    sql: _selected(first, fn columns: Sql{parts: [_row(columns)]})
+    type: ResultType.Row(first.askedColumns())
+    nulls: Nulls.MeanNone
+  }
+
+fn many<R: {}>(rows: Query<R>) -> Expr<Array<R>>:
+  """Every row of `rows`, in its order."""
+  Expr{
+    sql: _selected(
+      rows
+      fn columns: Sql{parts: [Part.Rows([_row(columns)])]}
+    )
+    type: ResultType.Rows(rows.askedColumns())
+  }
+
+fn oneOf<R: {}>(rows: Query<R>) -> Expr<R[keyof(R)]?>:
+  """The value of the first row of `rows`, a query of one column, `none` where it has none."""
+  const first = rows.atMost(1)
+  const columns = first.askedColumns()
+  Expr{
+    sql: if columns.length() != 1:
+      refused("`oneOf` takes a query of one column.")
+    else: _selected(first, fn columns: columns[0].sql)
+    type: columns[0].type
+    nulls: Nulls.MeanNone
+  }
+
+# What `say` makes of the columns of the rows of `rows`, as one value.
+fn _selected<R: {}>(rows: Query<R>, say: inert fn(Array<Chosen>) -> Sql) -> Sql:
+  const from = rows.origin()
+  sqlText("(select ") + say(from.columns.values()) + sqlText(" from ") + from.sql + sqlText(")")
+
+fn _row(columns: Array<Chosen>) -> Part:
+  Part.Row(
+    columns.map(
+      fn each: Member{
+        field: each.field
+        of: each.sql.parts
+        type: each.type.held
+      }
+    )
+  )

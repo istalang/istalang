@@ -2,15 +2,19 @@
 # dialect sends it to a program, and plain where another statement reads it.
 
 from '/std/json' import Json
+from '../expressions/aggregates' import computed, uncomputed
 from '../expressions/expr' import among, conditionOf, equal, Expr, Nulls, value, weighed
-from '../schema/shapes' import ColumnInfo, ColumnType
-from '../sql/cells' import ResultColumn
+from '../schema/shapes' import ColumnType
+from '../sql/cells' import held, ResultColumn, ResultType
 from '../sql/fragments' import (
   aliased, highest, joined, parameter, Part, refused, Sql, sqlName
   sqlText
 )
-from './chosen' import Chosen, crossing, heldBy
-from './sources' import columnIn, fieldOf, numbered, Origin, Row, rowIn, Source
+from './chosen' import Chosen, chosenAs, chosenIn, crossing, heldBy, Selected, Shape
+from './sources' import (
+  byField, columnIn, EachRow, everyRow, fieldOf, named, numbered
+  Origin, placed, Row, rowOf, Source
+)
 
 # Found with a `Query`, wherever one is given to a `Database` or a `Tx`.
 from '../running/queries' export all, count, first
@@ -26,7 +30,7 @@ fn asc<T>(by: Expr<T>) -> Order:
   """Sorts by `by`, the smallest first, and `none` before all."""
   Order{
     sql: by.value()
-    type: by.type
+    type: by.type.held
     direction: if by.nulls == Nulls.MeanNone: " nulls first"
     else: ""
   }
@@ -35,7 +39,7 @@ fn desc<T>(by: Expr<T>) -> Order:
   """Sorts by `by`, the largest first, and `none` after all."""
   Order{
     sql: by.value()
-    type: by.type
+    type: by.type.held
     direction: if by.nulls == Nulls.MeanNone: " desc nulls last"
     else: " desc"
   }
@@ -55,21 +59,6 @@ struct Query<R>:
 type Condition<R: {}> = inert fn(Row<R>) -> Expr<Bool> | Bool
 type Sorting<R: {}> = inert fn(Row<R>) -> Array<Order>
 
-trait Selected:
-  """What a query's `columns` may give a field: a value the database computes."""
-  type Data
-  fn chosenAs(self: Self, field: String) -> Chosen
-
-fn chosenAs<T>(self: Expr<T>, field: String) -> Chosen:
-  Chosen{
-    field
-    sql: self.value()
-    type: self.type
-    optional: self.nulls == Nulls.MeanNone
-  }
-
-type Shape<P: { [_]: Selected }> = { [F in keyof(P)]: P[F].Data }
-
 fn query<R: {}>(
   from: any(Source<R> & Inert)
   esc where: Condition<R>? = none
@@ -83,8 +72,8 @@ fn query<R: {}>(
   const fields = source.columns.keys()
   _queried(
     source
-    fn row: _fieldsOf(row, fields)
-    _Rest{where, orderBy, limit, offset, distinct}
+    fn row: _plain(row, _fieldsOf(row, fields), where, orderBy)
+    _Page{limit, offset, distinct}
   )
 
 fn query<R: {}, K: keyof(R)>(
@@ -100,8 +89,8 @@ fn query<R: {}, K: keyof(R)>(
   const fields: Array<String> = pick
   _queried(
     from.origin()
-    fn row: _fieldsOf(row, fields)
-    _Rest{where, orderBy, limit, offset, distinct}
+    fn row: _plain(row, _fieldsOf(row, fields), where, orderBy)
+    _Page{limit, offset, distinct}
   )
 
 fn query<R: {}, P: { [_]: Selected }>(
@@ -116,53 +105,137 @@ fn query<R: {}, P: { [_]: Selected }>(
   """What `columns` computes of each row of `from`: `query(columns: expr { struct{next: it.age + 1} }, from: users)`."""
   _queried(
     from.origin()
-    fn row: [for field, each in ...columns(row): each.chosenAs(field)]
-    _Rest{where, orderBy, limit, offset, distinct}
+    fn row: _plain(row, chosenIn(columns(row)), where, orderBy)
+    _Page{limit, offset, distinct}
+  )
+
+fn query<R: {}, G: { [_]: Selected }, P: { [_]: Selected }>(
+  from: any(Source<R> & Inert)
+  esc groupBy: inert fn(Row<R>) -> G
+  esc columns: inert fn(Row<Shape<G>>, EachRow<R>) -> P
+  esc where: Condition<R>? = none
+  esc having: (inert fn(Row<Shape<G>>, EachRow<R>) -> Expr<Bool> | Bool)? = none
+  esc orderBy: (inert fn(Row<Shape<G>>, EachRow<R>) -> Array<Order>)? = none
+  limit: Int? = none
+  offset: Int = 0
+  distinct: Bool = false
+) -> Query<Shape<P>>:
+  """
+  What `columns` computes of each group of rows alike in `groupBy`, from what they share and aggregates over them:
+  `query(from: users, groupBy: expr { struct{team: it.teamId} }, columns: expr fn(by, u): struct{team: by.team, people: count()})`.
+  """
+  _queried(
+    from.origin()
+    fn row: {
+      const keys = chosenIn(groupBy(row))
+      const by = rowOf<Shape<G>>(byField(keys))
+      _grouped(
+        keys
+        _where(row, where)
+        chosenIn(columns(by, everyRow(row)))
+        match having:
+          case None: none
+          case condition:
+            conditionOf(condition(by, everyRow(row)))
+        match orderBy:
+          case None: []
+          case sorting: sorting(by, everyRow(row))
+      )
+    }
+    _Page{limit, offset, distinct}
   )
 
 fn _fieldsOf<R: {}>(row: Row<R>, fields: Array<String>) -> Array<Chosen>:
   fields.map(fn field: fieldOf<R, Json>(row, field).chosenAs(field))
 
-# All a query says but what it chooses.
-struct _Rest<R: {}>:
+# What a query says of the rows of its source.
+struct _Said:
+  columns: Array<Chosen>
+  # its conditions and groups
+  narrowed: Sql
+  orders: Array<Order>
+
+struct _Page { limit: Int?, offset: Int, distinct: Bool }
+
+fn _plain<R: {}>(
+  row: Row<R>
+  columns: Array<Chosen>
   where: Condition<R>?
   orderBy: Sorting<R>?
-  limit: Int?
-  offset: Int
-  distinct: Bool
+) -> _Said:
+  const orders = match orderBy:
+    case None: []
+    case sorting: sorting(row)
+  _Said{
+    columns: columns.map(
+      fn each: Chosen{...each, sql: uncomputed(each.sql)}
+    )
+    narrowed: _where(row, where)
+    orders: orders.map(
+      fn each: Order{...each, sql: uncomputed(each.sql)}
+    )
+  }
+
+fn _where<R: {}>(row: Row<R>, where: Condition<R>?) -> Sql:
+  match where:
+    case None: sqlText("")
+    case condition:
+      sqlText(" where ") + uncomputed(conditionOf(condition(row)).sql)
+
+fn _grouped(
+  keys: Array<Chosen>
+  where: Sql
+  columns: Array<Chosen>
+  having: Expr<Bool>?
+  orders: Array<Order>
+) -> _Said:
+  const by = if keys.length() == 0: sqlText("")
+  else:
+    sqlText(" group by ") + _told(keys, fn all: joined(all.map { uncomputed(it.sql) }, ", "))
+  # No key makes one group of every row, and none of no row, as any key does: SQL alone would give one without a row.
+  let kept: Array<Sql> = []
+  if keys.length() == 0: kept.push(sqlText("(count(*) > 0)"))
+  if having is not None: kept.push(computed(having.sql))
+  _Said{
+    columns: columns.map(
+      fn each: Chosen{...each, sql: computed(each.sql)}
+    )
+    narrowed: where +
+      by +
+      (
+        if kept.length() == 0: sqlText("")
+        else: sqlText(" having ") + joined(kept, " and ")
+      )
+    orders: orders.map(
+      fn each: Order{...each, sql: computed(each.sql)}
+    )
+  }
 
 fn _queried<R: {}, S: {}>(
   esc source: Origin<S>
-  choose: inert fn(Row<S>) -> Array<Chosen>
-  rest: _Rest<S>
+  say: inert fn(Row<S>) -> _Said
+  page: _Page
 ) -> Query<R>:
-  numbered { _declared(source, choose, rest, it) }
+  numbered { _declared(source, say, page, it) }
 
-# The query, its source declared at `level`.
+# The query, its sources declared at `level`.
 fn _declared<R: {}, S: {}>(
-  source: Origin<S>
-  choose: inert fn(Row<S>) -> Array<Chosen>
-  rest: _Rest<S>
+  esc source: Origin<S>
+  say: inert fn(Row<S>) -> _Said
+  page: _Page
   level: Int
 ) -> Query<R>:
-  const row = rowIn(source, level)
-  const columns = choose(row)
-  const all = sqlText(" from ") + source.sql + sqlText(" as ") + aliased(level, 0)
-  const kept = match rest.where:
-    case None: all
-    case condition:
-      all + sqlText(" where ") + conditionOf(condition(row)).sql
-  const sorted = match rest.orderBy:
-    case None: []
-    case sorting: sorting(row)
+  const placed = source.placed(level)
+  const _Said{columns, narrowed, orders} = say(rowOf(placed.columns))
+  const from = sqlText(" from ") + placed.sql + narrowed
   Query{
     _chosen: columns
-    _from: kept
-    _orderBy: sorted
-    _distinct: rest.distinct
-    _limit: rest.limit
-    _offset: rest.offset
-    level: highest([kept, ...columns.map { it.sql }, ...sorted.map { it.sql }])
+    _from: from
+    _orderBy: orders
+    _distinct: page.distinct
+    _limit: page.limit
+    _offset: page.offset
+    level: highest([from, ...columns.map { it.sql }, ...orders.map { it.sql }])
   }
 
 # --- what a query says
@@ -210,7 +283,7 @@ fn _selected<R>(query: Query<R>, say: inert fn(Array<Chosen>) -> Sql) -> Sql:
       sqlText("select ")
       say(outer)
       sqlText(" from (select distinct ")
-      _told(query._chosen)
+      _told(query._chosen, _named)
       query._from
       sqlText(") as ")
       aliased(level, 0)
@@ -220,10 +293,12 @@ fn _selected<R>(query: Query<R>, say: inert fn(Array<Chosen>) -> Sql) -> Sql:
   )
 
 # The columns that rows are told apart by, none of which JSON can be.
-fn _told(columns: Array<Chosen>) -> Sql:
-  if columns.some { it.type == ColumnType.Json }:
-    refused("Rows holding a column kept as JSON can't be told apart, so not made distinct.")
-  else: _named(columns)
+fn _told(columns: Array<Chosen>, say: inert fn(Array<Chosen>) -> Sql) -> Sql:
+  if columns.some { it.type.held == ColumnType.Json }:
+    refused(
+      "Rows can't be told apart by a column kept as JSON, so neither made distinct nor grouped by one."
+    )
+  else: say(columns)
 
 # `order` by the column of `outer` that holds what it sorts by.
 fn _amongDistinct(order: Order, columns: Array<Chosen>, outer: Array<Chosen>) -> Order:
@@ -258,16 +333,23 @@ fn _count(value: Int, name: String) -> Sql:
 # --- a query in another
 
 fn origin<R: {}>(self: Query<R>) -> Origin<R>:
-  let columns: Map<String, ColumnInfo> = [:]
-  for Chosen{field, type, optional} in self._chosen:
-    columns[field] = ColumnInfo{name: field, type, optional}
-  Origin{sql: self._inner(), columns}
+  const level = self._above()
+  named(
+    self._inner()
+    level
+    self._chosen.map(
+      fn each: Chosen{
+        ...each
+        sql: columnIn(level, 0, each.field)
+      }
+    )
+  )
 
 fn exists<R>(rows: Query<R>) -> Expr<Bool>:
   """Whether `rows`, which may read the row outside, has any: `exists(query(from: orders, where: fn o: o.customerId == it.id))`."""
   Expr{
     sql: sqlText("exists ") + rows._inner()
-    type: ColumnType.Boolean
+    type: ResultType.Value(ColumnType.Boolean)
   }
 
 fn includes<R: {}>(self: Query<R>, esc searched: Expr<R[keyof(R)]?>) -> Expr<Bool>:

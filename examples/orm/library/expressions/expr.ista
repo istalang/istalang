@@ -11,6 +11,7 @@ from '/std/json' import * as json, Encodable
 from '/std/decimal' import Decimal
 from '/std/time' import Time
 from '../schema/shapes' import ColumnType
+from '../sql/cells' import held, ResultType
 from '../sql/fragments' import joined, parameter, Part, Sql, sqlText
 
 enum Nulls:
@@ -26,7 +27,7 @@ struct Expr<T>:
   """A value of `T` that the database computes: a column, `it.age`, or what operators make of one."""
   type Data = T
   sql: Sql
-  type: ColumnType
+  type: ResultType
   nulls: Nulls = Nulls.Impossible
 
 fn expr<...A, B>(esc body: inert fn(...A) -> B) -> inert fn(...A) -> B:
@@ -46,13 +47,16 @@ fn conditionOf(given: Expr<Bool> | Bool) -> Expr<Bool>:
     case Expr<Bool> as recorded: recorded
 
 fn _sent<T: Encodable>(value: T, type: ColumnType) -> Expr<T>:
-  Expr{sql: parameter(json.encode(value), type), type}
+  Expr{
+    sql: parameter(json.encode(value), type)
+    type: ResultType.Value(type)
+  }
 
 # --- equality
 
 fn op_equal<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>:
   if json.encode(value) == none: _isNone(self)
-  else: equal(self, _sent(value, self.type))
+  else: equal(self, _sent(value, self.type.held))
 
 fn op_equal<T in Ordered | Bool>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
   equal(self, other)
@@ -65,7 +69,7 @@ fn _isNone<T>(self: Expr<T>) -> Expr<Bool>:
 
 fn equal<A, B>(left: Expr<A>, right: Expr<B>) -> Expr<Bool>:
   """Whether two values are the same, `none` with `none` too."""
-  if left.type == ColumnType.Json or right.type == ColumnType.Json:
+  if left.type.held == ColumnType.Json or right.type.held == ColumnType.Json:
     return _jsonCompared()
   # Plain `=` wherever one side is never null: an index serves it.
   if left.nulls == Nulls.MeanNone and right.nulls == Nulls.MeanNone:
@@ -82,7 +86,7 @@ fn _failing<A, B>(left: Expr<A>, right: Expr<B>) -> Nulls:
 fn _condition(sql: Sql, nulls: Nulls) -> Expr<Bool>:
   Expr{
     sql: sqlText("(") + sql + sqlText(")")
-    type: ColumnType.Boolean
+    type: ResultType.Value(ColumnType.Boolean)
     nulls
   }
 
@@ -92,32 +96,32 @@ fn _condition(sql: Sql, nulls: Nulls) -> Expr<Bool>:
 type Ordered = Int | Float | Decimal | String | Time
 
 fn op_less<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
-  _ordered(self, "<", _sent(value, self.type))
+  _ordered(self, "<", _sent(value, self.type.held))
 
 fn op_less<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
   _ordered(self, "<", other)
 
 fn op_lessOrEqual<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
-  _ordered(self, "<=", _sent(value, self.type))
+  _ordered(self, "<=", _sent(value, self.type.held))
 
 fn op_lessOrEqual<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
   _ordered(self, "<=", other)
 
 fn op_greater<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
-  _ordered(self, ">", _sent(value, self.type))
+  _ordered(self, ">", _sent(value, self.type.held))
 
 fn op_greater<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
   _ordered(self, ">", other)
 
 fn op_greaterOrEqual<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
-  _ordered(self, ">=", _sent(value, self.type))
+  _ordered(self, ">=", _sent(value, self.type.held))
 
 fn op_greaterOrEqual<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
   _ordered(self, ">=", other)
 
 fn _ordered<A, B>(left: Expr<A>, operator: String, right: Expr<B>) -> Expr<Bool>:
   _condition(
-    weighed(left.type) + left.sql + sqlText(` ${operator} `) + right.sql
+    weighed(left.type.held) + left.sql + sqlText(` ${operator} `) + right.sql
     _failing(left, right)
   )
 
@@ -154,7 +158,7 @@ fn op_not(self: Expr<Bool>) -> Expr<Bool>:
 
 fn includes<T: Encodable>(self: Array<T>, searched: Expr<T?>) -> Expr<Bool>:
   """`it.age in [1, 2]`, false for an empty array."""
-  const sent = [for each in self if json.encode(each) != none: _sent(each, searched.type)]
+  const sent = [for each in self if json.encode(each) != none: _sent(each, searched.type.held)]
   const found = if sent.length() == 0:
     _sent(false, ColumnType.Boolean)
   else:
@@ -165,7 +169,7 @@ fn includes<T: Encodable>(self: Array<T>, searched: Expr<T?>) -> Expr<Bool>:
 
 fn among<T>(searched: Expr<T>, values: Sql, optional: Bool) -> Expr<Bool>:
   """Whether `values`, a list or a query's rows, `optional` where one may be null, holds what isn't `none`."""
-  if searched.type == ColumnType.Json: return _jsonCompared()
+  if searched.type.held == ColumnType.Json: return _jsonCompared()
   _condition(
     searched.value() + sqlText(" in ") + values
     if optional or searched.nulls == Nulls.MeanNone:
@@ -205,37 +209,37 @@ type _Given<T> = match T:
   case Decimal: Decimal
 
 fn op_add(self: Expr<String>, value: String) -> Expr<String>:
-  _arithmetic(self, "||", _sent(value, self.type))
+  _arithmetic(self, "||", _sent(value, self.type.held))
 
 fn op_add(value: String, other: Expr<String>) -> Expr<String>:
-  _arithmetic(_sent(value, other.type), "||", other)
+  _arithmetic(_sent(value, other.type.held), "||", other)
 
 fn op_add(self: Expr<String>, other: Expr<String>) -> Expr<String>:
   _arithmetic(self, "||", other)
 
 fn op_add<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
-  _arithmetic(self, "+", _sent(value, self.type))
+  _arithmetic(self, "+", _sent(value, self.type.held))
 
 fn op_add<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
-  _arithmetic(_sentNumber(value, other.type), "+", other)
+  _arithmetic(_sentNumber(value, other.type.held), "+", other)
 
 fn op_add<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
   _arithmetic(self, "+", other)
 
 fn op_subtract<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
-  _arithmetic(self, "-", _sent(value, self.type))
+  _arithmetic(self, "-", _sent(value, self.type.held))
 
 fn op_subtract<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
-  _arithmetic(_sentNumber(value, other.type), "-", other)
+  _arithmetic(_sentNumber(value, other.type.held), "-", other)
 
 fn op_subtract<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
   _arithmetic(self, "-", other)
 
 fn op_multiply<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
-  _arithmetic(self, "*", _sent(value, self.type))
+  _arithmetic(self, "*", _sent(value, self.type.held))
 
 fn op_multiply<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
-  _arithmetic(_sentNumber(value, other.type), "*", other)
+  _arithmetic(_sentNumber(value, other.type.held), "*", other)
 
 fn op_multiply<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
   _arithmetic(self, "*", other)
@@ -245,11 +249,14 @@ fn _sentNumber<T>(value: Number, type: ColumnType) -> Expr<T>:
     case Int as whole: json.encode(whole)
     case Float as real: json.encode(real)
     case Decimal as exact: json.encode(exact)
-  Expr{sql: parameter(encoded, type), type}
+  Expr{
+    sql: parameter(encoded, type)
+    type: ResultType.Value(type)
+  }
 
 fn _arithmetic<T>(left: Expr<T>, operator: String, right: Expr<T>) -> Expr<T>:
   Expr{
-    sql: weighed(left.type) +
+    sql: weighed(left.type.held) +
       sqlText("(") +
       left.sql +
       sqlText(` ${operator} `) +

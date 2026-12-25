@@ -1,0 +1,43 @@
+# What an update writes, recorded by the code of its `set`. It reads as code does: a column read back is what was written
+# above, so `it.visits += 1` twice adds 2, and a database, which reads every column as it was, is given the whole of it.
+
+from '/std/json' import * as json, Encodable
+from '../sql/cells' import held, ResultType
+from '../sql/fragments' import parameter, refused, Sql
+from '../statements/chosen' import Chosen
+from '../statements/sources' import fieldOf, Row
+from './expr' import Expr, value
+
+shared struct _Written { columns: Map<String, Sql> }
+
+struct Patch<R: {}, G: keyof(R)>:
+  """A row being changed: `it.age = 31` writes a column, and `it.visits += 1` one by what it was."""
+  _row: Row<R>
+  _written: _Written
+
+fn op_index<R: {}, G: keyof(R), K in keyof(R)>(self: Patch<R, G>, key: K) -> Expr<R[K]>:
+  const column = fieldOf<R, R[K]>(self._row, key)
+  match self._written->columns.get(key):
+    case None: column
+    case written: Expr{...column, sql: clone(written)}
+
+fn op_setIndex<R: { [_]: Encodable }, G: keyof(R), K in keyof(R) - G>(
+  self: Patch<R, G>
+  key: K
+  esc value: R[K]
+):
+  const type = fieldOf<R, R[K]>(self._row, key).type.held
+  self._written->columns[key] = parameter(json.encode<R[K]>(value), type)
+
+fn op_setIndex<R: {}, G: keyof(R), K in keyof(R) - G>(self: Patch<R, G>, key: K, value: Expr<R[K]>):
+  self._written->columns[key] = match value.type:
+    case Value(...): value.value()
+    case _:
+      refused("Nested rows are read, never written: a column takes a value or another column's.")
+
+fn patched<R: {}, G: keyof(R)>(row: Row<R>, set: inert fn(Patch<R, G>)) -> Map<String, Sql>:
+  """The SQL `set` writes to each field of `row`."""
+  const written = new _Written{columns: [:]}
+  const patch = Patch<R, G>{_row: clone(row), _written: written}
+  set(patch)
+  written->columns

@@ -1,0 +1,153 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from '../expressions/aggregates' import average, count, greatest, least, sum
+from '../expressions/expr' import expr
+from '../expressions/raw' import sql
+from '../sql/dialects' import Dialect
+from '../sql/said.test' import said, saidBoth
+from './query' import asc, asked, desc, exists, Query, query
+from './tables.test' import orders, users
+
+@Suite{"a grouped query's SQL"}
+fn groupedSuite() -> Array<Test>: [
+  test("the design's grouped query", grouped)
+  test("each aggregate, of the type it has in Ista", aggregates)
+  test("computed keys, read as they were grouped, and an order", keys)
+  test("of every row, none where there is none", whole)
+  test("distinct, sorted by what it holds", distinct)
+  test("a query over the groups' rows", over)
+  test("what no dialect takes", refusals)
+]
+
+fn _says<R>(query: Query<R>, sqlite: String, postgres: String, parameters: Array<Int> = []):
+  saidBoth(query.asked(), sqlite, postgres, parameters)
+
+fn grouped():
+  const text = `select max(t1_0."age"), count(*), t1_0."team_id" from "user" as t1_0 where (t1_0."id" > ?1) group by t1_0."team_id" having (count(*) > ?2)`
+  _says(
+    query(
+      from: users
+      where: expr { it.id > 1 }
+      groupBy: expr { struct{team: it.teamId} }
+      having: expr fn(by, u): count() > 5
+      columns: expr fn(by, u): struct{
+        team: by.team
+        people: count()
+        oldest: greatest(u.age)
+      }
+    )
+    text
+    text.replace("?1", "$1::bigint").replace("?2", "$2::bigint")
+    [1, 5]
+  )
+
+fn aggregates():
+  const from = `from "order" as t1_0 group by t1_0."user_id"`
+  _says(
+    query(
+      from: orders
+      groupBy: expr { struct{user: it.userId} }
+      columns: expr fn(by, o): struct{
+        a: average(o.total)
+        b: least(o.at)
+        c: count(o.total)
+        d: sum(o.total)
+        e: sql`string_agg(${o.total}, ',')`.typed<String>()
+      }
+    )
+    `select avg(t1_0."total"), min(t1_0."at"), count(t1_0."total"), sum(t1_0."total"), (string_agg(t1_0."total", ',')) ${from}`
+    `select avg(t1_0."total")::double precision, (extract(epoch from min(t1_0."at")) * 1000)::bigint, count(t1_0."total"), sum(t1_0."total")::bigint, (string_agg(t1_0."total", ',')) ${from}`
+  )
+
+fn keys():
+  const said = fn(
+    old: String
+  ): `select ${old} from "user" as t1_0 group by ${old}, t1_0."team_id" having ${old} order by count(*) desc, ${old}`
+  _says(
+    query(
+      from: users
+      groupBy: expr { struct{old: it.age > 60, team: it.teamId} }
+      having: expr fn(by, u): by.old
+      columns: expr fn(by, u): struct{old: by.old}
+      orderBy: expr fn(by, u): [desc(count()), asc(by.old)]
+    )
+    said(`((t1_0."age" > ?1) is true)`)
+    said(`((t1_0."age" > $1::bigint) is true)`)
+    [60]
+  )
+
+fn whole():
+  const text = `select count(*) from "user" as t1_0 having (count(*) > 0)`
+  _says(
+    query(
+      from: users
+      groupBy: expr { struct{} }
+      columns: expr fn(by, u): struct{people: count()}
+    )
+    text
+    text
+  )
+
+fn distinct():
+  const text = `select t2_0."people" from (select distinct count(*) as "people" from "user" as t1_0 group by t1_0."team_id") as t2_0 order by t2_0."people"`
+  _says(
+    query(
+      from: users
+      groupBy: expr { struct{team: it.teamId} }
+      columns: expr fn(by, u): struct{people: count()}
+      orderBy: expr fn(by, u): [asc(count())]
+      distinct: true
+    )
+    text
+    text
+  )
+
+fn over():
+  const sums = query(
+    from: orders
+    groupBy: expr { struct{user: it.userId} }
+    columns: expr fn(by, o): struct{
+      user: by.user
+      spent: sum(o.total)
+    }
+  )
+  const text = `select t2_0."user" from (select sum(t1_0."total")# as "spent", t1_0."user_id" as "user" from "order" as t1_0 group by t1_0."user_id") as t2_0 where (t2_0."spent" > @)`
+  _says(
+    query(pick: ["user"], from: sums, where: expr { it.spent > 10 })
+    text.replace("#", "").replace("@", "?1")
+    text.replace("#", "::bigint").replace("@", "$1::bigint")
+    [10]
+  )
+
+fn refusals():
+  const misplaced = "An aggregate stands only in the columns, `having` and order of a query with `groupBy`."
+  assertEq(
+    said(
+      query(
+        columns: expr { struct{id: it.id, n: count()} }
+        from: users
+      ).asked()
+    ).text
+    misplaced
+  )
+  assertEq(
+    said(query(pick: ["id"], from: users, where: expr { count() > 3 }).asked()).text
+    misplaced
+  )
+  # One in a query inside is not the group's outside.
+  const inside = query(
+    from: users
+    groupBy: expr { struct{team: it.teamId} }
+    columns: expr fn(by, u): struct{
+      odd: exists(query(pick: ["id"], from: orders, where: expr { count() > 3 }))
+    }
+  )
+  assertEq(said(inside.asked()).text, misplaced)
+  const byJson = query(
+    from: users
+    groupBy: expr { struct{any: it.any} }
+    columns: expr fn(by, u): struct{people: count()}
+  )
+  assertEq(
+    said(byJson.asked(), Dialect.Postgres).text
+    "Rows can't be told apart by a column kept as JSON, so neither made distinct nor grouped by one."
+  )

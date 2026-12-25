@@ -1,52 +1,116 @@
-# What a statement reads rows from: a table or a query, each by one way, an `Origin`. A callback is given a `Row` of it,
-# whose fields are its columns.
+# What a statement reads rows from: a table, a query or a join, each by one way, an `Origin`. A callback is given a `Row` of
+# it, whose fields are its columns.
 #
 # - **Aliases are numbered from the inside out,** by `numbered` alone: whatever declares a source is built once to learn the
 #   highest level declared inside it, then again one above. A row read from outside is so always above everything inside,
 #   wherever the inner query was built, and an inner query kept in a constant needs no change to stand in another.
+# - **A join adds no query:** its sources become those of the statement reading it. An origin declares its own at one level,
+#   one above all inside it, so `placed` lifts those alone to the statement's, their places after the ones before them.
+#   What reads an outer row keeps it, that row's level being higher still.
 # - It runs a callback `n` queries deep `2^n` times, so callbacks are `inert`: they only build SQL.
 # - Rejected: numbering from the outside by a context, which a function passed as a value loses with no error, reading the
 #   wrong table.
 
+from '../expressions/aggregates' import Each, eachOf
 from '../expressions/expr' import Expr, Nulls
 from '../schema/shapes' import ColumnInfo
 from '../schema/table' import column, TableOf
-from '../sql/fragments' import Part, Sql, sqlName, sqlText
+from '../sql/cells' import ResultType
+from '../sql/fragments' import aliased, Part, replacing, Sql, sqlName, sqlText
+from './chosen' import Chosen
 
 struct Origin<R: {}>:
-  """What stands after `from`, and the column holding each field of its rows `R`."""
+  """What stands after `from`, and the column holding each field of its rows `R`: `join` makes one, and any source has one."""
+  # its sources, named and joined, all declared at `level`, one above every other in it
   sql: Sql
-  columns: Map<String, ColumnInfo>
+  columns: Map<String, Chosen>
+  level: Int
+  # how many sources it declares
+  count: Int = 1
 
 trait Source<R: {}>:
   """Where rows of `R` come from."""
   fn origin(self: Self) -> Origin<R>
 
 fn origin<R: {}, G: keyof(R)>(self: TableOf<R, G>) -> Origin<R>:
-  let columns: Map<String, ColumnInfo> = [:]
-  for field in self.info.columnOf.keys():
-    columns[field] = self.info.column(field).column
-  Origin{sql: sqlName(self.info.shape.name), columns}
+  const columns = self.info.columnOf.keys().map(fn field: {
+    const ColumnInfo{name, type, optional} = self.info.column(field).column
+    Chosen{
+      field
+      sql: columnIn(1, 0, name)
+      type: ResultType.Value(type)
+      optional
+    }
+  })
+  named(sqlName(self.info.shape.name), 1, columns)
+
+fn origin<R: {}>(self: Origin<R>) -> Origin<R>: self
+
+fn named<R: {}>(rows: Sql, level: Int, columns: Array<Chosen>) -> Origin<R>:
+  """The one source `rows`, a table's name or a query, declared at `level`."""
+  Origin{
+    sql: rows + sqlText(" as ") + aliased(level, 0)
+    columns: byField(columns)
+    level
+  }
+
+fn byField(columns: Array<Chosen>) -> Map<String, Chosen>:
+  let found: Map<String, Chosen> = [:]
+  for each in columns: found[each.field] = each
+  found
+
+fn placed<R: {}>(esc self: Origin<R>, level: Int, before: Int = 0) -> Origin<R>:
+  """The origin as a statement at `level` declares it, after `before` sources of its own."""
+  const lifted = fn(sql: Sql): _lifted(sql, self.level, level, before)
+  Origin{
+    ...self
+    # What is inside the origin stays below its own level.
+    sql: Sql{
+      parts: lifted(self.sql).parts
+      level: max(level, self.level - 1)
+    }
+    columns: byField(
+      self.columns.values().map(
+        fn each: Chosen{...each, sql: lifted(each.sql)}
+      )
+    )
+    level
+  }
+
+fn _lifted(sql: Sql, from: Int, to: Int, before: Int) -> Sql:
+  sql.replacing(
+    fn part: match part:
+      case Alias(level, index) if level == from: [Part.Alias(to, index + before)]
+      case _: [part]
+  )
 
 struct Row<R: {}>:
   """One row of a source, as a statement's callback reads it: `it.age` is the column of the field `age`."""
-  _level: Int
-  _index: Int
-  _columns: Map<String, ColumnInfo>
+  _columns: Map<String, Chosen>
 
-fn rowIn<R: {}>(origin: Origin<R>, level: Int, index: Int = 0) -> Row<R>:
-  """The row of `origin`, declared at `level` as the statement's source `index`."""
-  Row{_level: level, _index: index, _columns: origin.columns}
+fn rowOf<R: {}>(columns: Map<String, Chosen>) -> Row<R>:
+  """The row whose fields are `columns`."""
+  Row{_columns: columns}
 
 fn op_index<R: {}, K in keyof(R)>(self: Row<R>, key: K) -> Expr<R[K]>:
   fieldOf(self, key)
 
+struct EachRow<R: {}>:
+  """The rows of a group, as a grouped query's callback reads them: `each.age` is a column of every one, for an aggregate."""
+  _row: Row<R>
+
+fn everyRow<R: {}>(row: Row<R>) -> EachRow<R>: EachRow{_row: row}
+
+fn op_index<R: {}, K in keyof(R)>(self: EachRow<R>, key: K) -> Each<R[K]>:
+  eachOf(fieldOf(self._row, key))
+
 # No method, which would stand before a column of its name.
 fn fieldOf<R: {}, T>(row: Row<R>, field: String) -> Expr<T>:
   """The column of `field`, whose type the caller knows."""
-  const ColumnInfo{name, type, optional} = row._columns[field]
+  # A copy, so that what is built of it writes over nobody's.
+  const Chosen{sql, type, optional} = clone(row._columns[field])
   Expr{
-    sql: columnIn(row._level, row._index, name)
+    sql
     type
     nulls: if optional: Nulls.MeanNone else: Nulls.Impossible
   }

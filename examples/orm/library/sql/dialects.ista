@@ -20,6 +20,8 @@ struct ColumnForm:
   sent: inert fn(String) -> String
   # the SQL that gives the value of `expression` as a cell
   chosen: inert fn(String) -> String
+  # the SQL that gives it as a part of a nested row's JSON, which cells.ista reads back: digits as text, so none is lost
+  nested: inert fn(String) -> String
   # a value, never `none`, as a cell and back
   toCell: inert fn(Json) -> Json
   ofCell: inert fn(Json) -> Result<Json, String>
@@ -27,6 +29,9 @@ struct ColumnForm:
   literal: inert fn(Json) -> String
   # why the database can't order or compute with it, where it can't
   uncomputed: String? = none
+
+# A field of a nested row, and the SQL of its nested value.
+struct SaidMember { field: String, value: String }
 
 struct DialectForms:
   """What a dialect says its own way."""
@@ -44,6 +49,10 @@ struct DialectForms:
   noLimit: String
   # whether a reference is taken only to a column already unique, a table's own too
   needsUniqueFirst: Bool
+  # a row as one JSON value, of its fields' names and nested values
+  row: inert fn(Array<SaidMember>) -> String
+  # a list of every row `of` gives as JSON, empty where there is none
+  rows: inert fn(String) -> String
   # what ends a `create table`
   tableEnd: String
 
@@ -63,6 +72,8 @@ const _sqlite = DialectForms{
   positionIn: "instr"
   noLimit: "limit -1"
   needsUniqueFirst: false
+  row: fn fields: `json_object(${_members(fields)})`
+  rows: fn of: `json_group_array(${of})`
   tableEnd: " strict"
 }
 
@@ -76,8 +87,18 @@ const _postgres = DialectForms{
   positionIn: "strpos"
   noLimit: "limit all"
   needsUniqueFirst: true
+  # A function takes 100 arguments at most.
+  row: fn fields: [
+    for at in 0..fields.length() if at %
+      50 ==
+      0: `jsonb_build_object(${_members(fields[at..(at + 50)])})`
+  ].join(" || ")
+  rows: fn of: `coalesce(jsonb_agg(${of}), '[]'::jsonb)`
   tableEnd: ""
 }
+
+fn _members(fields: Array<SaidMember>) -> String:
+  fields.map(fn each: `${_quoted(each.field)}, ${each.value}`).join(", ")
 
 # A type sent, chosen and written as its JSON is.
 fn _asItIs(name: String, esc sent: inert fn(String) -> String = fn mark: mark) -> ColumnForm:
@@ -85,6 +106,7 @@ fn _asItIs(name: String, esc sent: inert fn(String) -> String = fn mark: mark) -
     name
     sent
     chosen: fn of: of
+    nested: fn of: of
     toCell: fn value: value
     ofCell: fn cell: Ok(cell)
     literal: _literal
@@ -114,11 +136,13 @@ fn _sqliteColumn(type: ColumnType) -> ColumnForm:
     case Boolean:
       ColumnForm{
         ..._asItIs("integer")
+        nested: fn of: `json(case ${of} when 1 then 'true' when 0 then 'false' end)`
         toCell: fn value: _bit(value)
         ofCell: fn cell: Ok(cell != 0)
         literal: fn value: _literal(_bit(value))
       }
-    case Integer: _asItIs("integer")
+    case Integer:
+      ColumnForm{..._asItIs("integer"), nested: _asText}
     case Real: _asItIs("real")
     case ColumnType.Decimal:
       ColumnForm{
@@ -126,19 +150,33 @@ fn _sqliteColumn(type: ColumnType) -> ColumnForm:
         uncomputed: "SQLite keeps a Decimal as text, so it can neither order nor compute one."
       }
     case Text: _asItIs("text")
-    case ColumnType.Time: _inMilliseconds(_asItIs("integer"))
-    case ColumnType.Json: _inJsonText(_asItIs("text"))
+    case ColumnType.Time:
+      _inMilliseconds(
+        ColumnForm{..._asItIs("integer"), nested: _asText}
+      )
+    case ColumnType.Json:
+      _inJsonText(
+        ColumnForm{
+          ..._asItIs("text")
+          nested: fn of: `json(${of})`
+        }
+      )
 
 fn _postgresColumn(type: ColumnType) -> ColumnForm:
   match type:
     case Boolean: _asItIs("boolean", fn mark: `${mark}::boolean`)
-    case Integer: _asItIs("bigint", fn mark: `${mark}::bigint`)
+    case Integer:
+      ColumnForm{
+        ..._asItIs("bigint", fn mark: `${mark}::bigint`)
+        nested: _asText
+      }
     case Real:
       _asItIs("double precision", fn mark: `${mark}::double precision`)
     case ColumnType.Decimal:
       ColumnForm{
         ..._asItIs("numeric", fn mark: `${mark}::numeric`)
         chosen: _asText
+        nested: _asText
       }
     case Text:
       _asItIs("text collate \"C\"", fn mark: `${mark}::text`)
@@ -150,7 +188,8 @@ fn _postgresColumn(type: ColumnType) -> ColumnForm:
             "timestamptz"
             fn mark: `(timestamptz 'epoch' + (${mark}::bigint / ${hour}) * interval '1 hour' + (${mark}::bigint % ${hour}) * interval '1 millisecond')`
           )
-          chosen: fn of: `(extract(epoch from ${of}) * 1000)::bigint`
+          chosen: _asMilliseconds
+          nested: fn of: _asText(_asMilliseconds(of))
         }
       )
     case ColumnType.Json:
@@ -161,7 +200,11 @@ fn _postgresColumn(type: ColumnType) -> ColumnForm:
         }
       )
 
-fn _asText(of: String) -> String: `(${of})::text`
+# Said alike by both.
+fn _asText(of: String) -> String: `cast(${of} as text)`
+
+fn _asMilliseconds(of: String) -> String:
+  `(extract(epoch from ${of}) * 1000)::bigint`
 
 fn _bit(value: Json) -> Json:
   if value == true: 1 else: 0
@@ -192,5 +235,8 @@ fn ofJsonText(cell: Json) -> Result<Json, String>:
 # A constant as SQL: text quoted, all else as JSON writes it.
 fn _literal(value: Json) -> String:
   match value:
-    case String as text: `'${text.replaceAll("'", "''")}'`
+    case String as text: _quoted(text)
     case _: json.stringify(value as Json)
+
+fn _quoted(text: String) -> String:
+  `'${text.replaceAll("'", "''")}'`

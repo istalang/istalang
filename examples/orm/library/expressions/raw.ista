@@ -1,0 +1,63 @@
+# SQL written by hand, for what the library doesn't say. Its columns and values are still parts of their own, so a value is
+# never read as SQL.
+"""
+The escape hatch: `` sql`lower(${u.name}) = ${text}`.typed<Bool>() `` is an expression of the type it is said to have, which
+nothing checks.
+"""
+
+from '/std/json' import * as json, Decodable, Encodable
+from '/std/decimal' import Decimal
+from '/std/time' import Time
+from '../schema/columns' import typeOf
+from '../schema/shapes' import ColumnType
+from '../sql/cells' import ResultType
+from '../sql/fragments' import parameter, Sql, sqlText
+from './expr' import Expr, Nulls, value
+
+struct Raw:
+  """A piece of SQL written by hand: `typed` makes it an expression, and another may hold it."""
+  sql: Sql
+
+trait Piece:
+  """What stands in `` sql`…${here}…` ``: a column or another piece, as it is, or a value, sent as a parameter."""
+  fn piece(self: Self) -> Sql
+
+fn piece<T>(self: Expr<T>) -> Sql: self.value()
+
+fn piece(self: Raw) -> Sql: self.sql
+
+fn piece(self: Bool) -> Sql: _sent(self, ColumnType.Boolean)
+
+fn piece(self: Int) -> Sql: _sent(self, ColumnType.Integer)
+
+fn piece(self: Float) -> Sql: _sent(self, ColumnType.Real)
+
+fn piece(self: Decimal) -> Sql: _sent(self, ColumnType.Decimal)
+
+fn piece(self: String) -> Sql: _sent(self, ColumnType.Text)
+
+fn piece(self: Time) -> Sql: _sent(self, ColumnType.Time)
+
+fn piece(self: None) -> Sql: sqlText("null")
+
+fn _sent<T: Encodable>(value: T, type: ColumnType) -> Sql:
+  parameter(json.encode(value), type)
+
+fn sql(texts: Array<String>, ...values: Array<any(Piece)>) -> Raw:
+  """SQL by hand, columns and values in their places: `` sql`lower(${u.name})` ``."""
+  let written = sqlText(texts[0])
+  for i in 0..values.length():
+    written = written + values[i].piece() + sqlText(texts[i + 1])
+  Raw{sql: written}
+
+fn typed<T: Decodable>(self: Raw) -> Expr<T>:
+  """The piece as an expression whose value is a `T`; one that isn't is a `DbError.Shape`, or a wrong answer in a condition."""
+  const type = typeOf<T>()
+  const optional = json.decode<T>(none) is Ok(...)
+  Expr{
+    sql: sqlText("(") + self.sql + sqlText(")")
+    type: ResultType.Value(type)
+    nulls: if optional: Nulls.MeanNone
+    elif type == ColumnType.Boolean: Nulls.MeanFalse
+    else: Nulls.Impossible
+  }

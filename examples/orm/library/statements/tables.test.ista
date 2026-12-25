@@ -1,0 +1,28 @@
+# The tables the tests of statements over several rows and tables read.
+
+from '/std/json' import Json
+from '/std/time' import Time
+from '../schema/annotations' import Column, PrimaryKey
+from '../schema/table' import tableOf
+
+struct User:
+  @PrimaryKey
+  id: Int
+
+  @Column{"mail"}
+  email: String
+
+  age: Int?
+  teamId: Int
+  visits: Int
+  any: Json
+
+struct Order:
+  @PrimaryKey
+  id: Int
+  userId: Int
+  total: Int
+  at: Time
+
+const users = tableOf<User>().generated("id")
+const orders = tableOf<Order>()
