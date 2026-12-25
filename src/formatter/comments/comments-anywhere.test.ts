@@ -39,6 +39,12 @@ const wideBracedBody =
 
 /** Comments the corpus places nowhere, each of which once went unprinted or moved. */
 const examples: [CommentedInput][] = [
+  [
+    {
+      text: 'fn makeConfig() -> Config:\n  return\n    retries: 4\n    region: "us"\n',
+      addition: { line: 2, indent: 0 },
+    },
+  ],
   [{ text: 'shape A\n', addition: { line: 1, indent: 0 } }],
   [
     {
