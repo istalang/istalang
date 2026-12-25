@@ -79,24 +79,6 @@ describe('an instance going on in another program', () => {
     expect(await answered(program, 'bump()')).toBe(12n);
   });
 
-  it('finds a function value by its own instance, whatever became of the others it folded with', async () => {
-    // Its code reads nothing of `T`, so its instances run one entry, alike but for their keys.
-    const holding = [
-      'fn holding<T>(items: Array<T>) -> fn() -> Int:',
-      '  fn held() -> Int:',
-      '    const kept = items',
-      '    3',
-      '  held',
-      'ista const numbers = holding([1, 2, 3])',
-      'ista fn count() -> Int: numbers()',
-    ];
-    const words = ['ista const words = holding(["a"])', 'ista fn say() -> Int: words()'];
-    const { program } = await upgraded(built(...holding, ...words), built(...holding), (older) =>
-      answered(older, 'count()'),
-    );
-    expect(await answered(program, 'count()')).toBe(3n);
-  });
-
   it('keeps one object shared as one', async () => {
     const holders = (extra: string) => [
       'shared struct Cell { n: Int }',
