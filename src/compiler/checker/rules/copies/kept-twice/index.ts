@@ -28,9 +28,12 @@
  * - Only a value that may hold an unbounded node copies twice held, a handle's none, naming state
  *   that holds it; and one from `clone` is a holder of its own.
  * - **Where paths meet,** a holder may hold what it does on either, and a value kept brings what
- *   it may hold: it may ask for a `clone` that costs nothing, never miss one (§7.2). So `state`,
- *   written `before` ahead of a loop and `after` at each pass's end, kept each pass, is taken to
- *   keep `before` each time.
+ *   it may hold: there it asks for a `clone` that costs nothing sooner than miss one (§7.2). So
+ *   `state`, written `before` ahead of a loop and `after` at each pass's end, kept each pass, is
+ *   taken to keep `before` each time.
+ * - **What it misses:** a value is found by its name (names.ts), so one that travels a way naming
+ *   doesn't follow has none and counts as not kept: the shapes of tracker B929 and B930, whose root
+ *   is Q255.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
