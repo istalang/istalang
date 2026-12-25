@@ -47,14 +47,14 @@ import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
-import { jsonIn, jsonOut, startOf } from './starts.ts';
+import { functionNamed, jsonIn, jsonOut, startOf } from './starts.ts';
 
 /**
  * What a host asks a start for: which function, with what JSON arguments, how it runs, and what it
  * binds (`HostEntry`).
  */
 interface StartRequest extends StartOptions, HostEntry {
-  readonly function?: string;
+  readonly function?: string | undefined;
   readonly arguments?: readonly unknown[];
 }
 
@@ -159,7 +159,7 @@ function* starting(
 ): Generator<unknown, StartRun, Value | undefined> {
   const { tables } = program;
   const passed = request.arguments ?? [];
-  const start = startOf(tables, request.function, { count: passed.length, runs: 'run' });
+  const start = startOf(tables, functionNamed(request), { count: passed.length, runs: 'run' });
   const logs: LogRecord[] = [];
   const run = world.liveRun(program, name, (record) => logs.push(record), request);
   try {

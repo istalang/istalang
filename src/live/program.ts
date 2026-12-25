@@ -23,7 +23,6 @@ import type { WorldProgram } from '../runtime/host/programs/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { startLive } from '../runtime/program.ts';
 import { freshSeed } from '../runtime/random-draws.ts';
-import { Refusal } from '../runtime/refusal.ts';
 import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 
@@ -65,15 +64,6 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
     starts: keyed.tables.starts.map(({ key }) => key),
     compiled: { ...keyed, code },
     start: async (start = {}) => {
-      // Absent, `function` means `main`; undefined, it is a key its host found nowhere, as one
-      // read from a build that lacks the function is, and starting `main` for it would answer a
-      // question nobody asked.
-      if ('function' in start && start.function === undefined) {
-        throw new Refusal(
-          'notStartable',
-          "A start's 'function' is undefined, which names no function of the program. Leave it out to start 'main'.",
-        );
-      }
       const { end, logs } = await startLive(
         keyed,
         {
@@ -82,7 +72,8 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
           seed: start.seed ?? freshSeed(),
         },
         {
-          ...(start.function === undefined ? {} : { key: start.function }),
+          // Passed on as given, absent or undefined, which the start tells apart (`functionNamed`).
+          ...('function' in start ? { key: start.function } : {}),
           ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
           ...(start.name === undefined ? {} : { instance: start.name }),
           ...(start.externs === undefined ? {} : { externs: start.externs }),

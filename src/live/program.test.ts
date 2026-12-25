@@ -9,6 +9,7 @@ import { embeddedOf } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { lines } from '../compiler/parser/parse.test-kit.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
+import { testRuntime } from '../runtime/runtime.test-kit.ts';
 import { type LiveStart, program } from './program.ts';
 
 const { definition } = compiledEncoded(
@@ -26,6 +27,9 @@ async function ended(start?: LiveStart): Promise<string> {
   }
 }
 
+const refusal =
+  "A start's 'function' is undefined, which names no function of the program. Leave it out to start 'main'.";
+
 describe('the function a start names', () => {
   it('is main where the start names none', async () => {
     expect(await ended()).toBe('1');
@@ -41,9 +45,14 @@ describe('the function a start names', () => {
     async (given) => {
       // What a host's own `slots.newer` gives when its build lacks that slot.
       const start = { function: undefined, arguments: given } as unknown as LiveStart;
-      expect(await ended(start)).toBe(
-        "A start's 'function' is undefined, which names no function of the program. Leave it out to start 'main'.",
-      );
+      expect(await ended(start)).toBe(refusal);
     },
   );
+
+  it("is none for a key that is undefined in a start of a host's runtime either", async () => {
+    const deployed = testRuntime().runtime.deploy(built.compiled);
+    const request = { function: undefined } as unknown as { function: string };
+    await expect(deployed.start('run', request)).rejects.toThrow(refusal);
+    await expect(deployed.start('run')).resolves.toMatchObject({ state: { kind: 'finished' } });
+  });
 });

@@ -33,7 +33,7 @@ type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
  * what it binds (`HostEntry`).
  */
 export interface Start extends HostEntry {
-  readonly key?: string;
+  readonly key?: string | undefined;
   readonly arguments?: readonly unknown[];
   readonly instance?: string;
   /** Whether the contexts it makes crash at every await (§18). */
@@ -98,7 +98,8 @@ function deployedStart(
     },
     onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
-  const request = { ...rest, ...(key === undefined ? {} : { function: key }) };
+  // A key given as undefined stays one: the start refuses it (entries/starts.ts `functionNamed`).
+  const request = { ...rest, ...('key' in start ? { function: key } : {}) };
   return { started: deployed(hosting, program), logs, instance, request };
 }
 

@@ -3,7 +3,10 @@
  * lists for it (definition/tables/index.ts), which decodes its arguments, runs it and encodes its
  * outcome, so a host gives JSON and gets JSON.
  *
- * - With no key, a host starts `main`'s start, which a program built only for tests lacks.
+ * - With no key, a host starts `main`'s start, which a program built only for tests lacks. A key
+ *   given as undefined is no key left out: a host read it from somewhere that lacks it, as a build
+ *   without the function, and `main` would answer a question nobody asked, so it is refused
+ *   (`functionNamed`), here for every entry that starts a function.
  * - A start taking another number of arguments than the host gives is refused before anything
  *   runs, as is a key the program lists nothing under, and one asked to run where it doesn't: ista
  *   code only in a context, anything else only as a run of its own (§17.3).
@@ -21,6 +24,22 @@ import { outcomeJson } from '../instances/answering.ts';
 type Startable = Pick<RunTables, 'starts' | 'purpose'>;
 
 type Start = RunTables['starts'][number];
+
+/**
+ * The key `request` names its function by: none where it leaves `function` out, which asks for
+ * `main`; refused where it gives one that is undefined (the banner).
+ */
+export function functionNamed(request: {
+  readonly function?: string | undefined;
+}): string | undefined {
+  if ('function' in request && request.function === undefined) {
+    throw new Refusal(
+      'notStartable',
+      "A start's 'function' is undefined, which names no function of the program. Leave it out to start 'main'.",
+    );
+  }
+  return request.function;
+}
 
 /**
  * The start of the function `key` names, or `main`'s, which `runs` where asked; refused when it
