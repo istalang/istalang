@@ -6,7 +6,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { sourceExtension } from '../../foundation/language/names/source-files.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
+import { toolchainFile } from '../../project/toolchain-files.ts';
+import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const formatted = 'fn main(): 1\n';
@@ -100,6 +103,18 @@ describe('ista fmt', () => {
       const root = project({ 'a.ista': `${traits}${written}` });
       expect((await ista(root, 'fmt')).code).toBe(0);
       expect(readFileSync(join(root, 'a.ista'), 'utf8')).toBe(`${traits}${written}`);
+    });
+  });
+
+  it('names a std source by its file, and finds every one of them formatted', async () => {
+    // A std module's source is `std:<name>`, which is no file: a std developer formats the file.
+    const sources = Object.keys(stdModuleSources).map(
+      (name) => `src/stdlib/${name}/${name}${sourceExtension}`,
+    );
+    expect(await ista(toolchainFile(''), 'fmt', '--check', ...sources)).toEqual({
+      code: 0,
+      out: '',
+      err: '',
     });
   });
 

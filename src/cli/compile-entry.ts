@@ -116,7 +116,7 @@ function loadedEntry(
     root: located.root,
     sideRunner,
   });
-  const [root] = named;
+  const root = named[0]?.id;
   if (root === undefined) {
     reportUnloadable(unloadable, environment.writeError);
     return { exit: exitCodes.couldNotRun };

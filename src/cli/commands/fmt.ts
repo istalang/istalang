@@ -6,7 +6,8 @@
  * that would change, for CI. A file with syntax errors is reported and left as it is: the parser
  * recovered from them by guessing, and printing its guesses would rewrite code the user didn't
  * write. Every named file is found before any is written, so a typo in the command line changes
- * nothing. The files load as one program, as `check` loads them, since respelling a bare `any`
+ * nothing, and each is written where it was read (project.ts `NamedModule`): a std source of the
+ * toolchain's own checkout loads as its std module, whose source names no file. The files load as one program, as `check` loads them, since respelling a bare `any`
  * (§8.3) or a condition (proposal 22, decision 23) needs its names resolved: the bound program
  * hands the formatter each one's spelling (compiler/compile `formattingOf`), and one whose names
  * don't resolve stays as written.
@@ -16,7 +17,7 @@
  */
 
 import { writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { relative } from 'node:path';
 import { formattingOf } from '../../compiler/compile.ts';
 import { programModule } from '../../compiler/program/modules.ts';
 import { formatCheckedModule } from '../../formatter/format.ts';
@@ -60,11 +61,10 @@ function fmt(files: readonly string[], check: boolean, environment: CliEnvironme
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
-  const results = modules.map((id) => {
-    const path = resolve(cwd, programModule(program, id).tree.source.path);
+  const results = modules.map(({ id, file }) => {
     const { tree } = programModule(program, id);
     return {
-      path,
+      path: file,
       tree,
       original: tree.source.text,
       text: formatCheckedModule(tree, () => formattingOf(program, id)),

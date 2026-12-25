@@ -43,13 +43,22 @@ export interface Unloadable {
   readonly reason: NoModule;
 }
 
+/**
+ * A module an app named by its file. The file is where its text is, which its module doesn't say:
+ * a std module's source is `std:<name>` whatever file of the toolchain was read for it.
+ */
+export interface NamedModule {
+  readonly id: ModuleId;
+  readonly file: string;
+}
+
 export interface Project {
   /** Where its files are, its packages' copies included. */
   readonly place: ProjectPlace;
   /** The program of the modules named, the package's manifest and lockfile beside them. */
   readonly program: Program;
-  /** The modules the given paths load, in their order. */
-  readonly named: readonly ModuleId[];
+  /** The modules the given paths load, in their order, each once, with the file it was read from. */
+  readonly named: readonly NamedModule[];
   /** The given paths that load no module. */
   readonly unloadable: readonly Unloadable[];
 }
@@ -113,6 +122,7 @@ export function loadProject(
   const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };
   const roots = named.map(({ path, file, stdName }) => ({
     path,
+    file,
     found:
       stdName === undefined ? fileModuleOf(file, place, files) : stdModuleOf(stdName, stdSources),
   }));
@@ -148,11 +158,19 @@ export function loadProject(
   return {
     place,
     program,
-    named: [
-      ...new Set(roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found.id]))),
-    ],
+    named: namedOnce(roots),
     unloadable,
   };
+}
+
+/** The modules `roots` loaded, each once: two paths to one std source name one module. */
+function namedOnce(
+  roots: readonly { readonly file: string; readonly found: LocatedModule | NoModule }[],
+): readonly NamedModule[] {
+  const loaded = roots.flatMap(({ file, found }) =>
+    typeof found === 'string' ? [] : [{ id: found.id, file }],
+  );
+  return loaded.filter(({ id }, index) => loaded.findIndex((each) => each.id === id) === index);
 }
 
 /**

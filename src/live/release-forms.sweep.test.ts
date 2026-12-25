@@ -45,7 +45,7 @@ describe('a FormBuilder form built for release', () => {
         sideRunner: testSideRunner,
         root: formBuilder,
       });
-      const [root] = named;
+      const root = named[0]?.id;
       const compiled = root === undefined ? undefined : compileProgram(program, root);
       if (compiled?.kind !== 'compiled') {
         throw new Error(`${demo} doesn't compile: ${compiled?.kind}`);
