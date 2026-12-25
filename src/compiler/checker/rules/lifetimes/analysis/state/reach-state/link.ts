@@ -54,7 +54,10 @@ export function link(
     reach.addWritten(each, value, { reached, premise });
   }
   if (reach.isEscaped(holder)) {
-    reach.escape(value);
+    // Unseen code reaching the holder reaches what landed in it: `value`, or only what it reaches.
+    for (const each of inside ? reach.reachedFrom(value) : [value]) {
+      reach.escape(each);
+    }
   }
 }
 

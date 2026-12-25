@@ -160,6 +160,21 @@ export function apart(first: Input, second: Input): boolean {
 }
 
 /**
+ * Whether `first` and `second` are, or are parts of, members of one union value sharing no value
+ * (`Nodes.areExclusiveMembers`): the value given is one member, so no call relates the two, though
+ * a body reading both, each on its own branch, holds both live where its branches join.
+ */
+export function inExclusiveMembers(nodes: Nodes, first: NodeId, second: NodeId): boolean {
+  const wholes = (node: NodeId): readonly NodeId[] => {
+    const root = nodes.pathOf(node)?.root;
+    return root === undefined ? [node] : [node, ...wholes(root)];
+  };
+  return wholes(first).some((one) =>
+    wholes(second).some((other) => nodes.areExclusiveMembers(one, other)),
+  );
+}
+
+/**
  * The pairs of inputs a write of `value` into `holder` (or, `share`, their separation) would
  * require apart: the one sharing with `value`, the other holding `holder`; or, where no input
  * or part read names `holder` (a recursive group's part, one a call read out), each reaching it:

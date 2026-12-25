@@ -31,7 +31,7 @@ import { joinedStates } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot, Nodes } from '../state/nodes.ts';
 import type { ReachState } from '../state/reach-state/index.ts';
-import { apart, type Candidate, candidatesIn } from './inputs.ts';
+import { apart, type Candidate, candidatesIn, inExclusiveMembers } from './inputs.ts';
 import { givenRelations, readOfState, resultRelations } from './result-relations.ts';
 
 /** A state where the function returns, and the value it returns there. */
@@ -187,6 +187,7 @@ function effectOf(
   const [fromRoot, toRoot] = [rootOf(from.input), rootOf(to.input)];
   if (
     !apart(from.input, to.input) ||
+    inExclusiveMembers(analysis.nodes, from.node, to.node) ||
     (fromRoot !== undefined &&
       toRoot !== undefined &&
       fromRoot !== toRoot &&

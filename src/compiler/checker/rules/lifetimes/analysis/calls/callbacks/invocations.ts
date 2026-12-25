@@ -40,7 +40,7 @@ import { type At, functionBindings, nodesGiven } from '../../state/bindings.ts';
 import type { NodeId } from '../../state/node-numbering.ts';
 import { cellMayChange } from '../../state/value-change.ts';
 import { heldByWords, noteUnseenOpenings, relateByTypes } from '../../unseen/index.ts';
-import { type GivenArgument, runGiven, unseenGiven } from '../unseen-given.ts';
+import { type GivenArgument, runGiven, type UnseenGiven, unseenGiven } from '../unseen-given.ts';
 
 /**
  * A call of the function value `of` this body was given: noted with how its arguments relate to the
@@ -134,7 +134,7 @@ function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): 
   // A value of this body's own no caller sees: what it passed may keep or change it unseen.
   const substituted = !given.flat().some((node) => relatesToNoInput(at, node));
   const unseen = substituted
-    ? { ...unseenGiven(at, undefined, args), confined, substituted }
+    ? { ...onlyCalling(unseenGiven(at, undefined, args), called), confined, substituted }
     : { ...unseenGiven(at, called, args), confined };
   storageMayChange(at, heldByWords(at.analysis, at.state, { ...unseen, unseen: false }));
   if (substituted && called !== undefined && !nodesAreValues(at.analysis.context.facts.grain)) {
@@ -144,6 +144,16 @@ function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): 
   }
   runGiven(at, unseen, false);
   invokedOwn(at, { into, of, type, args });
+}
+
+/**
+ * `given`, with the function value `called` only called by the code it runs, as where that code
+ * is given it (../unseen-given.ts): substituted, the code reaches only what it is given, yet
+ * storage it may change comes to hold no function value for being called. What a closure does to
+ * itself is its maker's to substitute.
+ */
+function onlyCalling(given: UnseenGiven, called: NodeId | undefined): UnseenGiven {
+  return called === undefined ? given : { ...given, readOnly: [called, ...given.readOnly] };
 }
 
 /** Whether `node` relates to none of the body's inputs: no caller sees it (unseen/index.ts). */
