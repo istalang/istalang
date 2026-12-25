@@ -189,8 +189,9 @@ export function testCommand({ name, made, byHand, weaker }: CommandOn): void {
       expect(
         await gives(runtimeOver(driver, { externs: filesExterns({}) }), program, 'swapped'),
       ).toEqual({ _type: 'Ok', value: null });
-      expect(await asked('select t.name, p.motto from teams t join people p on p.id = t.team_id'))
-        .toEqual([['ada', 'on']]);
+      expect(
+        await asked('select t.name, p.motto from teams t join people p on p.id = t.team_id'),
+      ).toEqual([['ada', 'on']]);
       // The reference holds against the table that took the name.
       await expect(
         asked("insert into teams (name, mail, team_id) values ('bo', 'bo@x', 9)"),
