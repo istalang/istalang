@@ -1,0 +1,11 @@
+# an endless instantiation a constant's call reaches is reported, never followed
+
+fn endless<T>(x: T) -> Int: endless([x])
+#~^ 5111 `endless([x])`
+const reached = endless(1)
+
+fn ping<T>(x: T) -> Int: pong((x,))
+#~^ 5111 `pong((x,))`
+fn pong<T>(x: T) -> Int: ping(x)
+fn entered(n: Int) -> Int: ping(n)
+const through = entered(1)

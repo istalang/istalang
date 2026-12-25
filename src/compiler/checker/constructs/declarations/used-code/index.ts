@@ -85,7 +85,7 @@ interface UsedChecks {
   readonly items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   /** The rules over a module's functions together. */
   readonly amongFunctions: readonly EntryTable<CheckerNote, ModuleId, void>[];
-  readonly expansion: Pick<Expansion, 'runsOf' | 'expandingAmong'>;
+  readonly expansion: Pick<Expansion, 'expandingRunBy'>;
   readonly notedChecks: Pick<NotedChecks, 'run'>;
   readonly hints: Hints;
 }
@@ -240,18 +240,8 @@ export class UsedCode implements UsedCodeQueries {
    * items holding a call that never does, to be used, being on a cycle `items` run.
    */
   #checkExpansion(items: readonly Declaration[]): UsedItem[] {
-    const { expansion } = this.#checks;
-    const pending = functionsOf({ items }).filter((each) => !this.#run.has(each));
-    if (pending.length === 0) {
-      return [];
-    }
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      if (!this.#run.has(next)) {
-        this.#run.add(next);
-        pending.push(...expansion.runsOf(next));
-      }
-    }
-    return [...expansion.expandingAmong(this.#run)].map(([caller, diagnostics]) => {
+    const endless = this.#checks.expansion.expandingRunBy(functionsOf({ items }), this.#run);
+    return [...endless].map(([caller, diagnostics]) => {
       const expanding = this.#itemOf(caller);
       const { module } = expanding;
       this.#sort(diagnostics.map((diagnostic) => ({ kind: 'diagnostic', module, diagnostic })));

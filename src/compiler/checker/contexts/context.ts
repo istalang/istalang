@@ -223,6 +223,15 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
   /**
+   * The calls that never stop instantiating (§8.1) among everything `functions` run, by the function
+   * each stands in, `run` gaining what they run (expansion/functions.ts `expandingRunBy`): asked by
+   * whatever instantiates code, before it makes an instance.
+   */
+  readonly expandingRunBy: (
+    functions: Iterable<FunctionDeclaration>,
+    run: Set<FunctionDeclaration>,
+  ) => ReadonlyMap<FunctionDeclaration, readonly CheckerDiagnostic[]>;
+  /**
    * What computes a top-level constant's calls at build time, as the app making the checker gave
    * it (surface/declared/constants/constant-evaluator.ts); none where it gave none.
    */

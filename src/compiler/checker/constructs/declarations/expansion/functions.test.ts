@@ -2,15 +2,19 @@
  * The expansion rule (§8.1) over generated call graphs: a call is reported exactly when it passes
  * a type argument built from the caller's own parameter and the callee leads back to the caller.
  * Checking a module stays lazy: it never checks the body of a generic function it can't reach.
+ * A check and a build give one verdict, also where one module's witness closes a cycle another
+ * module's calls grow, and where a constant's call is what reaches it.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
+import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { compileProgram } from '../../../../compile.ts';
+import { compileProgram, diagnose } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
+import type { Program } from '../../../../program/program.ts';
 import { diagnosedMain } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
@@ -59,6 +63,86 @@ function leadsTo(made: readonly Call[], from: number, to: number): boolean {
     }
   }
   return reached.has(to);
+}
+
+/** A call a runner of the library or the witness makes: of a runner, or of the requirement. */
+interface CrossCall {
+  /** The caller: a runner's index, or `witness`, the program's own function meeting the trait. */
+  readonly from: number | 'witness';
+  /** The callee: a runner's index, or `requirement`, which the witness meets. */
+  readonly to: number | 'requirement';
+  readonly expanding: boolean;
+}
+
+const runnerCount = 3;
+const runner = fc.nat(runnerCount - 1);
+
+// The witness calls runners only: it is what the requirement leads to.
+const crossCalls = fc.array(
+  fc
+    .record<CrossCall>({
+      from: fc.oneof(runner, fc.constant('witness' as const)),
+      to: fc.oneof(runner, fc.constant('requirement' as const)),
+      expanding: fc.boolean(),
+    })
+    .filter(({ from, to }) => !(from === 'witness' && to === 'requirement')),
+  { maxLength: 8 },
+);
+
+/**
+ * A library of runners generic over a `Loop` and a program meeting `Loop`, making `made`: the
+ * witness calls runners, and `main` runs every function, so a build judges what a check does.
+ */
+function crossModuleProgram(made: readonly CrossCall[]): { main: string; lib: string } {
+  const body = (from: CrossCall['from'], self: string) =>
+    made
+      .filter((call) => call.from === from)
+      .map(({ to, expanding }, index) => {
+        const argument = expanding ? '[x]' : 'x';
+        const call =
+          to === 'requirement' ? `${self}.step(${argument})` : `r${to}(${self}, ${argument})`;
+        return `  const c${index} = ${call}`;
+      });
+  const runners = Array.from({ length: runnerCount }, (_, index) => [
+    `fn r${index}<S: Loop, X>(s: S, x: X) -> Int:`,
+    ...body(index, 's'),
+    '  1',
+  ]);
+  const names = Array.from({ length: runnerCount }, (_, index) => `r${index}`);
+  return {
+    main: [
+      `from '/pkg/lib' import Loop, ${names.join(', ')}`,
+      'struct Counter { n: Int }',
+      'fn step<X>(self: Counter, x: X) -> Int:',
+      ...body('witness', 'self'),
+      '  1',
+      'live async fn main() -> Int:',
+      ...names.map((name, index) => `  const c${index} = ${name}(Counter{n: 0}, 1)`),
+      '  step(Counter{n: 0}, 1)',
+    ].join('\n'),
+    lib: ['trait Loop { fn step<X>(self: Self, x: X) -> Int }', ...runners.flat()].join('\n'),
+  };
+}
+
+/** Whether `made` holds an expanding call on a cycle, the requirement leading to its witness. */
+function growsEndlessly(made: readonly CrossCall[]): boolean {
+  const node = (end: CrossCall['from'] | CrossCall['to']) =>
+    typeof end === 'number' ? end + 1 : 0;
+  const edges = made.map(({ from, to, expanding }) => ({
+    from: node(from),
+    to: node(to),
+    expanding,
+  }));
+  return edges.some(
+    (call) => call.expanding && (call.to === call.from || leadsTo(edges, call.to, call.from)),
+  );
+}
+
+/** The code of every diagnostic checking each module of `program` whole reports. */
+function diagnosedCodes(program: Program): readonly number[] {
+  return [...diagnose(program).values()].flatMap(({ diagnostics }) =>
+    diagnostics.map(({ code }) => code),
+  );
 }
 
 describe('endless instantiation', () => {
@@ -117,6 +201,54 @@ describe('endless instantiation', () => {
       expect(compileProgram(stdProgramOf({ main }), idOf('main')).kind).toBe('failed');
     },
   );
+
+  it('is one verdict of a check and of a build, across the modules making the cycle', {
+    timeout: longTestTimeout,
+  }, () => {
+    fc.assert(
+      fc.property(crossCalls, (made) => {
+        const program = stdProgramOf(crossModuleProgram(made));
+        const reported = diagnosedCodes(program).includes(
+          checkerDiagnostics.expandingInstantiation.code,
+        );
+        const built = compileProgram(program, idOf('main')).kind === 'compiled';
+        expect({ reported, built }).toEqual({
+          reported: growsEndlessly(made),
+          built: !growsEndlessly(made),
+        });
+      }),
+      {
+        numRuns: 60,
+        // A cycle only the program's witness closes, grown by a call of the library's alone.
+        examples: [
+          [
+            [
+              { from: 0, to: 'requirement', expanding: true },
+              { from: 'witness', to: 0, expanding: false },
+            ],
+          ],
+          [
+            [
+              { from: 0, to: 1, expanding: true },
+              { from: 'witness', to: 0, expanding: false },
+              { from: 1, to: 'requirement', expanding: false },
+            ],
+          ],
+        ],
+      },
+    );
+  });
+
+  it("stops a build at a constant's call reaching one, never following it", () => {
+    const main = [
+      'fn endless<T>(x: T) -> Int: endless([x])',
+      'const reached = endless(1)',
+      'live async fn main() -> Int: reached',
+    ].join('\n');
+    const program = stdProgramOf({ main }, undefined, undefined, testSideRunner);
+    expect(compileProgram(program, idOf('main')).kind).toBe('failed');
+    expect(diagnosedCodes(program)).toContain(checkerDiagnostics.expandingInstantiation.code);
+  });
 
   it("checks no body a module's own generic functions don't reach", () => {
     const program = stdProgramOf({

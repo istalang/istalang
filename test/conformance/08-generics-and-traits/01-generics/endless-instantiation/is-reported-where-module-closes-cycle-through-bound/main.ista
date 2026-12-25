@@ -1,0 +1,5 @@
+# is reported where a module's witness closes a cycle another module's call grows
+from './lib' import Loop, run
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(self, x)
+#~^ 5111 `run(self, x)`
