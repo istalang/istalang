@@ -6,11 +6,12 @@
  *   ruling its body out when false and every later branch when true. A branch is a scope its
  *   condition binds into, ended on both of its paths. `match` tests each case's pattern and guard
  *   in turn, a failing guard ending the case's scope.
- * - `and`, `or` and `??` run their right side only sometimes. Postfix `?` on an optional uses
+ * - `??` runs its right side only sometimes, as `and` and `or` do (logic.ts). Postfix `?` on an optional uses
  *   the same presence branch as `??` and returns none on absence. On a Result it reads the Ok
  *   payload or returns an Err of the enclosing result type, converting its payload (§12).
  * - A comparison its operands' types decide is that constant, its operands still run; any other is
- *   the built-in `==`, or what the `op_compare` or `includes` checking made gives, related or negated.
+ *   the built-in `==`, or what the `op_compare`, the `includes` or a recording type's function
+ *   checking made gives, related or negated.
  *
  * A construct giving a value gives it through a temporary each path copies its value into.
  */
@@ -24,6 +25,7 @@ import {
   isComparison,
 } from '../../../../../syntax/expressions/operators/comparisons.ts';
 import {
+  type BinaryMeaning,
   binaryOperators,
   unaryOperators,
 } from '../../../../../syntax/expressions/operators/index.ts';
@@ -32,11 +34,11 @@ import type { Block } from '../../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { boolType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';
 import { matchPattern } from '../parts.ts';
 import { presentOr } from './chains.ts';
+import { logicFlow, notFlow } from './logic.ts';
 
 export function ifFlow(builder: FlowBuilder, node: If): ValueId {
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
@@ -164,67 +166,50 @@ export function isFlow(builder: FlowBuilder, node: Is): ValueId {
 }
 
 export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
-  const { kind } = binaryOperators[node.operator].meaning;
-  if (kind === 'coalesce') {
+  const { meaning }: { readonly meaning: BinaryMeaning } = binaryOperators[node.operator];
+  if (meaning.kind === 'coalesce') {
     return nullishFlow(builder, node);
+  }
+  if (meaning.kind === 'logic') {
+    return logicFlow(builder, node, meaning.rightWhen);
   }
   const left = builder.expression(node.left);
   const result = builder.temporaryOf(node);
-  if (isComparison(node)) {
-    const right = builder.expression(node.right);
-    const decided = builder.decided(node);
-    if (decided === undefined) {
-      compared(builder, node, [left, right], result);
-    } else {
-      builder.compute(result, node, {
-        kind: 'constant',
-        form: { kind: 'primitive', value: decided },
-      });
-    }
-    return result;
-  }
-  if (kind === 'logic') {
-    // `and` goes on to its right side where its left is true, `or` where it is false.
-    builder.emit({ op: 'copy', site: node, into: result, from: left, fit: undefined });
-    const { rightWhen } = binaryOperators[node.operator].meaning as { readonly rightWhen: boolean };
-    const [whenTrue, whenFalse] = builder.branch({ kind: 'condition', value: left }) as [
-      BlockId,
-      BlockId,
-    ];
-    const end = rightWhen ? whenFalse : whenTrue;
-    builder.resumeIn(rightWhen ? whenTrue : whenFalse);
-    const right = builder.expression(node.right);
-    builder.emit({ op: 'copy', site: node, into: result, from: right, fit: undefined });
-    builder.continueIn(end);
-    return result;
-  }
   const right = builder.expression(node.right);
-  const passed = [left, right].map((value) => ({ kind: 'value', value }) as const);
-  return resolvedCall(builder, builder.body.resolved.get(node), {
-    site: node,
-    passed,
-    into: result,
-  });
+  if (!isComparison(node)) {
+    const call = builder.body.resolved.get(node);
+    return resolvedCall(builder, call, { site: node, passed: [left, right], into: result });
+  }
+  const decided = builder.decided(node);
+  if (decided === undefined) {
+    compared(builder, node, [left, right], result);
+  } else {
+    builder.compute(result, node, {
+      kind: 'constant',
+      form: { kind: 'primitive', value: decided },
+    });
+  }
+  return result;
 }
 
-/** `not x` is the language's own; any other unary operator is the call checking resolved. */
+/** `not x` is the language's own, but on a recorded value; any other operator is its call. */
 export function unaryFlow(builder: FlowBuilder, node: Unary): ValueId {
-  const operand = builder.expression(node.operand);
-  const into = builder.temporaryOf(node);
   if (unaryOperators[node.operator].meaning.kind === 'negation') {
-    return builder.compute(into, node, { kind: 'not' }, [operand]);
+    return notFlow(builder, node);
   }
+  const operand = builder.expression(node.operand);
   return resolvedCall(builder, builder.body.resolved.get(node), {
     site: node,
     passed: [operand],
-    into,
+    into: builder.temporaryOf(node),
   });
 }
 
 /**
- * Whether `node` holds, into `result`: the built-in `==`, `!=` negated; whether the `includes`
+ * What `node` gives, into `result`: the built-in `==`, `!=` negated; whether the `includes`
  * checking made at its right operand, which takes the collection first, gives true, negated for
- * `not in`; or whether the `op_compare` made there gives a result in its relation.
+ * `not in`; whether the `op_compare` made there gives a result in its relation; or what the function
+ * its recording operand (`receiver`) calls gives, that operand first.
  */
 function compared(
   builder: FlowBuilder,
@@ -233,21 +218,45 @@ function compared(
   result: ValueId,
 ): void {
   const { meaning } = binaryOperators[node.operator];
-  if (meaning.kind === 'equality') {
+  const recorded = builder.body.resolved.get(node);
+  if (recorded !== undefined) {
+    const passed = recorded.receiver === node.right ? [right, left] : [left, right];
+    negatedInto(builder, node, result, (into) =>
+      resolvedCall(builder, recorded, { site: node, passed, into }),
+    );
+  } else if (meaning.kind === 'equality') {
     builder.compute(result, node, { kind: 'equal', negated: meaning.negated }, [left, right]);
   } else if (meaning.kind === 'membership') {
     const site = node.right;
-    const into = meaning.negated ? builder.temporary(site, boolType) : result;
-    const includes = implicitCall(builder, 'includes', { site, passed: [right, left], into });
-    if (meaning.negated) {
-      builder.compute(result, node, { kind: 'not' }, [includes]);
-    }
+    negatedInto(builder, node, result, (into) =>
+      implicitCall(builder, 'includes', { site, passed: [right, left], into }),
+    );
   } else if (meaning.kind === 'order') {
     const comparison = implicitCall(builder, 'compare', {
       site: node.right,
       passed: [left, right],
     });
     builder.compute(result, node, { kind: 'order', relation: meaning.relation }, [comparison]);
+  }
+}
+
+/** What `asked` gives, into `result`; for `!=` and `not in`, `not` of it. */
+function negatedInto(
+  builder: FlowBuilder,
+  node: Comparison,
+  result: ValueId,
+  asked: (into: ValueId | undefined) => ValueId,
+): void {
+  const { meaning } = binaryOperators[node.operator];
+  if (!('negated' in meaning && meaning.negated)) {
+    asked(result);
+    return;
+  }
+  const given = asked(undefined);
+  if (builder.body.implicitCallOf(node, 'not') === undefined) {
+    builder.compute(result, node, { kind: 'not' }, [given]);
+  } else {
+    implicitCall(builder, 'not', { site: node, passed: [given], into: result });
   }
 }
 

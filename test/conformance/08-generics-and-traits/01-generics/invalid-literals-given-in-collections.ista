@@ -7,7 +7,7 @@ fn some<T: Status>(all: Array<T>) -> Int: all.length()
 fn member<T in Status>(all: Array<T>) -> Int: all.length()
 
 fn outside() -> Int: some(["draft", "nope"])
-#~^ 5134 `some(["draft", "nope"])`
+#~^ 5001 `"nope"`
 fn text(s: String) -> Int: some([s, "draft"])
 #~^ 5134 `some([s, "draft"])`
 fn several() -> Int: member(["draft", "sent"])

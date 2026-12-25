@@ -4,8 +4,24 @@
  * array patterns, panics and disposal.
  */
 
+/**
+ * The functions a type declares to record its comparisons and logic, as an SQL condition does,
+ * rather than decide them (§10.2).
+ */
+export const recordingFunctions = {
+  equal: 'op_equal',
+  less: 'op_less',
+  lessOrEqual: 'op_lessOrEqual',
+  greater: 'op_greater',
+  greaterOrEqual: 'op_greaterOrEqual',
+  and: 'op_and',
+  or: 'op_or',
+  not: 'op_not',
+} as const;
+
 /** Symbol-dispatched function names (§10.2), including the reserved callable spelling. */
 export const operatorFunctions = {
+  ...recordingFunctions,
   add: 'op_add',
   subtract: 'op_subtract',
   multiply: 'op_multiply',

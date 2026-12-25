@@ -1,4 +1,11 @@
+---
+description: debts the orm task makes or finds, paid before it is done
+status: active
+---
+
 # Debts
+
+- [x] Paid on the task branch. Older than this task (found in P1): `src/formatter/whitespace.test.ts` failed at random on a file with an `if` in an `if`'s body in a one-line template. The formatter copies such a template as written on purpose; the test took its gaps for free ones.
 
 - [x] Compiler crash (P2a found it): `ista check` stopped where generic code encodes what is left of a `T?` that isn't `none` and `T` is `Json`. It is an error now (5157), and P2a needs no such code any more.
 - [x] Paid in P1b. Older than this task: `keyTypeText` (`src/definition/keys/extern-key.ts`) spells a function in a union without parentheses, so `(fn() -> A) | B` and `fn() -> A | B` share a key, though `operandText`'s comment says two types never do. Keys are persisted, so changing one is the lead's or the human's to decide.

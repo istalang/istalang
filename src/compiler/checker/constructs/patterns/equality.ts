@@ -21,6 +21,9 @@
  *   narrows it as `is` does (proposal 22 decision 37): `k == "draft"` reads `k: Status` as
  *   `"draft"`. A conversion keeps the values of a type inside the other's (`"draft" == k`, `k` taken
  *   as a `String`), never across types (`n == 1` on a `Float` compares a `1.0`).
+ * - A recording type's values aren't compared: `==` on one calls its function (§10.2,
+ *   constructs/expressions/operators/operators.ts), and a pattern can't. A union holding one is
+ *   compared with `none` alone.
  * - The error type compares with anything, so one mistake is reported once, and so does `Never`,
  *   which a side that doesn't produce a value has.
  */
@@ -43,6 +46,7 @@ import { baseOf, isLiteralLike, isLiteralOrNone } from '../../types/type/literal
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { isWrittenLiteralOrNone, writtenLiteral } from '../../types/written/written-literals.ts';
+import { isRecording } from './recording-types.ts';
 
 /** A side of `==`: its type, and the expression giving it, if one does. */
 export interface EqualitySide {
@@ -77,6 +81,12 @@ export function equalityOf(
   left: EqualitySide,
   right: EqualitySide,
 ): Equality {
+  if (
+    refusesRecorded(context.checker, left, right) ||
+    refusesRecorded(context.checker, right, left)
+  ) {
+    return { taken: false, decided: undefined, tested: undefined };
+  }
   const fits = fitEqualSides(context, left, right);
   const taken = fits !== undefined || isLiteralSide(left) || isLiteralSide(right);
   // A side converted compares as the other's type, which its own type's values don't decide.
@@ -89,6 +99,18 @@ export function equalityOf(
     decided: decides ? decidedEquality(rules, left, right) : undefined,
     tested: keepsValues ? valueTested(left, right) : undefined,
   };
+}
+
+/** Whether a value of `type` may be of a recording type: it is one, or a union holding one. */
+function mayRecord(checker: CheckerContext, type: Type): boolean {
+  return membersOf(type).some((member) => isRecording(checker, member));
+}
+
+/** Whether `side` may hold a recorded value, which `other`, no `none`, can't be compared with. */
+function refusesRecorded(checker: CheckerContext, side: EqualitySide, other: EqualitySide) {
+  return (
+    mayRecord(checker, side.type) && !unchecked(other.type) && !isPrimitive(other.type, 'None')
+  );
 }
 
 /** Whether every value of one of `one` and `other` is a value of the other. */

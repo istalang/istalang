@@ -81,9 +81,30 @@ fn titled<S: { title: String }>(form: S) -> String: form.title                  
 - The functions that meet a trait stand in the type's module or the trait's, never a third one.
 - `Array.sort()` needs `op_compare(left: T, right: T) -> Int`; a value in a template, `` `${x}` ``, needs `toString(self: T) -> String`; `x in c` needs
   `includes`; `for` needs `iterate(self: C) -> fn() -> Step<T>`, most simply `self.items.iterate()`.
-- `==` compares values by their fields and can't be changed. Type arguments: `Stack<Int>{}`, `json.parse<Entry>(text)`.
+- `==` compares values by their fields. A type can only make it build something else, never decide otherwise (below).
+  Type arguments: `Stack<Int>{}`, `json.parse<Entry>(text)`.
 - `<E: Inert = Never>` is a condition and a default. `Inert`: plain data; `Sendable`: may go to another workflow;
   `Encodable`, `Decodable` (`/std/json`): to and from JSON, which every struct and enum of such fields is by itself.
+
+## Operators that build a condition
+
+```ista
+struct Filter<T> { text: String }
+
+fn op_equal<T: Stringable>(self: Filter<T>, value: T) -> Filter<Bool>: Filter{text: `${self.text} = ${value}`}
+fn op_and(self: Filter<Bool>, other: Filter<Bool>) -> Filter<Bool>: Filter{text: `${self.text} and ${other.text}`}
+
+fn chosen(shelf: Filter<Int>, row: Filter<Int>, wanted: Int?) -> Filter<Bool> | Bool:
+  wanted == none or shelf == wanted and row == 2      # `true`, or "shelf = 4 and row = 2"
+```
+
+- `op_equal`, `op_less`, `op_lessOrEqual`, `op_greater`, `op_greaterOrEqual`, `op_and`, `op_or`, `op_not`, in the type's own
+  module, taking it first. `!=` is `not ==`; `3 == shelf` is `shelf == 3`. Once a type has one, the others don't compare
+  it: declare each one used.
+- The result is never a `Bool`, so such a condition can't stand in an `if`. A `Bool` on the left of `and` or `or` still
+  decides alone, and the whole is `Bool | Filter<Bool>`.
+- `fn op_setIndex<S: {}, K in keyof(S)>(self: Edit<S>, key: K, value: S[K])` makes `edit.title = "New"` a call, as a keyed
+  `op_index` makes `edit.title` one.
 
 ## Types computed from a struct
 

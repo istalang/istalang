@@ -6,7 +6,9 @@
  *   receiver's (resolution/choosing/members/member-meaning.ts): a member that isn't a field may be
  *   a getter, read by calling it (constructs/declarations/functions/members/getters.ts), and a name
  *   no member has a key of a keyed `op_index`, read as `x["k"]` (§10.2); one that is none is
- *   reported as unknown here, listing the keys where keyed indexes take the receiver, or, when it
+ *   reported as unknown here, listing the keys where keyed indexes take the receiver; one an
+ *   assignment writes whole is written through a keyed `op_setIndex` instead (indexing.ts
+ *   `checkWrittenMember`); or, when it
  *   is a field of the value behind a handle, as to be read with `->` (§10.2); a call of one is a
  *   method call (../calls/calls.ts). How each read reaches its field is recorded for lowering
  *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
@@ -34,7 +36,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   candidatesOf,
   keyedIndexes,
-  keyNamesOf,
+  unservedKey,
 } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { readClash } from '../../../resolution/choosing/members/member-clashes.ts';
 import {
@@ -54,7 +56,8 @@ import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
 import { checkFunctionValue } from './function-values/function-values.ts';
 import { namedFunctions } from './function-values/naming.ts';
-import { readGetter, readKeyed } from './getter-reads.ts';
+import { type CalledRead, readGetter, readKeyed } from './getter-reads.ts';
+import { checkWrittenMember } from './indexing.ts';
 import { insideOptional } from './inside-optional.ts';
 import { entityValueType } from './names.ts';
 
@@ -98,7 +101,7 @@ export function checkMemberAccess(
     context.report(clash);
     return errorType;
   }
-  const { field, getters, methods, keyed } = members;
+  const { field, getters, methods } = members;
   if (field !== undefined) {
     recordFieldRead(context, node, field);
     return context.narrowing.readPartAs(node, field.member.type);
@@ -107,8 +110,9 @@ export function checkMemberAccess(
   if (getters.met.length > 0) {
     return readGetter(context, read, getters.met);
   }
-  if (keyed.length > 0) {
-    return readKeyed(context, read, candidatesOf(keyed));
+  const throughKey = checkKeyed(context, read, members);
+  if (throughKey !== undefined) {
+    return throughKey;
   }
   const isMethod = methods.met.length + methods.unmet.length > 0;
   const missed = missExplained(context, node, type, isMethod);
@@ -123,6 +127,20 @@ export function checkMemberAccess(
       checkerDiagnostics.unknownField(node.member.span, typeText(type), node.member.text),
   );
   return errorType;
+}
+
+/**
+ * `read`, a member that is no field nor getter, as the key it names (§10.2): written whole where an
+ * assignment writes it, else read; undefined where no index takes it.
+ */
+function checkKeyed(
+  context: BodyContext,
+  read: CalledRead,
+  { methods, keyed }: NamedMembers,
+): Type | undefined {
+  const written =
+    methods.met.length === 0 ? checkWrittenMember(context, read.access, read.receiver) : undefined;
+  return written ?? (keyed.length > 0 ? readKeyed(context, read, candidatesOf(keyed)) : undefined);
 }
 
 /**
@@ -287,9 +305,5 @@ export function keyMissed(
   receiver: Type,
 ): Diagnostic<AnchoredSpan> | undefined {
   const indexes = keyedIndexes(context.checker, context.module, receiver);
-  if (indexes.length === 0) {
-    return undefined;
-  }
-  const keys = [...new Set(indexes.flatMap(keyNamesOf))];
-  return checkerDiagnostics.unknownKey(name.span, typeText(receiver), name.text, keys);
+  return indexes.length === 0 ? undefined : unservedKey(name, receiver, indexes);
 }

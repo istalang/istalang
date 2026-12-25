@@ -41,7 +41,8 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Known, Variants } from '../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
-  checkChangedPlace,
+  type AssignedPlace,
+  checkAssignedPlace,
   immutableKind,
   severalKeyedFields,
 } from '../../resolution/calls/places.ts';
@@ -61,8 +62,9 @@ import { stoppedOperation } from '../expressions/stopped-operations.ts';
 import type { ValuePart } from '../patterns/walk/taking/parts.ts';
 import { type Take, takenWhole } from '../patterns/walk/taking/takes.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking/taking.ts';
-import { assignmentDestinations, type PreparedTarget } from './assignment-destinations.ts';
+import { assignedValue, type PreparedTarget, preparedTargets } from './assignment-destinations.ts';
 import { checkDistinctPlaces } from './distinct-places.ts';
+import { partPlace, writeByCall } from './undecided-elements.ts';
 
 /** How a place's part of an assigned value converts to fit it. */
 type AssignedFits = AssignedPart['fits'];
@@ -76,10 +78,18 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
     checkCompound(context, node, only, node.operator);
     return;
   }
-  const { targets, type } = assignmentDestinations(context, node, (target) => {
+  const targets = preparedTargets(node, (target) => {
     const place = assignedPlace(context, target);
-    return { type: place, keyedFields: severalKeyedFields(context, target) };
+    return place.kind === 'undecided'
+      ? place
+      : { kind: 'place', type: place.type, keyedFields: severalKeyedFields(context, target) };
   });
+  const [single] = targets;
+  if (more.length === 0 && single?.kind === 'undecided') {
+    writeByCall(context, node, single.element);
+    return;
+  }
+  const type = assignedValue(context, node.value, targets);
   const whole = { type, path: [] };
   const assigning = assigningIn(context, node);
   takeTargets(assigning, targets, whole, node.span);
@@ -152,7 +162,9 @@ function checkCompound(
   target: Expression,
   operator: CompoundAssignment,
 ): void {
-  const place = assignedPlace(context, target);
+  const assigned = assignedPlace(context, target);
+  // What a compound assignment reads is written as it reads, so nothing is left to its value.
+  const place = assigned.kind === 'typed' ? assigned.type : errorType;
   const operands = [
     { node: target, type: compoundOperand(context, target, place) },
     { node: node.value, type: context.expression(node.value) },
@@ -312,14 +324,22 @@ function assignPart(
     case 'unnamed':
       checkExplicitDiscard(assigning.context, target.node, part.type);
       return takenWhole(part);
+    case 'undecided':
     case 'place': {
       const at = part.path.length === 0 ? assigning.valueSpan : target.node.span;
       assigning.parts.push({
         target: target.node,
         path: part.path,
         type: part.type,
-        place: target.type,
-        keyedFields: target.keyedFields,
+        place:
+          target.kind === 'place'
+            ? target.type
+            : partPlace(assigning.context, target.element, {
+                type: part.type,
+                node: target.source,
+                at,
+              }),
+        keyedFields: target.kind === 'place' ? target.keyedFields : undefined,
         source: target.source,
         at,
       });
@@ -333,31 +353,34 @@ function assignPart(
 }
 
 /**
- * The type of the place `target` names, after checking that it may change. A variable as a whole
+ * The place `target` names, after checking that it may change. A variable as a whole
  * is reassigned; a part of one changes by the rule of places. A target that is no place at all
  * was reported by the parser.
  */
-function assignedPlace(context: BodyContext, written: Expression): Type {
+function assignedPlace(context: BodyContext, written: Expression): AssignedPlace {
   const target = unparenthesized(written);
   if (target.kind !== 'Identifier') {
-    const type = checkChangedPlace(context, target, 'assigned');
+    const place = checkAssignedPlace(context, target);
     // A part narrowing narrowed is written whole, as declared, as a variable is (proposal 19).
-    return type.kind === 'error' ? type : (context.narrowing.narrowedFrom(target) ?? type);
+    const declared = context.narrowing.narrowedFrom(target);
+    return place.kind === 'undecided' || place.type.kind === 'error' || declared === undefined
+      ? place
+      : { kind: 'typed', type: declared };
   }
   const entity = context.useEntity(target);
   if (entity === undefined) {
-    return errorType;
+    return { kind: 'typed', type: errorType };
   }
   if (entity.kind !== 'variable') {
     context.report(checkerDiagnostics.notAssignable(target.span));
-    return errorType;
+    return { kind: 'typed', type: errorType };
   }
   if (!context.variables.isChangeable(entity)) {
     context.report(
       checkerDiagnostics.constReassigned(target.span, target.text, immutableKind(entity.owner)),
     );
-    return errorType;
+    return { kind: 'typed', type: errorType };
   }
   context.variables.noteChanged(entity);
-  return context.variables.typeOf(entity);
+  return { kind: 'typed', type: context.variables.typeOf(entity) };
 }

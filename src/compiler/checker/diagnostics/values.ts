@@ -120,7 +120,7 @@ export const valueTemplates = {
   keyedNotPlace: {
     code: 5228,
     message: (name: string) =>
-      `'${name}' is a key read through an index, not a field: it can't be assigned or passed by '&' (§10.2).`,
+      `'${name}' is a key read through an index, not a field: no part of it can be assigned, nor can it be passed by '&', and assigning it whole takes an 'op_setIndex' with that key (§10.2).`,
   },
   keyedOrMember: {
     code: 5226,
@@ -131,6 +131,21 @@ export const valueTemplates = {
     code: 5227,
     message: (type: string, name: string, keys: readonly string[]) =>
       `${type} has no member '${name}', and its index takes no such key${keys.length === 0 ? '' : `: it takes ${keys.join(', ')}`}.`,
+  },
+  recordingOperand: {
+    code: 5236,
+    message: (name: string) =>
+      `'${name}' records an operator for a struct or an enum of its own module, which its first parameter takes by value (§10.2).`,
+  },
+  recordingResult: {
+    code: 5237,
+    message: (name: string, result: string) =>
+      `'${name}' records an operator, so it gives a type no Bool fits, not ${result}: an operator giving a Bool always compares (§10.2).`,
+  },
+  recordedMatch: {
+    code: 5238,
+    message: (name: string) =>
+      `'${name}' may be unbound here: its 'is' stands right of a recorded value, whose 'and' goes on whether or not it matches (§10.2).`,
   },
   passing: {
     code: 5215,

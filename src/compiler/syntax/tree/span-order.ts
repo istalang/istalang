@@ -20,6 +20,11 @@ export function startTogether(first: AnchoredSpan, second: AnchoredSpan): boolea
   return first.segment === second.segment && first.from === second.from;
 }
 
+/** Whether two spans cover one text: in one segment, from one offset to one. */
+export function sameSpan(first: AnchoredSpan, second: AnchoredSpan): boolean {
+  return startTogether(first, second) && first.to === second.to;
+}
+
 /** Whether `first` starts before `second` does; they must share a segment. */
 export function precedes(first: AnchoredSpan, second: AnchoredSpan): boolean {
   segmentOf(first, second);

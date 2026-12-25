@@ -1,0 +1,47 @@
+# A recording type's operators come from its own module (§10.2, §13.1): a module that imports no
+# operator, and names neither type, records all the same, and its own types compare as they did.
+# Operands are values taken left first, so one the right side changes is read before it.
+
+from '/std/testing' import assertEq, Suite, Test, test
+from './recorded-operators-lib' import includes, shown, table
+
+struct Point { x: Int }
+
+@Suite{"recorded operators from another module"}
+fn imported() -> Array<Test>: [
+  test("record with no operator imported", records)
+  test("leave the using module's own types comparing", ownTypes)
+  test("keep the left operand as it was before the right changed it", leftFirst)
+  test("take an either side over a wrapper of a Bool", wrappers)
+]
+
+fn records():
+  assertEq(shown(table.id == 3 and 2.5 > table.price), "(id = 3 and price < 2.5)")
+  assertEq(shown(table.id != 3), "not id = 3")
+  assertEq(shown(table.id in [1, 2]), "id in 2")
+  assertEq(shown(table.id not in [1]), "not id in 1")
+
+fn ownTypes(): assertEq(Point{x: 1} == Point{x: 1}, true)
+
+fn _bump(n: &Int) -> Int:
+  n += 10
+  n
+
+fn leftFirst():
+  let n = 1
+  assertEq(shown(n == table.id and table.id == _bump(&n)), "(id = 1 and id = 11)")
+  let low = 5
+  assertEq(shown(low > table.id == _bump(&low)), "(id < 5 and id = 15)")
+
+struct Flag { on: Bool }
+
+fn op_not(self: Flag) -> Flag: Flag{on: not self.on}
+
+fn _negated(flag: Bool, value: Flag) -> String:
+  const either = not (flag or value)
+  if either is Bool: `Bool ${either}` else: `Flag ${either.on}`
+
+fn wrappers():
+  assertEq(_negated(true, Flag{on: true}), "Bool false")
+  assertEq(_negated(false, Flag{on: true}), "Flag false")
+  assertEq(_negated(false, Flag{on: false}), "Flag true")

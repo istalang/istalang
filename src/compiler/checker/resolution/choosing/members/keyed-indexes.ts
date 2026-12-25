@@ -6,19 +6,26 @@
  * - The keys one takes are its member parameter's union as the receiver gives its type
  *   parameters, so `keyof(S)` on a `GroupScope<Supplier>` is Supplier's field names. An opaque
  *   receiver's keys hold the names its constraints give, and others no name serves.
+ * - An `op_setIndex` is keyed alike: `x.k = v`, where `x`'s type has no member `k`, is `x["k"] = v`,
+ *   its container taken by value too where it holds a handle to what it changes.
  * - An `op_index` taking any `String`, as `Map<String, V>`'s does, is none: its key is no member
  *   parameter, so a map's members keep their meaning.
  *
  * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../../foundation/language/names/naming.ts';
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { isKeyWithin } from '../../../types/traits/fields/struct-keys.ts';
 import { opaqueKeysOf } from '../../../types/type/computed/computed-types.ts';
 import { membersOf, type Type, typeParameterOf } from '../../../types/type/index.ts';
@@ -29,7 +36,10 @@ import { type Candidate, topLevelCandidates } from '../candidates.ts';
 import { signatureOf } from '../choice.ts';
 import { metSelfInference } from './receivers.ts';
 
-/** An `op_index` serving member names on a receiver, and the keys it takes there. */
+/**
+ * An `op_index`, or an `op_setIndex`, serving member names on a receiver, and the keys it takes
+ * there.
+ */
 export interface KeyedIndex {
   readonly candidate: Candidate;
   /** String literal types, maybe beside a receiver's opaque other keys (`keys`). */
@@ -46,7 +56,21 @@ export function keyedIndexes(
   receiver: Type,
 ): readonly KeyedIndex[] {
   const candidates = topLevelCandidates(checker, module, operatorFunctions.index, [receiver]);
-  return candidates.flatMap((candidate) => keyedIndexOf(checker, candidate, receiver) ?? []);
+  return candidates.flatMap(
+    (candidate) => keyedIndexOf(checker, candidate, receiver, takesReceiverAndKey) ?? [],
+  );
+}
+
+/** The keyed `op_setIndex` functions taking a receiver of type `receiver`, seen from `module`. */
+export function keyedWrites(
+  checker: CheckerContext,
+  module: ModuleId,
+  receiver: Type,
+): readonly KeyedIndex[] {
+  const candidates = topLevelCandidates(checker, module, operatorFunctions.setIndex, [receiver]);
+  return candidates.flatMap(
+    (candidate) => keyedIndexOf(checker, candidate, receiver, takesReceiverKeyAndValue) ?? [],
+  );
 }
 
 /** The functions of `keyed`. */
@@ -71,6 +95,16 @@ export function keyNamesOf(keyed: KeyedIndex): readonly string[] {
     .filter(dotKey);
 }
 
+/** That none of `indexes`, all taking `receiver`, takes `name` as a key, listing those they take. */
+export function unservedKey(
+  name: Identifier,
+  receiver: Type,
+  indexes: readonly KeyedIndex[],
+): Diagnostic<AnchoredSpan> {
+  const keys = [...new Set(indexes.flatMap(keyNamesOf))];
+  return checkerDiagnostics.unknownKey(name.span, typeText(receiver), name.text, keys);
+}
+
 /** What `keyed` gives read by the key `name`, each key its own instantiation (§8.1). */
 export function keyedReadType(checker: CheckerContext, keyed: KeyedIndex, name: string): Type {
   const { result } = signatureOf(
@@ -83,20 +117,22 @@ export function keyedReadType(checker: CheckerContext, keyed: KeyedIndex, name: 
 }
 
 /**
- * `candidate` as a keyed index where its `self` takes a value of `receiver`, its constraints met;
- * undefined where it takes none so, or its key is no member parameter of String literals.
+ * `candidate` as a keyed index, its parameters what `takes` asks, where its `self` takes a value of
+ * `receiver`, its constraints met; undefined where it takes none so, or its key is no member
+ * parameter of String literals.
  */
 function keyedIndexOf(
   checker: CheckerContext,
   candidate: Candidate,
   receiver: Type,
+  takes: (parameters: readonly SignatureSlot[]) => boolean,
 ): KeyedIndex | undefined {
   const { parameters } = signatureOf(
     checker,
     candidate.declaration,
     candidate.requirement?.substitution,
   );
-  const keyType = takesReceiverAndKey(parameters) ? parameters[1]?.type : undefined;
+  const keyType = takes(parameters) ? parameters[1]?.type : undefined;
   const key = keyType === undefined ? undefined : typeParameterOf(keyType);
   const union = key && memberUnionOf(checker.conditionOf(key));
   const inference = union && metSelfInference(checker, candidate, receiver);
@@ -127,14 +163,28 @@ export function readsByIndex(checker: CheckerContext, candidate: Candidate): boo
  */
 function takesReceiverAndKey(parameters: readonly SignatureSlot[]): boolean {
   const [self, key, ...later] = parameters;
-  const byValue = (slot: SignatureSlot) => slot.passing.kind === 'value' && slot.rest === undefined;
+  return isByValue(self) && isByValue(key) && later.every(isLeftOut);
+}
+
+/** Whether a write passing a receiver, by `&` or by value, a key and a value fills `parameters`. */
+function takesReceiverKeyAndValue(parameters: readonly SignatureSlot[]): boolean {
+  const [self, key, value, ...later] = parameters;
   return (
     self !== undefined &&
-    key !== undefined &&
-    byValue(self) &&
-    byValue(key) &&
-    later.every((slot) => slot.hasDefault || slot.rest !== undefined)
+    self.rest === undefined &&
+    isByValue(key) &&
+    isByValue(value) &&
+    later.every(isLeftOut)
   );
+}
+
+function isByValue(slot: SignatureSlot | undefined): boolean {
+  return slot !== undefined && slot.passing.kind === 'value' && slot.rest === undefined;
+}
+
+/** Whether a call may leave `slot` out. */
+function isLeftOut(slot: SignatureSlot): boolean {
+  return slot.hasDefault || slot.rest !== undefined;
 }
 
 /**

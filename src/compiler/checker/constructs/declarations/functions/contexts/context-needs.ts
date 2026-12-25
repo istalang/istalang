@@ -14,7 +14,7 @@
 import { callerParameter } from '../../../../../../foundation/language/well-known/index.ts';
 import { closedSets } from '../../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import { sameSpan } from '../../../../../syntax/tree/span-order.ts';
 import type {
   ContextEdge,
   ContextNeed,
@@ -67,8 +67,4 @@ function sameNeed(first: ContextNeed, second: ContextNeed): boolean {
     sameSpan(first.origin.span, second.origin.span) &&
     sameNormalFormSpelled(first.type, second.type)
   );
-}
-
-function sameSpan(first: AnchoredSpan, second: AnchoredSpan): boolean {
-  return first.segment === second.segment && first.from === second.from && first.to === second.to;
 }

@@ -1,6 +1,7 @@
 /** What each unit of a checked body records: the records its facts answer with (BodyContext’s tables). */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Index, MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
 import type { Propagate } from '../../../syntax/expressions/control/index.ts';
@@ -35,6 +36,10 @@ export interface CallRecord {
   readonly valueOf: (naming: FunctionNaming) => ResolvedCall | undefined;
   /** Records the functions the call at `site` chooses among (resolution/calls/resolve/index.ts). */
   readonly recordCandidates: (site: ResolvedSite, candidates: readonly CallCandidate[]) => void;
+  /** Records the element an assignment ends at, which a call is to write. */
+  readonly recordEnd: (element: EndElement) => void;
+  /** The element `node`, a step of a place, was found to write; undefined for one writing none. */
+  readonly endOf: (node: EndElement['node']) => EndElement | undefined;
 }
 
 /** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
@@ -98,6 +103,22 @@ export interface IterationRecord {
   readonly record: (iteration: Iteration, form: IterationForm) => void;
   /** The form recorded for `iteration`; undefined for one not checked to run, its value having none. */
   readonly formOf: (iteration: Iteration) => IterationForm | undefined;
+}
+
+/**
+ * An element an assignment ends at (§10.2), as typing its target found it, which checking its place
+ * and its value read rather than decide again: the index or the member naming it, its container and
+ * key, the types its container's `op_setIndex` functions take a value as, one for each telling them
+ * apart, and whether any takes the container by `&`.
+ */
+export interface EndElement {
+  readonly node: Index | MemberAccess;
+  readonly container: Type;
+  readonly key: Type;
+  /** The key as written, but where a compound assignment read it, which fitted it for both. */
+  readonly keyNode: Expression | undefined;
+  readonly types: readonly Type[];
+  readonly byReference: boolean;
 }
 
 /**

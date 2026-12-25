@@ -67,3 +67,18 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** each table is created whole, in any order. Postgres adds the reference as soon as the table it names is there; SQLite needs nothing. A migration then just says "create users, create teams".
 - **Alternatives:** keeping the ordering, with a faster walk.
 - **Where:** `design.md` §7, P2a; P5a and P5b use the same.
+
+## Tests install a real Postgres: 330 MB
+
+- **Question:** the approved plan's `embedded-postgres` adds about 330 MB to `npm install` of the repo.
+- **Decided:** kept as planned, so the nightly tests need nothing else installed. Yours to undo if installs matter more.
+- **Alternatives:** a Postgres each machine installs itself, or one in Docker.
+- **Where:** `examples/package.json`, P4a.
+
+## Four details of applying migrations
+
+- **Printing:** Ista has no `print`, so `migrate sql` and `apply` write their lines through a small host function. The alternative was `ista run`'s own output, JSON with every quote escaped.
+- **References on Postgres** are added by name, `users_team_id_fkey`, as soon as both tables are there, by one rule for every operation. A rename keeps the name in step.
+- **A column type no field makes,** such as `varchar` in a database changed by hand, is `Other("varchar")`, so `check` can say it.
+- **SQL is written from what this database has,** so after two branches merge, rebuilding a table on SQLite keeps the other branch's column.
+- **Where:** `design.md` §4, §7, P5a.
