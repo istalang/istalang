@@ -76,11 +76,11 @@ extern live fn show(tree: Node, value: json.Json)
 # values included, which the data leaves out.
 live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
   while true:
-    match self.graph.tracked { self._submittedValue() }:
+    match clone(self.graph.tracked { self._submittedValue() }):
       case None: ()
       case value: return value
     const (tree, value) = clone(self.graph.tracked {
-      (clone(self.view.drawn.read().nodes[0]), json.encode(self.model.seen()))
+      (clone(self.view.drawn.read().nodes[0]), json.encode(clone(self.model.seen())))
     })
     show(tree, value)
     self.apply(await nextEvent())

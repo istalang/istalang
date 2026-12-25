@@ -374,7 +374,7 @@ fn madeFromData():
     assertEq(s.hidden?.nested, none)
     visible.set(true)
     assertEq(s.hidden?.nested, "secret")
-    assertEq(s.list, ["x", "y"])
+    assertEq(clone(s.list), ["x", "y"])
     assertEq(s.variant.tag, "b")
     assertEq(s.variant.value.a, none)
     assertEq(s.variant.value.b, 7)
