@@ -44,7 +44,8 @@
  * 541,528 and 53,150. A dictionary for every instance of an entry several share, so each has a key of
  * its own and a saved closure names its instance (todo-backlog P6): 548,843 and 54,129, with 1,867
  * dictionaries for 1,533. The `clone`s the copy rule asks of FormBuilder's forms where a value read
- * out of a reactive handle is held beside unseen code (todo-backlog P11): 549,231 and 54,222.
+ * out of a reactive handle is held beside unseen code (todo-backlog P11): 549,231 and 54,222. The package
+ * named `ista` and std's own `clone`s (todo-backlog P10, P11): 549,223 and 54,403.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -54,7 +55,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 549_300, brotli: 54_300 };
+const limits = { raw: 549_300, brotli: 54_500 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,
