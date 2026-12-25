@@ -119,7 +119,7 @@ ista async fn runsValueReachingItThrough6() -> Int:
   ((c<Int>(Box2{v: (5,)}) ?? (none,)).0 ?? -1) + (d<Int>(Box2{v: Box2{v: 60}})?.v ?? -100)
 
 # runs a value reaching it through a spread, a comprehension, an if and ??
-fn spread<T>(xs: Array<T - None>) -> Array<T>: [...xs, ...xs]
+fn spread<T>(xs: Array<T - None>) -> Array<T>: [...xs, ...clone(xs)]
 fn each<T>(xs: Array<T - None>) -> Array<T>: [for x in xs: x]
 fn pick<T>(c: Bool, x: T - None, y: T) -> T: if c: x else: y
 fn either<T>(x: T?, y: T - None) -> T: x ?? y

@@ -295,8 +295,10 @@ function callAppeared(
     readonly visit: Visit;
   },
 ): readonly ExtraHolder[] {
+  // What a requirement's call gives is its own holder of whatever its witness read: no summary
+  // says out of which argument, so the fix goes around the call.
   if (call.call.kind !== 'function') {
-    return [];
+    return extra;
   }
   const position = copy.positionOf(call);
   // A `clone` makes a holder apart from its argument, a cause of the copy, never a second holder;

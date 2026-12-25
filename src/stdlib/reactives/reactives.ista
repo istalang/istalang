@@ -305,11 +305,11 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) using ReactiveSetup a
         case Err(...): initial
   const source = here->graph.source(start)
   fn set(target: EditTarget, value: json.Json) -> Bool:
-    match json.decode<T>(_at(json.encode(source.current()), target, value)):
+    match json.decode<T>(clone(_at(json.encode(clone(source.current())), target, value))):
       case Ok(next): { source.set(next); true }
       case Err(...): false
 
-  fn read() -> json.Json: json.encode(source.read())
+  fn read() -> json.Json: json.encode(clone(source.read()))
 
   const held = match kept:
     case None: new _Held{set, value: read}

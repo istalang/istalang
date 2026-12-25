@@ -245,10 +245,10 @@ fn f28<S: { meta: { id: Int }? }>(s: S) -> String: s.meta?.id ?? "a"
 #~^ 5001 `s.meta?.id ?? "a"` #~^ 5001 `"a"`
 
 # has what every field it may name has: calls on fields of one type
-fn f29<K in keyof(Pair)>(h: Pair, k: K) -> Pair[K].Inner.Scope: h[k].inner().scope()
+fn f29<K in keyof(Pair)>(h: Pair, k: K) -> Pair[K].Inner.Scope: clone(h[k].inner()).scope()
 
 # has what every field it may name has: calls on fields of different types
-fn f30<K in keyof(Mixed)>(h: Mixed, k: K) -> Mixed[K].Inner.Scope: h[k].inner().scope()
+fn f30<K in keyof(Mixed)>(h: Mixed, k: K) -> Mixed[K].Inner.Scope: clone(h[k].inner()).scope()
 
 # has what every field it may name has: its keys
 fn f31<K in keyof(Mixed)>(h: Mixed, k: K) -> keyof(Mixed[K]): "field"
