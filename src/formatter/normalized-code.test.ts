@@ -81,7 +81,9 @@ describe('normalizedCode', () => {
 
   it('leaves out what a type’s head asserts, and keeps what a trait’s extends', () => {
     const plain = codeOf('struct Version { major: Int }\n');
-    expect(codeOf('struct Version implements Comparable & Stringable { major: Int }\n')).toBe(plain);
+    expect(codeOf('struct Version implements Comparable & Stringable { major: Int }\n')).toBe(
+      plain,
+    );
     expect(codeOf('enum Level implements Stringable { Low, High }\n')).toBe(
       codeOf('enum Level { Low, High }\n'),
     );
