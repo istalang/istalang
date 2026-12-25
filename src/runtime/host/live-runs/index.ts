@@ -6,6 +6,7 @@
  * it after it had nothing ready, never as a drive a host cut short goes on.
  */
 
+import { releaseResources } from '../../run/holders/disposal.ts';
 import type { Run } from '../../run/run.ts';
 import type { CallingProgram } from '../instances/resident.ts';
 
@@ -17,9 +18,13 @@ export class LiveRuns {
     this.#running.set(run, start);
   }
 
-  /** Lets go of `run`, which ended. */
+  /** Lets go of `run`, which ended, releasing the host values a panic left it (§12). */
   ended(run: Run): void {
-    this.#running.delete(run);
+    try {
+      releaseResources(run);
+    } finally {
+      this.#running.delete(run);
+    }
   }
 
   /** How `run` started, while it runs; undefined for any other run. */

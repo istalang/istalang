@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { programRunning, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { ManualClock } from '../../clock.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import type { HostExterns } from './host-natives.ts';
@@ -53,6 +54,29 @@ const terminated = compiledEncoded(
     ...leases,
   ),
 );
+
+/** A live `main` panicking while calls of its own hold leases, by itself or in the job of a context's. */
+const panickingLive = (panicking: string) =>
+  compiledEncoded(
+    [
+      ...leases,
+      'extern live async fn never() -> Unit',
+      'live async fn _held(name: String):',
+      '  const lease = open(name)',
+      '  await never()',
+      '  _ = describe(lease)',
+      'live async fn _panicking() -> Int:',
+      '  const first = _held("first")',
+      '  const last = open("last")',
+      '  if not ready(): panic("live")',
+      '  _ = describe(last)',
+      '  await first',
+      '  1',
+      'ista async fn _context() -> Int: await runtime.delegate _panicking()',
+      `live async fn main() -> Int: ${panicking}`,
+      '',
+    ].join('\n'),
+  );
 
 /**
  * A host that leases by name, recording every lease it is told to release, and what it had
@@ -183,4 +207,53 @@ describe('a disposable host type', () => {
       ['retract', { message: 7n }],
     ]);
   });
+
+  it.each([
+    { where: 'by itself', panicking: 'await _panicking()' },
+    { where: 'in a job', panicking: 'await runtime.run("context") _context()' },
+  ])(
+    'is released, the newest first, as a live run holding it panics $where',
+    async ({ panicking }) => {
+      const { host, released } = leasingHost();
+      const externs: HostExterns = {
+        ...host,
+        '/pkg/main.never()': () => new Promise(() => undefined),
+      };
+      const ended = await startToEnd(testRuntime({ externs }), panickingLive(panicking));
+      expect(ended).toMatchObject({ kind: 'panicked', message: 'live' });
+      expect(released).toEqual([{ id: 'last' }, { id: 'first' }]);
+    },
+  );
+
+  it.each([
+    {
+      fails: 'gives what no release does',
+      failing: () => 'refused',
+      ends: expect.objectContaining({ kind: 'panicked', message: 'live' }),
+    },
+    { fails: 'throws', failing: () => unreachable('refused'), ends: 'refused' },
+  ])(
+    'is released as a live run holding it panics, though releasing another $fails',
+    async ({ failing, ends }) => {
+      const { host, released } = leasingHost();
+      const externs: HostExterns = {
+        ...host,
+        '/pkg/main.never()': () => new Promise(() => undefined),
+        '/pkg/main.release(/pkg/main.Lease)': (lease: { readonly id: string }) => {
+          if (lease.id === 'last') {
+            return failing();
+          }
+          released.push(lease);
+          return null;
+        },
+      };
+      const test = testRuntime({ externs });
+      // What a host throws is its own to hear, whatever its program came to.
+      const heard = await startToEnd(test, panickingLive('await _panicking()')).catch(
+        (error: Error) => error.message,
+      );
+      expect(heard).toEqual(ends);
+      expect(released).toEqual([{ id: 'first' }]);
+    },
+  );
 });

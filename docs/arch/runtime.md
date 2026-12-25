@@ -373,5 +373,8 @@ snapshot another program runs is `translated` into its terms.
   (`instances/recovery.ts`); `inspect` and `programOf` read the last commit, running nothing
   (`entries/standing.ts`): state (a finished one with its outcome's JSON, where encoded), and
   where each parked execution waits (`parkedAt`: function, waypoint, source location).
+- A live run nothing retries: as one ends (`LiveRuns.ended`), the host values it still holds are released
+  (`holders/disposal.ts` `releaseResources`), which only a panic, freezing the calls that held them, leaves
+  any of. Rejected: disposing all it held, since a call a panic unwound through isn't parked, so it can't be stopped.
 - **Residents** (`instances/residents.ts`): made new or read back from the store; watching one the
   store lacks that no spawn is making is refused, never a wait that can't end.

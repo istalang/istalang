@@ -32,7 +32,7 @@ import { type Refusing, requireAllowed } from './executions/refused-capabilities
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
 import { Future } from './objects/future.ts';
-import { Resource } from './objects/resource.ts';
+import type { Resource } from './objects/resource.ts';
 import type { RunObject } from './objects/run-object.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
 import type { Run } from './run.ts';
@@ -52,7 +52,7 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     futures: futuresOf(run),
     weak: weakSideOf(run),
     resources: {
-      create: (type, payload) => new Resource(run.newId(), type, payload) as unknown as Value,
+      create: (type, payload) => run.resources.made(type, payload) as unknown as Value,
       payloadOf: (handle) => (handle as unknown as Resource).payload,
     },
     random: {
@@ -157,7 +157,7 @@ function contextsOf(run: Run): NativeContexts {
  */
 export function runtimeHandle(run: Run, type: number, runtime: number): Value {
   const close = () => run.world.close(runtime);
-  return new Resource(run.newId(), type, BigInt(runtime), close) as unknown as Value;
+  return run.resources.made(type, BigInt(runtime), close) as unknown as Value;
 }
 
 /**
