@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { sqliteDriver } from '../../examples/orm/library/host/sqlite/driver.ts';
 import { databasePath } from '../../examples/orm/library/library.test-kit.ts';
-import { builtCli } from '../../src/cli/cli.test-kit.ts';
+import { builtCli } from '../built-modules.test-kit.ts';
 import { whenTestDone } from '../teardowns.ts';
 import { longTestTimeout } from '../timeouts.ts';
 

@@ -192,12 +192,12 @@ export default {
       to: { path: '^src/runtime/|natives\\.ts$', reachable: true },
     },
     {
-      // Compiled JavaScript runs in a browser too, so nothing its runtime library reaches, however
-      // far, is one of Node's built-ins, but the `buffer` avsc needs, which `avscBuffers` alone
-      // imports (above).
+      // Compiled JavaScript runs in a browser too, and a host's loop beside it, so nothing its
+      // runtime library or that loop reaches, however far, is one of Node's built-ins, but the
+      // `buffer` avsc needs, which `avscBuffers` alone imports (above).
       name: 'live-reaches-node',
       severity: 'error',
-      from: { path: '^src/live/' },
+      from: { path: '^src/(live|hosting)/' },
       to: {
         path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`,
         pathNot: '^buffer$',

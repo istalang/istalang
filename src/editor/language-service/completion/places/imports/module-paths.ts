@@ -23,11 +23,7 @@ import {
   packageOfModule,
   stdModuleId,
 } from '../../../../../compiler/program/module-ids.ts';
-import {
-  inOnePackage,
-  isInternalModule,
-  programModule,
-} from '../../../../../compiler/program/modules.ts';
+import { importRefusal } from '../../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../../compiler/program/program.ts';
 import {
   fixedRootOf,
@@ -38,7 +34,6 @@ import {
 } from '../../../../../foundation/language/names/import-paths.ts';
 import { type Mount, mountParts } from '../../../../../foundation/language/names/package-paths.ts';
 import { packageRoot, stdRoot } from '../../../../../foundation/language/names/path-segments.ts';
-import { languageModules } from '../../../../../foundation/language/well-known/index.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 
@@ -123,19 +118,16 @@ function inFolder(folder: ModulePlace, places: readonly ModulePlace[]): readonly
   return [...found.values()];
 }
 
-const { testing } = languageModules;
-
 /** The places of the modules the cursor's module may import. */
 function importablePlaces({
   checker: { program },
   module,
   stdModules,
 }: Cursor): readonly ModulePlace[] {
-  const isTest = programModule(program, module).isTest === true;
-  const std = stdModules.filter((name) => isTest || name !== testing).map(stdModuleId);
+  const std = stdModules.map(stdModuleId);
   const own = [...program.modules.keys()].filter((id) => id !== module && !isStdModuleId(id));
-  const visible = (id: ModuleId) => !isInternalModule(id) || inOnePackage(module, id);
-  return [...own, ...std].filter(visible).flatMap((id) => {
+  const allowed = (id: ModuleId) => importRefusal(program, module, id) === undefined;
+  return [...own, ...std].filter(allowed).flatMap((id) => {
     const place = modulePlaceOf(id);
     return place === undefined ? [] : [place];
   });

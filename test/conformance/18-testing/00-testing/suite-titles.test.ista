@@ -1,0 +1,14 @@
+# A suite function calls none of its host's externs (§18), so every call builds the same list; the
+# text of a number in a title, which the language itself gives, is no such call.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+@Suite{"an Int in a title"}
+ista fn amounts() -> Array<Test>: [
+  for amount in [1, 2]: test(`amount ${amount}`, fn(): assertEq(amount, amount))
+]
+
+@Suite{"a Float in a title"}
+fn ratios() -> Array<Test>: [
+  for ratio in [0.5, 1.5]: test(`ratio ${ratio}`, fn(): assertEq(ratio, ratio))
+]

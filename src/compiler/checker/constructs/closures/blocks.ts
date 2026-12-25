@@ -17,6 +17,7 @@
  *   part of may be anything.
  */
 
+import { declaresNothing } from '../../../binder/entities/functions.ts';
 import {
   namesImplicitParameter,
   unwrittenParameter,
@@ -94,30 +95,62 @@ export function blockAccepts(context: BodyContext, block: BlockLambda): Admits {
  * one nothing declares.
  */
 export function implicitParameterUse(context: BodyContext, name: Identifier): Entity | undefined {
-  const bound = context.checker.bindings.entityOf(context.module, name);
-  const { frames } = context.functions;
-  const nearest = nearestFrame(frames, (frame) => {
-    if (bound !== undefined && declaresWithin(bound, frame)) {
-      return { declared: bound };
-    }
-    return frame.block?.implicit === undefined ? undefined : { it: frame.block.implicit };
-  });
+  const { found, declared, nearest } = meaningOf(context, name);
   if (nearest === undefined) {
-    const innermost = nearestFrame(frames, (frame) => frame.block)?.found;
-    if (bound === undefined && innermost !== undefined) {
+    const innermost = nearestFrame(context.functions.frames, (frame) => frame.block)?.found;
+    if (declared === undefined && innermost !== undefined) {
       context.report(checkerDiagnostics.itUnbound(name.span, innermost.arity));
     }
-    return bound;
+    return found;
   }
   if ('declared' in nearest.found) {
     return nearest.found.declared;
   }
   // An enclosing block's `it` is reachable from here too, as a declared one is.
-  if (bound !== undefined || nearest.outer.some((each) => each.block?.implicit !== undefined)) {
+  if (declared !== undefined || nearest.outer.some((each) => each.block?.implicit !== undefined)) {
     context.report(checkerDiagnostics.itHides(name.span));
   }
   context.recordChosen(name, nearest.found.it);
   return nearest.found.it;
+}
+
+/**
+ * What the use `name` of `it` would denote, asked before it is checked and leaving nothing behind:
+ * what a call reads of a callee named `it` (expressions/calls/callee-reads.ts), which is a
+ * variable's value where a block binds it, as checking the name then chooses.
+ */
+export function implicitParameterMeant(context: BodyContext, name: Identifier): Entity | undefined {
+  const { found, nearest } = meaningOf(context, name);
+  if (nearest === undefined) {
+    return found;
+  }
+  return 'declared' in nearest.found ? nearest.found.declared : nearest.found.it;
+}
+
+/**
+ * What binding found the use `name` of `it` to be (`found`), that where something declares it
+ * (`declaredAmong`), and the nearest function around the use that decides it instead: one `it` is
+ * declared in, or a block binding `it`.
+ */
+function meaningOf(context: BodyContext, name: Identifier) {
+  const found = context.checker.bindings.entityOf(context.module, name);
+  const declared = declaredAmong(found);
+  const nearest = nearestFrame(context.functions.frames, (frame) => {
+    if (declared !== undefined && declaresWithin(declared, frame)) {
+      return { declared };
+    }
+    return frame.block?.implicit === undefined ? undefined : { it: frame.block.implicit };
+  });
+  return { found, declared, nearest };
+}
+
+/**
+ * `found`, what a use of `it` was bound to, where something declares it: a called name no scope
+ * defines is bound to a set argument-dependent lookup may fill (`declaresNothing`), no `it` a
+ * block's could hide.
+ */
+function declaredAmong(found: Entity | undefined): Entity | undefined {
+  return found === undefined || declaresNothing(found) ? undefined : found;
 }
 
 /** Whether `entity` is declared inside `frame`'s function, nearer a use there than its block. */
@@ -138,7 +171,9 @@ function usesUnclaimedIt(context: BodyContext, block: BlockLambda): boolean {
     return false;
   }
   const { bindings } = context.checker;
-  return itUses(block.body).some((use) => bindings.entityOf(context.module, use) === undefined);
+  return itUses(block.body).some(
+    (use) => declaredAmong(bindings.entityOf(context.module, use)) === undefined,
+  );
 }
 
 /**

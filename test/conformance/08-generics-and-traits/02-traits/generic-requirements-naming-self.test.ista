@@ -1,0 +1,28 @@
+# A required function's own type parameter bounded by a trait naming `Self` (§8.2) is called
+# through the trait as through the type: the witness's parameter takes the argument's functions
+# for the bound as the type meeting the trait reads it.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+trait Turns<T> { fn turn(self: Self) -> T }
+trait Joins { fn join<U: Turns<Self>>(self: Self, u: U) -> Self }
+
+struct Bag { n: Int }
+fn join<U: Turns<Bag>>(self: Bag, u: U) -> Bag: Bag{n: self.n + u.turn().n}
+
+struct Lid { n: Int }
+fn turn(self: Lid) -> Bag: Bag{n: self.n}
+
+struct Tag {}
+fn turn(self: Tag) -> Bag: Bag{n: 100}
+
+fn joined<T: Joins, U: Turns<T>>(t: T, u: U) -> T: t.join(u)
+
+fn joinedTwice<T: Joins, U: Turns<T>, V: Turns<T>>(t: T, u: U, v: V) -> T: t.join(u).join(v)
+
+@Suite{"a requirement's parameter bounded through Self"}
+fn suite() -> Array<Test>: [
+  test("called on the type", fn(): assertEq(Bag{n: 1}.join(Lid{n: 2}), Bag{n: 3}))
+  test("called through the trait", fn(): assertEq(joined(Bag{n: 1}, Lid{n: 2}), Bag{n: 3}))
+  test("each call takes its own argument's functions", fn(): assertEq(joinedTwice(Bag{n: 1}, Lid{n: 2}, Tag), Bag{n: 103}))
+]

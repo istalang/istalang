@@ -4,13 +4,9 @@
 from '/std/runtime' import * as runtime, Runtime
 from './research' import research, Review, reviewed
 
-ista const report = research("Write one paragraph on Acme.")
-
-ista async fn outcome() -> String: await report
-
 live async fn main() -> String:
   const listening = passOn()
-  await runtime.run("acme") outcome()
+  await runtime.once("acme") research("Write one paragraph on Acme.")
 
 # end
 # part: listen

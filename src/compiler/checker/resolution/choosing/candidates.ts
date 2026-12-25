@@ -109,13 +109,25 @@ function traitCallCandidates(
   argumentTypes: readonly (Type | undefined)[],
 ): readonly Candidate[] {
   const [receiver] = argumentTypes;
-  if (receiver === undefined) {
-    return [];
-  }
+  return receiver === undefined
+    ? []
+    : traitCallsThrough(checker, visibleTraits(checker, module), wanted, receiver);
+}
+
+/**
+ * The calls `wanted` on `receiver` through `traits`: through a union's members, or through
+ * whichever type one of several an instantiation makes it; none on any other type.
+ */
+export function traitCallsThrough(
+  checker: CheckerContext,
+  traits: readonly TraitDeclaration[],
+  wanted: Wanted,
+  receiver: Type,
+): readonly Candidate[] {
   const kind = traitCallKind(checker, receiver);
   return kind === undefined
     ? []
-    : visibleTraits(checker, module).flatMap((trait) =>
+    : traits.flatMap((trait) =>
         traitCallsOn(checker, { kind, on: receiver }, trait, wants(wanted)),
       );
 }

@@ -4,36 +4,31 @@
  * it again is so.
  */
 
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { builtCli, istaProcess } from '../../test/built-modules.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 
 const programs = import.meta.dirname;
-const ista = fileURLToPath(new URL('../../dist/cli/main.js', import.meta.url));
-const run = promisify(execFile);
 const packages = globSync('*/package.ista', { cwd: programs }).map((manifest) => dirname(manifest));
 
 describe.each(packages)('%s', (name) => {
-  const inPackage = (...words: string[]) =>
-    run(process.execPath, [ista, ...words], { cwd: join(programs, name) });
+  const inPackage = (...words: string[]) => istaProcess(join(programs, name), ...words);
 
-  it('checks, formatted', { timeout: longTestTimeout }, async () => {
-    await expect(inPackage('check')).resolves.toMatchObject({ stdout: '' });
-    await expect(inPackage('fmt', '--check')).resolves.toMatchObject({ stdout: '' });
+  it('checks, formatted', { timeout: longTestTimeout }, () => {
+    expect(inPackage('check')).toMatchObject({ code: 0, out: '' });
+    expect(inPackage('fmt', '--check')).toMatchObject({ code: 0, out: '' });
   });
 
   const tested = globSync('**/*.test.ista', { cwd: join(programs, name) }).length > 0;
-  it('passes the tests it has', { timeout: longTestTimeout, skip: !tested }, async () => {
-    const { stdout } = await inPackage('test');
-    expect(stdout).toContain(', 0 failed, 0 skipped.');
+  it('passes the tests it has', { timeout: longTestTimeout, skip: !tested }, () => {
+    expect(inPackage('test').out).toContain(', 0 failed, 0 skipped.');
   });
 });
 
@@ -47,7 +42,7 @@ function newStore(): string {
 /** A run of the package `name` saving in `store`, started as its page has a reader start it. */
 function started(name: string, store: string, { port }: { readonly port?: number } = {}) {
   const host = existsSync(join(programs, name, 'host.mjs')) ? ['--host', 'host.mjs'] : [];
-  const child = spawn(process.execPath, [ista, 'run', '--store', store, ...host], {
+  const child = spawn(process.execPath, [builtCli(), 'run', '--store', store, ...host], {
     cwd: join(programs, name),
     env: port === undefined ? {} : Object.fromEntries([['PORT', String(port)]]),
   });

@@ -5,11 +5,23 @@
  * several parts name parameters, so the spelling is one.
  */
 
+/**
+ * A call on a union made through a trait (§8.2), which finds the trait's type arguments from the
+ * call's own arguments alone: where none gives one, no type argument can be written for it either,
+ * a `for`'s `iterate` least of all, so its report says what can be.
+ */
+export interface UnionTraitCall {
+  readonly trait: string;
+  readonly union: string;
+}
+
 export const callTemplates = {
   cannotInfer: {
     code: 5100,
-    message: (name: string, parameter: string) =>
-      `Can't infer '${parameter}' for '${name}'; give the type arguments explicitly.`,
+    message: (name: string, parameter: string, through?: UnionTraitCall) =>
+      through === undefined
+        ? `Can't infer '${parameter}' for '${name}'; give the type arguments explicitly.`
+        : `Can't infer '${parameter}' of '${through.trait}' for '${name}' on ${through.union}: a union's members aren't asked which '${through.trait}' they agree on, so narrow it to one member first (§8.2).`,
   },
   notConforming: {
     code: 5101,

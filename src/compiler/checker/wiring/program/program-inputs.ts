@@ -36,6 +36,7 @@ import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
 import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
 import {
   importedModules,
+  importRefusal,
   isStdModule,
   isTestModule,
   mayNamePrivate,
@@ -258,8 +259,16 @@ const sameFunctions = sameItems<NamedFunction>(
 function packageInputs(
   entries: Entries<CheckerNote>,
   program: Program,
-): Pick<ProgramInputs, 'mayNamePrivate' | 'isTestModule' | 'isDataModule' | 'packageOf'> {
+): Pick<
+  ProgramInputs,
+  'mayNamePrivate' | 'isTestModule' | 'mayImport' | 'isDataModule' | 'packageOf'
+> {
   return {
+    mayImport: entries.input({
+      name: 'may import',
+      read: (reader: ModuleId, imported: ModuleId) =>
+        importRefusal(program, reader, imported) === undefined,
+    }),
     isTestModule: entries.input({
       name: 'is test module',
       read: (module: ModuleId) => isTestModule(program, module),

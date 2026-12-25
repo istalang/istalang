@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Cell } from '../../examples/orm/library/host/driver.ts';
 import { sqliteDriver } from '../../examples/orm/library/host/sqlite/driver.ts';
 import { databasePath } from '../../examples/orm/library/library.test-kit.ts';
-import { builtCli, istaProcessWith } from '../../src/cli/cli.test-kit.ts';
+import { builtCli, istaProcessWith } from '../built-modules.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 
 const shop = fileURLToPath(new URL('../../examples/orm/shop', import.meta.url));
