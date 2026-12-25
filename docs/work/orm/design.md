@@ -184,7 +184,7 @@ delete(from: users, where: expr { it.id == 3 })
 
   ```ista
   struct Statement { text: String, parameters: Array<Json> }
-  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json }
+  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Other(name: String) }  # Other: one no field makes, read off a database
   struct ResultColumn { name: String, type: ResultType }  # Ista's own, for reading the rows back: never crosses
   enum ResultType { Value(type: ColumnType), Row(columns: Array<ResultColumn>), Rows(columns: Array<ResultColumn>) }
   ```
@@ -316,14 +316,14 @@ const migration = Migration:
   indexes. `stepped(state, op)` is one operation's effect on it, a function per operation. `Sql` and `Run` have none, so what they
   change of the tables' shape `check` reports. A program's `Schema` holds the same shapes, beside each field's column.
 - **`sqlOf(op, before, dialect)`** writes one operation's SQL when it is applied. SQLite rebuilds a table for what `alter table`
-  can't do, `before` saying what it has.
+  can't do, `before` saying what it has: the state after the migrations this database has, so of two merged branches a rebuilt table keeps
+  the other's column.
 - **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
   of one name are errors; so are two last ones, until merged.
 - **Tables are created whole, in any order,** though they refer to each other (`users.team_id`, `teams.owner_id`). SQLite takes a
-  reference to a table not there yet. Postgres gets one inline where its target is there and unique, else by `alter table … add
-  foreign key` when the table it names is created: `sqlOf(Create(t), before)` adds the references of `before` that waited for `t`.
-  One still waiting when a list of creations or a migration ends is an error naming both tables. Dropping goes the other way:
-  Postgres drops the references `before` has to a table with it. A circle of required columns is refused at the `Schema`, since
+  reference to a table not there yet. Postgres gets each by `alter table … add constraint "users_team_id_fkey"`, as soon as its
+  target is there, unique and of its type, and loses it when that ends: one rule for a table created or dropped, a type or an index changed.
+  One still waiting when a list of creations or a migration ends is an error naming both tables.   A circle of required columns is refused at the `Schema`, since
   no first row could go in. `createTables`, which tests use, and `generate` share this. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:

@@ -74,3 +74,11 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** kept as planned, so the nightly tests need nothing else installed. Yours to undo if installs matter more.
 - **Alternatives:** a Postgres each machine installs itself, or one in Docker.
 - **Where:** `examples/package.json`, P4a.
+
+## Four details of applying migrations
+
+- **Printing:** Ista has no `print`, so `migrate sql` and `apply` write their lines through a small host function. The alternative was `ista run`'s own output, JSON with every quote escaped.
+- **References on Postgres** are added by name, `users_team_id_fkey`, as soon as both tables are there, by one rule for every operation. A rename keeps the name in step.
+- **A column type no field makes,** such as `varchar` in a database changed by hand, is `Other("varchar")`, so `check` can say it.
+- **SQL is written from what this database has,** so after two branches merge, rebuilding a table on SQLite keeps the other branch's column.
+- **Where:** `design.md` §4, §7, P5a.
