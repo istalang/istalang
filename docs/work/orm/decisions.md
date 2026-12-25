@@ -107,6 +107,12 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 ## Many tables check slowly: a question for you
 
 - **Question:** 60 tables with a query each check in 21 s; the plan's limit is about 5 s. Checking itself keeps it (4.6 s). The rest is running each constant, `tableOf` or `query`, in a small program of its own: 221 functions for a table of 15 fields, some 130 of them library code compiled again for each table, 75 made per field.
-- **Decided:** P3 is held to the checking alone, and trims what a table runs (a guess: 13 s).
+- **Decided:** P3 is held to the checking alone (3.6 s now, against 1.3 s for one line, kept by `examples/orm/check-speed.ts`), and trimmed what a table runs: on one busy machine, 36 s before and 19.6 s after.
 - **For you:** constants could share the functions already compiled. It would help every program with constants, but it changes how the editor decides what to compute again after an edit, so I left it as a task of its own.
 - **Where:** `src/compiler/lowering/synthesized/side-programs/`, P3.
+
+## An update takes a value only of what its column keeps
+
+- **Question:** `it.any = it.name`, a text into a `Json` column, compiles, since a text is JSON; stored raw, it would make the row unreadable.
+- **Decided:** it is refused when the statement is written. Likewise a default must be of its field's own type.
+- **Where:** `design.md` §2, §3, P3.
