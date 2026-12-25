@@ -4,7 +4,8 @@
  * five times the one line; in constants, as a program keeps them, each table and query is computed
  * too, by code compiled for it alone (docs/spec §5.1).
  *
- * Run by `npm run orm:check-speed` in examples/, on the toolchain's last build.
+ * Run by `npm run orm:check-speed` in examples/, which puts the package's `ista` on the path, as
+ * the examples' other scripts find it: the toolchain's last build.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -12,7 +13,6 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import process from 'node:process';
-import { builtCliPath } from '../../test/dist-folder.ts';
 
 const tables = 60;
 /** The types of the fourteen columns beside a key. */
@@ -55,7 +55,7 @@ const mostLines = 5;
 
 const project = realpathSync(mkdtempSync(join(tmpdir(), 'orm-speed-')));
 const ista = (...given: readonly string[]) =>
-  execFileSync(process.execPath, [builtCliPath, ...given], {
+  execFileSync('ista', given, {
     cwd: project,
     stdio: ['ignore', 'ignore', 'inherit'],
   });
