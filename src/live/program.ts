@@ -7,9 +7,9 @@
  * - The module brings its code, compiled once at build time, so starting it compiles nothing, and
  *   its run tables as values with their hash, the toolchain's own, so they are neither decoded,
  *   validated nor encoded again to key them.
- * - A start names a function by key, `main` without one, with its arguments as JSON and the host's
- *   externs written against JSON (`HostExterns`, runtime/host/boundary/host-natives.ts). What
- *   doesn't fit refuses it before anything runs.
+ * - A start names a function by key, `main` without one (a key that is undefined names none), with
+ *   its arguments as JSON and the host's externs written against JSON (`HostExterns`,
+ *   runtime/host/boundary/host-natives.ts). What doesn't fit refuses it before anything runs.
  * - It settles at the run's end with how it ended, with the records it logged. It reaches no Node
  *   built-in, so a browser runs it as a process does: time is the platform's clock, and its seed
  *   the platform's random bytes unless the host gives one.
@@ -23,6 +23,7 @@ import type { WorldProgram } from '../runtime/host/programs/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { startLive } from '../runtime/program.ts';
 import { freshSeed } from '../runtime/random-draws.ts';
+import { Refusal } from '../runtime/refusal.ts';
 import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 
@@ -64,6 +65,15 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
     starts: keyed.tables.starts.map(({ key }) => key),
     compiled: { ...keyed, code },
     start: async (start = {}) => {
+      // Absent, `function` means `main`; undefined, it is a key its host found nowhere, as one
+      // read from a build that lacks the function is, and starting `main` for it would answer a
+      // question nobody asked.
+      if ('function' in start && start.function === undefined) {
+        throw new Refusal(
+          'notStartable',
+          "A start's 'function' is undefined, which names no function of the program. Leave it out to start 'main'.",
+        );
+      }
       const { end, logs } = await startLive(
         keyed,
         {
