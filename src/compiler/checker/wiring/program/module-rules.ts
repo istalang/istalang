@@ -1,10 +1,11 @@
 /**
  * The program-wide rules a module's check runs (module-checks.ts), built once over the
- * checker: the expansion of functions, the noted checks, and the rules reading the lifetimes
- * analysis (lends, parameter words, mocks, copies), which all share its one `Lifetimes`.
+ * checker: the expansion of functions, which the checker asks too (`expansionRun`), the noted
+ * checks, and the rules reading the lifetimes analysis (lends, parameter words, mocks, copies),
+ * which all share its one `Lifetimes`.
  */
 
-import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
+import type { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import type { ModuleRules } from '../../constructs/declarations/module-checks.ts';
 import type { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -14,13 +15,21 @@ import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { MockFits } from '../../rules/testing/mock-fits.ts';
 import { Words } from '../../rules/words/words.ts';
 
-/** The rules of `checker`'s module checks, over its `notedChecks` and `lifetimes`. */
+/** The rules of `checker`'s module checks, over its `expansion`, `notedChecks` and `lifetimes`. */
 export function moduleRulesOf(
   checker: CheckerContext,
-  { notedChecks, lifetimes }: { readonly notedChecks: NotedChecks; readonly lifetimes: Lifetimes },
+  {
+    expansion,
+    notedChecks,
+    lifetimes,
+  }: {
+    readonly expansion: Expansion;
+    readonly notedChecks: NotedChecks;
+    readonly lifetimes: Lifetimes;
+  },
 ): ModuleRules {
   return {
-    expansion: new Expansion(checker),
+    expansion,
     notedChecks,
     lifetimes,
     lends: new Lends(checker, lifetimes),

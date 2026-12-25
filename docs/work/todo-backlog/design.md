@@ -44,10 +44,20 @@ the holder identity, they do not each derive one.
 | Id | Issue | Then |
 |---|---|---|
 | E1 | a constant's call into an endless instantiation overflows the stack in the side lowering | 5111, from the same rule `UsedCode` asks for a build, asked before a side program is lowered |
-| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program |
+| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program the build uses (a cycle in code no start reaches is `check`'s alone) |
 
 One expansion rule with one question ("does this set of functions grow endlessly"), asked by the
 module check, the constant evaluator and the build. No second cycle finder.
+
+## P12 · Endless instantiation through `any`
+
+| Id | Issue | Then |
+|---|---|---|
+| E3 | found by P2's QA, the same on main: a generic requirement called through `any(Trait)` has no edge to the witnesses it dispatches to, so no asker sees the cycle: `check` is clean and lowering overflows (as a constant, `check` overflows). Program in the tracker row P2 files | 5111 under `check` and build alike |
+
+The reach rule records no conversion into `any`. The edge is made where a value is converted into
+`any(Trait)`, as a constraint's witness edge is made at the call choosing it, so a module's check
+stays lazy; the phase confirms that choice against the code first and comes back if it doesn't hold.
 
 ## P3 · Lifetimes analysis
 
@@ -95,13 +105,14 @@ T1 and T9 are one fix in comment placement, not two.
 | Id | Issue | Then |
 |---|---|---|
 | S1 | a fingerprint covers an `implements` clause | the clause is left out of a declaration's fingerprinted code; the `it.fails` is a plain `it`; `withoutFingerprints` is gone |
-| S2 | a saved closure of a function several instances share doesn't say which instance it is | the closure is saved with its instance's key; a build that dropped another instance still takes the snapshot |
+| S2 | a saved closure of a function several instances share doesn't say which instance it is | every class of several members carries a dictionary, so a closure names its own instance through it; `sharing`, `carryingOf` and the several-members rule of `translation/plan.ts` are gone; a build that dropped another instance still takes the snapshot |
 
 | S3 | tracker B923: a local function in a struct or variant field's default crashes `ista run` ("is keyed outside its own overload set", `rules/durable-keys`) | it runs; its key is that of a local function anywhere else |
-| S4 | tracker Q224: an instance reference is recognised by the identity of a reused field schema (`definition/references.ts`, the closure in `values/on-disk.ts`) | instance-reference schemas are marked explicitly; S2's closure schema is built from the marked one |
+| S4 | tracker Q224 | stale: fixed on main by 362169ba16; the row is deleted |
 
-S1 and S2 move what is persisted: one bump of the snapshot format and one move of fingerprints, in
-this phase (`docs/reuse/runtime-and-persistence.md`).
+S1 moves fingerprints once; S2 moves the Definition format once and costs the supplier release
+module about 1.35% raw (+7.3K), taken for the code it deletes: the release-size limits move with
+the measurement.
 
 ## P7 · Hosting
 
