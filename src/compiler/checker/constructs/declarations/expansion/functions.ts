@@ -32,7 +32,6 @@
  */
 
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
-import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -44,12 +43,7 @@ import type { Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { TraitCallOrigin } from '../../../resolution/conformance/union-traits.ts';
-import type {
-  FunctionCall,
-  RequirementCall,
-  ResolvedCall,
-} from '../../../surface/calls/resolved-call.ts';
+import type { RequirementCall, ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import {
   type Closing,
   closedInside,
@@ -57,11 +51,11 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
-import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, growingEdgesFrom } from './edges.ts';
+import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
 
 /** An edge of the graph, leading from `caller` to `callee`, wherever the call making it stands. */
 interface Edge extends ArgumentEdge {
@@ -317,61 +311,4 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Omit<Ed
   return metRequirements(checker, call.witnesses).flatMap(({ required, witness }) =>
     usedBy(required, witness.function, witness.typeArguments),
   );
-}
-
-/**
- * The requirement calls `checker`'s functions' code reaches whose witness only an instantiation
- * decides: each one's own, and those its generic callees reach, closed inside the instance each
- * call makes, that stay open there.
- */
-function openRequirementCalls(checker: CheckerContext) {
-  const { typeKeys } = checker;
-  return closedSets<CheckerNote, FunctionDeclaration, FunctionCall, OpenCall>(checker.entries, {
-    name: 'expansion requirement calls',
-    own: (declaration) =>
-      checker
-        .reachedCalls(declaration)
-        .flatMap(({ call }) => (call.kind === 'requirement' && awaitsWitness(call) ? [call] : [])),
-    identityOf: checker.typeKeys.identityOf,
-    edgesOf: (declaration) =>
-      checker
-        .reachedCalls(declaration)
-        .flatMap(({ call }) =>
-          call.kind === 'function' && isGeneric(call.function) ? [call] : [],
-        ),
-    targetOf: (call) => call.function,
-    through: (_caller, call, requirements) => {
-      const within = closingIn(instanceOf(call));
-      return requirements.flatMap((requirement) => {
-        const closed = closedInside(requirement, within, checker);
-        return closed.kind === 'requirement' && awaitsWitness(closed) ? [closed] : [];
-      });
-    },
-    keyOf: (call) => openCallKey(typeKeys, call),
-  });
-}
-
-/** A requirement call whose witness only an instantiation decides (`awaitsWitness`). */
-type OpenCall = RequirementCall & { readonly requirement: TraitCallOrigin };
-
-/** Equal for two open requirement calls alike: one requirement, on one type, at one instance. */
-function openCallKey(
-  typeKeys: CheckerContext['typeKeys'],
-  { requirement, typeArguments }: OpenCall,
-) {
-  const { kind, member, on, through } = requirement;
-  return [
-    kind,
-    member,
-    ...[on, through, ...typeArguments].map((type) => typeKeys.typeKey(type)),
-  ].join(' ');
-}
-
-/**
- * Whether only an instantiation decides the witness `call` runs: one on a type, computed or a
- * union, not known yet. A type parameter's trait bound has the witness its caller's list chooses
- * (`metEdges`), and one through an `any` is never decided.
- */
-function awaitsWitness(call: RequirementCall): call is OpenCall {
-  return call.requirement.kind !== 'traitBound' && awaitsInstantiation(call.requirement.on);
 }
