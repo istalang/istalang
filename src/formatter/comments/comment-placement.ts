@@ -10,7 +10,8 @@
  *   between them, and it stands no deeper than that child's line;
  * - otherwise closes the deepest list of items ending just before it that it lines up with (a body,
  *   a declaration's members, a `match`'s cases), printing after its last item, so a comment written
- *   at the end of a body stays in it;
+ *   at the end of a body stays in it, and in a body of one braced block closes that block's items
+ *   (`lastOfBracedBody`);
  * - otherwise, deeper than the following child and closing no list, leads that child all the same
  *   where a line may start before it, or else trails the preceding child: trailing it where the
  *   comment could lead would print it at the following child's depth, which the next format reads
@@ -34,10 +35,11 @@
 
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
+import { childrenOf, extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { typeListOf } from '../../compiler/syntax/types/readings.ts';
 import { startsLine } from '../../foundation/text/line-map.ts';
 import { encloses } from '../../foundation/text/span.ts';
+import { bracedBlockOf } from '../layout/bodies.ts';
 import {
   type CommentsOf,
   columnOf,
@@ -165,7 +167,7 @@ function ownLinePlace(context: Source, around: Surroundings, comment: PlacedComm
   }
   const closed = preceding === undefined ? undefined : closedItem(tree, preceding, column);
   if (closed !== undefined) {
-    return [closed, 'trailing'];
+    return [lastOfBracedBody(tree, closed) ?? closed, 'trailing'];
   }
   if (leads) {
     return [firstItemOf(tree, following), 'leading'];
@@ -326,6 +328,19 @@ function closedItem(tree: SyntaxTree, node: SyntaxNode, column: number): SyntaxN
     }
   }
   return found;
+}
+
+/**
+ * The last item of the braced block `item` is, where it is its body's one item: a body of one braced
+ * block is that block's items, whose braces a broken one drops (layout/bodies.ts), so a comment
+ * closing the body closes them. Trailing the block instead, it would keep the braces and print past
+ * the body, where the next format finds no reason to keep them.
+ */
+function lastOfBracedBody(tree: SyntaxTree, item: SyntaxNode): SyntaxNode | undefined {
+  const body = parentOf(tree, item);
+  return body?.kind === 'Block' && body.statements.length === 1
+    ? bracedBlockOf(item)?.block.statements.at(-1)
+    : undefined;
 }
 
 /**

@@ -3,7 +3,7 @@
  * the canonical format is belongs to formatter/'s tests; here a module is either formatted or not.
  */
 
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sourceExtension } from '../../foundation/language/names/source-files.ts';
@@ -106,11 +106,11 @@ describe('ista fmt', () => {
     });
   });
 
-  it('names a std source by its file, and finds every one of them formatted', async () => {
+  it('names a std source by its file, and finds every source of the std formatted', async () => {
     // A std module's source is `std:<name>`, which is no file: a std developer formats the file.
-    const sources = Object.keys(stdModuleSources).map(
-      (name) => `src/stdlib/${name}/${name}${sourceExtension}`,
-    );
+    // Its tests stand beside it, files of the project like any other.
+    const sources = globSync(`src/stdlib/**/*${sourceExtension}`, { cwd: toolchainFile('') });
+    expect(sources.length).toBeGreaterThan(Object.keys(stdModuleSources).length);
     expect(await ista(toolchainFile(''), 'fmt', '--check', ...sources)).toEqual({
       code: 0,
       out: '',

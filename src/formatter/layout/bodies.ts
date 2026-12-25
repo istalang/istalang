@@ -65,6 +65,13 @@ export function opensBody(node: SyntaxNode): boolean {
   return bodyOpeners.has(node.kind) || undelimitedChildren(node).some(opensBody);
 }
 
+/** The braced block `statement` is, if it is one. */
+export function bracedBlockOf(statement: SyntaxNode): BlockExpression | undefined {
+  return statement.kind === 'ExpressionStatement' && statement.expression.kind === 'BlockExpression'
+    ? statement.expression
+    : undefined;
+}
+
 /**
  * The braced block `statement`, `block`'s one item, is, when its `{` is the first thing the body
  * prints. A comment or annotation before the brace ends its own line, so the body is indented then.
@@ -74,10 +81,10 @@ function bracedItem(
   block: Block,
   statement: SyntaxNode,
 ): BlockExpression | undefined {
-  if (statement.kind !== 'ExpressionStatement' || statement.expression.kind !== 'BlockExpression') {
+  const braced = bracedBlockOf(statement);
+  if (braced === undefined) {
     return undefined;
   }
-  const braced = statement.expression;
   const brace = extentIn(printer.tree, braced).start;
   const first = [block, statement, braced].every((node) => printer.extentOf(node).start === brace);
   return first ? braced : undefined;
