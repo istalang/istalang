@@ -13,6 +13,7 @@
  *   holder keeps, so it counts as no `clone` (rule 2): the value is the source's, handed on.
  */
 
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -32,7 +33,8 @@ import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { elementSlotOf } from '../../types/type/well-known.ts';
+import type { Type } from '../../types/type/index.ts';
+import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf, type GivingCall } from '../flow/given-values.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
@@ -56,6 +58,13 @@ export interface CopyFlow {
    * handle holds none, its state being the holder.
    */
   readonly mayHoldNodes: (value: ValueId) => boolean;
+  /**
+   * Whether an item `value`, a collection, holds may hold such a node: an `Array`'s item, a `Map`'s
+   * key or value; any other type's, unknown, may.
+   */
+  readonly itemsMayHoldNodes: (value: ValueId) => boolean;
+  /** Whether values of the two types may share a node (`TypeRelations.mayShare`). */
+  readonly mayShare: (first: Type, second: Type) => boolean;
   /** Whether `value` may reach a disposable, so letting go of it may run `dispose`. */
   readonly mayReachDisposable: (value: ValueId) => boolean;
   /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
@@ -134,7 +143,7 @@ export function copyFlowOf(
     readonly summaryAt: SummaryAt;
     /** What calling the closure of a nested flow does, where known. */
     readonly closureSummary: (closure: FlowFunction) => Summary | undefined;
-    readonly relations: Pick<TypeRelations, 'holdsUnbounded'>;
+    readonly relations: Pick<TypeRelations, 'holdsUnbounded' | 'mayShare'>;
   },
 ): CopyFlow {
   const { positions, producers, writers } = operationsOf(flow);
@@ -148,6 +157,9 @@ export function copyFlowOf(
   const heldThroughout = (value: ValueId) => kindOf(value) === 'outside';
   const givesMade = (operation: Operation) =>
     operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
+  const typeOf = (value: ValueId) => flow.values[value]?.type;
+  const holdsNodes = (type: Type | undefined) =>
+    type === undefined || relations.holdsUnbounded(type);
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
   let ends: HolderEnds | undefined;
   const holderEnds = () => {
@@ -164,12 +176,11 @@ export function copyFlowOf(
     producerOf: (value) => producers.get(value),
     writersOf: (value) => writers.get(value) ?? [],
     liveAfter,
-    mayHoldNodes: (value) => {
-      const type = flow.values[value]?.type;
-      return type === undefined || relations.holdsUnbounded(type);
-    },
+    mayHoldNodes: (value) => holdsNodes(typeOf(value)),
+    itemsMayHoldNodes: (value) => itemsMayHold(checker, relations, typeOf(value)),
+    mayShare: (first, second) => relations.mayShare(first, second),
     mayReachDisposable: (value) => {
-      const type = flow.values[value]?.type;
+      const type = typeOf(value);
       return type === undefined || checker.reachesDisposable(type);
     },
     holdsAt: (value, at) => holderEnds().holdsAt(value, at),
@@ -189,19 +200,36 @@ export function copyFlowOf(
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
-    closureCalledBy: (call) => {
-      const made = originOf(copy, call.callee);
-      const summary =
-        made?.op === 'make' && made.made.kind === 'closure'
-          ? closureSummary(made.made.function)
-          : undefined;
-      return summary === undefined || made?.op !== 'make'
-        ? undefined
-        : { summary, captured: made.parts };
-    },
+    closureCalledBy: (call) => closureMadeFor(closureSummary, originOf(copy, call.callee)),
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
+}
+
+/** Whether an item of a collection of `type` may hold an unbounded node (`itemsMayHoldNodes`). */
+function itemsMayHold(
+  checker: CheckerContext,
+  relations: Pick<TypeRelations, 'holdsUnbounded'>,
+  type: Type | undefined,
+): boolean {
+  const items =
+    type === undefined
+      ? undefined
+      : (wellKnownArguments(checker, wellKnown.array, type) ??
+        wellKnownArguments(checker, wellKnown.map, type));
+  return items === undefined || items.some((each) => relations.holdsUnbounded(each));
+}
+
+/** The closure `made` makes, where it makes one whose summary is known (`closureCalledBy`). */
+function closureMadeFor(
+  closureSummary: (closure: FlowFunction) => Summary | undefined,
+  made: Operation | undefined,
+): { readonly summary: Summary; readonly captured: readonly ValueId[] } | undefined {
+  if (made?.op !== 'make' || made.made.kind !== 'closure') {
+    return undefined;
+  }
+  const summary = closureSummary(made.made.function);
+  return summary === undefined ? undefined : { summary, captured: made.parts };
 }
 
 /** The element `call` reads (`CopyFlow.elementReadBy`). */
@@ -219,7 +247,10 @@ function elementRead(
   ) {
     return undefined;
   }
-  const [containerType, keyType] = [flow.values[container.value]?.type, flow.values[key.value]?.type];
+  const [containerType, keyType] = [
+    flow.values[container.value]?.type,
+    flow.values[key.value]?.type,
+  ];
   return containerType !== undefined &&
     keyType !== undefined &&
     elementSlotOf(checker, containerType, keyType) !== undefined

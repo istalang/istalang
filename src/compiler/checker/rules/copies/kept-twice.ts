@@ -41,14 +41,15 @@ import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { heldInResult, type KeptIn, type KeptValue, keptValuesOf } from './keeps.ts';
 import {
+  isPlaceOf,
   type Named,
-  type NameStep,
   nameKey,
   namesClash,
   namesGivenBy,
-  placeSteps,
   somePartOf,
   startsWith,
+  type WrittenPart,
+  writtenPartOf,
 } from './kept-names.ts';
 
 /** The uses of a value kept a second time in one holder (the banner). */
@@ -102,7 +103,10 @@ interface Known {
   readonly held: Map<string, Map<string, Named>>;
   /** By variable, the writes that may have given the value it holds now. */
   readonly written: Map<ValueId, Set<string>>;
-  /** By temporary, what it names: a variable's value or a part of one, as read where it was given. */
+  /**
+   * By value, what it names beside itself, as read where it was given: a temporary the variable's
+   * value or the part it read, a variable the value it was written whole from.
+   */
   readonly named: Map<ValueId, Map<string, Named>>;
 }
 
@@ -125,22 +129,45 @@ function joined(states: readonly Known[]): Known {
 
 /** How much `known` holds, which only grows where paths meet. */
 function countOf({ held, written, named }: Known): number {
-  const sizes = [...held.values(), ...written.values(), ...named.values()].map(
-    (each) => each.size,
-  );
+  const sizes = [...held.values(), ...written.values(), ...named.values()].map((each) => each.size);
   return sizes.reduce((count, size) => count + size, 0);
 }
 
-/** What `value` names now: a variable its own value, a temporary what it was given as. */
+/**
+ * What `value` names now: a variable its own value, and whatever value it was written whole from
+ * names; a temporary what it was given as.
+ */
 function namedBy({ copy }: Reading, known: Known, value: ValueId): readonly Named[] {
+  const given = [...(known.named.get(value)?.values() ?? [])];
   return copy.flow.values[value]?.kind === 'variable'
-    ? [...(known.written.get(value) ?? ['entry'])].map((written) => ({
-        variable: value,
-        written,
-        path: [],
-        keyedBy: [],
-      }))
-    : [...(known.named.get(value)?.values() ?? [])];
+    ? [
+        ...[...(known.written.get(value) ?? ['entry'])].map((written) => ({
+          variable: value,
+          written,
+          path: [],
+          keyedBy: [],
+          type: copy.flow.values[value]?.type,
+        })),
+        ...given,
+      ]
+    : given;
+}
+
+const byKey = (names: readonly Named[]) => new Map(names.map((each) => [nameKey(each), each]));
+
+/** What a value written whole from `from` is given: what `from` names and what it holds. */
+function takenFrom(
+  reading: Reading,
+  known: Known,
+  from: ValueId,
+): { readonly names: readonly Named[]; readonly held: readonly Named[] } {
+  if (reading.copy.fromClone(from) || !reading.copy.mayHoldNodes(from)) {
+    return { names: [], held: [] };
+  }
+  return {
+    names: namedBy(reading, known, from),
+    held: [...(known.held.get(`value:${from}`)?.values() ?? [])],
+  };
 }
 
 /**
@@ -151,24 +178,21 @@ function heldBy(reading: Reading, known: Known, value: ValueId): readonly Named[
   if (reading.copy.fromClone(value) || !reading.copy.mayHoldNodes(value)) {
     return [];
   }
-  return [
-    ...namedBy(reading, known, value),
-    ...(known.held.get(`value:${value}`)?.values() ?? []),
-  ];
+  return [...namedBy(reading, known, value), ...(known.held.get(`value:${value}`)?.values() ?? [])];
 }
 
 /**
  * What the items of `value`, a collection, may hold: what was kept in it, and of what it names
- * some part, an item being one.
+ * some part, an item being one, where an item may hold a node.
  */
 function itemsOf(reading: Reading, known: Known, value: ValueId): readonly Named[] {
   if (reading.copy.fromClone(value) || !reading.copy.mayHoldNodes(value)) {
     return [];
   }
-  return [
-    ...namedBy(reading, known, value).map(somePartOf),
-    ...(known.held.get(`value:${value}`)?.values() ?? []),
-  ];
+  const parts = reading.copy.itemsMayHoldNodes(value)
+    ? namedBy(reading, known, value).map(somePartOf)
+    : [];
+  return [...parts, ...(known.held.get(`value:${value}`)?.values() ?? [])];
 }
 
 /**
@@ -199,25 +223,24 @@ function keptAfter(
   );
   const whole = wholeWriteOf(operation);
   // Read before the value written whole is forgotten: it may be given what it held itself.
-  const taken = whole === undefined ? undefined : heldBy(reading, known, whole.from);
+  const taken = whole === undefined ? undefined : takenFrom(reading, known, whole.from);
   const into = whole?.into ?? ('into' in operation ? operation.into : undefined);
   // A collection built in steps is a part of its own next step, and stays the value it was.
   if (into !== undefined && !puts.some(({ value }) => value === into)) {
     writtenWhole(copy, known, into, operation);
   }
   if (into !== undefined && copy.flow.values[into]?.kind === 'temporary') {
-    known.named.set(into, new Map(names.map((each) => [nameKey(each), each])));
+    known.named.set(into, byKey(names));
   }
   if (whole !== undefined && taken !== undefined) {
-    hold(known, `value:${whole.into}`, taken);
+    // The value written is the one read: it names what that named, and holds what that held.
+    known.named.set(whole.into, byKey(taken.names));
+    hold(known, `value:${whole.into}`, taken.held);
     return;
   }
   // What a write puts into a part ends what was read out of that part, and is no second keep of
   // the part it replaces.
-  const written =
-    operation.op === 'write'
-      ? { root: operation.place.root, path: placeSteps(reading, operation.place) }
-      : undefined;
+  const written = writtenPartOf(reading, operation);
   if (written !== undefined) {
     forgetUnder(known, written);
   }
@@ -230,12 +253,6 @@ function keptAfter(
       forget(known, value);
     }
   }
-}
-
-/** A part of a variable's value a write writes: the variable and the steps into it. */
-interface WrittenPart {
-  readonly root: ValueId;
-  readonly path: readonly NameStep[];
 }
 
 /**
@@ -273,7 +290,8 @@ function putEach(
       const site = copy.siteOf(value);
       const twice = bringing.some(
         (each) =>
-          holder === `value:${each.variable}` || held.some((other) => namesClash(other, each)),
+          (each.path.length > 0 && holder === `value:${each.variable}`) ||
+          held.some((other) => namesClash(other, each, copy.mayShare)),
       );
       if (site !== undefined && twice) {
         report?.(site);
@@ -281,16 +299,6 @@ function putEach(
       hold(known, holder, bringing);
     }
   }
-}
-
-/** Whether `named` is the part `written` writes: the value there before, which the write replaces. */
-function isPlaceOf(named: Named, written: WrittenPart | undefined): boolean {
-  return (
-    written !== undefined &&
-    named.variable === written.root &&
-    named.path.length === written.path.length &&
-    startsWith(named.path, written.path)
-  );
 }
 
 /** Notes that `holder` holds what `bringing` brings. */
@@ -329,6 +337,7 @@ function writtenWhole(copy: CopyFlow, known: Known, value: ValueId, operation: O
  */
 function forget({ held, named }: Known, value: ValueId): void {
   held.delete(`value:${value}`);
+  named.delete(value);
   for (const values of [...held.values(), ...named.values()]) {
     for (const [key, { variable, keyedBy }] of values) {
       if (variable === value || keyedBy.includes(value)) {
@@ -341,8 +350,8 @@ function forget({ held, named }: Known, value: ValueId): void {
 /** Forgets that anything holds what was read out of the part `written` writes. */
 function forgetUnder({ held, named }: Known, { root, path }: WrittenPart): void {
   for (const values of [...held.values(), ...named.values()]) {
-    for (const [key, named] of values) {
-      if (named.variable === root && path.length > 0 && startsWith(named.path, path)) {
+    for (const [key, each] of values) {
+      if (each.variable === root && path.length > 0 && startsWith(each.path, path)) {
         values.delete(key);
       }
     }

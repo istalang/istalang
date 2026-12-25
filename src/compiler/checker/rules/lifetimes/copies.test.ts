@@ -233,7 +233,7 @@ ista async fn later(b: Box, other: Future<Unit, Ista>) -> Order:
   await other
   b->items = []
   first`;
-    expect(copiesOf(main, 'kept')).toEqual(['result reachedBy b', 'writes b Box']);
+    expect(copiesOf(main, 'kept')).toEqual(['result reachedBy b, of its state', 'writes b Box']);
     expect(copiesOf(main, 'later')).toContain('gives shares b');
   });
 

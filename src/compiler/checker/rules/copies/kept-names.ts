@@ -12,7 +12,11 @@
  *   value itself.
  * - **Two names clash** where one may be the other or hold it: of one variable's value, with paths
  *   that agree as far as both go; a whole and its part do, two fields don't. Elements clash unless
- *   both keys are constants that differ; `some` part clashes with any.
+ *   both keys are constants that differ; `some` part clashes with any. Only values whose types may
+ *   share a node do (`Named.type`): `some` part a getter gave, an `Sql`, is none of its `Array`s.
+ * - **A write names its place** the same way (`writtenPartOf`): what was read out of the part it
+ *   writes is forgotten, and writing a part back where it lies, changed or whole (`g[0].x = 2`
+ *   through a type's `op_setIndex`), keeps nothing beside itself (`isPlaceOf`).
  * - **A key read out of a variable** names its element only while the variable holds that value:
  *   written again, the names keyed by it are forgotten, as a variable's own value is, so a loop
  *   keeping `rows[i]` each pass keeps an element of its own each time (`Named.keyedBy`). An item a
@@ -20,10 +24,12 @@
  *
  * Rejected: naming what a call gives by its summary's input paths. A summary relates a result to a
  * whole input, never to the part it read (`fn xsOf(s: S): s.xs` "aliases s"), so every such result
- * is `some` part; a result aliasing its argument is taken as holding it whole (`heldInResult`).
+ * is `some` part, the whole it may be among them.
  */
 
+import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Operation, OperationOf, Part, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { Type } from '../../types/type/index.ts';
 import { sourcesOf } from '../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
@@ -31,8 +37,9 @@ import type { CopyFlow } from './flow-facts.ts';
 /** A step from a value to a part of it (the banner). */
 export type NameStep =
   | { readonly kind: 'part'; readonly key: string }
-  | { readonly kind: 'element'; readonly constant: string | undefined }
-  | { readonly kind: 'some' };
+  | { readonly kind: 'element'; readonly constant: string | undefined; readonly key: ValueId }
+  /** `key`: the key a type's own `op_index` was called with, which its write back names again. */
+  | { readonly kind: 'some'; readonly key?: ValueId };
 
 /** A variable's value as the write `written` gave it, or the part of it `path` leads to. */
 export interface Named {
@@ -41,6 +48,8 @@ export interface Named {
   readonly path: readonly NameStep[];
   /** The variables whose values the path's keys were computed from (the banner). */
   readonly keyedBy: readonly ValueId[];
+  /** The type of the value named, where checking recorded one. */
+  readonly type: Type | undefined;
 }
 
 /** What tells two names of exactly one value apart. */
@@ -60,8 +69,15 @@ function stepKey(step: NameStep): string {
 }
 
 /** Whether `first` and `second` may name one value, or one a value the other holds (the banner). */
-export function namesClash(first: Named, second: Named): boolean {
+export function namesClash(
+  first: Named,
+  second: Named,
+  mayShare: (first: Type, second: Type) => boolean,
+): boolean {
   if (first.variable !== second.variable || first.written !== second.written) {
+    return false;
+  }
+  if (first.type !== undefined && second.type !== undefined && !mayShare(first.type, second.type)) {
     return false;
   }
   const shared = Math.min(first.path.length, second.path.length);
@@ -108,14 +124,21 @@ export function startsWith(path: readonly NameStep[], prefix: readonly NameStep[
 
 /** Some part of what `named` names, never said which: an item of a collection spread. */
 export function somePartOf(named: Named): Named {
-  return stepped(named, { kind: 'some' });
+  return stepped(named, { kind: 'some' }, undefined);
 }
 
-/** A path with `step` after it; unchanged past `some`, which names every part below. */
-function stepped(named: Named, step: NameStep, keyedBy: readonly ValueId[] = []): Named {
-  return named.path.at(-1)?.kind === 'some'
-    ? named
-    : { ...named, path: [...named.path, step], keyedBy: [...named.keyedBy, ...keyedBy] };
+/**
+ * The part of what `named` names that `step` leads to, of `type`; past `some`, which names every
+ * part below, the path stays.
+ */
+function stepped(
+  named: Named,
+  step: NameStep,
+  type: Type | undefined,
+  keyedBy: readonly ValueId[] = [],
+): Named {
+  const path = named.path.at(-1)?.kind === 'some' ? named.path : [...named.path, step];
+  return { ...named, path, type, keyedBy: [...named.keyedBy, ...keyedBy] };
 }
 
 /** What naming reads: the flow, and what its calls do. */
@@ -129,8 +152,37 @@ interface Naming extends Reading {
   readonly namesOf: (value: ValueId) => readonly Named[];
 }
 
+/** A part of a variable's value a write writes: the variable and the steps into it. */
+export interface WrittenPart {
+  readonly root: ValueId;
+  readonly path: readonly NameStep[];
+}
+
+/**
+ * The part `operation` writes, where it writes one: a write at a place, or the `op_setIndex` call
+ * writing an element back, at its place's element of that key.
+ */
+export function writtenPartOf(reading: Reading, operation: Operation): WrittenPart | undefined {
+  if (operation.op === 'write') {
+    return { root: operation.place.root, path: placeSteps(reading, operation.place) };
+  }
+  const [container, key] = operation.op === 'call' ? operation.arguments : [];
+  if (
+    operation.op !== 'call' ||
+    operation.role !== 'write' ||
+    container?.kind !== 'place' ||
+    key?.kind !== 'value'
+  ) {
+    return undefined;
+  }
+  return {
+    root: container.place.root,
+    path: [...placeSteps(reading, container.place), keyOf(reading, key.value).step],
+  };
+}
+
 /** The steps `place` takes into its root: `some` from the first part nothing names. */
-export function placeSteps(reading: Reading, place: Place): readonly NameStep[] {
+function placeSteps(reading: Reading, place: Place): readonly NameStep[] {
   const steps: NameStep[] = [];
   for (const { part } of place.path) {
     const step = stepOf(reading, part);
@@ -142,6 +194,29 @@ export function placeSteps(reading: Reading, place: Place): readonly NameStep[] 
     }
   }
   return steps;
+}
+
+/** Whether `named` is the part `written` writes: the value there before, which the write replaces. */
+export function isPlaceOf(named: Named, written: WrittenPart | undefined): boolean {
+  return (
+    written !== undefined &&
+    named.variable === written.root &&
+    named.path.length === written.path.length &&
+    written.path.every((step, index) => isSameStep(step, named.path[index]))
+  );
+}
+
+/** Whether two steps surely lead to one part: alike, or read and written by one key. */
+function isSameStep(step: NameStep, other: NameStep | undefined): boolean {
+  if (other === undefined || step.kind === 'part' || other.kind === 'part') {
+    return step.kind === 'part' && other?.kind === 'part' && step.key === other.key;
+  }
+  const sameConstant =
+    step.kind === 'element' &&
+    other.kind === 'element' &&
+    step.constant !== undefined &&
+    step.constant === other.constant;
+  return sameConstant || (step.key !== undefined && step.key === other.key);
 }
 
 /**
@@ -156,9 +231,10 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
     case 'read': {
       const step = stepOf(naming, operation.part);
       const whole = naming.namesOf(operation.from);
+      const type = naming.copy.flow.values[operation.into]?.type;
       return step === undefined
         ? whole
-        : whole.map((named) => stepped(named, step.step, step.keyedBy));
+        : whole.map((named) => stepped(named, step.step, type, step.keyedBy));
     }
     case 'call':
       return namesOfResult(naming, operation);
@@ -167,14 +243,22 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
   }
 }
 
-/** What a call's result names: an element of its container, or some part of what reaches it. */
+/**
+ * What a call's result names: an element of its container, or some part of an argument it is, is
+ * a part of, or is reached by.
+ */
 function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Named[] {
   const { copy, summaryAt } = naming;
+  const type = copy.flow.values[call.into]?.type;
   const element = copy.elementReadBy(call);
   if (element !== undefined) {
     const key = keyOf(naming, element.key);
-    return naming.namesOf(element.of).map((named) => stepped(named, key.step, key.keyedBy));
+    return naming.namesOf(element.of).map((named) => stepped(named, key.step, type, key.keyedBy));
   }
+  // What a type's own `op_index` gives is some part, read by its key.
+  const [, indexKey] = isIndexCall(call) ? call.arguments : [];
+  const some: NameStep =
+    indexKey?.kind === 'value' ? { kind: 'some', key: indexKey.value } : { kind: 'some' };
   // Which part of an argument a result is, its other arguments may decide: `byId(table, id)`.
   const others = (argument: ValueId) =>
     call.arguments.flatMap((each) =>
@@ -185,11 +269,16 @@ function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Name
     return source.kind === 'result' &&
       argument !== undefined &&
       source.input.kind === 'parameter' &&
-      source.relation === 'reachedBy' &&
+      (source.relation === 'reachedBy' || source.relation === 'aliases') &&
       !source.items
-      ? naming.namesOf(argument).map((named) => stepped(named, { kind: 'some' }, others(argument)))
+      ? naming.namesOf(argument).map((named) => stepped(named, some, type, others(argument)))
       : [];
   });
+}
+
+/** Whether `call` is an `op_index` call the language made for an index expression. */
+function isIndexCall(call: OperationOf<'call'>): boolean {
+  return call.site.kind === 'Index' && call.call.function.name.text === operatorFunctions.index;
 }
 
 /** The step a part read takes, with the variables its key reads; none for a narrowing. */
@@ -246,11 +335,15 @@ function keyOf(
           typeof each === 'bigint' ? `${each}n` : each,
         )
       : undefined;
-  return { step: { kind: 'element', constant }, keyedBy: variablesOf(copy, key) };
+  return { step: { kind: 'element', constant, key }, keyedBy: variablesOf(copy, key) };
 }
 
 /** The variables `value` was computed from, through the temporaries between. */
-function variablesOf(copy: CopyFlow, value: ValueId, seen = new Set<ValueId>()): readonly ValueId[] {
+function variablesOf(
+  copy: CopyFlow,
+  value: ValueId,
+  seen = new Set<ValueId>(),
+): readonly ValueId[] {
   if (seen.has(value)) {
     return [];
   }

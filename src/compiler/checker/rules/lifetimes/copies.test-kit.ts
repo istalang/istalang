@@ -88,7 +88,10 @@ function valueLines(
   input: (each: Input) => string,
 ): readonly string[] {
   return [
-    ...value.relations.map(({ input: each, relation }) => `${label} ${relation} ${input(each)}`),
+    ...value.relations.map(
+      ({ input: each, relation, ofState }) =>
+        `${label} ${relation} ${input(each)}${ofState ? ', of its state' : ''}`,
+    ),
     ...[...(value.parts ?? [])].flatMap(([key, part]) => valueLines(`${label}${key}`, part, input)),
   ];
 }

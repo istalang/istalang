@@ -233,17 +233,14 @@ function resultsOf(
     for (const slot of slots) {
       const node = analysis.inputNodeOf(slot);
       const given = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
-      const relations = [
-        ...resultRelations(state, value, node).map(
-          (relation) => [isAsync ? gives : result, relation] as const,
-        ),
-        ...given.flatMap((each) =>
-          givenRelations(state, each, node).map((relation) => [gives, relation] as const),
-        ),
-      ];
-      for (const [into, relation] of relations) {
+      const own = isAsync ? gives : result;
+      for (const relation of resultRelations(state, value, node)) {
+        const toInput = readOfState(state, value, { input: slot.input, relation });
+        own.set(relationKey(toInput), toInput);
+      }
+      for (const relation of given.flatMap((each) => givenRelations(state, each, node))) {
         const toInput = { input: slot.input, relation };
-        into.set(relationKey(toInput), toInput);
+        gives.set(relationKey(toInput), toInput);
       }
     }
   }
@@ -262,6 +259,17 @@ function resultsOf(
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
   };
+}
+
+/**
+ * `relation`, of the returned `value`, marked as a read of state (`ResultRelation.ofState`) where
+ * the value shares a node with state and the input reaches it: it was read out of that input's
+ * state, behind a handle it is or holds.
+ */
+function readOfState(state: FlowState, value: ValueId, relation: ResultRelation): ResultRelation {
+  return relation.relation === 'reachedBy' && state.stateShares.has(value)
+    ? { ...relation, ofState: true }
+    : relation;
 }
 
 /** What the returned value's parts apart and items say beyond its relations (`GivenValue`). */

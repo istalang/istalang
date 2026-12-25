@@ -339,7 +339,10 @@ function readsState(
   });
 }
 
-/** Whether a call's result holds state by `source`: behind an input's handle, or an argument that does. */
+/**
+ * Whether a call's result holds state by `source`: behind an input's handle, read out of state its
+ * callee found behind one the input holds (`ResultRelation.ofState`), or an argument that does.
+ */
 function resultReadsState(
   nodes: { readonly typeOf: (node: NodeId) => Type | undefined },
   source: ResultSource,
@@ -349,7 +352,7 @@ function resultReadsState(
   if (source.items || source.relation === 'movedFrom' || source.relation === 'shares') {
     return false;
   }
-  if (source.behind) {
+  if (source.behind || source.ofState) {
     return true;
   }
   const { argument, relation } = source;

@@ -14,9 +14,10 @@
  *   variables the closure captured. One nobody knows keeps what it takes `esc`, its type's claim,
  *   in any place it is passed by `&`: where else, nobody sees.
  * - A value from `clone` is a holder of its own, so keeping one keeps no second holder.
- * - **A call's result holding an argument** (`[r]` of `wrap(r)`, `x` of `id(x)`) is no keep of
- *   these: blame and the grain read it off `sourcesOf` themselves. A value kept twice reads it here
- *   (`heldInResult`), the result being one more holder a value is put in.
+ * - **A call's result holding an argument** (`[r]` of `wrap(r)`) is no keep of these: blame and
+ *   the grain read it off `sourcesOf` themselves. A value kept twice reads it here
+ *   (`heldInResult`), the result being one more holder a value is put in; a result that is its
+ *   argument or a part of it (`x` of `id(x)`) is named as one (kept-names.ts).
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -70,7 +71,7 @@ export function heldInResult(
     source.kind === 'result' &&
     source.argument !== undefined &&
     source.input.kind === 'parameter' &&
-    (source.relation === 'reaches' || source.relation === 'aliases')
+    source.relation === 'reaches'
       ? [{ value: source.argument, into }]
       : [],
   );
@@ -120,7 +121,7 @@ function callKeeps(
   const summary = call.call.kind === 'function' ? summaryAt(call.call) : undefined;
   return summary === undefined
     ? []
-    : keptAs(copy, call, { summary, rootOf: (input) => argumentRootOf(copy, call, input) });
+    : keptAs(call, { summary, rootOf: (input) => argumentRootOf(copy, call, input) });
 }
 
 /** What a call of a function value keeps of its arguments (the banner). */
@@ -128,7 +129,7 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
   const closure = copy.closureCalledBy(call);
   if (closure !== undefined) {
     const { summary, captured } = closure;
-    return keptAs(copy, call, {
+    return keptAs(call, {
       summary,
       rootOf: (input) => argumentRootOf(copy, call, input) ?? capturedRootOf(copy, captured, input),
     });
@@ -145,7 +146,6 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
 
 /** What `call` keeps of its arguments as `summary` says, each in the holders `rootOf` finds. */
 function keptAs(
-  copy: CopyFlow,
   call: Calling,
   reading: { readonly summary: Summary; readonly rootOf: RootOf },
 ): readonly KeptValue[] {
@@ -216,7 +216,10 @@ function holdersKeptIn(
   }: { readonly summary: Summary; readonly parameter: number; readonly rootOf: RootOf },
 ): readonly KeptIn[] {
   const into = new Map<string, KeptIn>();
-  const effects = summary.effects.filter(({ to }) => ownParameterOf(to) === parameter);
+  // What a callee keeps of a parameter in that same parameter is no keep beside it.
+  const effects = summary.effects.filter(
+    ({ to, from }) => ownParameterOf(to) === parameter && rootParameterOf(from) !== parameter,
+  );
   for (const { from } of effects) {
     const parameterRoot = rootParameterOf(from);
     const root = rootIn(from);

@@ -40,6 +40,12 @@ type Landing = 'in' | 'behind';
 export interface ResultRelation {
   readonly input: Input;
   readonly relation: 'reaches' | 'reachedBy' | 'aliases' | 'shares' | 'movedFrom';
+  /**
+   * Whether the value reached was read out of state: behind a handle the input is or holds, at any
+   * depth, which a caller holding the result holds beside that state (proposal 25B, rule 2). An
+   * input's type can't say it: a struct of a handle and an array gives its array's items too.
+   */
+  readonly ofState?: true;
 }
 
 /**
@@ -143,7 +149,7 @@ export const effectKey = (effect: Effect) =>
   `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside} ${effect.lands} ${effect.byTypes}`;
 /** The identity of a result's relation to an input. */
 export const relationKey = (relation: ResultRelation) =>
-  `${exactInputKey(relation.input)} ${relation.relation}`;
+  `${exactInputKey(relation.input)} ${relation.relation}${relation.ofState ? ' ofState' : ''}`;
 /** What two requirements alike but for the type of what is written share. */
 export const requirementPlaceKey = (requirement: Requirement) =>
   [

@@ -19,6 +19,8 @@ shared struct Kept { rows: Array<Array<Int>> = [], last: Array<Int> = [] }
 fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]
 fn firstOf(rows: Array<Array<Int>>) -> Array<Int>: rows[0]
 fn addTo(g: &Array<Array<Int>>, esc x: Array<Int>): g.push(x)
+fn runKeep(keep: fn(&Array<Array<Int>>, esc Array<Int>) -> Unit, g: &Array<Array<Int>>, esc x: Array<Int>):
+  keep(&g, x)
 `;
 
 /** The second keep refused (5232), and any of the copy demands (5230, 5231, 5232). */
@@ -213,18 +215,41 @@ describe('a part of a value kept twice in one holder, written through after', ()
   });
 });
 
-describe('a value kept twice in one holder by a function value', () => {
-  // The second keep is made by a call of a local function value taking the holder by \`&\`: clean
-  // today, and its write fails in a test build (todo-backlog P1's QA report).
-  const body =
-    'const row = [0]\nconst keep = fn(g: &Array<Array<Int>>, esc r: Array<Int>): g.push(r)\nlet grid = [row]\nkeep(&grid, row)\ngrid[0].push(1)';
+/** By the function value making the second keep of `row`, which `second` writes. */
+const byFunctionValues: readonly (readonly [string, Keeping])[] = [
+  [
+    'a closure taking the holder by &',
+    (second) =>
+      `const keep = fn(g: &Array<Array<Int>>, esc r: Array<Int>): g.push(r)\nlet grid = [row]\nkeep(&grid, ${second})\ngrid[0].push(1)`,
+  ],
+  [
+    'a closure keeping in a variable it captured',
+    (second) =>
+      `let grid = [row]\nconst keep = fn(esc r: Array<Int>): grid.push(r)\nkeep(${second})\ngrid[0].push(1)`,
+  ],
+  [
+    'a local function taking the holder by &',
+    (second) =>
+      `fn keep(g: &Array<Array<Int>>, esc r: Array<Int>): g.push(r)\nlet grid = [row]\nkeep(&grid, ${second})\ngrid[0].push(1)`,
+  ],
+  [
+    'a function value nobody knows, taking the holder by & and the value esc',
+    (second) => `let grid = [row]\nrunKeep(addTo, &grid, ${second})\ngrid[0].push(1)`,
+  ],
+];
 
-  it.fails('is refused at the second keep', () => {
-    expect(() => testDefinitionOf(running(body))).toThrow(anyDemand);
+describe('a value kept twice in one holder by a function value, written through after', () => {
+  it.each(byFunctionValues)('is refused at the second keep: %s', (_, keeping) => {
+    expect(() => testDefinitionOf(running(`const row = [0]\n${keeping('row')}`))).toThrow(
+      anyDemand,
+    );
   });
 
-  it('fails its write in a test build, no clone written', async () => {
-    const [outcome] = outcomesOf(await reportsOfDefinition(testDefinitionOf(running(body))));
-    expect(outcome).toContain('A write copied an array another holder shares');
-  });
+  it.each(byFunctionValues)(
+    'runs in a test build once the second keep is a clone: %s',
+    async (_, keeping) => {
+      const built = testDefinitionOf(running(`const row = [0]\n${keeping('clone(row)')}`));
+      expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
+    },
+  );
 });
