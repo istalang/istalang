@@ -72,10 +72,7 @@ export function writeByCall(context: BodyContext, node: Assignment, element: End
     });
   });
   runsAtOnce(context, context.calls.of(node), node.span);
-  const [type] = element.types;
-  if (type !== undefined) {
-    context.narrowing.assigned(element.node, { type }, type);
-  }
+  context.narrowing.changedWithin(element.node);
 }
 
 /** A part of a value going to an element: its type, the expression giving it, if one, and where. */
