@@ -31,3 +31,24 @@ tags: [todo-backlog, debts]
   `-> Unit`. §6.4 calls that body an expression, §11.1's list of value positions doesn't name it:
   the spec should say which it is.
   Paid in P9: it is the lambda's one statement, as a declared function's one-line body is; §11.1 says so.
+
+## Found in P12
+
+- [ ] **Lowering has no guard against an endless instantiation.** The expansion graph is the only
+  thing stopping one, so any way a witness is chosen that the graph has no edge for is a stack
+  overflow after 12-16 s, in a build and, through a constant's call, in `check` (P2's and P12's QA,
+  both). P12 kept the fix in the graph (expansion/functions.ts, "Rejected"): a check lowers nothing.
+  A limit in lowering reporting an internal error instead of overflowing is a separate net; the
+  lead decides whether this task builds it.
+- [ ] **A keyed write's conversions are derived twice.** `KeyedFieldFit.fields` (read by `madeFits`)
+  and the `isKeyedFit` branch of `conversionsOf` (types/fitting/any-conversions.ts, read by the
+  lifetimes' copies), which relates the value to each member of the place again. `conversionsOf`
+  could read `fit.fields` and drop the branch, once the two are shown to agree (P12 review, nit).
+- [ ] **`writtenFits` repeats one filter** (`step === 'misfit' || isExact(step.fit) ? [] : [step]`)
+  on its two branches (constructs/statements/assignments.ts): one local helper (P12 review, nit).
+- [ ] **`expansion/` and `used-code/` import each other's folder** (`run-code.ts` reads
+  `used-code/names-read.ts`, `used-code/index.ts` reads `expansion/run-code.ts`): no file cycle;
+  `names-read.ts` would sit better beneath both (P12 review, nit).
+- [ ] **`isTopConstant` sits in `rules/flow/function-code.ts`, its type in `syntax/items.ts`.** The
+  cohesion check refuses the guard in `syntax/` while every user is in the checker; a user outside
+  it (lowering's `globalOf`, the editor's `entity-items.ts`) would let it move (P12 review, nit).
