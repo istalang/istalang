@@ -10,6 +10,7 @@
  * - **A holder is a value of the flow,** whatever made it: the root a call keeps an argument in or
  *   a write writes into, a value made of parts, a call's result holding an argument, and the value
  *   a copy or a whole write gives all that its source holds.
+ * - **A collection spread** puts in the items it holds, not itself: `[...xs]` holds no `xs`.
  * - **What a value holds** is its variable's value, where it is one, and what was kept in it. So a
  *   holder kept in another brings its keeps: `let grid = [row]` then `grid.push(row)`, and
  *   `grid.push(inner)` of an `inner` made of `row`, keep `row` twice in `grid`.
@@ -125,6 +126,12 @@ function heldBy(copy: CopyFlow, known: Known, value: ValueId): readonly Held[] {
   return [...own, ...(known.held.get(`value:${value}`)?.values() ?? [])];
 }
 
+/** What the items of `value`, a collection, may hold: what it holds but its own variable's value. */
+function itemsOf(copy: CopyFlow, known: Known, value: ValueId): readonly Held[] {
+  const own = copy.sourceOf(value) ?? value;
+  return heldBy(copy, known, value).filter(({ variable }) => variable !== own);
+}
+
 /**
  * Updates `known` before `operation` to after it, `puts` being the values it puts into holders: a
  * value a holder already holds is kept twice, reported at the use putting it there. What its
@@ -177,7 +184,7 @@ function putEach(
 ): void {
   // One use put in several holders that are one here, two handles' state, is kept there once.
   const once = new Set<string>();
-  for (const { value, into } of puts) {
+  for (const { value, into, spread } of puts) {
     const holder = holderKey(into);
     const use = `${holder} ${value}`;
     // No keep of a value in itself, or in the variable it is read out of: a call may keep what it
@@ -186,7 +193,7 @@ function putEach(
       holder === `value:${value}` || holder === `value:${String(copy.sourceOf(value))}`;
     if (holder !== undefined && !itself && !once.has(use)) {
       once.add(use);
-      const bringing = heldBy(copy, known, value);
+      const bringing = spread ? itemsOf(copy, known, value) : heldBy(copy, known, value);
       const held = known.held.get(holder);
       const site = copy.siteOf(value);
       if (site !== undefined && bringing.some((each) => held?.has(heldKey(each)))) {
