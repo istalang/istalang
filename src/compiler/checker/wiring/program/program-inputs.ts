@@ -55,13 +55,16 @@ export function programInputs(
   program: Program,
   bindings: Bindings,
 ): ProgramInputs {
+  // A module an earlier program had may be gone: what was read of it answers no more.
+  const isThere = (module: ModuleId) => program.modules.has(module);
   return {
     ...packageInputs(entries, program),
-    ...treeInputs(entries, program),
+    ...treeInputs(entries, program, isThere),
     stdLiterals: entries.input({ name: 'std literal operations', read: () => program.stdLiterals }),
     itemsOf: entries.input({
       name: 'items of',
       read: (module: ModuleId) => programModule(program, module).tree.root.items,
+      isThere,
       equal: sameItems(),
     }),
     modules: entries.input({
@@ -102,6 +105,7 @@ export function programInputs(
 function treeInputs(
   entries: Entries<CheckerNote>,
   program: Program,
+  isThere: (module: ModuleId) => boolean,
 ): Pick<
   ProgramInputs,
   'treeOf' | 'unloadedImportsIn' | 'hasImplementation' | 'bodyOf' | 'holdersOf'
@@ -110,6 +114,7 @@ function treeInputs(
     treeOf: entries.input({
       name: 'tree of',
       read: (module: ModuleId) => programModule(program, module).tree,
+      isThere,
     }),
     unloadedImportsIn: entries.input({
       name: 'unloaded imports in',
@@ -117,17 +122,20 @@ function treeInputs(
         programModule(program, module)
           .diagnostics.filter(isError)
           .map(({ span }) => span.start),
+      isThere,
       equal: sameItems(),
     }),
     hasImplementation: entries.input({
       name: 'function implementation presence',
       read: (module: ModuleId, declaration: FunctionDeclaration) =>
         declaration.isExtern || programModule(program, module).tree.bodies.has(declaration),
+      isThere,
     }),
     bodyOf: entries.input({
       name: 'body of',
       read: (module: ModuleId, declaration: FunctionDeclaration) =>
         bodyOf(programModule(program, module).tree, declaration),
+      isThere,
     }),
     holdersOf: entries.input({
       name: 'holders of',
@@ -135,6 +143,7 @@ function treeInputs(
         const path = ancestorsOf(programModule(program, module).tree, node);
         return path.at(-1)?.kind === 'Module' ? path.slice(0, -1) : [];
       },
+      isThere,
       equal: sameItems(),
     }),
   };

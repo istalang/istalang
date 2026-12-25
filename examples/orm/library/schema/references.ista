@@ -1,0 +1,34 @@
+# Whether a reference can hold among some tables: what a `Schema` refuses, what a migration must leave whole, and what
+# Postgres, which takes a reference only to a column already there and unique, is given one for.
+
+from './shapes' import columnNamed, Reference, TableColumn, TableShape
+
+struct HeldReference:
+  """A reference that can hold: the column `column` of `table`, to `to`."""
+  table: String
+  column: String
+  to: Reference
+
+fn heldReferences(tables: Array<TableShape>) -> Array<HeldReference>:
+  """The references of `tables` that can hold among them."""
+  tables.flatMap(fn table: [
+    for each in table.columns if each.references is Reference as to and
+      unheld(each, to, tables) == none: HeldReference{
+      table: table.name
+      column: each.column.name
+      to
+    }
+  ])
+
+fn unheld(from: TableColumn, to: Reference, tables: Array<TableShape>) -> String?:
+  """Why `from` can't refer to `to` among `tables`; `none` where it can."""
+  match tables.find { it.name == to.table }:
+    case None: "a table that isn't there"
+    case found:
+      match found.columnNamed(to.column):
+        case None: "a column that isn't there"
+        case target if target.column.type != from.column.type:
+          "which holds another type"
+        case _ if [to.column] not in [found.primaryKey, ...found.indexes.filter { it.unique }.map { it.columns }]:
+          "which is neither a primary key nor @Unique"
+        case _: none

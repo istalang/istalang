@@ -8,11 +8,21 @@ from '../sql/errors' import DbError
 from '../sql/fragments' import Sql
 from '../sql/rendering' import rendered, Statement
 from './externs' import * as externs, Answer, Session
+from './database' import Database
 
 struct Connection:
   """A session and what is said on it. It begins no transaction, so without one each statement stands alone."""
   session: Session
   dialect: Dialect
+
+live async fn Connection.open(db: Database) -> Result<Connection, DbError>:
+  """A connection to `db` of its own."""
+  Ok(
+    Connection{
+      session: (await externs.connect(db.name))?
+      dialect: db.dialect
+    }
+  )
 
 struct Performed<R> { rows: Array<R>, changed: Int }
 

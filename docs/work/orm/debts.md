@@ -28,3 +28,4 @@ status: active
   fn plain() -> Int: use(made(by: same fn i: struct{x: i}, columns: same fn by: struct{y: by.x}))
   fn r1() -> Int: made(by: same fn i: struct{x: i}, columns: same fn by: struct{y: by.x}).use()
   ```
+- [x] Paid on the task branch. Found in P5a: `src/compiler/checker/constructs/declarations/constants/checked-clean.ts` runs `checkNoted` twice for each body a constant's call reaches, and each walks every note reached again: checking `examples/orm/library` takes 7.0 s, 5.4 s without it. A set of walked entries shared by one constant's calls (`unwalkedNotes`) would do.

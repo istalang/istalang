@@ -653,8 +653,6 @@
       "src/compiler/parser/cursor/regions.ts=12",
       // Lines of a text by offset: where one starts, ends, is indented to, and what a map of them answers.
       "src/foundation/text/line-map.ts=11",
-      // What an entry is and the table it belongs to, with the questions asked of one alone.
-      "src/foundation/structures/memo/entries/entry.ts=11",
       // Closing a call inside an instance, as lowering runs it: the witness each requirement
       // resolves to, as an instance gives it (which the lifetimes analysis substitutes at a generic
       // call too), a union member's through its dispatch among them.

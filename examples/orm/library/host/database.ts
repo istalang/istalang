@@ -38,9 +38,12 @@ export type Databases = { readonly main: Driver } & Readonly<Record<string, Driv
 /** The library's externs over `databases`, keyed as its own package sees them. */
 export function databaseExterns(databases: Databases): Externs {
   const sessions = sessionTable();
-  const { main } = databases;
   return {
-    '/pkg/running/database.db': () => ({ name: 'main', dialect: { _type: main.dialect } }),
+    // Read when the program asks, so one that never does needs no address (environment.ts).
+    '/pkg/running/database.db': () => ({
+      name: 'main',
+      dialect: { _type: databases.main.dialect },
+    }),
     [`${module}.connect(String)`]: async (name: string, call: Call): Promise<void> => {
       const driver = databases[name];
       if (driver === undefined) {

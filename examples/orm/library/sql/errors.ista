@@ -25,3 +25,23 @@ fn passes(error: DbError) -> Bool:
   match error:
     case Busy | Unavailable(...) | Uncertain(...): true
     case _: false
+
+fn spelled(error: DbError) -> String:
+  """What went wrong, for a person to read."""
+  match error:
+    case Constraint(kind, name):
+      const broken = match kind:
+        case "unique":
+          "a value that must be the only one is there twice"
+        case "foreignKey": "a row refers to one that isn't there"
+        case "notNull": "a column that is never null would be"
+        case "check": "a check fails"
+        case "other": "a constraint is broken"
+      if name == "": broken else: `${broken} (${name})`
+    case Invalid(message) | Unsupported(message) | Shape(message):
+      message
+    case Busy: "another transaction held the database too long"
+    case Unavailable(message):
+      `the database can't be reached: ${message}`
+    case Uncertain(message):
+      `the connection was lost while committing, which may have happened: ${message}`

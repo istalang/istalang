@@ -21,7 +21,7 @@
       // FormBuilder's renderer API to other packages is a served form's session, its view and the
       // tree it shows, so their modules are entries; a demo's host module is loaded by its path, as
       // `ista run --host` loads one; an example's backend too, as the hosting loads it
-      // (vite.config.ts).
+      // (vite.config.ts), and the ORM's host modules, which a program's manifest lists.
       "entry": [
         "*/server.ts",
         "FormBuilder/form-builder/renderer/form-session.ts",
@@ -29,7 +29,8 @@
         "FormBuilder/form-builder/renderer/tree.ts",
         "FormBuilder/form-builder/schema/*.ts",
         "FormBuilder/src/forms/*/*.app.ts",
-        "FormBuilder/src/forms/*/*-demo.host.mjs"
+        "FormBuilder/src/forms/*/*-demo.host.mjs",
+        "orm/library/host/{environment,files}.ts"
       ],
       // `buffer` and `util` are the browser ports `istalang/live` needs, which vite.config.ts
       // aliases by name: no module imports them.

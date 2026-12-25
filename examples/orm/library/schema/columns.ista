@@ -109,7 +109,7 @@ fn _spelled(type: ColumnType) -> String:
     case ColumnType.Decimal: "a Decimal"
     case Text: "a String"
     case ColumnType.Time: "a Time"
-    case ColumnType.Json: "a value of its own type"
+    case ColumnType.Json | Other(...): "a value of its own type"
 
 fn _hint(type: ColumnType) -> String:
   match type:

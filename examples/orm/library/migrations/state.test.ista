@@ -1,0 +1,203 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from '../running/done' import librarySchema
+from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
+from '../sql/dialects' import Dialect
+from './describe' import asFound
+from './library' import libraryMigrations
+from './operations' import Migration, Op
+from './order' import ordered
+from './plan' import stateAfter, withLibrary
+from './state' import State
+
+@Suite{"migrations replayed"}
+fn stateSuite() -> Array<Test>: [
+  test("in the order of what each comes after, then of their names", order)
+  test("that follow no order are refused", disorder)
+  test("an operation the tables don't allow is refused, saying why", refused)
+  test("a reference may wait between two operations, and no longer", waiting)
+  test("the library's own give its schema", library)
+]
+
+fn _migration(name: String, after: Array<String>, ops: Array<Op> = []) -> Migration:
+  Migration{name, after, ops}
+
+fn _named(migrations: Array<Migration>) -> Result<Array<String>, String>:
+  Ok((ordered(migrations)?).map { it.name })
+
+fn order():
+  assertEq(
+    _named([
+      _migration("0004_all", ["0002_b", "0003_c"])
+      _migration("0003_c", ["0001_z"])
+      _migration("0002_b", ["0001_z"])
+      _migration("0001_z", [])
+    ])
+    Ok(["0001_z", "0002_b", "0003_c", "0004_all"])
+  )
+  # What it comes after goes first, whatever the names say.
+  assertEq(_named([_migration("a", ["b"]), _migration("b", [])]), Ok(["b", "a"]))
+  assertEq(_named([]), Ok([]))
+
+fn disorder():
+  assertEq(_named([_migration("a", ["z"])]), Err("a comes after z, which is no migration"))
+  assertEq(_named([_migration("a", []), _migration("a", [])]), Err("Two migrations are named a"))
+  assertEq(
+    _named([_migration("a", []), _migration("b", ["c"]), _migration("c", ["b"])])
+    Err("b, c each come after another of them")
+  )
+  assertEq(
+    _named([_migration("a", []), _migration("b", ["a"]), _migration("c", ["a"])])
+    Err(
+      "b and c are both last: write a migration after them all, `after: [\"b\", \"c\"]`, with no operations"
+    )
+  )
+  assertEq(
+    match withLibrary([_migration("orm/0002_mine", [])]):
+      case Err(why): why
+      case Ok(_): ""
+    "orm/0002_mine is named as the library's own are: orm/…"
+  )
+
+const _id = TableColumn:
+  column: ColumnInfo:
+    name: "id"
+    type: ColumnType.Integer
+    optional: false
+const _teamId = TableColumn:
+  column: ColumnInfo:
+    name: "team_id"
+    type: ColumnType.Integer
+    optional: true
+  references: Reference{table: "teams", column: "id"}
+const _teams = TableShape:
+  name: "teams"
+  columns: [_id]
+  primaryKey: ["id"]
+const _users = TableShape:
+  name: "users"
+  columns: [_id, _teamId]
+  primaryKey: ["id"]
+  indexes: [IndexInfo{columns: ["team_id"]}]
+
+fn _text(name: String) -> TableColumn:
+  TableColumn{
+    column: ColumnInfo{
+      name
+      type: ColumnType.Text
+      optional: false
+    }
+  }
+
+# Why the operations `ops` can't follow the creation of teams and users.
+fn _why(...ops: Array<Op>) -> String:
+  const all = [
+    _migration("1", [], [Op.CreateTable(_teams), Op.CreateTable(_users)])
+    _migration("2", ["1"], ops)
+  ]
+  match stateAfter(all):
+    case Err(why): why
+    case Ok(_): "none"
+
+fn _refused(op: Op, why: String):
+  assertEq(_why(op), `2 can't be applied: at its operation 1, ${why}`)
+
+fn refused():
+  _refused(Op.CreateTable(_teams), "it would leave two tables named 'teams'")
+  _refused(Op.RenameTable("teams", "Users"), "it would leave two tables named 'users'")
+  _refused(
+    Op.CreateTable(
+      TableShape{name: "x", columns: [_id], primaryKey: []}
+    )
+    "x can't be a table: it has no primary key (@PrimaryKey)"
+  )
+  _refused(Op.DropTable("posts"), "there is no table posts")
+  _refused(Op.AddColumn("posts", _teamId), "there is no table posts")
+  _refused(
+    Op.AddColumn("users", _teamId)
+    "users can't be a table: it has two columns named 'team_id'"
+  )
+  _refused(
+    Op.AddColumn("users", _text("name"))
+    "the rows of users need a value for 'name': give it a default or make it optional"
+  )
+  _refused(Op.DropColumn("users", "name"), "users has no column 'name'")
+  _refused(
+    Op.DropColumn("users", "id")
+    "users can't be a table: its key names 'id', which is no column"
+  )
+  _refused(Op.RenameColumn("users", "name", "x"), "users has no column 'name'")
+  _refused(
+    Op.RenameColumn("users", "id", "TEAM_ID")
+    "users can't be a table: it has two columns named 'team_id'"
+  )
+  _refused(Op.AlterColumn("users", _text("name")), "users has no column 'name'")
+  _refused(
+    Op.AlterColumn(
+      "users"
+      TableColumn{
+        column: ColumnInfo{
+          name: "team_id"
+          type: ColumnType.Boolean
+          optional: true
+        }
+      }
+    )
+    "users.team_id can't come to hold another type without losing what it holds; add a column and fill it in a Run"
+  )
+  _refused(
+    Op.AlterColumn(
+      "users"
+      TableColumn{
+        ..._id
+        column: ColumnInfo{..._id.column, optional: true}
+      }
+    )
+    "users can't be a table: 'id' is of its primary key, so it is never none"
+  )
+  _refused(
+    Op.AddIndex("users", IndexInfo{columns: ["name"]})
+    "users can't be a table: an index names 'name', which is no column"
+  )
+  _refused(
+    Op.AddIndex("users", IndexInfo{columns: ["team_id"]})
+    "users can't be a table: it has the index 'users_team_id_index' twice"
+  )
+  _refused(
+    Op.DropIndex("users", IndexInfo{columns: ["id"]})
+    "users has no such index over id"
+  )
+  const long = "é".repeat(32)
+  _refused(
+    Op.RenameTable("users", long)
+    `${long} can't be a table: the name '${long}' is longer than the 63 bytes Postgres keeps of one`
+  )
+
+fn waiting():
+  assertEq(
+    _why(Op.DropTable("teams"))
+    "2 can't end so: users.team_id refers to teams.id, a table that isn't there"
+  )
+  assertEq(_why(Op.DropTable("teams"), Op.CreateTable(_teams)), "none")
+  assertEq(_why(Op.DropTable("teams"), Op.DropColumn("users", "team_id")), "none")
+  # Both sides change their type, one after the other.
+  const wide = fn(each: TableColumn): TableColumn{
+    ...each
+    column: ColumnInfo{...each.column, type: ColumnType.Text}
+  }
+  assertEq(
+    _why(Op.AlterColumn("teams", wide(_id)))
+    "2 can't end so: users.team_id refers to teams.id, which holds another type"
+  )
+  assertEq(_why(Op.AlterColumn("teams", wide(_id)), Op.AlterColumn("users", wide(_teamId))), "none")
+  assertEq(
+    _why(Op.RenameTable("teams", "squads"), Op.RenameColumn("squads", "id", "number"))
+    "none"
+  )
+
+fn library():
+  const wanted: State = librarySchema.tables.map { it.shape }
+  match stateAfter(libraryMigrations):
+    case Err(why): panic(why)
+    case Ok(given):
+      for dialect in [Dialect.SQLite, Dialect.Postgres]:
+        assertEq(asFound(given, dialect), asFound(wanted, dialect))

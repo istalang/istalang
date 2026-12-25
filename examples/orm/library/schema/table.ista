@@ -5,7 +5,9 @@
 from '/std/json' import Decodable, Encodable, JsonName, JsonSkip
 from './columns' import columnOf, defaultOf, Field, isOne, storedOf
 from './kept' import unsendable
-from './shapes' import ColumnInfo, columnNamed, IndexInfo, Reference, TableColumn, TableShape
+from './references' import unheld
+from './shapes' import columnNamed, IndexInfo, Reference, TableColumn, TableShape
+from './soundness' import clashing, repeated, unsound
 from './annotations' import (
   Column, columnNameOf, DefaultValue, Index, Indexes, PrimaryKey
   References, tableName, Target, Unique
@@ -60,16 +62,8 @@ fn _tableNamed(name: String, fields: Array<Field>, over: Array<Index>) -> TableI
     if fields[i].isKey: primaryKey.push(column)
     if fields[i].isUnique:
       indexes.push(IndexInfo{columns: [column], unique: true})
-  if primaryKey.length() == 0:
-    _refuse(name, "it has no @PrimaryKey")
   for index in over: indexes.push(_indexed(name, index, columnOf))
-  # SQLite tells names apart by neither case, so two that only Postgres would keep apart are refused too.
-  if _twice(columns.map { it.column.name.toLowerCase() }) is String as twice:
-    _refuse(name, `it has two columns named '${twice}'`)
-  TableInfo{
-    shape: TableShape{name, columns, primaryKey, indexes}
-    columnOf
-  }
+  _made(TableShape{name, columns, primaryKey, indexes}, columnOf)
 
 fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> TableOf<R, G>:
   """
@@ -78,32 +72,17 @@ fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> Table
   """
   const TableInfo{shape, columnOf} = self.info
   const names = fields.map(fn field: columnOf[field])
-  for each in shape.columns.filter(fn each: each.column.name in names):
-    const ColumnInfo{name, type, optional} = each.column
-    if each.default != none:
-      _refuse(shape.name, `'${name}' is generated, so it can't have a @DefaultValue`)
-    if optional:
-      _refuse(shape.name, `'${name}' is generated, so it is never none`)
-    match type:
-      case Integer:
-        # SQLite counts only a column that is the table's whole key.
-        if shape.primaryKey != [name]:
-          _refuse(shape.name, `'${name}' can be generated only as the whole primary key`)
-      case Time: ()
-      case _:
-        _refuse(shape.name, `'${name}' can't be generated: only an Int or a Time can`)
   const columns = shape.columns.map(
     fn each: TableColumn{
       ...each
       generated: each.column.name in names
     }
   )
-  TableOf{
-    info: TableInfo{
-      shape: TableShape{...shape, columns}
-      columnOf
-    }
-  }
+  TableOf{info: _made(TableShape{...shape, columns}, columnOf)}
+
+fn _made(shape: TableShape, columnOf: Map<String, String>) -> TableInfo:
+  if unsound(shape) is String as why: _refuse(shape.name, why)
+  TableInfo{shape, columnOf}
 
 trait AnyTable:
   """A table, whatever its rows."""
@@ -117,14 +96,8 @@ fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
   """A database's tables: `const schema = Schema.of([users, teams])`, each one another refers to among them."""
   const infos = tables.map { it.info }
   const shapes = infos.map { it.shape }
-  if _twice(shapes.map { it.name.toLowerCase() }) is String as twice:
-    panic(`The schema has two tables named '${twice}'.`)
-  # A database names an index beside every other, whichever table it is of.
-  const indexes = shapes.flatMap(
-    fn shape: shape.indexes.map(fn each: indexName(shape.name, each).toLowerCase())
-  )
-  if _twice(indexes) is String as twice:
-    panic(`The schema has two indexes named '${twice}'.`)
+  if clashing(shapes) is String as why:
+    panic(`The schema has ${why}.`)
   for shape in shapes:
     for each in shape.columns:
       if each.references is Reference as to:
@@ -156,21 +129,15 @@ fn _requires(each: TableColumn, table: String, names: Array<String>) -> Bool:
 
 fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Array<TableShape>):
   const spelled = `'${from.column.name}' refers to ${to.table}.${to.column}`
-  match shapes.find { it.name == to.table }:
-    case None:
-      _refuse(table, `${spelled}, a table not in the schema`)
-    case found:
-      if found.columnNamed(to.column) is TableColumn as target and target.column.type != from.column.type:
-        _refuse(table, `${spelled}, which holds another type`)
-      # Its first row would have to name its own number before the database gives it.
-      if to.table == table and not from.column.optional and found.columnNamed(to.column)?.generated == true:
-        _refuse(
-          table
-          `${spelled}, which the database fills, so no first row could go in; make it optional`
-        )
-      const keys = [found.primaryKey, ...found.indexes.filter { it.unique }.map { it.columns }]
-      if [to.column] not in keys:
-        _refuse(table, `${spelled}, which is neither a primary key nor @Unique`)
+  if unheld(from, to, shapes) is String as why:
+    _refuse(table, `${spelled}, ${why}`)
+  # Its first row would have to name its own number before the database gives it.
+  const target = shapes.find { it.name == to.table }?.columnNamed(to.column)
+  if to.table == table and not from.column.optional and target?.generated == true:
+    _refuse(
+      table
+      `${spelled}, which the database fills, so no first row could go in; make it optional`
+    )
 
 fn _columnOf(table: String, field: Field) -> TableColumn:
   # Rows are read and written by field name, so a field JSON names otherwise, or leaves out, has no column.
@@ -199,18 +166,12 @@ fn _indexed(table: String, index: Index, columnOf: Map<String, String>) -> Index
   for field in index.fields:
     if not columnOf.has(field):
       _refuse(table, `an index names '${field}', which is no field`)
-  if _twice(index.fields) is String as twice:
+  if repeated(index.fields) is String as twice:
     _refuse(table, `an index names '${twice}' twice`)
   IndexInfo{
     columns: index.fields.map(fn field: columnOf[field])
     unique: index.unique
   }
-
-# The first of `names` that another before it is, too.
-fn _twice(names: Array<String>) -> String?:
-  for i in 0..names.length():
-    if names[i] in names[0..i]: return names[i]
-  none
 
 fn _refuse(table: String, why: String) -> Never:
   panic(`${table} can't be a table: ${why}.`)
