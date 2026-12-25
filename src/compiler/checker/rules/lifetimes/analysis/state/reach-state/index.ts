@@ -213,8 +213,18 @@ export class ReachState {
   }
 
   addAlias(first: NodeId, second: NodeId, via?: Via): void {
-    if (this.#relations.addAlias(first, second, via)) {
-      this.#relations.carry(second, first);
+    this.#aliasEach(first, [second], () => via);
+  }
+
+  /**
+   * `into` aliases each of `others`, through what `viaOf` says of it. `into` takes what each was
+   * read out of before any of them takes `into`'s, so every one gets the same, whatever order they
+   * come in.
+   */
+  #aliasEach(into: NodeId, others: readonly NodeId[], viaOf: (other: NodeId) => Via): void {
+    const aliased = others.filter((each) => this.#relations.addAlias(into, each, viaOf(each)));
+    for (const each of aliased) {
+      this.#relations.carry(each, into);
     }
   }
 
@@ -274,15 +284,21 @@ export class ReachState {
     const shared = this.sharesOf(from)
       .filter((each) => each !== into && this.#live.has(each))
       .filter((each) => !(this.reaches(each, from) || this.aliases(each, from)));
-    for (const each of reached) {
-      this.addReach(into, each, this.#relations.reach.viaOf(from, each));
-      this.addAlias(into, each, this.#relations.reach.viaOf(from, each));
-    }
+    this.#holdReached(into, from, reached);
     for (const each of shared) {
       this.addReach(each, into, this.#relations.share.viaOf(from, each));
       this.addShare(into, each, this.#relations.share.viaOf(from, each));
     }
     this.#relations.moved.add(into, from);
+  }
+
+  /** `into` holds directly each of `reached`, which `from` reaches, through what `from` does. */
+  #holdReached(into: NodeId, from: NodeId, reached: readonly NodeId[]): void {
+    const viaOf = (each: NodeId) => this.#relations.reach.viaOf(from, each);
+    for (const each of reached) {
+      this.addReach(into, each, viaOf(each));
+    }
+    this.#aliasEach(into, reached, viaOf);
   }
 
   /** `into` holds directly what `part` holds directly, as a struct or array made of it does. */
@@ -296,8 +312,7 @@ export class ReachState {
     const kept = (each: NodeId) => apart?.has(each) !== true;
     const rowIn = (relation: TracedRelation) =>
       this.#relations.rowWithout(relation.row(part), apart ?? new Set());
-    // `into` takes what each alias was read out of before any alias takes `into`'s, so every alias
-    // gets the same, whatever order they come in.
+    // `into` takes what each alias was read out of before any takes `into`'s (`#aliasEach`).
     for (const each of this.#relations.addAliasRow(into, rowIn(this.#relations.alias))) {
       this.#relations.carry(each, into);
     }
@@ -355,10 +370,7 @@ export class ReachState {
     );
     this.addReach(from, into);
     this.addWhole(into, from);
-    for (const each of reached) {
-      this.addReach(into, each, this.#relations.reach.viaOf(from, each));
-      this.addAlias(into, each, this.#relations.reach.viaOf(from, each));
-    }
+    this.#holdReached(into, from, reached);
     for (const each of sharing) {
       this.addReach(each, into, this.#relations.share.viaOf(each, from));
     }
