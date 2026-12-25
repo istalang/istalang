@@ -1,0 +1,29 @@
+# an endless instantiation a constant's call reaches is reported, never followed
+
+fn endless<T>(x: T) -> Int: endless([x])
+#~^ 5111 `endless([x])`
+const reached = endless(1)
+
+fn ping<T>(x: T) -> Int: pong((x,))
+#~^ 5111 `pong((x,))`
+fn pong<T>(x: T) -> Int: ping(x)
+fn entered(n: Int) -> Int: ping(n)
+const through = entered(1)
+
+# reached through a field's default the constant's literal leaves to it
+fn deep<T>(x: T) -> Int: deep([x])
+#~^ 5111 `deep([x])`
+struct Defaulted { n: Int = deep(1) }
+const defaulted = Defaulted{}
+
+# reached through a lambda the constant's call hands on
+fn wide<T>(x: T) -> Int: wide((x,))
+#~^ 5111 `wide((x,))`
+const mapped = [1, 2].map(fn(n: Int) -> Int: wide(n))
+
+# reached through another constant's call
+fn far<T>(x: T) -> Int: far([x])
+#~^ 5111 `far([x])`
+fn read() -> Int: first
+const first = far(1)
+const second = read()
