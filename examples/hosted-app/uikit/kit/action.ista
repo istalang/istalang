@@ -35,7 +35,7 @@ fn calls<X: Inert & Encodable, R>(
   arg: Reactive<X>
 ) -> Action<Never>:
   const key = wireKey(run)
-  Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+  Action{act: fn(): Act.Call(key, json.encode(clone(valueOf(arg))))}
 
 # Runs `handler` when pressed, as a task of the view's instance: it may read and set states and
 # await. Its reads are recorded in no view (`untrackedTask`): it awaits across drawings and

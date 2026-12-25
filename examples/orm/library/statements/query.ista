@@ -195,7 +195,7 @@ const _keyPrefix = "by "
 # A query inside a group reads its keys as any row outside, which Postgres allows of a column and of nothing computed. So
 # where one is computed, what is grouped is a query holding every key as a column.
 fn _groupingOf<R: {}, G: { [_]: Selected }>(
-  esc source: Origin<R>
+  source: Origin<R>
   esc groupBy: inert fn(Row<R>) -> G
   esc where: Condition<R>?
 ) -> _Grouping<R>:

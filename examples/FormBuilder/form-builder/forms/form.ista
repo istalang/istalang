@@ -79,9 +79,9 @@ live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
     match self.graph.tracked { self._submittedValue() }:
       case None: ()
       case value: return value
-    const (tree, value) = self.graph.tracked {
-      (self.view.drawn.read().nodes[0], json.encode(self.model.seen()))
-    }
+    const (tree, value) = clone(self.graph.tracked {
+      (clone(self.view.drawn.read().nodes[0]), json.encode(self.model.seen()))
+    })
     show(tree, value)
     self.apply(await nextEvent())
   panic("unreachable")

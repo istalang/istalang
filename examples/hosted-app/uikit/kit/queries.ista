@@ -61,7 +61,7 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
   const here = setup.asking
   const name = wireKey(run)
   fn keyed() -> (String, json.Json):
-    const given = json.encode(valueOf(arg))
+    const given = json.encode(clone(valueOf(arg)))
     (`${name} ${json.stringify(given)}`, given)
 
   fn unanswered() -> (String, Ask)?:

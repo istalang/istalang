@@ -64,11 +64,11 @@ fn aliased(level: Int, index: Int) -> Sql:
   """The name of a statement's source where the statement declares it."""
   Sql{parts: [Part.Alias(level, index)], level}
 
-fn replacing(self: Sql, esc replaced: inert fn(Part) -> Array<Part>) -> Sql:
+fn replacing(self: Sql, replaced: inert fn(Part) -> Array<Part>) -> Sql:
   """`self` with each part that holds no other as `replaced` gives it."""
   Sql{...self, parts: _replacing(self.parts, replaced)}
 
-fn _replacing(parts: Array<Part>, esc replaced: inert fn(Part) -> Array<Part>) -> Array<Part>:
+fn _replacing(parts: Array<Part>, replaced: inert fn(Part) -> Array<Part>) -> Array<Part>:
   const inside = fn(of: Array<Part>): _replacing(of, replaced)
   parts.flatMap(
     fn part: match part:

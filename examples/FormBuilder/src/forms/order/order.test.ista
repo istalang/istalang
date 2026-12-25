@@ -198,7 +198,7 @@ ista async fn localizedRule():
       User{...user, lang: "de"}
     )
     form.enter("n2", "\"kp\"")
-    assertEq(errorsAt(tree(form), "n2"), ["Wir liefern nicht nach kp"])
+    assertEq(errorsAt(clone(tree(form)), "n2"), ["Wir liefern nicht nach kp"])
   }
 
 fn kpToo(region: String) -> Array<geo.Country>: [
@@ -231,7 +231,7 @@ ista async fn approvalBlocks():
     form.enter("n9", "\"card\"")
     form.enter("n10", "\"1234\"")
     form.apply(FormEvent.Submit)
-    assertEq(errorsAt(tree(form), "n1"), ["The order was not approved"])
+    assertEq(errorsAt(clone(tree(form)), "n1"), ["The order was not approved"])
     assertEq(form.result() is Ok(...), false)
     assertEq(asked.calls(), [("u1", 600)])
   }
@@ -244,5 +244,5 @@ ista async fn patternError():
     const form = open()
     form.enter("n9", "\"card\"")
     form.enter("n10", "\"12a4\"")
-    assertEq(errorsAt(tree(form), "n10"), ["Invalid format"])
+    assertEq(errorsAt(clone(tree(form)), "n10"), ["Invalid format"])
   }

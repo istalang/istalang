@@ -64,8 +64,8 @@ fn _joined<L: {}, R: {}, J: {}>(
   kind: String
   esc left: Origin<L>
   esc right: Origin<R>
-  esc on: inert fn(_Columns, _Columns) -> Expr<Bool>
-  esc columns: inert fn(_Columns, _Columns) -> Array<Chosen>
+  on: inert fn(_Columns, _Columns) -> Expr<Bool>
+  columns: inert fn(_Columns, _Columns) -> Array<Chosen>
 ) -> Origin<J>:
   numbered fn level: {
     const l = left.placed(level)

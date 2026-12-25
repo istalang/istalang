@@ -108,7 +108,7 @@ fn derive<T: Inert>(self: Field<T>, derivation: Derivation<T>):
 
 # What an event to a field writes, JSON-encoded; `null` leaves it unanswered, whatever T is.
 fn setJson<T: Inert & Decodable>(self: Field<T>, value: String):
-  const before = self.entry.current()
+  const before = clone(self.entry.current())
   match json.parse<T?>(value):
     case Ok(v):
       self.entry.set(Entry{value: v, edited: true, touched: true})
@@ -176,7 +176,7 @@ fn Variant.make<C: { [_]: FormNode }>(graph: Graph, data: Variant<C>.Seen?) -> V
   }
 
 fn seen<C: { [_]: FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
-  const tag = self.tag.seen()
+  const tag = clone(self.tag.seen())
   const active: String? = tag
   struct{
     tag
@@ -190,7 +190,7 @@ fn scope<C: { [_]: FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
   self.seen()
 
 fn read<C: { [_]: FormNode }>(self: Variant<C>) -> Result<Variant<C>.Data>:
-  const active = self.tag.read()?
+  const active = clone(self.tag.read()?)
   const activeStr: String = active
   Ok(
     struct{

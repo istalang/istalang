@@ -59,10 +59,10 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
     for c in cases:
       if c.id == current:
         const drawn = c.view.drawn.read()
-        body = drawn.nodes.at(0)
+        body = clone(drawn.nodes.at(0))
         valid = drawn.valid
-    const entry = tag.entry.read()
-    const errors = fieldErrors(tag, checks, tag.seen())
+    const entry = clone(tag.entry.read())
+    const errors = fieldErrors(tag, checks, clone(tag.seen()))
     Drawn{
       nodes: [
         Node.Variant(

@@ -48,7 +48,7 @@ fn byField(columns: Array<Chosen>) -> Map<String, Chosen>:
   for each in columns: found[each.field] = each
   found
 
-fn placed<R: {}>(esc self: Origin<R>, level: Int, before: Int = 0) -> Origin<R>:
+fn placed<R: {}>(self: Origin<R>, level: Int, before: Int = 0) -> Origin<R>:
   """The origin as a statement at `level` declares it, after `before` sources of its own."""
   const lifted = fn(sql: Sql): _lifted(sql, self.level, level, before)
   Origin{

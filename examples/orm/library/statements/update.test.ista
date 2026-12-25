@@ -138,20 +138,20 @@ fn refusals():
   )
   assertEq(
     said(
-      update(
+      clone(update(
         kept
         set: expr { it.last = many(query(pick: ["id"], from: orders)) }
         where: expr { true }
-      ).sql
+      ).sql)
     ).text
     "Nested rows are read, never written: a column takes a value or another column's."
   )
   saidBoth(
-    update(
+    clone(update(
       kept
       set: expr { it.any = it.any; it.last = it.last }
       where: expr { it.id == 1 }
-    ).sql
+    ).sql)
     `update "kept" as t1_0 set "any" = t1_0."any", "last" = t1_0."last" where (t1_0."id" = ?1)`
     `update "kept" as t1_0 set "any" = t1_0."any", "last" = t1_0."last" where (t1_0."id" = $1::bigint)`
     [1]
@@ -161,7 +161,7 @@ fn refusals():
     "The `set` of an update writes no column."
   )
   assertEq(
-    said(update(users, set: expr { it.visits = count() }, where: expr { true }).sql).text
+    said(clone(update(users, set: expr { it.visits = count() }, where: expr { true }).sql)).text
     "An aggregate stands only in the columns, `having` and order of a query with `groupBy`."
   )
   assertEq(

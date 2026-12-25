@@ -57,7 +57,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
     if not here.visible.read(): return hidden
     const current: T? = match self.field:
       case None: orNone(self.value) ?? none
-      case f: f.seen()
+      case f: clone(f.seen())
     let options: Array<Option> = []
     let errors = fieldErrors(self.field, self.checks, current)
     const resolves: Thunk<Bool>? = match self.options:

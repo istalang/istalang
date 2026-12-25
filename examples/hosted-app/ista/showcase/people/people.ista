@@ -101,7 +101,7 @@ fn peopleView(directory: Directory):
     const needle = search().trim().toLowerCase()
     [for member in members if needle == "" or _mentions(member, needle): clone(member)]
   }
-  const onPage = computed { pageOf(matching(), shownPage(), _pageSize) }
+  const onPage = computed { pageOf(clone(matching()), shownPage(), _pageSize) }
   page(description: `${members.length()} people across every team`) {[
     textInput("Search people", search, search: true, placeholder: "Name, role or team")
     computed {
@@ -109,7 +109,7 @@ fn peopleView(directory: Directory):
         emptyState("Nobody matches", description: "Try a name, a role or a team.", icon: Icon.User)
       else:
         grid(columns: 3) {[
-          for member in onPage(): _card(member)
+          for member in clone(onPage()): _card(member)
         ]}
     }
     pagination(shownPage, total: computed { matching().length() }, pageSize: _pageSize)
