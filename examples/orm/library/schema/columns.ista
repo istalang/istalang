@@ -8,14 +8,14 @@
 from '/std/json' import * as json, Encodable, Json
 from '/std/decimal' import Decimal
 from '/std/time' import Time
-from './annotations' import snakeCase, Target
+from './annotations' import Target
 from './shapes' import ColumnInfo, ColumnType
 
 struct Field:
   """A field of a table's struct, as its type and annotations say it."""
   name: String
-  columnName: String?
-  kinds: Array<String>
+  columnName: String
+  stored: Stored
   isKey: Bool
   isUnique: Bool
   # whether its JSON has another name for it, or none
@@ -24,6 +24,8 @@ struct Field:
   # whether a value is one of the field's
   takes: inert fn(any(Encodable)) -> Bool
   to: (inert fn() -> Target)?
+
+type _KindName = "none" | "any" | "boolean" | "integer" | "real" | "decimal" | "text" | "time" | "unit" | "json"
 
 type _KindOf<T> = match T:
   case None: "none"
@@ -37,9 +39,27 @@ type _KindOf<T> = match T:
   case Unit: "unit"
   case _: "json"
 
-fn kindsOf<T>() -> Array<String>:
-  """What kinds of column the members of `T` would have, `none` apart."""
-  [for Kind in keyof({ [F in _KindOf<T>]: Unit }): Kind as String]
+# How a database keeps the values of a type.
+struct Stored:
+  type: ColumnType
+  # whether one may be null, as the JSON of `none`, of `Unit` and of a `Json` may
+  optional: Bool
+  # whether any JSON is one, as of a `Json`
+  isAnyJson: Bool
+
+fn storedOf<T>() -> Stored:
+  """How a database keeps the values of `T`."""
+  const kinds: Array<_KindName> = [for Kind in keyof({ [F in _KindOf<T>]: Unit }): Kind]
+  _storedAs(kinds)
+
+fn _storedAs(kinds: Array<_KindName>) -> Stored:
+  const present = kinds.filter { it != "none" }
+  Stored{
+    type: if present.length() == 1: _typeOf(present[0])
+    else: ColumnType.Json
+    optional: kinds.some { it == "none" or it == "unit" or it == "any" }
+    isAnyJson: kinds.some { it == "any" }
+  }
 
 fn isOne<T>(value: any(Encodable)) -> Bool:
   """Whether `value` is a `T`."""
@@ -47,41 +67,34 @@ fn isOne<T>(value: any(Encodable)) -> Bool:
     case T: true
     case _: false
 
-fn mayBeNull(kinds: Array<String>) -> Bool:
-  """Whether the JSON of a value of `kinds` may be null, as `none`'s, `Unit`'s and a `Json`'s is."""
-  kinds.some { it in ["none", "unit", "any"] }
-
-fn typeOf(kinds: Array<String>) -> ColumnType:
-  """What a column holds whose values are of `kinds`."""
-  const present = kinds.filter { it != "none" }
-  if present.length() != 1: return ColumnType.Json
-  match present[0]:
+fn _typeOf(kind: _KindName) -> ColumnType:
+  match kind:
     case "boolean": ColumnType.Boolean
     case "integer": ColumnType.Integer
     case "real": ColumnType.Real
     case "decimal": ColumnType.Decimal
     case "text": ColumnType.Text
     case "time": ColumnType.Time
-    case _: ColumnType.Json
+    case "none" | "unit" | "any" | "json": ColumnType.Json
 
 fn columnOf(field: Field) -> ColumnInfo:
   """The column of `field`."""
   ColumnInfo{
-    name: field.columnName ?? snakeCase(field.name)
-    type: typeOf(field.kinds)
-    optional: mayBeNull(field.kinds)
+    name: field.columnName
+    type: field.stored.type
+    optional: field.stored.optional
   }
 
 fn defaultOf(field: Field) -> Result<Json, String>:
   """What `@DefaultValue` gives `field`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
-  const type = typeOf(field.kinds)
+  const type = field.stored.type
   match field.default:
     case None: Ok(none)
     case given:
       const value = given()
       const written = json.encode(value)
       # Its type, not its JSON, says whether a field takes it: a text would pass for a time.
-      if field.takes(value) or "any" in field.kinds:
+      if field.takes(value) or field.stored.isAnyJson:
         return Ok(written)
       const takes = _spelled(type)
       Err(

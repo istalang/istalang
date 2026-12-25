@@ -1,7 +1,7 @@
 /**
  * How long a program of many tables takes to check: 60 of 15 columns, each with a query, beside a module of
- * one line, each by an `ista check` of its own. In functions the tables are checked alone, which is to take
- * less than five times the one line; in constants, as a program keeps them, each table and query is computed
+ * one line, each by an `ista check` of its own. In functions the tables are checked alone, which fails past
+ * five times the one line; in constants, as a program keeps them, each table and query is computed
  * too, by code compiled for it alone (docs/spec §5.1).
  *
  * Run by `npm run orm:check-speed` in examples/, on the toolchain's last build.
@@ -39,19 +39,18 @@ const moduleOf = (declared: (name: string) => string): string =>
 const asked = (table: string) =>
   `query(pick: ["id", "c1"], from: ${table}, where: expr { it.c0 == 3 and it.c2 > 4 })`;
 
-const modules = {
-  'one line': 'const one = 1\n',
-  'tables and queries in functions': moduleOf(
-    (name) => `fn all${name}() -> TableOf<${name}>: tableOf<${name}>()
+const inFunctions = moduleOf(
+  (name) => `fn all${name}() -> TableOf<${name}>: tableOf<${name}>()
 fn some${name}() -> Query<{ id: Int, c1: String }>: ${asked(`all${name}()`)}
 `,
-  ),
-  'tables and queries in constants': moduleOf(
-    (name) => `const all${name} = tableOf<${name}>()
+);
+const inConstants = moduleOf(
+  (name) => `const all${name} = tableOf<${name}>()
 const some${name} = ${asked(`all${name}`)}
 `,
-  ),
-};
+);
+/** How many times the one line the tables may take, checked alone. */
+const mostLines = 5;
 
 const project = realpathSync(mkdtempSync(join(tmpdir(), 'orm-speed-')));
 const cli = join(import.meta.dirname, '../../dist/cli/main.js');
@@ -74,12 +73,22 @@ const package = Package:
 `,
   );
   ista('vendor');
-  for (const [name, text] of Object.entries(modules)) {
+  /** How long the module `text` takes to check, in milliseconds, checked once before. */
+  const timed = (name: string, text: string): number => {
     writeFileSync(join(project, 'module.ista'), text);
     ista('check', 'module.ista');
     const started = performance.now();
     ista('check', 'module.ista');
-    process.stdout.write(`${name}: ${Math.round(performance.now() - started)} ms\n`);
+    const taken = Math.round(performance.now() - started);
+    process.stdout.write(`${name}: ${taken} ms\n`);
+    return taken;
+  };
+  const line = timed('one line', 'const one = 1\n');
+  const checked = timed('tables and queries in functions', inFunctions);
+  timed('tables and queries in constants', inConstants);
+  if (checked > mostLines * line) {
+    process.stdout.write(`Checked alone, they take over ${mostLines} times the one line.\n`);
+    process.exitCode = 1;
   }
 } finally {
   rmSync(project, { recursive: true });

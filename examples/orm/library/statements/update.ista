@@ -2,9 +2,9 @@
 
 from '../expressions/aggregates' import uncomputed
 from '../expressions/expr' import conditionOf
-from '../expressions/patch' import Patch, patched
 from '../schema/table' import TableInfo, TableOf
 from '../sql/fragments' import joined, refused, Sql, sqlName, sqlText
+from './patch' import Patch, patched
 from './query' import Condition
 from './sources' import numbered, origin, placed, Row, rowOf
 from './writes' import Write, writeOf

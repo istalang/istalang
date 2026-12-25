@@ -2,11 +2,10 @@
 # above, so `it.visits += 1` twice adds 2, and a database, which reads every column as it was, is given the whole of it.
 
 from '/std/json' import * as json, Encodable
-from '../sql/cells' import held, ResultType
+from '../expressions/expr' import Expr, value
+from '../sql/cells' import held
 from '../sql/fragments' import parameter, refused, Sql
-from '../statements/chosen' import Chosen
-from '../statements/sources' import fieldOf, Row
-from './expr' import Expr, value
+from './sources' import fieldOf, Row
 
 shared struct _Written { columns: Map<String, Sql> }
 
@@ -30,8 +29,14 @@ fn op_setIndex<R: { [_]: Encodable }, G: keyof(R), K in keyof(R) - G>(
   self._written->columns[key] = parameter(json.encode<R[K]>(value), type)
 
 fn op_setIndex<R: {}, G: keyof(R), K in keyof(R) - G>(self: Patch<R, G>, key: K, value: Expr<R[K]>):
+  const type = fieldOf<R, R[K]>(self._row, key).type.held
   self._written->columns[key] = match value.type:
-    case Value(...): value.value()
+    case Value(of) if of == type: value.value()
+    case Value(...):
+      # An `Expr<String>` is an `Expr<Json>` too, though a text is no JSON text.
+      refused(
+        `'${key}' takes a column or a value of its own type: what is written to it is kept otherwise, and couldn't be read back.`
+      )
     case _:
       refused("Nested rows are read, never written: a column takes a value or another column's.")
 

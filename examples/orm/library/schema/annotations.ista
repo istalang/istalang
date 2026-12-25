@@ -58,7 +58,11 @@ fn tableName<R: {}>() -> String:
 
 fn columnName<R: {}, K in keyof(R)>() -> String:
   """What the database calls the column of `R`'s field `K`."""
-  annotation<Column, R, K>()?.name ?? snakeCase(K)
+  columnNameOf(annotation<Column, R, K>(), K)
+
+fn columnNameOf(given: Column?, field: String) -> String:
+  """What the database calls the column of `field`, whose `@Column` is `given`."""
+  given?.name ?? snakeCase(field)
 
 fn snakeCase(name: String) -> String:
   """`name` in snake case: `teamId` is `team_id`, `userID` `user_id`, `HTTPServer` `http_server`, `address2` itself."""

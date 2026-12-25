@@ -125,6 +125,19 @@ fn refusals():
     ).text
     "`oneOf` takes a query of one column."
   )
+  assertEq(
+    said(
+      query(
+        columns: expr {
+          struct{
+            a: oneOf(query(columns: expr fn o: struct{}, from: orders))
+          }
+        }
+        from: users
+      ).asked()
+    ).text
+    "`oneOf` takes a query of one column."
+  )
   # Nested rows are no value to compare.
   assertEq(
     said(

@@ -1,10 +1,9 @@
 # What the statements that change rows share: what they give back, the rows they changed.
 
-from '../schema/shapes' import ColumnInfo
-from '../schema/table' import column, TableInfo
-from '../sql/cells' import ResultColumn, ResultType
+from '../schema/table' import TableInfo
+from '../sql/cells' import ResultColumn
 from '../sql/fragments' import Sql, sqlName, sqlText
-from './chosen' import Chosen, crossing, heldBy
+from './chosen' import columnsOf, crossing, heldBy
 
 struct Write<R>:
   """A statement that changes rows of a table whose rows are `R`. Nothing runs until a `Database` or a `Tx` is given it."""
@@ -15,18 +14,9 @@ struct Write<R>:
 
 fn writeOf<R>(info: TableInfo, sql: Sql) -> Write<R>:
   """The write `sql` makes to the table `info` describes, its changed rows given whole."""
-  const all = info.columnOf.keys().map(fn field: _columnOf(info, field))
+  const all = columnsOf(info, sqlName)
   Write{
     sql
     returning: sqlText(" returning ") + crossing(all)
     columns: heldBy(all)
-  }
-
-fn _columnOf(info: TableInfo, field: String) -> Chosen:
-  const ColumnInfo{name, type, optional} = info.column(field).column
-  Chosen{
-    field
-    sql: sqlName(name)
-    type: ResultType.Value(type)
-    optional
   }

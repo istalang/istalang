@@ -8,7 +8,7 @@ nothing checks.
 from '/std/json' import * as json, Encodable
 from '/std/decimal' import Decimal
 from '/std/time' import Time
-from '../schema/columns' import kindsOf, mayBeNull, typeOf
+from '../schema/columns' import Stored, storedOf
 from '../schema/shapes' import ColumnType
 from '../sql/cells' import ResultType
 from '../sql/fragments' import parameter, Sql, sqlText
@@ -26,22 +26,10 @@ fn piece<T>(self: Expr<T>) -> Sql: self.value()
 
 fn piece(self: Raw) -> Sql: self.sql
 
-fn piece(self: Bool) -> Sql: _sent(self, ColumnType.Boolean)
-
-fn piece(self: Int) -> Sql: _sent(self, ColumnType.Integer)
-
-fn piece(self: Float) -> Sql: _sent(self, ColumnType.Real)
-
-fn piece(self: Decimal) -> Sql: _sent(self, ColumnType.Decimal)
-
-fn piece(self: String) -> Sql: _sent(self, ColumnType.Text)
-
-fn piece(self: Time) -> Sql: _sent(self, ColumnType.Time)
+fn piece<T: Encodable & (Bool | Int | Float | Decimal | String | Time)>(self: T) -> Sql:
+  parameter(json.encode(self), storedOf<T>().type)
 
 fn piece(self: None) -> Sql: sqlText("null")
-
-fn _sent<T: Encodable>(value: T, type: ColumnType) -> Sql:
-  parameter(json.encode(value), type)
 
 fn sql(texts: Array<String>, ...values: Array<any(Piece)>) -> Raw:
   """SQL by hand, columns and values in their places: `` sql`lower(${u.name})` ``."""
@@ -52,12 +40,11 @@ fn sql(texts: Array<String>, ...values: Array<any(Piece)>) -> Raw:
 
 fn typed<T>(self: Raw) -> Expr<T>:
   """The piece as an expression whose value is a `T`; one that isn't is a `DbError.Shape`, or a wrong answer in a condition."""
-  const kinds = kindsOf<T>()
-  const type = typeOf(kinds)
+  const Stored{type, optional} = storedOf<T>()
   Expr{
     sql: sqlText("(") + self.sql + sqlText(")")
     type: ResultType.Value(type)
-    nulls: if mayBeNull(kinds): Nulls.MeanNone
+    nulls: if optional: Nulls.MeanNone
     elif type == ColumnType.Boolean: Nulls.MeanFalse
     else: Nulls.Impossible
   }

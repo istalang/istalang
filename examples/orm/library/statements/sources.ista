@@ -13,11 +13,9 @@
 
 from '../expressions/aggregates' import Each, eachOf
 from '../expressions/expr' import Expr, Nulls
-from '../schema/shapes' import ColumnInfo
 from '../schema/table' import column, TableOf
-from '../sql/cells' import ResultType
 from '../sql/fragments' import aliased, Part, replacing, Sql, sqlName, sqlText
-from './chosen' import Chosen
+from './chosen' import Chosen, columnsOf
 
 struct Origin<R: {}>:
   """What stands after `from`, and the column holding each field of its rows `R`: `join` makes one, and any source has one."""
@@ -33,16 +31,7 @@ trait Source<R: {}>:
   fn origin(self: Self) -> Origin<R>
 
 fn origin<R: {}, G: keyof(R)>(self: TableOf<R, G>) -> Origin<R>:
-  const columns = self.info.columnOf.keys().map(fn field: {
-    const ColumnInfo{name, type, optional} = self.info.column(field).column
-    Chosen{
-      field
-      sql: columnIn(1, 0, name)
-      type: ResultType.Value(type)
-      optional
-    }
-  })
-  named(sqlName(self.info.shape.name), 1, columns)
+  named(sqlName(self.info.shape.name), 1, columnsOf(self.info, fn name: columnIn(1, 0, name)))
 
 fn origin<R: {}>(self: Origin<R>) -> Origin<R>: self
 

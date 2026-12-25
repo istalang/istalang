@@ -1,6 +1,8 @@
 # What a statement gives back: the columns of its rows, whether it chooses them or returns those it changed.
 
 from '../expressions/expr' import Expr, Nulls, value
+from '../schema/shapes' import ColumnInfo
+from '../schema/table' import column, TableInfo
 from '../sql/cells' import held, ResultColumn, ResultType
 from '../sql/fragments' import joined, Part, Sql
 
@@ -29,6 +31,18 @@ type Shape<P: { [_]: Selected }> = { [F in keyof(P)]: P[F].Data }
 fn chosenIn<P: { [_]: Selected }>(columns: P) -> Array<Chosen>:
   """What the fields of `columns` choose."""
   [for field, each in ...columns: each.chosenAs(field)]
+
+fn columnsOf(esc info: TableInfo, say: inert fn(String) -> Sql) -> Array<Chosen>:
+  """Every column of a table, `say` saying each by its name."""
+  info.columnOf.keys().map(fn field: {
+    const ColumnInfo{name, type, optional} = info.column(field).column
+    Chosen{
+      field
+      sql: say(name)
+      type: ResultType.Value(type)
+      optional
+    }
+  })
 
 fn crossing(columns: Array<Chosen>) -> Sql:
   """`columns` as a statement gives them to a program, each as its value crosses."""

@@ -4,11 +4,11 @@
 """The rows of a query as a column of another: `many(query(from: orderLines, where: fn line: line.orderId == it.id))`."""
 
 from '../expressions/expr' import Expr, Nulls
+from '../schema/shapes' import ColumnType
 from '../sql/cells' import held, ResultType
 from '../sql/fragments' import Member, Part, refused, Sql, sqlText
 from './chosen' import Chosen
 from './query' import askedColumns, atMost, origin, Query
-from './sources' import Origin
 
 fn one<R: {}>(rows: Query<R>) -> Expr<R?>:
   """The first row of `rows`, by its order, `none` where it has none."""
@@ -32,14 +32,19 @@ fn many<R: {}>(rows: Query<R>) -> Expr<Array<R>>:
 fn oneOf<R: {}>(rows: Query<R>) -> Expr<R[keyof(R)]?>:
   """The value of the first row of `rows`, a query of one column, `none` where it has none."""
   const first = rows.atMost(1)
-  const columns = first.askedColumns()
-  Expr{
-    sql: if columns.length() != 1:
-      refused("`oneOf` takes a query of one column.")
-    else: _selected(first, fn columns: columns[0].sql)
-    type: columns[0].type
-    nulls: Nulls.MeanNone
-  }
+  match first.askedColumns():
+    case [column]:
+      Expr{
+        sql: _selected(first, fn columns: columns[0].sql)
+        type: column.type
+        nulls: Nulls.MeanNone
+      }
+    case _:
+      Expr{
+        sql: refused("`oneOf` takes a query of one column.")
+        type: ResultType.Value(ColumnType.Json)
+        nulls: Nulls.MeanNone
+      }
 
 # What `say` makes of the columns of the rows of `rows`, as one value.
 fn _selected<R: {}>(rows: Query<R>, say: inert fn(Array<Chosen>) -> Sql) -> Sql:

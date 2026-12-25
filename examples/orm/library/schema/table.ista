@@ -3,12 +3,12 @@
 """Declares tables: `tableOf<User>()` reads a struct's fields and annotations, and `Schema.of` holds the tables together."""
 
 from '/std/json' import Decodable, Encodable, JsonName, JsonSkip
-from './columns' import columnOf, defaultOf, Field, isOne, kindsOf
+from './columns' import columnOf, defaultOf, Field, isOne, storedOf
 from './kept' import unsendable
 from './shapes' import ColumnInfo, columnNamed, IndexInfo, Reference, TableColumn, TableShape
 from './annotations' import (
-  Column, DefaultValue, Index, Indexes, PrimaryKey, References
-  tableName, Target, Unique
+  Column, columnNameOf, DefaultValue, Index, Indexes, PrimaryKey
+  References, tableName, Target, Unique
 )
 
 struct TableInfo:
@@ -35,8 +35,8 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
   const fields = [
     for K in keyof(R): Field{
       name: K
-      columnName: annotation<Column, R, K>()?.name
-      kinds: kindsOf<R[K]>()
+      columnName: columnNameOf(annotation<Column, R, K>(), K)
+      stored: storedOf<R[K]>()
       isKey: annotation<PrimaryKey, R, K>() != none
       isUnique: annotation<Unique, R, K>() != none
       isRenamed: annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none
