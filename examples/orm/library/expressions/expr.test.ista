@@ -229,10 +229,7 @@ fn refusals():
       "a text holds U+0000 or half of a surrogate pair"
     )
     assertEq(_read(it.ratio in [0.0 / 0.0], dialect).text, "NaN is no number a database keeps")
-    assertEq(
-      _read(it.ratio < 1.0 / 0.0, dialect).text
-      "Infinity is no number a database keeps"
-    )
+    assertEq(_read(it.ratio < 1.0 / 0.0, dialect).text, "Infinity is no number a database keeps")
 
 fn sorting():
   assertEq(

@@ -1,0 +1,65 @@
+# What makes no table, and no tables of one database: the rules a struct's table, a `Schema` and a migration's state are
+# all held to, each said once. A reference's are references.ista's.
+
+from './shapes' import bytesOf, columnNamed, indexName, longestName, TableColumn, TableShape
+
+fn unsound(table: TableShape) -> String?:
+  """Why `table` can't be one, whatever is beside it; `none` where it can."""
+  if [table.name, ...table.columns.map { it.column.name }].find {
+    bytesOf(it) > longestName
+  } is String as long:
+    return `the name '${long}' is longer than the ${longestName} bytes Postgres keeps of one`
+  if table.primaryKey.length() == 0:
+    return "it has no primary key (@PrimaryKey)"
+  # SQLite tells names apart by neither case, so two that only Postgres would keep apart are refused too.
+  if repeated(table.columns.map { it.column.name.toLowerCase() }) is String as twice:
+    return `it has two columns named '${twice}'`
+  for name in table.primaryKey:
+    match table.columnNamed(name):
+      case None:
+        return `its key names '${name}', which is no column`
+      case each if each.column.optional:
+        return `'${name}' is of its primary key, so it is never none`
+      case _: ()
+  for index in table.indexes:
+    if index.columns.length() == 0:
+      return "an index names no column"
+    for name in index.columns:
+      if table.columnNamed(name) == none:
+        return `an index names '${name}', which is no column`
+  if repeated(table.indexes.map { indexName(table.name, it) }) is String as twice:
+    return `it has the index '${twice}' twice`
+  for each in table.columns:
+    if each.generated and _ungenerated(each, table) is String as why:
+      return `'${each.column.name}' ${why}`
+  none
+
+fn _ungenerated(each: TableColumn, table: TableShape) -> String?:
+  if each.default != none:
+    return "is generated, so it can't have a @DefaultValue"
+  if each.column.optional:
+    return "is generated, so it is never none"
+  match each.column.type:
+    # SQLite counts only a column that is the table's whole key.
+    case Integer if table.primaryKey != [each.column.name]:
+      "can be generated only as the whole primary key"
+    case Integer | Time: none
+    case _: "can't be generated: only an Int or a Time can"
+
+fn clashing(tables: Array<TableShape>) -> String?:
+  """What keeps `tables` out of one database, for their names alone; `none` where nothing does."""
+  if repeated(tables.map { it.name.toLowerCase() }) is String as twice:
+    return `two tables named '${twice}'`
+  # A database names an index beside every other, whichever table it is of.
+  const indexes = tables.flatMap(
+    fn table: table.indexes.map(fn each: indexName(table.name, each).toLowerCase())
+  )
+  if repeated(indexes) is String as twice:
+    return `two indexes named '${twice}'`
+  none
+
+fn repeated(names: Array<String>) -> String?:
+  """The first of `names` that another before it is, too."""
+  for i in 0..names.length():
+    if names[i] in names[0..i]: return names[i]
+  none

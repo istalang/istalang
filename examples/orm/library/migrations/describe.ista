@@ -1,0 +1,149 @@
+# The tables a database has, read from its own catalog, as the same shapes migrations are replayed to. A database keeps
+# less than they say: SQLite calls a Bool, an Int and a Time one type, and no default is told apart from another way to
+# write it. So shapes are compared as a database gives them back, `asFound`.
+
+from '/std/json' import Decodable
+from '../running/connections' import Connection, Performed
+from '../schema/columns' import columnOf
+from '../sql/cells' import ResultColumn, ResultType
+from '../sql/dialects' import Dialect, formsOf
+from '../sql/errors' import DbError
+from '../sql/fragments' import sqlText
+from '../schema/shapes' import (
+  ColumnInfo, ColumnType, IndexInfo, indexName, Reference
+  TableColumn, TableShape
+)
+from './state' import State
+
+# The fields of each are a catalog's columns, in the order of their names.
+struct _Table { name: String }
+struct _Column:
+  counted: Bool
+  keyed: Int
+  name: String
+  optional: Bool
+  stamped: Bool
+  table: String
+  type: String
+
+struct _Reference:
+  column: String
+  table: String
+  toColumn: String
+  toTable: String
+
+struct _Index:
+  column: String
+  index: String
+  table: String
+  unique: Bool
+
+live async fn tablesIn(on: Connection) -> Result<Array<String>, DbError>:
+  """The names of the database's tables."""
+  const rows = (await _read<_Table>(on, formsOf(on.dialect).catalog.tables))?
+  Ok(rows.map { it.name })
+
+live async fn describe(on: Connection) -> Result<State, DbError>:
+  """The database's tables, as `asFound` gives those a migration makes."""
+  const catalog = formsOf(on.dialect).catalog
+  const names = (await tablesIn(on))?
+  const columns = (await _read<_Column>(on, catalog.columns))?
+  const references = (await _read<_Reference>(on, catalog.references))?
+  const indexes = (await _read<_Index>(on, catalog.indexes))?
+  const found = names.map(
+    fn name: _tableOf(
+      name
+      columns.filter { it.table == name }
+      references.filter { it.table == name }
+      indexes.filter { it.table == name }
+      on.dialect
+    )
+  )
+  Ok(asFound(found, on.dialect))
+
+fn asFound(state: State, dialect: Dialect) -> State:
+  """`state` as `describe` gives it back from a database that has it."""
+  const tables = state.map(
+    fn table: TableShape{
+      ...table
+      columns: _sorted(table.columns.map(fn each: _columnAsFound(each, dialect))) { it.column.name }
+      indexes: _sorted(table.indexes) { indexName(table.name, it) }
+    }
+  )
+  _sorted(tables) { it.name }
+
+fn _sorted<T>(items: Array<T>, by: fn(T) -> String) -> Array<T>:
+  let sorted = [...items]
+  sorted.sort(
+    fn(a, b): if by(a) < by(b): -1 elif by(a) == by(b): 0 else: 1
+  )
+  sorted
+
+fn _columnAsFound(each: TableColumn, dialect: Dialect) -> TableColumn:
+  const type = _typeNamed(formsOf(dialect).column(each.column.type).name, dialect)
+  TableColumn{
+    ...each
+    column: ColumnInfo{...each.column, type}
+    default: none
+  }
+
+# The first of the types a dialect calls `name`; one no field makes where it calls none so.
+fn _typeNamed(name: String, dialect: Dialect) -> ColumnType:
+  const types = [
+    ColumnType.Integer
+    ColumnType.Real
+    ColumnType.Text
+    ColumnType.Boolean
+    ColumnType.Decimal
+    ColumnType.Time
+    ColumnType.Json
+  ]
+  types.find { formsOf(dialect).column(it).name == name } ?? ColumnType.Other(name)
+
+fn _tableOf(
+  name: String
+  columns: Array<_Column>
+  esc references: Array<_Reference>
+  indexes: Array<_Index>
+  dialect: Dialect
+) -> TableShape:
+  let keys = columns.filter { it.keyed > 0 }
+  keys.sort(fn(a, b): a.keyed - b.keyed)
+  let over: Map<String, IndexInfo> = [:]
+  for each in indexes:
+    const sofar = over.get(each.index)?.columns ?? []
+    over[each.index] = IndexInfo:
+      columns: [...sofar, each.column]
+      unique: each.unique
+  TableShape{
+    name
+    columns: columns.map(
+      fn each: TableColumn{
+        column: ColumnInfo{
+          name: each.name
+          type: _typeNamed(each.type, dialect)
+          optional: each.optional
+        }
+        generated: each.counted or each.stamped
+        references: match references.find { it.column == each.name }:
+          case None: none
+          case to:
+            Reference{table: to.toTable, column: to.toColumn}
+      }
+    )
+    primaryKey: keys.map { it.name }
+    indexes: over.values()
+  }
+
+live async fn _read<R: Decodable & { [_]: Decodable }>(
+  on: Connection
+  sql: String
+) -> Result<Array<R>, DbError>:
+  const columns = [
+    for K in keyof(R): ResultColumn{
+      name: K
+      type: ResultType.Value(columnOf<R, K>().type)
+    }
+  ]
+  const Performed{rows} = (await on.perform<R>(sqlText(sql), columns))?
+  Ok(rows)

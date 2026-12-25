@@ -1,0 +1,99 @@
+from '/lib/orm/migrations/operations' import Migration, Op
+from '/lib/orm/schema/shapes' import (
+  ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn
+  TableShape
+)
+
+fn _column(name: String, type: ColumnType) -> ColumnInfo:
+  ColumnInfo{name, type, optional: false}
+
+const migration = Migration:
+  name: "0001_initial"
+  after: []
+  ops: [
+    Op.CreateTable(
+      TableShape{
+        name: "customers"
+        columns: [
+          TableColumn{column: _column("email", ColumnType.Text)}
+          TableColumn{
+            column: _column("id", ColumnType.Integer)
+            generated: true
+          }
+          TableColumn{
+            column: _column("since", ColumnType.Time)
+            generated: true
+          }
+        ]
+        primaryKey: ["id"]
+        indexes: [IndexInfo{columns: ["email"], unique: true}]
+      }
+    )
+    Op.CreateTable(
+      TableShape{
+        name: "products"
+        columns: [
+          TableColumn{
+            column: _column("id", ColumnType.Integer)
+            generated: true
+          }
+          TableColumn{
+            column: _column("in_stock", ColumnType.Integer)
+            default: 0
+          }
+          TableColumn{column: _column("name", ColumnType.Text)}
+          TableColumn{
+            column: _column("price", ColumnType.Decimal)
+          }
+        ]
+        primaryKey: ["id"]
+        indexes: [IndexInfo{columns: ["name"], unique: true}]
+      }
+    )
+    Op.CreateTable(
+      TableShape{
+        name: "orders"
+        columns: [
+          TableColumn{
+            column: _column("customer_id", ColumnType.Integer)
+            references: Reference{
+              table: "customers"
+              column: "id"
+            }
+          }
+          TableColumn{
+            column: _column("id", ColumnType.Integer)
+            generated: true
+          }
+          TableColumn{
+            column: _column("placed_at", ColumnType.Time)
+            generated: true
+          }
+          TableColumn{column: _column("state", ColumnType.Text)}
+        ]
+        primaryKey: ["id"]
+        indexes: [
+          IndexInfo{columns: ["customer_id", "placed_at"]}
+        ]
+      }
+    )
+    Op.CreateTable(
+      TableShape{
+        name: "order_lines"
+        columns: [
+          TableColumn{
+            column: _column("order_id", ColumnType.Integer)
+            references: Reference{table: "orders", column: "id"}
+          }
+          TableColumn{
+            column: _column("product_id", ColumnType.Integer)
+            references: Reference{table: "products", column: "id"}
+          }
+          TableColumn{
+            column: _column("quantity", ColumnType.Integer)
+          }
+        ]
+        primaryKey: ["order_id", "product_id"]
+      }
+    )
+  ]

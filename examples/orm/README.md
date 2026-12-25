@@ -1,5 +1,5 @@
 ---
-description: the ORM example — tables declared as structs, typed queries and inserts, and writes from durable code that happen once; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
+description: the ORM example — tables declared as structs, typed queries and inserts, writes from durable code that happen once, and migrations; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
 owner: tech-lead
 status: active
 applies_to: examples/orm
@@ -39,8 +39,8 @@ const schema = Schema.of([customers, products, orders, orderLines])
   type that has a JSON form is kept as JSON. `T?` may be null.
 - **A table that can't be is a compile error** at its constant: no key, a reference to a table the schema lacks, a default that is
   no value of its field. Two tables may refer to each other as long as one of the two columns is optional.
-- **Creating them:** `createTables(schema, dialect)` gives the statements, for tests. An empty database needs those of
-  `librarySchema` too.
+- **Creating them** is a migration's work (below). `createTables(schema, dialect)` gives the statements at once, for tests,
+  which need those of `librarySchema` too.
 
 ## Querying
 
@@ -124,6 +124,45 @@ then, and gives its connection back.
 | `Unavailable(message)` | no connection, or one lost before the commit | a write is tried again, a read gives it |
 | `Uncertain(message)` | the connection was lost during the commit | the write is tried again, and finds whether it happened |
 
+## Migrations
+
+A migration is a file of operations, and what the tables should be is what replaying them all gives; `migrations/all.ista` lists
+them. One folder serves both databases, each operation's SQL being written as it is applied.
+
+```ista fragment
+# migrations/m0002_nick.ista
+const migration = Migration:
+  name: "0002_nick"
+  after: ["0001_initial"]
+  ops: [
+    Op.RenameColumn("customers", "email", "mail")
+    Op.AddColumn("customers", TableColumn{column: ColumnInfo{name: "nick", type: ColumnType.Text, optional: false}, default: ""})
+    Op.Sql(sqlite: ["…"], postgres: ["…"])
+    Op.Run(live async fn tx: …)              # the program's own step, in the same transaction
+  ]
+```
+
+The shop's `migrate.ista` is all an app needs for the command, its hosts listed in `package.ista`:
+
+```sh
+DATABASE_URL=sqlite:shop.db ista run migrate -- apply                      # or postgres://…
+ista run migrate -- sql 0001_initial --dialect postgres                    # what apply would run, no database needed
+```
+
+- **`apply`** gives the database each migration it lacks, in the order of `after` and then of names, each in a transaction of its own:
+  one that fails leaves nothing of it. Two running at once apply each once. A refusal or a failure exits with 1.
+- **At its start,** an app's `main` calls `requireMigrated(db, migrations)`, which stops it for a database it can't reach or one
+  lacking a migration, rather than leave a write waiting for it.
+- **What a migration may do:** a new required column needs a default, and a column's type may only widen: `Bool` to `Int`, `Int` to
+  `Decimal` or `String`, `Decimal` to `String`. For more, add a column, fill it in a `Run`, and drop the old one. At its end every
+  reference must be to a table there.
+- **Names are the database's,** `customer_id`, and a migration imports nothing of the app's schema, which goes on changing: a `Run`
+  declares the structs it needs. One already applied isn't edited.
+- **On SQLite** changing a column rebuilds its table: a copy takes its place. `apply` refuses, naming it, where the table has what no
+  operation of the migrations applied made, since that would be lost: a column added by a `Sql` or by another branch's migration, an
+  index or a trigger. Drop a view over the table first. A migration that rebuilds or drops a table runs with foreign keys off, so
+  nothing cascades in it, and all of them are checked before it is committed; any other runs with them on.
+
 ## What is kept
 
 A value reads back equal to what was given (`-0.0` as `0.0`). One a database would refuse or change is `DbError.Invalid` instead: an `Int` past 64 bits, a
@@ -135,20 +174,20 @@ float that is no number, a text holding U+0000 or half of a surrogate pair; on P
 `databaseExterns({ main: sqliteDriver(path) })` (`library/host/`) gives the library's externs, `main` being its `extern db`; any
 other name is a database the program declares by an extern of its own.
 
+- **Under `ista run`,** a program's `hosts` list `/lib/orm/host/environment.ts`, which reads `DATABASE_URL`: `sqlite:shop.db`, a
+  path from where it runs, `sqlite:///data/shop.db`, or `postgres://…`. `migrate` lists `/lib/orm/host/files.ts` too.
 - **SQLite:** a program makes one driver per file: writers of one process take turns in it. One waits 5 s (`timeout`) for a writer of
   another process, then gets `Busy`.
-- **Under `ista run`,** a program's `hosts` list `/lib/orm/host/environment.ts`, which reads `DATABASE_URL`: `sqlite:shop.db`, a path from
-  where it runs, `sqlite:///data/shop.db`, or `postgres://…`.
 - **Postgres:** `postgresDriver('postgres://…')`, a pool of 10 connections (`connections`), each held for one transaction, so one
   opened inside another takes a second. A caller waits 10 s (`timeout`) for one, then gets `Unavailable`.
 - **`Constraint`'s `name`** is the database's own: for a repeated email, `users_email_key` on Postgres and `users.email` on SQLite.
 
 ## The shop
 
-`shop/main.ista` is a durable purchase: it prices what is wanted, waits for the payment, and writes the order once. With its tables
-made, in `shop/`:
+`shop/main.ista` is a durable purchase: it prices what is wanted, waits for the payment, and writes the order once. In `shop/`:
 
 ```sh
+DATABASE_URL=sqlite:shop.db ista run migrate -- apply
 DATABASE_URL=sqlite:shop.db ista run --store saved
 ```
 

@@ -1,0 +1,34 @@
+# What a migration is made of. Its operations say what becomes of tables, by the database's own names, never how: a file
+# serves both databases, and what the tables should be after it is what replaying it gives (state.ista).
+
+from '../running/transactions' import Tx
+from '../schema/shapes' import IndexInfo, TableColumn, TableShape
+from '../sql/errors' import DbError
+
+enum Op:
+  """One step of a migration."""
+  CreateTable(table: TableShape)
+  DropTable(table: String)
+  RenameTable(from: String, to: String)
+  # A required column needs a default, which the rows there get.
+  AddColumn(table: String, column: TableColumn)
+  # Its indexes go with it.
+  DropColumn(table: String, column: String)
+  RenameColumn(table: String, from: String, to: String)
+  # Makes the column of `column`'s name what `column` says. Its values are kept, so its type may only widen; made
+  # required, it gives its default to the rows that hold none.
+  AlterColumn(table: String, column: TableColumn)
+  AddIndex(table: String, index: IndexInfo)
+  DropIndex(table: String, index: IndexInfo)
+  # Statements of one's own, each written for each database. What they change of a table no other operation knows.
+  Sql(sqlite: Array<String>, postgres: Array<String>)
+  # The program's own step, in the migration's transaction. It declares the structs it needs itself, since the program's
+  # schema goes on changing.
+  Run(work: sendable live async fn(Tx) -> Result<Unit, DbError>)
+
+struct Migration:
+  """A file of `migrations/`: `m0002_age.ista` holds the migration named `0002_age`."""
+  name: String
+  # The migrations it is written against, all of them applied before it.
+  after: Array<String>
+  ops: Array<Op>

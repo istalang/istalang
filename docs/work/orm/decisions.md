@@ -96,3 +96,23 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** queries follow the database, and the README says so. No SQL gives the other order with an index.
 - **For you:** should Ista itself order by code point, as it already counts and indexes? It would be a language change, so nothing was done.
 - **Where:** `design.md` §4, P2b.
+
+## A live run that panics gives back what the host lent it (a language rule)
+
+- **Question:** a panic disposes nothing, so that an operator can retry the instance. But nothing retries a live run, such as the job doing a transaction: its database connection stayed taken for good, and on SQLite every later write waited for ever.
+- **Decided:** a live run that panics releases the host's values it holds (a connection, a file), newest first, by their own `dispose`. No Ista cleanup runs (`onExit`), and a persistent instance stays frozen, as before.
+- **Alternatives:** disposing everything the run held, which needs unwinding a panicking call and broke an invariant when tried; a timeout in the driver, which only hides it.
+- **Where:** spec §12, `src/runtime`, P4b.
+
+## Many tables check slowly: a question for you
+
+- **Question:** 60 tables with a query each check in 21 s; the plan's limit is about 5 s. Checking itself keeps it (4.6 s). The rest is running each constant, `tableOf` or `query`, in a small program of its own: 221 functions for a table of 15 fields, some 130 of them library code compiled again for each table, 75 made per field.
+- **Decided:** P3 is held to the checking alone (3.6 s now, against 1.3 s for one line, kept by `examples/orm/check-speed.ts`), and trimmed what a table runs: on one busy machine, 36 s before and 19.6 s after.
+- **For you:** constants could share the functions already compiled. It would help every program with constants, but it changes how the editor decides what to compute again after an edit, so I left it as a task of its own.
+- **Where:** `src/compiler/lowering/synthesized/side-programs/`, P3.
+
+## An update takes a value only of what its column keeps
+
+- **Question:** `it.any = it.name`, a text into a `Json` column, compiles, since a text is JSON; stored raw, it would make the row unreadable.
+- **Decided:** it is refused when the statement is written. Likewise a default must be of its field's own type.
+- **Where:** `design.md` §2, §3, P3.

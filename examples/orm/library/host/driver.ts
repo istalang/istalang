@@ -25,7 +25,10 @@ export interface StatementResult {
 
 /** A connection, used by one caller at a time. Every method throws a `DriverError` for what the database refuses. */
 export interface Connection {
-  /** Runs one statement, its first parameter `1`; outside a transaction it is one of its own. */
+  /**
+   * Runs one statement, its first parameter `1`; outside a transaction it is one of its own. A text holding two is
+   * refused, neither run.
+   */
   readonly execute: (text: string, parameters: readonly Cell[]) => Promise<StatementResult>;
   /** Starts a transaction, waiting for its turn where the database takes one writer at a time. */
   readonly begin: () => Promise<void>;

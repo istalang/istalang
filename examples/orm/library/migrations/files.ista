@@ -1,0 +1,7 @@
+# What `migrate` asks of the computer it runs on (host/files.ts).
+
+# The names of the files in the folder `folder` of the program's package; none where there is no such folder.
+extern live fn filesIn(folder: String) -> Array<String>
+
+# Writes `line` to the program's output, for a person or another program to read.
+extern live fn print(line: String)

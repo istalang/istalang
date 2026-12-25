@@ -1,0 +1,31 @@
+# The order migrations are applied in: each after those it names, and by name where nothing else says, so every database
+# is given them alike. One that has some already is given the rest in this order too.
+
+from './operations' import Migration
+
+fn ordered(migrations: Array<Migration>) -> Result<Array<Migration>, String>:
+  """`migrations` in the order they are applied, or what is wrong with them together."""
+  const names = migrations.map { it.name }
+  for i in 0..names.length():
+    if names[i] in names[0..i]:
+      return Err(`Two migrations are named ${names[i]}`)
+  for each in migrations:
+    if each.after.find { it not in names } is String as unknown:
+      return Err(`${each.name} comes after ${unknown}, which is no migration`)
+  let order: Array<Migration> = []
+  let left = [...migrations]
+  left.sort(fn(a, b): if a.name < b.name: -1 else: 1)
+  while left.length() > 0:
+    const done = order.map { it.name }
+    match left.find(fn each: each.after.every { it in done }):
+      case None:
+        return Err(`${left.map { it.name }.join(", ")} each come after another of them`)
+      case next:
+        order.push(next)
+        left = left.filter { it.name != next.name }
+  const last = names.filter(fn name: not migrations.some { name in it.after })
+  if last.length() > 1:
+    return Err(
+      `${last.join(" and ")} are both last: write a migration after them all, \`after: [${last.map { `"${it}"` }.join(", ")}]\`, with no operations`
+    )
+  Ok(order)

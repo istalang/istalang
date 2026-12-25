@@ -1,5 +1,6 @@
 # A purchase that outlives its process: it prices what is wanted, waits for the payment, and writes the order once.
 #
+#   DATABASE_URL=sqlite:shop.db ista run migrate -- apply
 #   DATABASE_URL=sqlite:shop.db ista run --store saved
 #
 # Stop it while it waits and run it again: it goes on where it was. Once it is done, a run prints the same receipt, since

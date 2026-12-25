@@ -1,0 +1,41 @@
+# How each database is asked what tables it has: SQL whose rows are alike whichever answers, for `describe`
+# (migrations/describe.ista), which names the columns of each. A row's columns stand in the order of their names.
+#
+# What no `TableShape` says is left out: a reference over several columns, an index over a part of the rows or over what
+# is computed.
+
+from './fragments' import quotedText
+
+# The moment of an insertion, as a column's default says it, and as Postgres gives it back: `stamped` is a column whose
+# default is it exactly, so no text that merely holds it is one.
+const sqliteNow = "cast(round(unixepoch('subsec') * 1000) as integer)"
+const postgresNow = "date_trunc('milliseconds', now())"
+const _postgresNowFound = "date_trunc('milliseconds'::text, now())"
+
+struct Catalog:
+  # The names of the tables.
+  tables: String
+  # counted, keyed (the column's place in the primary key, 0 outside it), name, optional, stamped, table, type
+  columns: String
+  # column, table, toColumn, toTable
+  references: String
+  # column, index, table, unique; the columns of an index in their order
+  indexes: String
+
+const _ofSQLite = "from sqlite_schema m join"
+const _tablesOfSQLite = "m.type = 'table' and m.name not like 'sqlite~_%' escape '~'"
+
+const sqliteCatalog = Catalog:
+  tables: `select m.name from sqlite_schema m where ${_tablesOfSQLite} order by 1`
+  columns: `select m.sql like '%autoincrement%' and c.pk = 1, c.pk, c.name, c."notnull" = 0, coalesce(c.dflt_value = ${quotedText(sqliteNow)}, 0), m.name, lower(c.type) ${_ofSQLite} pragma_table_info(m.name) c where ${_tablesOfSQLite} order by m.name, c.name`
+  references: `select f."from", m.name, coalesce(f."to", (select name from pragma_table_info(f."table") where pk = 1)), f."table" ${_ofSQLite} pragma_foreign_key_list(m.name) f where ${_tablesOfSQLite} and not exists (select 1 from pragma_foreign_key_list(m.name) o where o.id = f.id and o.seq > 0) order by m.name, f."from"`
+  indexes: `select x.name, i.name, m.name, i."unique" ${_ofSQLite} pragma_index_list(m.name) i join pragma_index_info(i.name) x where ${_tablesOfSQLite} and i.origin <> 'pk' and i.partial = 0 and not exists (select 1 from pragma_index_info(i.name) o where o.name is null) order by m.name, i.name, x.seqno`
+
+const _tablesOfPostgres = "c.relkind in ('r', 'p') and c.relnamespace = (select oid from pg_namespace where nspname = current_schema())"
+const _column = "join pg_attribute a on a.attrelid = c.oid"
+
+const postgresCatalog = Catalog:
+  tables: `select c.relname::text from pg_class c where ${_tablesOfPostgres} order by 1`
+  columns: `select a.attidentity <> '', coalesce(array_position(i.indkey::int2[], a.attnum) + 1, 0)::bigint, a.attname::text, not a.attnotnull, coalesce(pg_get_expr(d.adbin, d.adrelid) = ${quotedText(_postgresNowFound)}, false), c.relname::text, case a.atttypid when 'timestamptz'::regtype then 'timestamptz' else format_type(a.atttypid, a.atttypmod) end || coalesce((select ' collate "' || collname || '"' from pg_collation where oid = a.attcollation and collname <> 'default'), '') from pg_class c ${_column} and a.attnum > 0 and not a.attisdropped left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum left join pg_index i on i.indrelid = c.oid and i.indisprimary where ${_tablesOfPostgres} order by c.relname, a.attname`
+  references: `select a.attname::text, c.relname::text, t.attname::text, (select relname::text from pg_class where oid = r.confrelid) from pg_class c join pg_constraint r on r.conrelid = c.oid and r.contype = 'f' and cardinality(r.conkey) = 1 ${_column} and a.attnum = r.conkey[1] join pg_attribute t on t.attrelid = r.confrelid and t.attnum = r.confkey[1] where ${_tablesOfPostgres} order by c.relname, a.attname`
+  indexes: `select a.attname::text, x.relname::text, c.relname::text, i.indisunique from pg_class c join pg_index i on i.indrelid = c.oid and not i.indisprimary and i.indpred is null and i.indexprs is null join pg_class x on x.oid = i.indexrelid cross join lateral unnest(i.indkey::int2[]) with ordinality k(attnum, place) ${_column} and a.attnum = k.attnum where ${_tablesOfPostgres} order by c.relname, x.relname, k.place`

@@ -179,12 +179,22 @@ function connectionOver(
   };
 }
 
+/** What may follow a statement: white space, comments and `;`. */
+const nothing = /^(?:[\s;]|--[^\n]*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*$/u;
+
 function executed(
   database: DatabaseSync,
   text: string,
   parameters: readonly Cell[],
 ): StatementResult {
   const statement = database.prepare(text);
+  // The library takes the first statement of a text and says nothing of the rest.
+  if (!nothing.test(text.slice(statement.sourceSQL.length))) {
+    throw new DriverError({
+      kind: 'invalid',
+      message: 'It holds more than one statement: each is run by itself',
+    });
+  }
   statement.setReadBigInts(true);
   // The library's types know no boolean, which SQLite has none of: Istalang sends 0 or 1.
   const given = parameters as readonly Exclude<Cell, boolean>[];

@@ -89,11 +89,12 @@ function startsIn(text: string): readonly string[] {
   );
 }
 
-/** A runtime whose programs' `db` is the database of `driver`. */
+/** A runtime whose programs' `db` is the database of `driver`, any other extern they reach among `options`' own. */
 export const runtimeOver = (
   driver: Driver,
-  options: Omit<Parameters<typeof testRuntime>[0], 'externs'> = {},
-): TestRuntime => testRuntime({ ...options, externs: databaseExterns({ main: driver }) });
+  { externs, ...options }: Parameters<typeof testRuntime>[0] = {},
+): TestRuntime =>
+  testRuntime({ ...options, externs: { ...databaseExterns({ main: driver }), ...externs } });
 
 /** The key a host starts the live function `name` of the test's program by; throws where it has none. */
 export function startOf({ definition }: EncodedDefinition, name: string): string {

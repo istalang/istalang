@@ -34,11 +34,6 @@ export interface Table<Note> {
   readonly entries: Map<unknown, Entry<Note>>;
 }
 
-export interface Input {
-  readonly read: (...args: readonly unknown[]) => unknown;
-  readonly equal: Equality<unknown>;
-}
-
 /**
  * What a revision last found of an entry or an input read: whether it answers there as it did
  * (unchanged.ts). It is stamped here with the revision's number, not kept in a map: an edit judges
@@ -78,8 +73,8 @@ export interface Entry<Note> extends Judged {
   readonly log: Read<Note>[];
   /** While it computes, the inputs it has read, so it logs each once. */
   inputsRead: Set<InputRead> | undefined;
-  /** While it computes, the entries whose notes it was given as new (`Entries.newNotesRead`). */
-  notesGiven: Set<Entry<Note>> | undefined;
+  /** While it computes, how far it was given the notes of what it read (`Entries.newNotesRead`). */
+  notesGiven: NotesGiven<Note> | undefined;
   readonly notes: Note[];
   /** Tarjan's: the order the entry started in, and the lowest order it reached on the stack. */
   readonly order: number;
@@ -94,13 +89,14 @@ export interface Entry<Note> extends Judged {
   walk: number;
 }
 
-/** Logs `read`, an input's, in `entry`, computing, unless it has read it already. */
-export function logInput<Note>(entry: Entry<Note>, read: InputRead): void {
-  const inputs = entry.inputsRead ?? unreachable('An input was read by an entry not computing.');
-  if (!inputs.has(read)) {
-    inputs.add(read);
-    entry.log.push(read);
-  }
+/** How far an entry was given the notes of what it read, for the next ask to go on from. */
+export interface NotesGiven<Note> {
+  /** How many reads of its log were looked at. */
+  read: number;
+  /** The entries whose notes it was given. */
+  readonly walked: Set<Entry<Note>>;
+  /** Those it reached still open when last looked at, which may make notes yet. */
+  open: readonly Entry<Note>[];
 }
 
 /** The value `registry`, a revision's tables or inputs, holds by `name`. */

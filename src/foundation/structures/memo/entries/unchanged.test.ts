@@ -120,6 +120,52 @@ describe('unchanged entries', () => {
     expect(compared).toBe(revisions.length * inputs.length);
   });
 
+  it('read nothing of what a revision lacks, and compute again what read it', () => {
+    const revision = (texts: ReadonlyMap<string, string>, previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const textOf = entries.input({
+        name: 'text of',
+        read: (name: string) => {
+          const text = texts.get(name);
+          if (text === undefined) {
+            throw new Error(`${name} isn't there.`);
+          }
+          return text;
+        },
+        isThere: (name) => texts.has(name),
+      });
+      const table = entries.table<'all', string>({
+        name: 'texts',
+        compute: () => [...texts.keys()].map(textOf).join(),
+      });
+      // One entry of a name each, asked for by an entry reading them all: the name is what is gone.
+      const lengths = entries.table<string, number>({
+        name: 'lengths',
+        compute: (name) => textOf(name).length,
+      });
+      const names = entries.input({ name: 'names', read: () => [...texts.keys()].join() });
+      const total = entries.table<'total', number>({
+        name: 'total',
+        compute: () => {
+          const sum = [...texts.keys()].reduce((so, name) => so + lengths.get(name), 0);
+          return sum + names().length;
+        },
+      });
+      return { entries, all: () => table.get('all'), total: () => total.get('total') };
+    };
+    const both = revision(
+      new Map([
+        ['gone', 'a'],
+        ['kept', 'b'],
+      ]),
+    );
+    expect(both.all()).toBe('a,b');
+    expect(both.total()).toBe('gone,kept'.length + 2);
+    const kept = revision(new Map([['kept', 'b']]), both.entries);
+    expect(kept.all()).toBe('b');
+    expect(kept.total()).toBe('kept'.length + 1);
+  });
+
   it('read no input past one that changed', () => {
     const revision = (names: readonly string[], previous?: Entries<string>) => {
       const read: string[] = [];
