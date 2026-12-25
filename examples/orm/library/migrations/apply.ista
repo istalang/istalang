@@ -18,7 +18,7 @@ from './applied' import appliedIn, createApplied, recordApplied
 from './operations' import Migration
 from './plan' import isUnminded, planOf, stateAfter
 from './sqlite' import unknownIn
-from './statements' import Work
+from './work' import Work
 
 enum _Turn:
   Applied(name: String)

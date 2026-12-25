@@ -19,7 +19,7 @@ from '../schema/shapes' import (
 )
 from './operations' import Op
 from './state' import shapeIn, State
-from './statements' import Work
+from './work' import Work
 
 fn sqliteWorks(op: Op, before: State, after: State) -> Array<Work>:
   """What does `op`, which takes the tables `before` to `after`."""

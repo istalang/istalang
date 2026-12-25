@@ -1,0 +1,18 @@
+# What applying a migration is made of, whichever database it is for: worked out first (plan.ista), then done (apply.ista)
+# or printed.
+
+from '../running/transactions' import Tx
+from '../schema/shapes' import TableShape
+from '../sql/errors' import DbError
+
+enum Work:
+  """One thing done to a database."""
+  Statement(text: String)
+  # A `drop table` on SQLite, which first deletes the table's rows, and with them those referring to them by `on delete
+  # cascade`, or is refused for those referring otherwise: unless SQLite minds no reference meanwhile, which can be said
+  # only before a transaction.
+  Drop(text: String)
+  # Makes sure a table has nothing `table` doesn't say, before a rebuild that would lose it.
+  Known(table: TableShape)
+  # The program's own step.
+  Own(work: sendable live async fn(Tx) -> Result<Unit, DbError>)

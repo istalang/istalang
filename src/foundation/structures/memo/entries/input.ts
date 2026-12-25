@@ -13,8 +13,9 @@ export interface InputOptions<Args extends readonly unknown[], Value> {
   /** Whether a later revision's answer equals this one's; identity unless given. */
   readonly equal?: Equality<Value>;
   /**
-   * Whether this revision has what the arguments name, always unless given: an earlier read of what
-   * it lacks answers otherwise now, and isn't asked of `read`, which only takes what is there.
+   * Whether this revision has what the arguments name, always unless given. An earlier read of what
+   * it lacks answers otherwise now, and so does an earlier entry computed again from it
+   * (`GoneRead`): `read` only takes what is there.
    */
   readonly isThere?: (...args: Args) => boolean;
 }
@@ -23,4 +24,13 @@ export interface Input {
   readonly read: (...args: readonly unknown[]) => unknown;
   readonly equal: Equality<unknown>;
   readonly isThere: (...args: readonly unknown[]) => boolean;
+}
+
+/**
+ * What stops an entry computed only to compare it with an earlier revision's, where it reads what
+ * this revision lacks: an entry about what is gone has no answer, so it is none of the reads that
+ * answer alike. Never seen outside a replay (index.ts `#replays`).
+ */
+export class GoneRead extends Error {
+  override readonly name = 'GoneRead';
 }

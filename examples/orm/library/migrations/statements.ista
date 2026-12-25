@@ -1,27 +1,13 @@
 # One operation as what a database is asked to do, worked out when it is applied, from the tables before it. The databases
 # differ here in more than words, in what `alter table` can do, so each has a module of its own.
 
-from '../running/transactions' import Tx
-from '../schema/shapes' import TableShape
 from '../sql/creation' import tableSql
 from '../sql/dialects' import Dialect
-from '../sql/errors' import DbError
 from './operations' import Op
 from './postgres' import postgresSql
 from './sqlite' import sqliteWorks
 from './state' import State
-
-enum Work:
-  """One thing done to a database."""
-  Statement(text: String)
-  # A `drop table` on SQLite, which first deletes the table's rows, and with them those referring to them by `on delete
-  # cascade`, or is refused for those referring otherwise: unless SQLite minds no reference meanwhile, which can be said
-  # only before a transaction.
-  Drop(text: String)
-  # Makes sure a table has nothing `table` doesn't say, before a rebuild that would lose it.
-  Known(table: TableShape)
-  # The program's own step.
-  Own(work: sendable live async fn(Tx) -> Result<Unit, DbError>)
+from './work' import Work
 
 fn worksOf(esc op: Op, before: State, after: State, dialect: Dialect) -> Array<Work>:
   """What does `op`, which takes the tables `before` to `after`."""

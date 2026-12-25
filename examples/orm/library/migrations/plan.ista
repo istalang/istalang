@@ -6,7 +6,8 @@ from './library' import libraryMigrations, libraryPrefix
 from './operations' import Migration
 from './order' import ordered
 from './state' import State, stepped, unsettled
-from './statements' import Work, worksOf
+from './statements' import worksOf
+from './work' import Work
 
 fn withLibrary(migrations: Array<Migration>) -> Result<Array<Migration>, String>:
   """The library's migrations and then `migrations`, in the order they are applied; or what is wrong with them."""

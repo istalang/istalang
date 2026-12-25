@@ -14,7 +14,8 @@
  *   first answer its table or input doesn't count equal stops the replay, and the entry is computed
  *   instead. Everything before that read answered alike, so computing makes the same reads up to
  *   it: what replay did is neither wasted nor wrong. A read entry computed again and found equal
- *   ends the walk there (early cutoff), and the entries replay takes over join this revision.
+ *   ends the walk there (early cutoff), and the entries replay takes over join this revision. One
+ *   about what this revision lacks, such as a module gone, has no answer, so it isn't equal.
  * - A key a revision never asked for is taken over from what that revision would take it over from
  *   itself: replay checks every read here, whichever revision made the entry, and a revision made
  *   but not yet asked (a checker made just before an edit is tried out) holds nothing of its own.
@@ -58,7 +59,7 @@ import {
   type Table,
   type TableOptions,
 } from './entry.ts';
-import type { Input, InputOptions } from './input.ts';
+import { GoneRead, type Input, type InputOptions } from './input.ts';
 import {
   newNotesOfReads,
   notesFrom,
@@ -66,6 +67,7 @@ import {
   unwalkedNotes,
   type WalkedEntries,
 } from './notes.ts';
+import { startedEntry } from './started-entry.ts';
 import { UnchangedEntries } from './unchanged.ts';
 
 /** One kind of result, by key, computed once in its revision. */
@@ -121,6 +123,8 @@ export class Entries<Note> {
   /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
   readonly #open: Entry<Note>[] = [];
   #started = 0;
+  /** How many earlier entries are being asked of again, one inside another. */
+  #replaying = 0;
   /**
    * The entry on top as each stand-in being made now started, innermost last: the inputs a stand-in
    * reads itself it logs in none (`#answerOf`); an entry it computes logs its own as any does.
@@ -270,10 +274,18 @@ export class Entries<Note> {
       kind: 'input',
       input: name,
       args,
-      answer: input.read(...args),
+      answer: this.#asked(input, args),
       judgedBy: 0,
       isAlike: false,
     }));
+  }
+
+  /** What `input` answers to `args`; a replay reading what this revision lacks is stopped there. */
+  #asked(input: Input, args: readonly unknown[]): unknown {
+    if (this.#replaying > 0 && !input.isThere(...args)) {
+      throw new GoneRead();
+    }
+    return input.read(...args);
   }
 
   /**
@@ -317,26 +329,7 @@ export class Entries<Note> {
 
   /** A new entry of `key`, read by the entry computing now, if any. */
   #start(table: Table<Note>, key: unknown, context: unknown): Entry<Note> {
-    const entry: Entry<Note> = {
-      table: table.options.name,
-      key,
-      context,
-      value: undefined,
-      running: true,
-      reads: new Set(),
-      log: [],
-      inputsRead: undefined,
-      notesGiven: undefined,
-      notes: [],
-      order: this.#started,
-      lowest: this.#started,
-      open: true,
-      reachedRunning: false,
-      member: false,
-      walk: 0,
-      judgedBy: 0,
-      isAlike: false,
-    };
+    const entry = startedEntry<Note>(table.options.name, { key, context, order: this.#started });
     this.#started += 1;
     this.#running.at(-1)?.reads.add(entry);
     return entry;
@@ -401,13 +394,28 @@ export class Entries<Note> {
     return false;
   }
 
+  /** Whether `entry`, an earlier revision's, answers `answer` here too; not where what it is of is gone. */
+  #replaysEntry({ table: name, key, context }: Entry<Note>, answer: unknown): boolean {
+    const table = named(this.#tables, name);
+    const { equal = Object.is } = table.options;
+    this.#replaying += 1;
+    try {
+      return equal(answer, this.#get(table, key, context));
+    } catch (error) {
+      if (error instanceof GoneRead) {
+        return false;
+      }
+      throw error;
+    } finally {
+      this.#replaying -= 1;
+    }
+  }
+
   /** Whether `read` answers in this revision what it answered when it was made. */
   #replays(read: Read<Note>): boolean {
     switch (read.kind) {
       case 'entry': {
-        const table = named(this.#tables, read.entry.table);
-        const { equal = Object.is } = table.options;
-        return equal(read.answer, this.#get(table, read.entry.key, read.entry.context));
+        return this.#replaysEntry(read.entry, read.answer);
       }
       case 'input': {
         // The log replayed holds each read once already, so it is logged again as it is.

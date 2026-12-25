@@ -4,7 +4,8 @@ from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, Tab
 from '../sql/dialects' import Dialect
 from './operations' import Op
 from './state' import stepped
-from './statements' import Work, worksOf
+from './statements' import worksOf
+from './work' import Work
 
 @Suite{"an operation's SQL"}
 fn statementsSuite() -> Array<Test>: [
