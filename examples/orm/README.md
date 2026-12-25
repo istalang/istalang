@@ -14,6 +14,49 @@ A typed ORM written in Istalang, over SQLite and Postgres, for durable workflows
 `shop/` is a small app using it. Every condition, table and statement is Istalang, and so are both dialects' SQL; `library/host/`
 is the only TypeScript, a driver passing text and cells.
 
+## Starting
+
+A new package beside `library/` links it by its folder, and lists a program for the app and one for its migrations (`package.ista`):
+
+```ista fragment
+from '/std/package' import Package, Program, Source
+
+const package = Package:
+  name: "github.com/you/app"
+  version: "0.1.0"
+  ista: "^0.1"
+  license: "UNLICENSED"
+  links:
+    "/lib/orm": Source.Path(dir: "../library")
+  programs:
+    "main": Program:
+      main: "/pkg/main"
+      hosts: ["/lib/orm/host/environment.ts"]
+    "migrate": Program:
+      main: "/pkg/migrate"
+      hosts: ["/lib/orm/host/environment.ts", "/lib/orm/host/files.ts"]
+```
+
+1. `ista vendor`, once and whenever `links` change: it writes `package-lock.ista`.
+2. The schema (`schema.ista`, "Tables" below), `migrate.ista` as the shop's, and `migrations/all.ista` with
+   `const migrations: Array<Migration> = []`. Each program listed needs its module, so write a `main.ista` too, however short.
+3. `ista run migrate -- generate`, then `apply` ("Migrations" below).
+
+What each module gives, under `/lib/orm/`:
+
+| Module | Names |
+| --- | --- |
+| `schema/table` | `tableOf`, `Schema` |
+| `schema/annotations` | `Table`, `Column`, `PrimaryKey`, `Unique`, `References`, `target`, `Indexes`, `Index`, `DefaultValue` |
+| `expressions/expr`, `expressions/aggregates`, `expressions/raw` | `expr`; `count`, `sum`, `average`, `greatest`, `least`; `sql` |
+| `statements/query`, `statements/join`, `statements/nested` | `query`, `exists`, `asc`, `desc`; `join`, `leftJoin`; `one`, `many`, `oneOf` |
+| `statements/insert`, `statements/update` | `insert`, `Conflict`; `update` and `delete` |
+| `running/database`, `running/transactions`, `running/forget-done` | `db`, the app's `Database`; `Tx`; `forgetDone` |
+| `sql/errors` | `DbError` |
+| `migrations/migrate`, `migrations/applied` | `migrate`; `requireMigrated` |
+| `migrations/operations` | `Migration`, `Op`, which a generated migration imports itself |
+| `sql/creation`, `running/done` | `createTables`; `librarySchema`, for tests |
+
 ## Tables
 
 A table is a struct, its rows' type, and annotations say the rest (`shop/schema.ista`):
@@ -34,7 +77,8 @@ const schema = Schema.of([customers, products, orders, orderLines])
 ```
 
 - **Names** are the type's and the fields' in snake case, `customerId` being `customer_id`; `@Table` and `@Column` give others.
-- **`generated`** names what the database fills: an `Int` key it counts, a `Time` of insertion. An insert leaves them out.
+- **`generated`** names what the database fills: an `Int` key it counts, a `Time` of insertion. An insert leaves them out, and gives
+  every other field, one optional or with a `@DefaultValue` too: adding `nick: String?` makes each `insert` say `nick: none`.
 - **A column's type** follows its field's: `Bool`, `Int`, `Float`, `Decimal`, `String` and unions of texts, `Time`; every other
   type that has a JSON form is kept as JSON. `T?` may be null.
 - **A table that can't be is a compile error** at its constant: no key, a reference to a table the schema lacks, a default that is
