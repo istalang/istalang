@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { packageManifest, packageRoot } from './package-sources.ts';
+import { packageManifest, packageRoot } from '../scripts/package-exports.ts';
 
 const manifest = packageManifest();
 const declaredValue = /^export declare (?:function|class|const) (?<name>\w+)/gmu;
