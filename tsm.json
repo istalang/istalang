@@ -649,6 +649,9 @@
       // completion offers (`relationsAt`).
       "src/compiler/syntax/types/conditions.ts=20",
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
+      // What a path node is and how paths follow their value: read kinds, carrying to a copy, ending;
+      // one more than ten since what a function value runs is carried with them (`carryCallee`).
+      "src/compiler/checker/rules/lifetimes/analysis/state/paths.ts=11",
       "src/foundation/language/names/import-paths.ts=13",
       // The paths that name package copies: three brands, the one reader of each, and how copies chain.
       "src/foundation/language/names/package-paths.ts=14",

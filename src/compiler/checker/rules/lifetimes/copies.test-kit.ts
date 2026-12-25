@@ -58,7 +58,7 @@ export function stdCopiesOf(name: string, receiver: string): readonly string[] {
 }
 
 /** `declaration`'s `nodes` grain summary, one item a line, sorted, its inputs by name. */
-export function summaryLines(
+function summaryLines(
   checker: ProgramChecker,
   declaration: FunctionDeclaration,
 ): readonly string[] {

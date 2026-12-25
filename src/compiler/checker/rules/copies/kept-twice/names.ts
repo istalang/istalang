@@ -36,10 +36,9 @@ import type {
   ValueId,
 } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
+import { type ResultSource, sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { isPartOfArgument } from '../result-arguments.ts';
 
 /** A step from a value to a part of it (the banner). */
 export type NameStep =
@@ -277,6 +276,18 @@ function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Name
       ? naming.namesOf(argument).map((named) => stepped(named, some, type, others(argument)))
       : [];
   });
+}
+
+/**
+ * Whether a call's result is the argument `source` passes, a part of it, or something it reaches
+ * (`x` of `id(x)`, `s.xs` of a getter, `rows[0]`): never said which.
+ */
+function isPartOfArgument(source: ResultSource): boolean {
+  return (
+    source.input.kind === 'parameter' &&
+    !source.items &&
+    (source.relation === 'reachedBy' || source.relation === 'aliases')
+  );
 }
 
 /** Whether `call` is an `op_index` call the language made for an index expression. */
