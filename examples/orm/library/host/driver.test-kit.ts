@@ -94,6 +94,10 @@ export function testDriver(tested: TestedDriver): void {
       await expect(connection.execute('delete from item; select 1', [])).rejects.toMatchObject({
         failure: { kind: 'invalid' },
       });
+      // A statement between two comments is not the inside of one.
+      await expect(
+        connection.execute('select 1; /* a */ delete from item /* b */', []),
+      ).rejects.toMatchObject({ failure: { kind: 'invalid' } });
       const { rows } = await connection.execute('select 1; -- the end', []);
       expect(rows).toEqual([[1n]]);
     });
