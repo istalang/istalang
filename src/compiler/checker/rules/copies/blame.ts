@@ -181,6 +181,12 @@ function appearedIn(
       return [];
     case 'call':
       return callAppeared(copy, summaryAt, { call: producer, extra, visit });
+    case 'callValue': {
+      // A closure the flow made and calls gives what its summary says, as a function named does.
+      const summary = copy.closureCalledBy(producer)?.summary;
+      const reading = { flow: copy.flow, summaryOf: summaryAt, valueCalled: () => summary };
+      return resultAppeared(sourcesOf(producer, reading), from);
+    }
     default:
       return [];
   }
@@ -307,7 +313,21 @@ function callAppeared(
     }
     return [];
   }
-  const sources = sourcesOf(call, { flow: copy.flow, summaryOf: summaryAt });
+  return resultAppeared(sourcesOf(call, { flow: copy.flow, summaryOf: summaryAt }), {
+    extra,
+    position,
+    visit,
+  });
+}
+
+/**
+ * Where a call's result holds what an input holds, its sources as its callee's summary relates
+ * them (`callAppeared`).
+ */
+function resultAppeared(
+  sources: readonly ValueSource[],
+  { extra, position, visit }: Appearing,
+): readonly ExtraHolder[] {
   if (sources.some(({ kind }) => kind === 'unseen')) {
     return extra;
   }

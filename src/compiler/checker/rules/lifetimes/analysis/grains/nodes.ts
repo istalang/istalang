@@ -7,7 +7,8 @@
  * - **Sharing a node with state** (`stateShares`, proposal 25B, rule 2), which alone puts a value
  *   beside state code run unseen or a disposal opens (../copy-openings/index.ts): a read of state
  *   (`nodeOrigins`): a value read behind a handle, a call's result holding what is behind an
- *   input's handle or an argument reading state, a cursor over one, a value made with one inside
+ *   input's handle or an argument reading state, what a function value the body knows gives of
+ *   state (a closure it made, called here or by the callee it is passed to), a cursor over one, a value made with one inside
  *   it, and a copy of any; and a value written into state, by a write behind a handle, as a part
  *   of a handle made, or kept there by a callee (`sharedWithState`), with what it shares with. A function value joins only as
  *   a call's result, a cursor: one read of state is state's own, which no write opens. A result
@@ -28,6 +29,8 @@ import type {
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
+import { isBehind } from '../../input.ts';
+import type { Summary } from '../../summaries/summary.ts';
 import {
   type BackSteps,
   holdsPartsInside,
@@ -285,7 +288,11 @@ export function nodeOrigins(at: At, operation: Operation): void {
     return;
   }
   const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
-  const sources = sourcesOf(operation, { flow: at.analysis.nodes.flow, summaryOf });
+  const sources = sourcesOf(operation, {
+    flow: at.analysis.nodes.flow,
+    summaryOf,
+    valueCalled: (callee) => knownSummaryOf(at, callee),
+  });
   if (mayShareWithState(at, into) && readsState(at, sources, into)) {
     at.state.stateShares.add(into);
   } else {
@@ -298,6 +305,21 @@ export function nodeOrigins(at: At, operation: Operation): void {
       sharedWithState(at, source.argument);
     }
   }
+}
+
+/** What calling the function value `callee` does, where the body knows the function it runs. */
+function knownSummaryOf({ analysis, state }: At, callee: NodeId): Summary | undefined {
+  const known = state.callees.get(callee);
+  if (known?.kind === 'closure') {
+    return known.summary;
+  }
+  return known?.kind === 'function' ? analysis.context.calleeSummary(known.call) : undefined;
+}
+
+/** Whether what the function value `callee` gives was read out of state, as far as the body knows. */
+function givesState(at: At, callee: NodeId): boolean {
+  const relations = knownSummaryOf(at, callee)?.result.relations ?? [];
+  return relations.some(({ input, ofState }) => ofState === true || isBehind(input));
 }
 
 /**
@@ -316,11 +338,8 @@ function mayShareWithState({ analysis }: At, value: NodeId): boolean {
 }
 
 /** Whether `into`, given by an operation of `sources`, holds a read of state (the banner). */
-function readsState(
-  { analysis, state }: At,
-  sources: readonly ValueSource[],
-  into: NodeId,
-): boolean {
+function readsState(at: At, sources: readonly ValueSource[], into: NodeId): boolean {
+  const { analysis, state } = at;
   const reads = (value: NodeId) => state.stateShares.has(value);
   const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
   return sources.some((source) => {
@@ -332,7 +351,10 @@ function readsState(
       case 'made':
         return !isFunction && reads(source.from);
       case 'result':
-        return resultReadsState(analysis.nodes, source, reads);
+        return (
+          (source.invoked !== undefined && givesState(at, source.invoked)) ||
+          resultReadsState(analysis.nodes, source, reads)
+        );
       default:
         return false;
     }

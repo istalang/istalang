@@ -109,8 +109,9 @@ export interface CopyFlow {
    * `op_index`, which compute what they give.
    */
   /**
-   * The closure `call` calls, where the flow made it and its variable is written once: what
-   * calling it does, and the values it captured, in its captures' order.
+   * The closure `call` calls, where the flow made it and names it once, as a variable written once
+   * or a part of a struct or tuple it made: what calling it does, and the values it captured, in
+   * its captures' order.
    */
   readonly closureCalledBy: (
     call: OperationOf<'callValue'>,
@@ -191,7 +192,7 @@ export function copyFlowOf(
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
-    closureCalledBy: (call) => closureMadeFor(closureSummary, originOf(copy, call.callee)),
+    closureCalledBy: (call) => closureMadeFor(closureSummary, functionOrigin(copy, call.callee)),
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
@@ -227,6 +228,27 @@ function itemsMayHold(
       : (wellKnownArguments(checker, wellKnown.array, type) ??
         wellKnownArguments(checker, wellKnown.map, type));
   return items === undefined || items.some((each) => relations.holdsUnbounded(each));
+}
+
+/**
+ * The operation that made the function value `value` (`originOf`), followed through a part read
+ * out of a struct or a tuple the flow made to the part put there.
+ */
+function functionOrigin(copy: CopyFlow, value: ValueId): Operation | undefined {
+  const origin = originOf(copy, value);
+  if (origin?.op !== 'read' || origin.part.kind !== 'step') {
+    return origin;
+  }
+  const whole = originOf(copy, origin.from);
+  const { step } = origin.part;
+  if (whole?.op !== 'make') {
+    return origin;
+  }
+  const named = step !== undefined && typeof step !== 'number' && step.kind === 'field';
+  const fields = whole.made.kind === 'struct' ? whole.made.fields : [];
+  const index = named ? fields.indexOf(step.name) : step;
+  const part = typeof index === 'number' ? whole.parts[index] : undefined;
+  return part === undefined ? origin : functionOrigin(copy, part);
 }
 
 /** The closure `made` makes, where it makes one whose summary is known (`closureCalledBy`). */

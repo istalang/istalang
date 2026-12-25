@@ -104,7 +104,8 @@ function copyValue(
     // at its reach. Copying its environment recursively would expand the same closure forever.
     return;
   }
-  if (nodes.isTracked(into) && state.reach.isLive(change.from)) {
+  // A value holding nothing tracked has no live path, yet the functions its parts run are carried.
+  if (!nodes.isTracked(into) || state.reach.isLive(change.from)) {
     carryPaths(nodes, state, into, change.from);
   }
   const preserves = change.fit === undefined || (!isKeyedFit(change.fit) && isExact(change.fit));
