@@ -1,0 +1,64 @@
+# What a statement reads rows from: a table or a query, each by one way, an `Origin`. A callback is given a `Row` of it,
+# whose fields are its columns.
+#
+# - **Aliases are numbered from the inside out,** by `numbered` alone: whatever declares a source is built once to learn the
+#   highest level declared inside it, then again one above. A row read from outside is so always above everything inside,
+#   wherever the inner query was built, and an inner query kept in a constant needs no change to stand in another.
+# - It runs a callback `n` queries deep `2^n` times, so callbacks are `inert`: they only build SQL.
+# - Rejected: numbering from the outside by a context, which a function passed as a value loses with no error, reading the
+#   wrong table.
+
+from '../expressions/expr' import Expr, Nulls
+from '../schema/shapes' import ColumnInfo
+from '../schema/table' import column, TableOf
+from '../sql/fragments' import Part, Sql, sqlName, sqlText
+
+struct Origin<R: {}>:
+  """What stands after `from`, and the column holding each field of its rows `R`."""
+  sql: Sql
+  columns: Map<String, ColumnInfo>
+
+trait Source<R: {}>:
+  """Where rows of `R` come from."""
+  fn origin(self: Self) -> Origin<R>
+
+fn origin<R: {}, G: keyof(R)>(self: TableOf<R, G>) -> Origin<R>:
+  let columns: Map<String, ColumnInfo> = [:]
+  for field in self.info.columnOf.keys():
+    columns[field] = self.info.column(field).column
+  Origin{sql: sqlName(self.info.shape.name), columns}
+
+struct Row<R: {}>:
+  """One row of a source, as a statement's callback reads it: `it.age` is the column of the field `age`."""
+  _level: Int
+  _index: Int
+  _columns: Map<String, ColumnInfo>
+
+fn rowIn<R: {}>(origin: Origin<R>, level: Int, index: Int = 0) -> Row<R>:
+  """The row of `origin`, declared at `level` as the statement's source `index`."""
+  Row{_level: level, _index: index, _columns: origin.columns}
+
+fn op_index<R: {}, K in keyof(R)>(self: Row<R>, key: K) -> Expr<R[K]>:
+  fieldOf(self, key)
+
+# No method, which would stand before a column of its name.
+fn fieldOf<R: {}, T>(row: Row<R>, field: String) -> Expr<T>:
+  """The column of `field`, whose type the caller knows."""
+  const ColumnInfo{name, type, optional} = row._columns[field]
+  Expr{
+    sql: columnIn(row._level, row._index, name)
+    type
+    nulls: if optional: Nulls.MeanNone else: Nulls.Impossible
+  }
+
+fn columnIn(level: Int, index: Int, name: String) -> Sql:
+  """The column `name` of the source `index` declared at `level`. Naming a source declares none, so it raises no level."""
+  Sql{parts: [Part.Alias(level, index)]} + sqlText(".") + sqlName(name)
+
+trait Leveled:
+  """What may declare sources, and the highest level of one, 0 for none."""
+  fn get level(self: Self) -> Int
+
+fn numbered<T: Leveled>(build: inert fn(Int) -> T) -> T:
+  """What `build` makes of the level to declare its own sources at, above every one inside."""
+  build(build(0).level + 1)

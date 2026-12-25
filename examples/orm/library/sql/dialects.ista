@@ -29,6 +29,8 @@ struct ColumnForm:
   literal: inert fn(Json) -> String
   # the SQL that makes one of this type of `expression`, which holds a type that widens to it (schema/shapes)
   widened: inert fn(String) -> String
+  # why the database can't order or compute with it, where it can't
+  uncomputed: String? = none
 
 struct DialectForms:
   """What a dialect says its own way."""
@@ -40,6 +42,10 @@ struct DialectForms:
   now: String
   # a counted column's next number, given for it in an insert
   nextCounted: String
+  # the function giving where its second text stands in its first, 0 for nowhere
+  positionIn: String
+  # the limit that is none
+  noLimit: String
   # whether a reference is a constraint of its own, taken once its target is there and unique, a table's own too; else it
   # is said with its column, whatever is there
   addsReferences: Bool
@@ -63,6 +69,8 @@ const _sqlite = DialectForms{
   counted: "primary key autoincrement"
   now: `(${sqliteNow})`
   nextCounted: "null"
+  positionIn: "instr"
+  noLimit: "limit -1"
   addsReferences: false
   tableEnd: " strict"
   migrationLock: none
@@ -76,6 +84,8 @@ const _postgres = DialectForms{
   # A `Time` has milliseconds, so what is stored is what is read back.
   now: postgresNow
   nextCounted: "default"
+  positionIn: "strpos"
+  noLimit: "limit all"
   addsReferences: true
   tableEnd: ""
   # A number of the library's own, the letters of `orm`, held until the transaction ends.
@@ -111,6 +121,7 @@ fn _inJsonText(form: ColumnForm) -> ColumnForm:
     toCell: fn value: json.stringify(value)
     ofCell: ofJsonText
     literal: fn value: _literal(json.stringify(value))
+    uncomputed: "A column kept as JSON is compared only with none, and neither ordered nor computed with."
   }
 
 fn _sqliteColumn(type: ColumnType) -> ColumnForm:
@@ -124,7 +135,13 @@ fn _sqliteColumn(type: ColumnType) -> ColumnForm:
       }
     case Integer: _asItIs("integer")
     case Real: _asItIs("real")
-    case ColumnType.Decimal | Text:
+    case ColumnType.Decimal:
+      ColumnForm{
+        ..._asItIs("text")
+        widened: fn of: `cast(${of} as text)`
+        uncomputed: "SQLite keeps a Decimal as text, so it can neither order nor compute one."
+      }
+    case Text:
       ColumnForm{
         ..._asItIs("text")
         widened: fn of: `cast(${of} as text)`

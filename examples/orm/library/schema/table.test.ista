@@ -3,7 +3,7 @@ from '/std/json' import Json, JsonName, JsonSkip
 from '/std/testing' import assert, assertEq, expectPanic, Suite, Test, test
 from '/std/time' import Time
 from './shapes' import ColumnType, IndexInfo, Reference
-from './table' import column, generated, Schema, TableOf, tableOf
+from './table' import column, generated, Schema, tableOf
 from './annotations' import (
   Column, DefaultValue, Index, Indexes, PrimaryKey, References
   snakeCase, Table, target, Unique

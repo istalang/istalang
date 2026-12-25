@@ -10,42 +10,34 @@ import { ManualClock } from '../../../../src/runtime/clock.ts';
 import { recordingStore } from '../../../../src/runtime/runtime.test-kit.ts';
 import type { Driver } from '../host/driver.ts';
 import { type Unreliable, unreliable } from '../host/unreliable.test-kit.ts';
-import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { created, gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 const program = programOf(`
 from '/std/runtime' import * as runtime
 from './schema/annotations' import PrimaryKey, Unique
 from './schema/table' import generated, Schema, tableOf
 from './sql/creation' import createTables
-from './schema/shapes' import ColumnType
-from './sql/cells' import ResultColumn, ResultType
-from './sql/fragments' import sqlText
-from './statements/insert' import Conflict, insert
+from './expressions/expr' import expr
+from './statements/insert' import insert
+from './statements/query' import asc, query
 from './running/done' import librarySchema
 from './sql/errors' import DbError
 from './running/externs' import execute
 from './running/database' import db
 from './running/once' import attempt, Attempt
-from './running/transactions' import Performed, Tx
+from './running/transactions' import Tx
 
 struct User { @PrimaryKey id: Int, @Unique email: String }
 const users = tableOf<User>().generated("id")
 const schema = Schema.of([users])
-
+${created}
 live async fn create() -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  for statement in [...createTables(librarySchema, db.dialect), ...createTables(schema, db.dialect)]:
-    _ = (await execute(tx.session, statement, []))?
+  const tx = (await _created(librarySchema, schema))?
   await tx.commit()
 
 live async fn stored() -> Result<Array<User>, DbError>:
   const tx = (await Tx.open(db))?
-  const columns = [
-    ResultColumn{name: "id", type: ResultType.Value(ColumnType.Integer)}
-    ResultColumn{name: "email", type: ResultType.Value(ColumnType.Text)}
-  ]
-  const Performed{rows} = (await tx.perform<User>(sqlText("select id, email from \\"user\\" order by email"), columns))?
-  Ok(rows)
+  await tx.all(query(from: users, orderBy: expr { [asc(it.email)] }))
 
 ista async fn _signUp(email: String) -> Result<User?, DbError>:
   await db.first(insert(into: users, row: struct{email}))

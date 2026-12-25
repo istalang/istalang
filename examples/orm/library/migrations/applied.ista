@@ -1,15 +1,18 @@
 # Which migrations a database has, in a table of its own that no migration makes, since it says which are applied.
 
 from '/std/time' import Time
+from '../expressions/expr' import expr
+from '../running/connections' import Connection
 from '../running/database' import Database
-from '../running/transactions' import Performed, Tx
+from '../running/queries' import all
+from '../running/transactions' import connection, Tx
 from '../schema/annotations' import PrimaryKey, Table
 from '../schema/table' import generated, Schema, tableOf
 from '../sql/creation' import createTables
 from '../sql/errors' import DbError, spelled
-from '../sql/fragments' import sqlName, sqlText
+from '../sql/fragments' import sqlText
 from '../statements/insert' import insert
-from '../statements/writes' import chosenOf, resultOf
+from '../statements/query' import asc, query
 from './describe' import tablesIn
 from './library' import libraryMigrations
 from './operations' import Migration
@@ -23,12 +26,20 @@ struct Applied:
 
 const _applied = tableOf<Applied>().generated("at")
 
-live async fn appliedIn(tx: Tx) -> Result<Array<String>?, DbError>:
+live async fn appliedIn(on: Connection) -> Result<Array<String>?, DbError>:
   """The names of the migrations the database has; `none` where it was never migrated."""
-  const info = _applied.info
-  if info.shape.name not in (await tablesIn(tx))?: return Ok(none)
-  const names = sqlText("select ") + chosenOf(info, ["name"]) + sqlText(" from ") + sqlName(info.shape.name) + sqlText(" order by 1")
-  const Performed{rows} = (await tx.perform<{ name: String }>(names, resultOf(info, ["name"])))?
+  if _applied.info.shape.name not in (await tablesIn(on))?:
+    return Ok(none)
+  const rows = (
+    await on.all(
+      query(
+        from: _applied
+        orderBy: expr {[
+          asc(it.name)
+        ]}
+      )
+    )
+  )?
   Ok(rows.map { it.name })
 
 live async fn createApplied(tx: Tx) -> Result<Unit, DbError>:
@@ -58,5 +69,4 @@ live async fn requireMigrated(db: Database, migrations: Array<Migration>):
     )
 
 live async fn _appliedOf(db: Database) -> Result<Array<String>?, DbError>:
-  const tx = (await Tx.connected(db))?
-  await appliedIn(tx)
+  await appliedIn((await Connection.open(db))?)

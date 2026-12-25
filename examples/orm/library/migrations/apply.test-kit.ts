@@ -18,7 +18,7 @@ from './migrations/plan' import withLibrary
 from './migrations/state' import State
 from './running/database' import db
 from './running/externs' import execute
-from './running/transactions' import Tx
+from './running/transactions' import connection, Tx
 from './schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
 from './schema/table' import Schema
 from './sql/errors' import DbError
@@ -136,7 +136,7 @@ live async fn required(withSecond: Bool) -> Unit:
 
 live async fn tables() -> Result<State, DbError>:
   const tx = (await Tx.open(db))?
-  await describe(tx)
+  await describe(tx.connection())
 
 live async fn command(args: Array<String>) -> Unit:
   await migrate(Schema{tables: []}, [_first, _rebuilding], args)

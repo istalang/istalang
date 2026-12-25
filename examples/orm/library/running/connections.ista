@@ -1,0 +1,54 @@
+# What runs a statement and reads its rows, in a transaction (transactions.ista) or outside of one (queries.ista), so both
+# are said once.
+
+from '/std/json' import * as json, Decodable
+from '../sql/cells' import ResultColumn, rowOf
+from '../sql/dialects' import Dialect
+from '../sql/errors' import DbError
+from '../sql/fragments' import Sql
+from '../sql/rendering' import rendered, Statement
+from './externs' import * as externs, Answer, Session
+from './database' import Database
+
+struct Connection:
+  """A session and what is said on it. It begins no transaction, so without one each statement stands alone."""
+  session: Session
+  dialect: Dialect
+
+live async fn Connection.open(db: Database) -> Result<Connection, DbError>:
+  """A connection to `db` of its own."""
+  Ok(
+    Connection{
+      session: (await externs.connect(db.name))?
+      dialect: db.dialect
+    }
+  )
+
+struct Performed<R> { rows: Array<R>, changed: Int }
+
+live async fn perform<R: Decodable>(
+  self: Connection
+  sql: Sql
+  columns: Array<ResultColumn>
+) -> Result<Performed<R>, DbError>:
+  """Runs `sql`, whose rows hold `columns`, the fields of an `R`: what every other function running one is made of."""
+  const Statement{text, parameters} = match rendered(sql, self.dialect):
+    case Ok(statement): statement
+    case Err(error): return Err(self.failed(error))
+  const Answer{rows, changed} = (await externs.execute(self.session, text, parameters))?
+  let read: Array<R> = []
+  for cells in rows:
+    match rowOf(columns, cells, self.dialect):
+      case Err(message):
+        return Err(self.failed(DbError.Shape(message)))
+      case Ok(row):
+        match json.decode<R>(row):
+          case Err(error):
+            return Err(self.failed(DbError.Shape(error.message)))
+          case Ok(value): read.push(value)
+  Ok(Performed{rows: read, changed})
+
+live fn failed(self: Connection, error: DbError) -> DbError:
+  """Fails the session's transaction, if it has one, with `error`, unless something failed it before; `error` itself."""
+  externs.fail(self.session, error)
+  error

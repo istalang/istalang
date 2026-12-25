@@ -1,0 +1,15 @@
+# What a fragment says in a dialect, for the tests that pin it: a refusal is its message.
+
+from '/std/json' import Json
+from './dialects' import Dialect
+from './fragments' import Sql
+from './rendering' import rendered, Statement
+
+struct Said { text: String, parameters: Array<Json> = [] }
+
+fn said(sql: Sql, dialect: Dialect = Dialect.SQLite) -> Said:
+  match rendered(sql, dialect):
+    case Ok(Statement{text, parameters}): Said{text, parameters}
+    case Err(Unsupported(message) | Invalid(message)):
+      Said{text: message}
+    case Err(...): Said{text: "another error"}

@@ -1,0 +1,240 @@
+from '/std/decimal' import Decimal
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import Time
+from '../schema/annotations' import PrimaryKey
+from '../schema/table' import tableOf
+from '../sql/dialects' import Dialect
+from '../sql/said.test' import Said, said
+from '../statements/query' import asc, desc
+from '../statements/sources' import origin, rowIn
+from './expr' import conditionOf, Expr
+
+@Suite{"a condition's SQL"}
+fn conditionSuite() -> Array<Test>: [
+  test("compares a column with a value of each type", values)
+  test("compares two columns, null-safe only where both may be null", columns)
+  test("asks for none by `is null`", nones)
+  test("orders, a null never holding", orders)
+  test("takes the column on either side, and chains", flipped)
+  test("negates by `not`, or `is not true` where it may be null", negated)
+  test("joins conditions, a constant that decides nothing left out", joins)
+  test("looks among values, none of them apart", among)
+  test("finds a text by its place in another, never by a pattern", texts)
+  test("computes, a value on either side", arithmetic)
+  test("reads a condition that may be null as a Bool where it is a value", asValue)
+  test("refuses what a type hasn't: JSON compared, a Decimal ordered on SQLite", refusals)
+  test("sorts none first, and last descending", sorting)
+]
+
+struct Item:
+  @PrimaryKey
+  id: Int
+  flag: Bool
+  count: Int
+  ratio: Float
+  price: Decimal
+  name: String
+  state: "draft" | "live"
+  at: Time
+  any: Json
+  maybeCount: Int?
+  maybeOther: Int?
+  maybeName: String?
+  maybeAny: Array<Int>?
+
+const items = tableOf<Item>()
+
+# The row a condition reads.
+const it = rowIn(items.origin(), 1)
+
+# What `value` says on SQLite and on Postgres, its columns as `count` for `t1_0."count"`, which query.test.ista pins.
+fn _says<T>(
+  value: Expr<T>
+  sqlite: String
+  postgres: String
+  parameters: Array<Json> = []
+  onPostgres: Array<Json>? = none
+):
+  assertEq(
+    _read(value, Dialect.SQLite)
+    Said{text: sqlite, parameters}
+  )
+  assertEq(
+    _read(value, Dialect.Postgres)
+    Said{text: postgres, parameters: onPostgres ?? parameters}
+  )
+
+# The same on both.
+fn _saysOnBoth<T>(value: Expr<T>, text: String):
+  _says(value, text, text)
+
+fn _read<T>(value: Expr<T>, dialect: Dialect) -> Said:
+  const Said{text, parameters} = said(value.sql, dialect)
+  Said{
+    text: text.replaceAll("t1_0.", "").replaceAll("\"", "")
+    parameters
+  }
+
+const postgresTime = "(timestamptz 'epoch' + ($1::bigint / 3600000) * interval '1 hour' + ($1::bigint % 3600000) * interval '1 millisecond')"
+
+fn values():
+  _says(it.flag == false, "(flag = ?1)", "(flag = $1::boolean)", [0], [false])
+  _says(it.count == 3, "(count = ?1)", "(count = $1::bigint)", [3])
+  _says(it.ratio == 1.5, "(ratio = ?1)", "(ratio = $1::double precision)", [1.5])
+  _says(it.price == 1.50, "(price = ?1)", "(price = $1::numeric)", ["1.5"])
+  _says(it.name == "a", "(name = ?1)", "(name = $1::text)", ["a"])
+  _says(it.state == "draft", "(state = ?1)", "(state = $1::text)", ["draft"])
+  _says(
+    it.at == Time{value: 5}
+    "(at = ?1)"
+    `(at = ${postgresTime})`
+    [5]
+  )
+  _says(it.maybeCount == 3, "(maybe_count = ?1)", "(maybe_count = $1::bigint)", [3])
+
+fn columns():
+  _saysOnBoth(it.count == it.id, "(count = id)")
+  _saysOnBoth(it.count == it.maybeCount, "(count = maybe_count)")
+  _saysOnBoth(it.maybeCount == it.count, "(maybe_count = count)")
+  _saysOnBoth(it.maybeCount == it.maybeOther, "(maybe_count is not distinct from maybe_other)")
+  _saysOnBoth(it.state == it.name, "(state = name)")
+
+fn nones():
+  _saysOnBoth(it.maybeCount == none, "(maybe_count is null)")
+  _saysOnBoth(it.maybeCount != none, "(not (maybe_count is null))")
+  _saysOnBoth(it.any == none, "(any is null)")
+  _saysOnBoth(it.maybeAny == none, "(maybe_any is null)")
+  const absent: Int? = none
+  _saysOnBoth(it.maybeCount == absent, "(maybe_count is null)")
+
+fn orders():
+  _says(it.count < 3, "(count < ?1)", "(count < $1::bigint)", [3])
+  _says(it.maybeCount <= 3, "(maybe_count <= ?1)", "(maybe_count <= $1::bigint)", [3])
+  _says(it.name > "a", "(name > ?1)", "(name > $1::text)", ["a"])
+  _says(
+    it.at >= Time{value: 5}
+    "(at >= ?1)"
+    `(at >= ${postgresTime})`
+    [5]
+  )
+  _saysOnBoth(it.maybeCount < it.count, "(maybe_count < count)")
+  _saysOnBoth(it.count <= it.maybeCount, "(count <= maybe_count)")
+  _saysOnBoth(it.name > it.state, "(name > state)")
+  _saysOnBoth(it.ratio >= it.ratio, "(ratio >= ratio)")
+
+fn flipped():
+  _says(3 == it.count, "(count = ?1)", "(count = $1::bigint)", [3])
+  _says(3 < it.count, "(count > ?1)", "(count > $1::bigint)", [3])
+  _says(
+    18 <= it.maybeCount < 65
+    "((maybe_count >= ?1) and (maybe_count < ?2))"
+    "((maybe_count >= $1::bigint) and (maybe_count < $2::bigint))"
+    [18, 65]
+  )
+
+fn negated():
+  _saysOnBoth(not it.flag, "(not flag)")
+  _says(it.count != 3, "(not (count = ?1))", "(not (count = $1::bigint))", [3])
+  _says(
+    not (it.maybeCount < 3)
+    "((maybe_count < ?1) is not true)"
+    "((maybe_count < $1::bigint) is not true)"
+    [3]
+  )
+
+fn _ofTeam(team: Int?) -> Expr<Bool> | Bool:
+  team == none or it.count == team
+
+fn joins():
+  _saysOnBoth((it.flag and it.any == none) or it.flag, "((flag and (any is null)) or flag)")
+  _saysOnBoth(it.flag and _ofTeam(none), "flag")
+  _saysOnBoth(it.flag or false, "flag")
+  const on = true
+  _says(it.flag or on, "(flag or ?1)", "(flag or $1::boolean)", [1], [true])
+  _says(conditionOf(on), "?1", "$1::boolean", [1], [true])
+  _says(it.flag and _ofTeam(3), "(flag and (count = ?1))", "(flag and (count = $1::bigint))", [3])
+
+fn among():
+  _says(it.count in [1, 2], "(count in (?1, ?2))", "(count in ($1::bigint, $2::bigint))", [1, 2])
+  _says(
+    it.maybeCount not in [1]
+    "((maybe_count in (?1)) is not true)"
+    "((maybe_count in ($1::bigint)) is not true)"
+    [1]
+  )
+  _says(
+    it.maybeCount in [1, none]
+    "((maybe_count in (?1)) or (maybe_count is null))"
+    "((maybe_count in ($1::bigint)) or (maybe_count is null))"
+    [1]
+  )
+  const onlyNone: Array<Int?> = [none]
+  _saysOnBoth(it.maybeCount in onlyNone, "(maybe_count is null)")
+  const empty: Array<Int> = []
+  _says(it.count in empty, "?1", "$1::boolean", [0], [false])
+  _says(it.state in ["draft"], "(state in (?1))", "(state in ($1::text))", ["draft"])
+
+fn texts():
+  _says(it.name.startsWith("%"), "(instr(name, ?1) = 1)", "(strpos(name, $1::text) = 1)", ["%"])
+  _says(
+    it.maybeName.contains("_")
+    "(instr(maybe_name, ?1) > 0)"
+    "(strpos(maybe_name, $1::text) > 0)"
+    ["_"]
+  )
+  _says(
+    it.name.startsWith(it.maybeName)
+    "(instr(name, maybe_name) = 1)"
+    "(strpos(name, maybe_name) = 1)"
+  )
+
+fn arithmetic():
+  _says(it.count + 1, "(count + ?1)", "(count + $1::bigint)", [1])
+  _says(10 - it.count, "(?1 - count)", "($1::bigint - count)", [10])
+  _says(2 * it.ratio, "(?1 * ratio)", "($1::double precision * ratio)", [2.0])
+  _saysOnBoth((it.count - it.id) * it.count, "((count - id) * count)")
+  _says(it.name + "x", "(name || ?1)", "(name || $1::text)", ["x"])
+  _says("x" + it.name, "(?1 || name)", "($1::text || name)", ["x"])
+  _saysOnBoth(it.name + it.name, "(name || name)")
+
+fn asValue():
+  # Ista says that a `none` less than 3 is false, and that false is false.
+  _says(
+    (it.maybeCount < 3) == false
+    "(((maybe_count < ?1) is true) = ?2)"
+    "(((maybe_count < $1::bigint) is true) = $2::boolean)"
+    [3, 0]
+    [3, false]
+  )
+  _saysOnBoth((it.count < it.id) == it.flag, "((count < id) = flag)")
+
+fn refusals():
+  const json = "A column kept as JSON is compared only with none, and neither ordered nor computed with."
+  _saysOnBoth(it.any == 3, json)
+  _saysOnBoth(it.maybeAny == [1], json)
+  _saysOnBoth(it.maybeAny in [[1]], json)
+  const decimal = "SQLite keeps a Decimal as text, so it can neither order nor compute one."
+  _says(it.price > 1.5, decimal, "(price > $1::numeric)", [], ["1.5"])
+  _says(it.price + 1.5 == it.price, decimal, "((price + $1::numeric) = price)", [], ["1.5"])
+  assertEq(
+    _read(it.count == 9_223_372_036_854_775_808, Dialect.SQLite).text
+    "9223372036854775808 doesn't fit in 64 bits"
+  )
+
+  # What no database keeps is refused in a condition as it is in a row.
+  for dialect in [Dialect.SQLite, Dialect.Postgres]:
+    assertEq(
+      _read(it.name.contains("\0"), dialect).text
+      "a text holds U+0000 or half of a surrogate pair"
+    )
+    assertEq(_read(it.ratio in [0.0 / 0.0], dialect).text, "NaN is no number a database keeps")
+    assertEq(_read(it.ratio < 1.0 / 0.0, dialect).text, "Infinity is no number a database keeps")
+
+fn sorting():
+  assertEq(
+    [asc(it.count), asc(it.maybeCount), desc(it.count), desc(it.maybeCount)].map(
+      fn order: order.direction
+    )
+    ["", " nulls first", " desc", " desc nulls last"]
+  )

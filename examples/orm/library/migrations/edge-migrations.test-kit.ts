@@ -14,7 +14,7 @@ from './migrations/operations' import Migration, Op
 from './migrations/plan' import withLibrary
 from './migrations/state' import State
 from './running/database' import db
-from './running/transactions' import Tx
+from './running/transactions' import connection, Tx
 from './schema/shapes' import ColumnInfo, ColumnType, TableColumn, TableShape
 from './sql/errors' import DbError
 
@@ -60,7 +60,7 @@ live async fn defaulted(text: String) -> Result<Unit, String>:
 
 live async fn tables() -> Result<State, DbError>:
   const tx = (await Tx.open(db))?
-  await describe(tx)
+  await describe(tx.connection())
 `);
 
 const ok = { _type: 'Ok', value: null };

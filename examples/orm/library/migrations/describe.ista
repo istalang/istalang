@@ -3,7 +3,7 @@
 # write it. So shapes are compared as a database gives them back, `asFound`.
 
 from '/std/json' import Decodable
-from '../running/transactions' import Performed, Tx
+from '../running/connections' import Connection, Performed
 from '../schema/columns' import columnOf
 from '../sql/cells' import ResultColumn, ResultType
 from '../sql/dialects' import Dialect, formsOf
@@ -38,28 +38,28 @@ struct _Index:
   table: String
   unique: Bool
 
-live async fn tablesIn(tx: Tx) -> Result<Array<String>, DbError>:
+live async fn tablesIn(on: Connection) -> Result<Array<String>, DbError>:
   """The names of the database's tables."""
-  const rows = (await _read<_Table>(tx, formsOf(tx.dialect).catalog.tables))?
+  const rows = (await _read<_Table>(on, formsOf(on.dialect).catalog.tables))?
   Ok(rows.map { it.name })
 
-live async fn describe(tx: Tx) -> Result<State, DbError>:
+live async fn describe(on: Connection) -> Result<State, DbError>:
   """The database's tables, as `asFound` gives those a migration makes."""
-  const catalog = formsOf(tx.dialect).catalog
-  const names = (await tablesIn(tx))?
-  const columns = (await _read<_Column>(tx, catalog.columns))?
-  const references = (await _read<_Reference>(tx, catalog.references))?
-  const indexes = (await _read<_Index>(tx, catalog.indexes))?
+  const catalog = formsOf(on.dialect).catalog
+  const names = (await tablesIn(on))?
+  const columns = (await _read<_Column>(on, catalog.columns))?
+  const references = (await _read<_Reference>(on, catalog.references))?
+  const indexes = (await _read<_Index>(on, catalog.indexes))?
   const found = names.map(
     fn name: _tableOf(
       name
       columns.filter { it.table == name }
       references.filter { it.table == name }
       indexes.filter { it.table == name }
-      tx.dialect
+      on.dialect
     )
   )
-  Ok(asFound(found, tx.dialect))
+  Ok(asFound(found, on.dialect))
 
 fn asFound(state: State, dialect: Dialect) -> State:
   """`state` as `describe` gives it back from a database that has it."""
@@ -136,7 +136,7 @@ fn _tableOf(
   }
 
 live async fn _read<R: Decodable & { [_]: Decodable }>(
-  tx: Tx
+  on: Connection
   sql: String
 ) -> Result<Array<R>, DbError>:
   const columns = [
@@ -145,5 +145,5 @@ live async fn _read<R: Decodable & { [_]: Decodable }>(
       type: ResultType.Value(columnOf<R, K>().type)
     }
   ]
-  const Performed{rows} = (await tx.perform<R>(sqlText(sql), columns))?
+  const Performed{rows} = (await on.perform<R>(sqlText(sql), columns))?
   Ok(rows)

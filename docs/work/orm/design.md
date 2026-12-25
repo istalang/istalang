@@ -353,7 +353,7 @@ write one, list a folder. What it refuses, or fails at, panics with the message,
   - **Nothing is guessed.** Names are all it compares, so a table or column gone while another is new may be a rename. It refuses,
     naming them, until each is said: `--rename users.team_id=squad_id`, `--rename users=people`, or `--drop users.team_id`. Anything
     dropped needs its `--drop`, so losing data is asked where the file is made and reviewed, not where it is applied.
-  - A new required column needs `@DefaultValue`, and a changed type must be one the database converts losing nothing; for others it
+  - A new required column needs `@DefaultValue`, and a changed type must be one that loses nothing (`Bool` to `Int`, `Int` to `Decimal` or `String`, `Decimal` to `String`); for others it
     refuses, and says to write a `Run` between two migrations.
   - **`--check`** writes nothing, and fails where it would have written.
   - **`--merge`** writes an empty migration after two last ones. It refuses where both touch one table's same column, or both create,
@@ -362,8 +362,9 @@ write one, list a folder. What it refuses, or fails at, panics with the message,
   that takes the lock first (SQLite's `begin immediate`, Postgres's `pg_advisory_xact_lock`), looks again, and records it. The
   library's own tables, `_orm_done` now, come by migrations of its own, named `orm/…`, applied before the program's.
   - **Rebuilding a table in SQLite** with foreign keys on silently deletes the rows that refer to it by `on delete cascade`, and
-    turning them off inside a transaction does nothing. So for a migration that rebuilds one, `apply` turns them off before `begin`,
-    runs `foreign_key_check` before the commit, and turns them on after.
+    turning them off inside a transaction does nothing. So for a migration that rebuilds or drops one, and no other, `apply` turns them off before `begin`,
+    runs `foreign_key_check` before the commit, and turns them on after. It refuses to rebuild a table holding a column, an index or a trigger no applied
+    operation made (a `Sql`'s, a hand's), since the rebuilt one would lack it.
   - **`--baseline 0001_initial`** records that migration and those before it as applied, running nothing, where the database is what
     they give. It refuses with the differences `check` would list.
 - **One comparison:** `differences(has, wants)` of two states, a `Schema` giving its own. `generate` makes operations of what it

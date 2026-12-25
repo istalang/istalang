@@ -96,3 +96,10 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** queries follow the database, and the README says so. No SQL gives the other order with an index.
 - **For you:** should Ista itself order by code point, as it already counts and indexes? It would be a language change, so nothing was done.
 - **Where:** `design.md` §4, P2b.
+
+## A live run that panics gives back what the host lent it (a language rule)
+
+- **Question:** a panic disposes nothing, so that an operator can retry the instance. But nothing retries a live run, such as the job doing a transaction: its database connection stayed taken for good, and on SQLite every later write waited for ever.
+- **Decided:** a live run that panics releases the host's values it holds (a connection, a file), newest first, by their own `dispose`. No Ista cleanup runs (`onExit`), and a persistent instance stays frozen, as before.
+- **Alternatives:** disposing everything the run held, which needs unwinding a panicking call and broke an invariant when tried; a timeout in the driver, which only hides it.
+- **Where:** spec §12, `src/runtime`, P4b.

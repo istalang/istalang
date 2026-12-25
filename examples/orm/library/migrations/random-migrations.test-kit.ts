@@ -22,7 +22,8 @@ from './migrations/describe' import asFound, describe
 from './migrations/operations' import Migration, Op
 from './migrations/state' import State, stepped, unsettled
 from './running/database' import db
-from './running/transactions' import Performed, Tx
+from './running/connections' import Performed
+from './running/transactions' import connection, Tx
 from './schema/references' import unheld
 from './schema/shapes' import ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference, TableColumn, TableShape, widens
 from './sql/cells' import ResultColumn, ResultType
@@ -259,7 +260,7 @@ live async fn migrated(numbers: Array<Int>) -> Result<Outcome, String>:
   _said(await seeding.commit())?
   (await apply(db, [story.first, ...story.rest], fn _: ()))?
   const tx = _said(await Tx.open(db))?
-  const found = _said(await describe(tx))?
+  const found = _said(await describe(tx.connection()))?
   let stored: Map<String, Array<String>> = [:]
   let rows: Map<String, Array<String>> = [:]
   for table in story.state:
@@ -277,7 +278,7 @@ live async fn created(numbers: Array<Int>) -> Result<State, String>:
   const story = _story(numbers)
   (await apply(db, [Migration{name: "0000", after: [], ops: story.state.map { Op.CreateTable(it) }}], fn _: ()))?
   const tx = _said(await Tx.open(db))?
-  Ok((_said(await describe(tx))?).filter { it.name != "_orm_migrations" })
+  Ok((_said(await describe(tx.connection()))?).filter { it.name != "_orm_migrations" })
 
 fn _named(op: Op) -> String:
   match op:

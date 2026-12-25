@@ -7,7 +7,7 @@
 # - An index's name follows its columns', and no statement renames one, so it is made again.
 # - A name that changes its case alone is one already taken, so a table goes by another on the way.
 
-from '../running/transactions' import Performed, Tx
+from '../running/connections' import Connection, Performed
 from '../sql/cells' import ResultColumn, ResultType
 from '../sql/creation' import alterTable, bareTableSql, columnSql, defaultSql, indexSql
 from '../sql/dialects' import Dialect, formsOf
@@ -132,14 +132,14 @@ fn _reindexed(was: TableShape, now: TableShape) -> Array<String>:
 fn _dropIndexSql(table: String, index: IndexInfo) -> String:
   `drop index ${quotedName(indexName(table, index))}`
 
-live async fn unknownIn(tx: Tx, table: TableShape) -> Result<Array<String>, DbError>:
+live async fn unknownIn(on: Connection, table: TableShape) -> Result<Array<String>, DbError>:
   """The columns, indexes and triggers the database's table has and `table` doesn't say."""
   const name = parameter(table.name, ColumnType.Text)
   const columns = sqlText("select 'column ' || name from pragma_table_xinfo(") + name + sqlText(")")
   const others = sqlText("select type || ' ' || name from sqlite_schema where type in ('index', 'trigger') and sql is not null and tbl_name collate nocase = ") + name
   const asked = joined([columns, others], " union all ")
   const Performed{rows} = (
-    await tx.perform<{ part: String }>(asked, [
+    await on.perform<{ part: String }>(asked, [
       ResultColumn{
         name: "part"
         type: ResultType.Value(ColumnType.Text)
