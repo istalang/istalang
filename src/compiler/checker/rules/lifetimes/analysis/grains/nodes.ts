@@ -27,10 +27,7 @@ import type {
   Place,
 } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
-import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
-import { isBehind, type WitnessInput } from '../../input.ts';
-import type { Summary } from '../../summaries/summary.ts';
 import {
   type BackSteps,
   holdsPartsInside,
@@ -39,7 +36,6 @@ import {
   type ResultSource,
   sourcesOf,
   stepBack,
-  type ValueSource,
 } from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
@@ -50,6 +46,7 @@ import { walkedBack } from '../state/flow-writes.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeNodeOf, placeTarget } from '../state/places.ts';
+import { knownSummaryOf, readsState } from './state-reads.ts';
 
 /** A part `part` a value `into` made holds, at `index` among its parts. */
 export interface MadePart {
@@ -313,47 +310,6 @@ export function nodeOrigins(at: At, operation: Operation): void {
   }
 }
 
-/** What calling the function value `callee` does, where the body knows the function it runs. */
-function knownSummaryOf({ analysis, state }: At, callee: NodeId): Summary | undefined {
-  const known = state.callees.get(callee);
-  if (known?.kind === 'closure') {
-    return known.summary;
-  }
-  return known?.kind === 'function' ? analysis.context.calleeSummary(known.call) : undefined;
-}
-
-/** Whether what the function value `callee` gives was read out of state, as far as the body knows. */
-function givesState(at: At, callee: NodeId): boolean {
-  const relations = knownSummaryOf(at, callee)?.result.relations ?? [];
-  return relations.some(({ input, ofState }) => ofState === true || isBehind(input));
-}
-
-/**
- * Whether what the function the closure `operation` calls captured at `index` gives was read out
- * of state: the closure a body made, whose captures it knows.
- */
-function capturedGivesState(at: At, operation: Operation, index: number | undefined): boolean {
-  const known = operation.op === 'callValue' ? at.state.callees.get(operation.callee) : undefined;
-  const captured =
-    known?.kind === 'closure' && index !== undefined ? known.parts[index] : undefined;
-  return captured !== undefined && givesState(at, captured);
-}
-
-/**
- * Whether what the witness standing for `witness` at the call `operation` gives was read out of
- * state: a function the call's instantiation names, by its summary; one only a caller names tells
- * nothing here, and that caller reads it at its own call.
- */
-function witnessGivesState({ analysis }: At, operation: Operation, witness: WitnessInput): boolean {
-  if (operation.op !== 'call' || operation.call.kind !== 'function') {
-    return false;
-  }
-  const met = analysis.context.witnessFor(witness, operation.call);
-  const relations =
-    met?.kind === 'function' ? (analysis.context.calleeSummary(met)?.result.relations ?? []) : [];
-  return relations.some(({ input, ofState }) => ofState === true || isBehind(input));
-}
-
 /**
  * Whether `value` may share a node with state at all: all but a value whose type is known and
  * holds no node. Wider than `holdsNodeByValue`, which asks who holds a node by value: a handle read
@@ -367,60 +323,4 @@ function mayShareWithState({ analysis }: At, value: NodeId): boolean {
   return (
     (type !== undefined && isHandleType(type)) || mayHoldNode(analysis, { kind: 'value', value })
   );
-}
-
-/** Whether `into`, given by an operation of `sources`, holds a read of state (the banner). */
-function readsState(
-  at: At,
-  sources: readonly ValueSource[],
-  { operation, into }: { readonly operation: Operation; readonly into: NodeId },
-): boolean {
-  const { analysis, state } = at;
-  const reads = (value: NodeId) => state.stateShares.has(value);
-  const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
-  return sources.some((source) => {
-    switch (source.kind) {
-      case 'copy':
-        return reads(source.from);
-      case 'part':
-        return !isFunction && (source.part.kind === 'behind' || reads(source.from));
-      case 'made':
-        return !isFunction && reads(source.from);
-      case 'result':
-        return (
-          (source.invoked !== undefined && givesState(at, source.invoked)) ||
-          capturedGivesState(at, operation, source.invokedCapture) ||
-          (source.witness !== undefined && witnessGivesState(at, operation, source.witness)) ||
-          resultReadsState(analysis.nodes, source, reads)
-        );
-      default:
-        return false;
-    }
-  });
-}
-
-/**
- * Whether a call's result holds state by `source`: behind an input's handle, read out of state its
- * callee found behind one the input holds (`ResultRelation.ofState`), or an argument that does.
- */
-function resultReadsState(
-  nodes: { readonly typeOf: (node: NodeId) => Type | undefined },
-  source: ResultSource,
-  reads: (value: NodeId) => boolean,
-): boolean {
-  // A result only sharing with an input, a `clone`'s, is a holder of its own of what it shares.
-  if (source.items || source.relation === 'movedFrom' || source.relation === 'shares') {
-    return false;
-  }
-  if (source.behind || source.ofState) {
-    return true;
-  }
-  const { argument, relation } = source;
-  if (!isOwnInput(source) || argument === undefined) {
-    return false;
-  }
-  // A handle reaching the result holds it in its state; a result holding the handle holds no
-  // state by that, a handle being no node a write opens. A value holds it as a part.
-  const type = nodes.typeOf(argument);
-  return type !== undefined && isHandleType(type) ? relation === 'reachedBy' : reads(argument);
 }

@@ -140,7 +140,13 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     written: nodeWrite,
     keptInState: sharedWithState,
     reassigned: nodeReassigned,
-    origins: nodeOrigins,
+    origins: (at, operation) => {
+      const found = 'into' in operation && at.state.stateShares.has(operation.into);
+      nodeOrigins(at, operation);
+      if (found && 'into' in operation) {
+        at.state.stateShares.add(operation.into);
+      }
+    },
     placeWritten: (at, variable, written) =>
       written.lands === 'in'
         ? changeValue(at, variable, { kind: 'mutation', from: written.value })
