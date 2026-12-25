@@ -1,11 +1,11 @@
 /**
  * What a module offers its users: each name it exports, as documentation shows it.
  *
- * - The names are the module's exports as the binder reads them (§13.1), so a name it re-exports is
- *   its own, and a private one never shows; `declaredIn` says which module it is from, for a page to
- *   point at the one that owns it. Each overload is a declaration of its own, with its own
- *   documentation. A function of a private type isn't listed: nobody outside holds a value to call it
- *   with.
+ * - The names are the module's exports as the binder reads them (§13.1), so a name it re-exports
+ *   is its own, and a private one never shows; `declaredIn` says which module it is from, and
+ *   `owner` which one shows it, so every page and reference agrees on where a declaration is shown
+ *   once. Each overload is a declaration of its own, with its own documentation. A function of a
+ *   private type isn't listed: nobody outside holds a value to call it with.
  * - A static function is no export: whoever has the type calls it. So a module offers those it
  *   declares, on whichever type, and those a type it re-exports was declared with.
  * - A declaration reads as in a hover, by the same units (signatures/declaration-code.ts,
@@ -23,7 +23,7 @@ import type { Checker, SignatureParameter } from '../compiler/checker/check.ts';
 import { optionalInner } from '../compiler/checker/types/identity/identity.ts';
 import type { Type } from '../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
-import { programModule } from '../compiler/program/modules.ts';
+import { isInternalModule, programModule } from '../compiler/program/modules.ts';
 import { declaredFunctionName } from '../compiler/syntax/declarations/field-defaults.ts';
 import { isMethod } from '../compiler/syntax/declarations/function-roles.ts';
 import {
@@ -54,7 +54,13 @@ export interface DescribedModule extends Summarized {
   readonly declarations: readonly DescribedDeclaration[];
 }
 
-interface DescribedDeclaration extends OfferedDeclaration, Summarized {}
+interface DescribedDeclaration extends OfferedDeclaration, Summarized {
+  /**
+   * The path of the module that shows it to readers: the one declaring it, or, where that one is
+   * internal (`isInternalModule`), which nobody imports or reads about, the module described.
+   */
+  readonly owner: ModuleId;
+}
 
 /** A declaration as the checker's program gives it. */
 interface OfferedDeclaration {
@@ -62,7 +68,7 @@ interface OfferedDeclaration {
   /** The name its users write: a static function's is `Duration.parse`. */
   readonly name: string;
   /** The path of the module declaring it, another than the one described for a re-export. */
-  readonly declaredIn: string;
+  readonly declaredIn: ModuleId;
   /** Its head as code: a function's signature, a type with its public members, a constant's type. */
   readonly head: string;
   /** Its documentation, as Markdown. */
@@ -71,6 +77,8 @@ interface OfferedDeclaration {
   readonly belongsTo: string | undefined;
   /** The name of the function this one is another name of (`@AliasFor`, §5.5). */
   readonly aliasFor: string | undefined;
+  /** Whether it is a function an operator calls (§10.2), which a reader looks up by its symbol. */
+  readonly isOperator: boolean;
 }
 
 /** What `module` of the checker's program offers its users. */
@@ -87,7 +95,11 @@ export function describedModule(checker: Checker, module: ModuleId): DescribedMo
     ...summarized(doc),
     declarations: offered
       .filter(({ belongsTo }) => belongsTo === undefined || !isPrivate(belongsTo))
-      .map((each) => ({ ...each, ...summarized(each.doc) })),
+      .map((each) => ({
+        ...each,
+        owner: isInternalModule(each.declaredIn) ? module : each.declaredIn,
+        ...summarized(each.doc),
+      })),
   };
 }
 
@@ -130,7 +142,7 @@ function staticsOf(
   );
 }
 
-const plain = { belongsTo: undefined, aliasFor: undefined } as const;
+const plain = { belongsTo: undefined, aliasFor: undefined, isOperator: false } as const;
 
 /** What `entity`, exported as `name`, declares: a function set each of its overloads. */
 function describedEntity(
@@ -186,6 +198,7 @@ function describedFunction(
     doc: documentationOf(checker, { kind: 'function', declaration }),
     belongsTo: typeOfFunction(checker, declaration),
     aliasFor: original && declaredFunctionName(original),
+    isOperator: operatorNames.has(declaration.name.text),
   };
 }
 

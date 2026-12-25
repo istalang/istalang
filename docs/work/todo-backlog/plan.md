@@ -56,7 +56,8 @@ as a constant too, with no overflow; P2's check-and-build agreement test covers 
 
 L1, L2, L3 with L4, in that order, L2 as its own commit. Accepted when `sourcesOf` and `traceOf` no longer
 exist, a property test gives the same reach state under shuffled node numbering, chains of 5,000
-functions (plain and `&` parameters) check without overflow and in time linear in the chain, and the phase's line count falls.
+functions (plain and `&` parameters) check without overflow and in time linear in the chain, and the lifetimes rule's line count falls (the
+iterative walks are new units of `foundation/structures`, which grows).
 
 ## P4 · Resolution and messages
 

@@ -3,6 +3,7 @@
  * and what they compare between an input and its output.
  */
 
+import fc from 'fast-check';
 import { conformanceFiles } from '../../test/conformance/harness/tree.ts';
 import { specExamples } from '../../test/spec-examples.ts';
 import { parsesClean } from '../compiler/parser/clean-examples.test-kit.ts';
@@ -215,8 +216,95 @@ function isWrittenAsField(tree: SyntaxTree, node: FunctionDeclaration): boolean 
 }
 
 /** The text of each comment of `tree`, in order. */
-export function commentTexts(tree: SyntaxTree): readonly string[] {
+function commentTexts(tree: SyntaxTree): readonly string[] {
   return tree.comments.map(({ span }) => textOf(tree.source, span));
+}
+
+/** Where a comment is added to a text: the line it ends, or stands before on a line of its own. */
+export interface AddedComment {
+  readonly line: number;
+  /** The columns an own-line comment is indented by; `undefined` for an end-of-line one. */
+  readonly indent: number | undefined;
+}
+
+const addedComment = '# added-comment';
+
+/** `text` with `addedComment` where `added` says. */
+export function withComment(text: string, { line, indent }: AddedComment): string {
+  const written = splitLines(text);
+  const at = written[line] ?? '';
+  const changed =
+    indent === undefined
+      ? `${at}${at.trim() === '' ? '' : ' '}${addedComment}`
+      : `${' '.repeat(indent)}${addedComment}\n${at}`;
+  return written.with(line, changed).join('\n');
+}
+
+/**
+ * Whether `variant` says what `text` says: no diagnostics, the same tree, and the same comments
+ * with `added` among them. A `#` inside a literal spanning lines, or on a line a header's
+ * continuation stands on, adds no comment or changes the code, so that is no variant of its text.
+ */
+export function saysTheSame(text: string, variant: string, added: readonly string[] = []): boolean {
+  const original = parseText(text);
+  const changed = parseText(variant);
+  return (
+    changed.diagnostics.length === 0 &&
+    dump(changed, changed.root) === dump(original, original.root) &&
+    commentTexts(changed).toSorted().join('\n') ===
+      commentTexts(original).concat(added).toSorted().join('\n')
+  );
+}
+
+/** The columns a level of indentation takes. */
+const indentStep = 2;
+
+const indentOf = (line: string | undefined): number =>
+  line === undefined ? 0 : line.length - line.trimStart().length;
+
+/**
+ * Every place a comment is tried at line `line` of `written`: its end, and a line of its own before
+ * it, at the margin, at that line's depth and the line's before, and one and two levels deeper.
+ * The one list the sampled property draws from and the exhaustive sweep goes through
+ * (scripts/formatter-comment-sweep.ts), so neither tries a place the other can't.
+ */
+export function commentPlacesAt(written: readonly string[], line: number): readonly AddedComment[] {
+  const [own, before] = [indentOf(written[line]), indentOf(written[line - 1])];
+  const indents = new Set([
+    0,
+    own,
+    own + indentStep,
+    own + 2 * indentStep,
+    before,
+    before + indentStep,
+  ]);
+  return [undefined, ...indents].map((indent) => ({ line, indent }));
+}
+
+/** A formattable input and a comment added to it. */
+export interface CommentedInput {
+  readonly text: string;
+  readonly addition: AddedComment;
+}
+
+/**
+ * Every formattable input with a comment added at any place of any of its lines
+ * (`commentPlacesAt`); only where the comment adds nothing else (`saysTheSame`).
+ */
+export const commentedInputs: fc.Arbitrary<CommentedInput> = fc
+  .constantFrom(...formattableInputs)
+  .chain(({ text }) => {
+    const written = splitLines(text);
+    return fc
+      .nat({ max: Math.max(written.length - 1, 0) })
+      .chain((line) => fc.constantFrom(...commentPlacesAt(written, line)))
+      .map((addition) => ({ text, addition }));
+  })
+  .filter(({ text, addition }) => addsOnlyComment(text, addition));
+
+/** Whether `addition` adds its comment to `text` and nothing else. */
+export function addsOnlyComment(text: string, addition: AddedComment): boolean {
+  return saysTheSame(text, withComment(text, addition), [addedComment]);
 }
 
 /** The lines `tree` spans from `start` to `end`, zero-based. */

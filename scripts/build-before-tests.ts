@@ -5,7 +5,8 @@
  * and tells the project's tests it did (test/built-modules.test-kit.ts).
  *
  * The build ends by linking `ista` into `node_modules/.bin`: an install before the first build finds
- * nothing to link, and npm scripts in a nested worktree would then run the outer checkout's `ista`.
+ * nothing to link. The link is the checkout's own, since a build refuses a checkout without an
+ * install of its own (scripts/own-install.ts).
  */
 
 import { execFile } from 'node:child_process';

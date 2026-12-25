@@ -7,9 +7,9 @@
  * - The module brings its code, compiled once at build time, so starting it compiles nothing, and
  *   its run tables as values with their hash, the toolchain's own, so they are neither decoded,
  *   validated nor encoded again to key them.
- * - A start names a function by key, `main` without one, with its arguments as JSON and the host's
- *   externs written against JSON (`HostExterns`, runtime/host/boundary/host-natives.ts). What
- *   doesn't fit refuses it before anything runs.
+ * - A start names a function by key, `main` without one (a key that is undefined names none), with
+ *   its arguments as JSON and the host's externs written against JSON (`HostExterns`,
+ *   runtime/host/boundary/host-natives.ts). What doesn't fit refuses it before anything runs.
  * - It settles at the run's end with how it ended, with the records it logged. It reaches no Node
  *   built-in, so a browser runs it as a process does: time is the platform's clock, and its seed
  *   the platform's random bytes unless the host gives one.
@@ -72,7 +72,8 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
           seed: start.seed ?? freshSeed(),
         },
         {
-          ...(start.function === undefined ? {} : { key: start.function }),
+          // Passed on as given, absent or undefined, which the start tells apart (`functionNamed`).
+          ...('function' in start ? { key: start.function } : {}),
           ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
           ...(start.name === undefined ? {} : { instance: start.name }),
           ...(start.externs === undefined ? {} : { externs: start.externs }),

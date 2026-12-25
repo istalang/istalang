@@ -139,6 +139,10 @@ export const layers = {
     'formatter',
     'project',
     'stdlib',
+    // An example is checked as a build checks it, so its entry names the runner of what a build
+    // runs (runtime/host/side-program.ts), as the CLI's does.
+    'definition',
+    'runtime',
   ],
   cli: [
     'foundation/text',

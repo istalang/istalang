@@ -111,7 +111,9 @@ fn _entries(title: String, tests: Array<Test>, outer: Marks) -> Array<_Entry>:
   for each in tests:
     match each:
       case Case(own, body, marks):
-        const listed = Listed{title: title + " › " + own, marks: _within(outer, marks)}
+        const listed = Listed:
+          title: title + " › " + own
+          marks: _within(outer, marks)
         entries.push(_Entry{listed, body})
       case Group(own, inner, marks):
         entries = [...entries, ..._entries(title + " › " + own, inner, _within(outer, marks))]
@@ -256,8 +258,10 @@ fn failing(reason: String, entry: Test) -> Test:
 # `entry` with `added` marks on top of its own.
 fn _marked(entry: Test, added: Marks) -> Test:
   match entry:
-    case Case(title, body, marks): Case(title: title, body: body, marks: _within(marks, added))
-    case Group(title, tests, marks): Group(title: title, tests: tests, marks: _within(marks, added))
+    case Case(title, body, marks):
+      Case(title: title, body: body, marks: _within(marks, added))
+    case Group(title, tests, marks):
+      Group(title: title, tests: tests, marks: _within(marks, added))
 
 # Prepares something for a test, runs the test with it, and cleans up after: an async function that
 # takes the test as a function and awaits it.
@@ -274,17 +278,22 @@ fn setups<A, B, C>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>) -> Setup<(
   """Three setups as one, the first outermost."""
   _joined(setups(a, b), c, fn(p: (A, B), z: C): (p.0, p.1, z))
 
-fn setups<A, B, C, D>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>) -> Setup<(A, B, C, D)>:
-  """Four setups as one, the first outermost."""
-  _joined(setups(a, b, c), d, fn(p: (A, B, C), z: D): (p.0, p.1, p.2, z))
-
-fn setups<A, B, C, D, E>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>, esc e: Setup<E>) -> Setup<(
+fn setups<A, B, C, D>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>) -> Setup<(
   A
   B
   C
   D
-  E
 )>:
+  """Four setups as one, the first outermost."""
+  _joined(setups(a, b, c), d, fn(p: (A, B, C), z: D): (p.0, p.1, p.2, z))
+
+fn setups<A, B, C, D, E>(
+  esc a: Setup<A>
+  esc b: Setup<B>
+  esc c: Setup<C>
+  esc d: Setup<D>
+  esc e: Setup<E>
+) -> Setup<(A, B, C, D, E)>:
   """Five setups as one, the first outermost."""
   _joined(setups(a, b, c, d), e, fn(p: (A, B, C, D), z: E): (p.0, p.1, p.2, p.3, z))
 
@@ -301,7 +310,11 @@ fn setups<A, B, C, D, E, G>(
 
 # `outer` around `inner`, the test receiving their environments as `join` makes one of them, called
 # in the setup's ista code.
-fn _joined<O, I, J>(esc outer: Setup<O>, esc inner: Setup<I>, esc join: ista fn(O, I) -> J) -> Setup<J>:
+fn _joined<O, I, J>(
+  esc outer: Setup<O>
+  esc inner: Setup<I>
+  esc join: ista fn(O, I) -> J
+) -> Setup<J>:
   async fn(body: ista async fn(J) -> Unit): await outer(
     async fn(o: O): await inner(async fn(i: I): await body(join(o, i)))
   )
@@ -465,7 +478,8 @@ ista fn sendRevertible<Q, T, K>(self: FakeQueue<Q, T, K>, queue: Q, message: T) 
 # The queue of `key`, made the first time.
 fn _queueOf<Q, K>(opened: _Opened<Q, K>, make: fn() -> Q, esc key: K) -> Q:
   for index in 0..opened->keys.length():
-    if opened->keys[index] == key: return clone(opened->queues[index])
+    if opened->keys[index] == key:
+      return clone(opened->queues[index])
   const made = make()
   opened->keys.push(key)
   opened->queues.push(made)

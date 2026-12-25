@@ -68,3 +68,21 @@ tags: [todo-backlog, debts]
   apart. Not reproduced. A dictionary for every class of several members closes it and deletes
   `sharing`, `membersOf`'s several members, `valuedEntries` and the all-or-nothing rule, at 1.07%
   more of the release module and one Definition format move: the human's call.
+
+## Found in P8 (review)
+
+Each is known to P8 (`research/test-tiers.md`) or made reachable by it, and has no tracker row yet.
+
+- [ ] **A reporter given on the command line silences the run's guards.** `vitest run --reporter=json`
+  replaces the config's reporters, `LimitReporter` and `UnfinishedReporter` with them (finding 7),
+  so a dead worker's files go unnamed again. Hold the guards where a flag can't drop them (a plugin,
+  as `runLimitsPlugin` is), or add them to whatever reporters the run was given.
+  Probed in P8: at `configureVitest` the run's reporters aren't set yet, and vitest 5.0.5 offers a
+  plugin no later hook; pushing onto `vitest.reporters` from a timer works but races the run's start.
+- [ ] **`test/documents.test.ts` is 110 s of the quick tier's 246 s wall.** Slicing it (`test/slices.ts`)
+  cuts the tier by about a third.
+- [ ] **The quick tier's workers still grow with the files they run** (2.9 GB of a 6 GB limit): the
+  cause that killed slow workers is bounded there, not removed.
+- [x] **The package's exports are stated twice by hand.** `tsdown.config.ts`'s `entry` lists the source
+  of every module package.json's `exports` names; `packageSources` (`test/package-sources.ts`) now
+  derives those sources. The entries should be that derivation plus the executable.

@@ -25,10 +25,12 @@ export const benchRoot = import.meta.dirname;
 /** What a task's package is laid over. */
 export type Base = 'plain' | 'app';
 
+/** The sets a task is of. `held out`: run once, at the end, never read while tuning (docs/work/…/design.md). */
+export const taskSets = ['tuning', 'held out'] as const;
+
 interface TaskListing {
   readonly base: Base;
-  /** `held out`: run once, at the end, never read while tuning (docs/work/…/design.md). */
-  readonly set: 'tuning' | 'held out';
+  readonly set: (typeof taskSets)[number];
 }
 
 const listings = {

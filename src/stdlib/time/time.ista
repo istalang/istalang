@@ -240,7 +240,8 @@ fn DateTime.parse(text: String) -> Result<DateTime>:
   # holds, which the zone natives' Temporal holds too, so no later reading panics.
   const chars = [for character in text: character]
   match _wallClock(chars):
-    case (dateTime, end) if end == chars.length() and _withinDates(dateTime): Ok(dateTime)
+    case (dateTime, end) if end == chars.length() and _withinDates(dateTime):
+      Ok(dateTime)
     case _: Err(Error.unparsed(text, "an ISO 8601 date and time"))
 
 fn _withinDates(dateTime: DateTime) -> Bool:
@@ -357,7 +358,8 @@ fn _timeMilliseconds(chars: Array<String>) -> Int?:
       match _zoneOffset(chars, end):
         case Int as offset:
           const instant = _localMilliseconds(dateTime) - offset
-          if instant < -_maximumTime or instant > _maximumTime: none
+          if instant < -_maximumTime or instant > _maximumTime:
+            none
           else: instant
         case None: none
     case None: none

@@ -5,7 +5,8 @@
  * A one-item body stays on its header's line when the line fits a compressed form's width
  * (compact.ts), which the caller's group decides, unless the item opens a body of its own outside
  * brackets: an `else` after it would then belong to it (spec §10.1, "Continuing a construct"). A
- * collection literal keeps its opening bracket on the header's line when it breaks; a struct
+ * collection literal keeps its opening bracket on the header's line when it breaks, unless a
+ * comment stands between the two; a struct
  * literal never does, moving to the next line whole. A body with a docstring is always indented, the
  * docstring first.
  *
@@ -24,14 +25,14 @@ import type { BlockExpression } from '../../compiler/syntax/expressions/index.ts
 import type { Annotatable } from '../../compiler/syntax/items.ts';
 import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { rawStringDelimiter } from '../../compiler/syntax/tokens/index.ts';
-import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { extentIn, fieldChildrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { lineEndAt } from '../../foundation/text/line-map.ts';
 import { huggedValue } from '../expressions/collections.ts';
 import type { Printer } from '../printer.ts';
 import { standingIn } from './brackets.ts';
 import { bracedOrIndented } from './compact.ts';
-import { blankBetween, itemLines } from './item-lines.ts';
+import { blankBetween, hasComments, itemLines } from './item-lines.ts';
 import { hugging, parenthesized } from './lists.ts';
 
 const { hardline, ifBreak, indent, line } = builders;
@@ -64,6 +65,13 @@ export function opensBody(node: SyntaxNode): boolean {
   return bodyOpeners.has(node.kind) || undelimitedChildren(node).some(opensBody);
 }
 
+/** The braced block `statement` is, if it is one. */
+export function bracedBlockOf(statement: SyntaxNode): BlockExpression | undefined {
+  return statement.kind === 'ExpressionStatement' && statement.expression.kind === 'BlockExpression'
+    ? statement.expression
+    : undefined;
+}
+
 /**
  * The braced block `statement`, `block`'s one item, is, when its `{` is the first thing the body
  * prints. A comment or annotation before the brace ends its own line, so the body is indented then.
@@ -73,10 +81,10 @@ function bracedItem(
   block: Block,
   statement: SyntaxNode,
 ): BlockExpression | undefined {
-  if (statement.kind !== 'ExpressionStatement' || statement.expression.kind !== 'BlockExpression') {
+  const braced = bracedBlockOf(statement);
+  if (braced === undefined) {
     return undefined;
   }
-  const braced = statement.expression;
   const brace = extentIn(printer.tree, braced).start;
   const first = [block, statement, braced].every((node) => printer.extentOf(node).start === brace);
   return first ? braced : undefined;
@@ -115,13 +123,23 @@ function bracedBody(
  * its `}`, which ends the brace's line and no other.
  */
 function keepsBraces(printer: Printer, statement: SyntaxNode, braced: BlockExpression): boolean {
-  const { text } = printer.tree.source;
   const brace = extentIn(printer.tree, braced).end;
   return (
     braced.block.statements.length === 0 ||
     [statement, braced].some((node) => printer.extentOf(node).end > brace) ||
-    printer.commentsIn({ start: brace, end: lineEndAt(text, brace) }).length > 0
+    endsLineWithComment(printer.tree, braced)
   );
+}
+
+/**
+ * Whether a comment ends the line `braced` closes on, after its `}`: the one reason to keep its
+ * braces that the tree and its comments say alone, so placing comments reads it too
+ * (comments/comment-placement.ts) and the two never disagree on it.
+ */
+export function endsLineWithComment(tree: SyntaxTree, braced: SyntaxNode): boolean {
+  const { end } = extentIn(tree, braced);
+  const lineEnd = lineEndAt(tree.source.text, end);
+  return tree.comments.some(({ span }) => span.start >= end && span.start <= lineEnd);
 }
 
 /**
@@ -139,11 +157,18 @@ export function body(
     return [header, indent([hardline, contents])];
   }
   const braced = bracedItem(printer, block, only);
+  // A comment ending the header's line and braces that stay would share that line, `: { # c`,
+  // and a comment after the `}` would wait for a line the first already took: the block stands
+  // below then, as any item does.
+  if (braced !== undefined && printer.hasDangling(block) && keepsBraces(printer, only, braced)) {
+    return [header, indent([hardline, contents])];
+  }
   if (braced !== undefined) {
     return [header, bracedBody(printer, only, braced, contents)];
   }
   const indented = indent([line, contents]);
-  return huggedValue(printer, only) === undefined
+  // A comment before the body stands between the header and the value, which then hugs nothing.
+  return huggedValue(printer, only) === undefined || hasComments(printer, block)
     ? [header, indented]
     : [header, hugging([' ', contents, ''], indented)];
 }

@@ -46,7 +46,7 @@ export function builtCli(): string {
   return fileURLToPath(new URL('cli/main.js', distRoot()));
 }
 
-/** What one `ista` run produced. */
+/** What one run of a process produced: the built `ista`'s, or a whole vitest's (vitest-runs.test-kit.ts). */
 export interface Run {
   /** Its exit code; null for a process a signal ended, such as one past its time limit. */
   readonly code: number | null;

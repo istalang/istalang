@@ -28,6 +28,7 @@ import { parseSource } from '../compiler/parser/parse.ts';
 import { projectModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram } from '../compiler/program/program.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { type DocumentSymbol, symbolsOf } from '../editor/language-service/outline/symbols.ts';
 import { directiveText } from '../formatter/imports.ts';
 import { compareDiagnostics, type Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
@@ -113,13 +114,16 @@ const statementsName = 'statementsOfExample';
 /** The module an example is checked as; a message may name it. */
 export const exampleModule = { id: projectModuleId(moduleName), path: `${moduleName}.ista` };
 
-/** What the compiler reports of `example`, on `ground`. */
-export function reportedOf(example: Code, ground: Ground): Reported {
+/**
+ * What the compiler reports of `example`, on `ground`, its constants' calls run on `sideRunner`, as
+ * a build runs them: an example is what a reader will build.
+ */
+export function reportedOf(example: Code, ground: Ground, sideRunner: SideProgramRunner): Reported {
   const { text, inCode } = composed(example);
-  const isTest = isTestExample(example);
+  const checking = { isTest: isTestExample(example), sideRunner };
   const keptText =
-    example.form === 'module' ? withoutClashes(text, ground.text, isTest) : ground.text;
-  const diagnostics = diagnosed(text + keptText, isTest);
+    example.form === 'module' ? withoutClashes(text, ground.text, checking) : ground.text;
+  const diagnostics = diagnosed(text + keptText, checking);
   const alone = parsed(text).diagnostics.filter(
     (own) => !diagnostics.some((each) => compareDiagnostics(own, each) === 0),
   );
@@ -150,11 +154,18 @@ const isTestExample = ({ title }: Code): boolean => isTestModulePath(title ?? ''
 
 const parsed = (text: string) => parseSource(createSourceText(exampleModule.path, text));
 
-function diagnosed(text: string, isTest: boolean): readonly Found[] {
+/** How a module is checked: as a test module or not, and what runs its constants' calls. */
+interface Checking {
+  readonly isTest: boolean;
+  readonly sideRunner: SideProgramRunner;
+}
+
+function diagnosed(text: string, { isTest, sideRunner }: Checking): readonly Found[] {
   const program = buildProgram(
     {
       roots: [{ id: exampleModule.id, label: exampleModule.path, isTest, read: () => text }],
       ...environment,
+      sideRunner,
     },
     stdBase(),
   );
@@ -199,12 +210,12 @@ const clashCodes: ReadonlySet<number> = new Set(
  * `ground` without what the module `text` declares or imports in its place, its lines kept. A clash of
  * the ground with itself stays, to be reported.
  */
-function withoutClashes(text: string, ground: string, isTest: boolean): string {
+function withoutClashes(text: string, ground: string, checking: Checking): string {
   const own = new Set(broughtIn(text));
   if (!broughtIn(ground).some((name) => own.has(name))) {
     return ground;
   }
-  const clashes = diagnosed(text + ground, isTest).filter(
+  const clashes = diagnosed(text + ground, checking).filter(
     ({ code, span }) => clashCodes.has(code) && span.start >= text.length,
   );
   const isReplaced = ({ name, nameSpan }: DocumentSymbol) =>

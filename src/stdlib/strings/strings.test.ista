@@ -31,7 +31,7 @@ fn suite() -> Array<Test>: [
     test("includes, startsWith and endsWith", fn(): {
       assert("a😀b".includes("😀") and "😀" in "a😀b")
       assert(not "ab".includes("c") and "c" not in "ab")
-      assert("a😀b".contains("😀"))
+      assert("a😀b".includes("😀"))
       assert(strings.startsWith("😀ab", "😀"))
       assert(not strings.startsWith("ab", "b"))
       assert(strings.endsWith("ab😀", "😀"))
@@ -159,7 +159,7 @@ fn indexing() -> Array<Test>: [
     assertEq((s.at(3), s.at(-4), "".at(0), "".at(-1)), (none, none, none, none))
   })
   test("contains is includes, which in calls", fn(): {
-    assert("abc".contains("b") and not "abc".contains("d"))
+    assert("abc".includes("b") and not "abc".includes("d"))
     assert("b" in "abc" and "d" not in "abc")
   })
 ]

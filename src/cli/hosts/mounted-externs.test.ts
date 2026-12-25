@@ -38,7 +38,7 @@ describe("a linked package's externs", () => {
   it("are implemented by that package's own module under createRuntime", async () => {
     const { root, packages, externs } = await builtApp();
     const { program, named } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
-    const compiled = compileProgram(program, named[0] ?? unreachable('main.ista loads.'));
+    const compiled = compileProgram(program, named[0]?.id ?? unreachable('main.ista loads.'));
     const definition =
       compiled.kind === 'compiled' ? compiled.definition : unreachable('main.ista compiles.');
     const runtime = createRuntime({

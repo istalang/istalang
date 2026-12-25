@@ -25,7 +25,7 @@ ista async fn handles():
 ista async fn unmockedDispose():
   const resource = handle<Resource>()
   const mockAcquire = mock(acquire, fn(): resource)
-  _ = await (spawn acquiresAndLets()).result()
+  assertEq(await (spawn acquiresAndLets()).result(), Ok(()))
 
 extern sendable struct Inbox<T: Sendable>
 

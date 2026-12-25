@@ -104,8 +104,8 @@ fn shared() -> Array<Test>: [
     const key = Inbox.create<Int>()
     const other = Inbox.create<Int>()
     alias.set(key, Inbox.create<Int>())
-    assert(map.has(key) and map.includes(key) and key in map)
-    assert(not map.includes(other) and other not in map)
+    assert(map.has(key) and map.has(key) and key in map)
+    assert(not map.has(other) and other not in map)
     assert(alias.delete(key) and not map.has(key))
   })
 ]

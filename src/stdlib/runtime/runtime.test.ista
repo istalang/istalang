@@ -29,10 +29,13 @@ fn suite() -> Array<Test>: [
     assert(failed is Err(error) and error.message == "broken" and error.code == "panic")
     assert(failed is Err(error) and error.trace.includes(".broken ("))
   })
-  test("keyOf gives a top-level function's key in a test program, and none for a capturing lambda", fn(): {
-    const key = runtime.keyOf(three)
-    assert(key is String and key.endsWith(".three()"))
-    const n = 2
-    assertEq(runtime.keyOf(fn(): n + 1), none)
-  })
+  test(
+    "keyOf gives a top-level function's key in a test program, and none for a capturing lambda"
+    fn(): {
+      const key = runtime.keyOf(three)
+      assert(key is String and key.endsWith(".three()"))
+      const n = 2
+      assertEq(runtime.keyOf(fn(): n + 1), none)
+    }
+  )
 ]
