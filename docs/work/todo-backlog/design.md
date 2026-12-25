@@ -1,0 +1,167 @@
+---
+description: the state the todo-backlog task leaves — each TODO.md issue, the batch it is fixed in, and what is true once it is — read before building or examining any of its phases
+status: active
+applies_to: todo-backlog
+last_verified: 2026-12-25
+last_updated: 2026-12-25
+tags: [todo-backlog, design]
+---
+
+# todo-backlog: design
+
+The 33 open items of `TODO.md` checked on main `a8302d1880` (evidence, repro programs and
+causes: `research/*.md`; a "TODO line" there is the line before the cleanup). Each has an id here;
+phases and tests name issues by id. An issue is done when its sentence under "Then" is true, a test
+that was red before the fix holds it, and its line is gone from `TODO.md`.
+
+Rules for every fix:
+
+- **Red first.** A test reproducing the issue fails before the fix. A language-level one (`.ista`
+  in, diagnostics or a run value out) is a conformance case under the spec section stating the
+  rule; the rest sit beside their code.
+- **The cause, not the instance.** Where research names a cause wider than the reported program
+  (K2, R3, C5, T2), the fix and its tests cover the family.
+- **No compatibility.** No users: formats, fingerprints and names move freely, once per phase.
+- **Nothing new beside something old.** A fix that needs a helper reads `docs/reuse/` first; a new
+  reusable unit gets its line there in the same commit.
+
+## P1 · Copy rule (spec 7.2)
+
+| Id | Issue | Then |
+|---|---|---|
+| K1 | a second keep of one value through another holder (`let grid = [row]`, `grid.push(row)`) checks clean and panics in `ista test` | 5232 is reported wherever one value is kept twice with no clone, whatever made each holder (literal, call, variable) |
+| K2 | a temporary passed by `&` is copied into a new cell while its register still holds it (`lowering/flow/places`, `referenceOf`); seen as a map literal building a user type | the temporary moves into the cell: no copy in the IR, in a test build or any other |
+| K3 | false 5231 on reading an `Int` field of a shared struct through `->` | reading a field whose type never copies raises no copy event |
+
+One meaning of "kept" serves K1 and whatever K3 needs: `kept-twice.ts` and the copy events share
+the holder identity, they do not each derive one.
+
+## P2 · Endless instantiation (5111)
+
+| Id | Issue | Then |
+|---|---|---|
+| E1 | a constant's call into an endless instantiation overflows the stack in the side lowering | 5111, from the same rule `UsedCode` asks for a build, asked before a side program is lowered |
+| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program |
+
+One expansion rule with one question ("does this set of functions grow endlessly"), asked by the
+module check, the constant evaluator and the build. No second cycle finder.
+
+## P3 · Lifetimes analysis
+
+| Id | Issue | Then |
+|---|---|---|
+| L1 | a trace has two shapes, `Trace` (`via.ts`) and sets of `TraceSource` (`traced-row.ts`), with a converter each way | one shape, the set of sources; `sourcesOf` and `traceOf` are gone |
+| L2 | `readThrough` and `readMovedOut` hand reads on a pair at a time, so node numbering can lose one | both take everything, then hand on, as `#contained` does; a property test shows the result does not depend on node order |
+| L3 | a straight chain of ~300 functions (200 with `&` parameters) overflows the stack in `grain-run.ts`; past 600, in `foundation/structures/graphs/closed-sets.ts` | a chain of 5,000 checks; neither walk recurses per callee |
+
+Order inside the phase: L1 (structural, no result changes), L2 (its own commit, results may
+change), L3. The deep walks reuse the graph structures of `docs/reuse/structures-and-invariants.md`.
+
+## P4 · Resolution and messages
+
+| Id | Issue | Then |
+|---|---|---|
+| C1 | a requirement whose own type parameter is bounded by a trait naming `Self` can't be met (5101) | the witness's parameter bounds are compared after `Self` is mapped |
+| C2 | `it()` where `it` is a function: 5103; `(it)()` compiles | a bare call of a name resolves a visible value of function type, the implicit `it` included |
+| C3 | a suite function whose test title interpolates an `Int` gets 5951 | the suite rule refuses host externs and handles, not std natives (`Int.toString`, `Float.toString`) |
+| C4 | `drop` on a future parameter advises `mut` or `esc`, both refused for a future | 5705 offers only words the parameter's type takes |
+| C5 | 5214 for a function that exists but isn't imported (an instance function, a trait's function on a union) and 5100 for `Err("text")` on `Result<Int>` don't say what to write | 5214 names the import that brings the function in; `Err`/`Ok` infer their missing argument from the expected type, or the message names the annotation to write |
+
+## P5 · Tools at their edges
+
+| Id | Issue | Then |
+|---|---|---|
+| T1 | `ista fmt` throws on a body-less `shape` followed by a comment at the end of the file | every comment is printed: a fast-check property formats declarations with comments at every position |
+| T2 | `ista fmt` on a std source of this repository targets `std:<name>` | `fmt` reads and writes the file it was given; `prelude.ista` and `json.ista` are canonical |
+| T3 | `ista run` stays alive until the timer that lost a `select` ends | the losing wait is cancelled (`Clock.until`'s `cancelled`); the process ends with the result |
+| T4 | `LiveProgram.start` with `function: undefined` starts `main` | a `function` key that is present and undefined is refused as an unknown key; only an absent key means `main` |
+| T5 | a host type's `dispose` no mock replaces panics in a test | it does nothing (spec 18); `unmockedDispose` asserts the instance's result |
+| T6 | `checkExamples` runs no constant calls (5974) | documentation examples are checked with a side runner, as a build checks them |
+| T7 | `describeModule` says neither which public module owns a declaration nor whether it is an operator | it says both; `scripts/skill-std.ts` and `std-pages.ts` read them |
+| T8 | the skill bench report prints one rate per model | tuning and held-out rates are printed apart, as the README quotes them |
+
+## P6 · Persisted identity
+
+| Id | Issue | Then |
+|---|---|---|
+| S1 | a fingerprint covers an `implements` clause | the clause is left out of a declaration's fingerprinted code; the `it.fails` is a plain `it`; `withoutFingerprints` is gone |
+| S2 | a saved closure of a function several instances share doesn't say which instance it is | the closure is saved with its instance's key; a build that dropped another instance still takes the snapshot |
+
+Both move what is persisted: one bump of the snapshot format and one move of fingerprints, in
+this phase (`docs/reuse/runtime-and-persistence.md`).
+
+## P7 · Hosting
+
+| Id | Issue | Then |
+|---|---|---|
+| H1 | the host's loop (activate, take turns, wake) is hand-written three times | `istalang/host` ships it; the shop's `host.mjs`, its `remote.mjs` and `examples/hosted-app/host/executor/` use it; `how-to/node-host` shows a host of a few lines |
+| H2 | one order the newest build can't take over stops the shop server from starting | the host reports it and starts the others; `frozen()` and `versions()` list it instead of throwing |
+| H3 | the shop answers a payment for a terminated order "is frozen. Send this again later." | it says the order has ended |
+| H4 | every restartable `main` writes `ista const running = f()` and an `ista async fn outcome()` around it | one std function starts named work or rejoins it; the 11 files holding the idiom use it (decision D3) |
+| H5 | four copies of "run the built `ista`" in `website/programs/` tests, two more in `examples/` | all six use one kit beside `builtCli()` |
+
+`istalang/host` is a layer over `runtime/host`, with no Node built-in it doesn't need (the store
+and the clock come in as seams, as `live/` takes them). H2's behaviour is the package's, so the
+shop gets it by using it.
+
+## P8 · Test tiers
+
+| Id | Issue | Then |
+|---|---|---|
+| V1 | a quick-suite worker can run out of heap and die with its file unfinished while the report counts 0 failed | a worker that dies fails the run; the suite's peak heap is measured and bounded |
+| V2 | the slow suite doesn't fit its 600 s limit | measured on main first; `npm run verify` passes in one go on this machine |
+
+Measure before changing anything: the entries' timings predate six speed-ups on main. Two perf
+commits sit unmerged in `.work/red-main` (`09134415db`, `a373be0b49`): evaluate them before
+writing new ones.
+
+## P9 · If without else
+
+| Id | Issue | Then |
+|---|---|---|
+| G1 | `if full: items.pop()` is refused (5006), `for …: items.pop()` isn't | decision D1 |
+| G2 | `runtime.delegate charge(order.id, order.total)` captures the whole `order` | decision D2 |
+
+## P10 · The name
+
+| Id | Issue | Then |
+|---|---|---|
+| N1 | the tools and the repository's docs say "Istalang" | they say "Ista": tool output, `package.json`, docs, comments (250 lines, 122 files) |
+| N2 | the npm package is `istalang` | it is `ista`: `package.json`, the import `built-module.ts` writes, `examples/`, the skill bench, `docs/arch/`; `website/package.json` drops `"istalang": "file:.."` |
+
+Last and alone: it touches every folder. Renaming the GitHub repository is the human's act; the
+phase only changes the paths that name it.
+
+## Decisions the plan needs from the human
+
+**D1 · `if` without `else` (G1).** Today `if c: xs.pop()` is error 5006 because `pop` gives a
+value, while `for …: xs.pop()` and a bare `xs.pop()` drop theirs silently.
+
+```
+if full: items.pop()        # 5006 today
+for _ in 0..3: items.pop()  # fine today
+```
+
+- (a) *Recommended:* an `if` without `else` in statement position drops its body's value, as a
+  loop body and a bare call do. In value position (`const x = if c: 1`) it stays 5006. Least
+  surprise: Python, JS, Go, Kotlin and Swift all accept it. Cost: the spec sentence, `control.ts`,
+  four conformance files.
+- (b) Refuse it in loops too (Rust's rule). Consistent, but refuses much code that reads fine.
+- (c) Leave as is.
+
+**D2 · Capturing fields (G2).** `runtime.delegate charge(order.id, order.total)` captures `order`
+whole, so an order holding a list needs `esc order`.
+
+- (a) *Recommended:* keep capture per variable; make 5180 say the third way out when only fields
+  are read: "or read the fields first: `const id = order.id`". Message only, a few lines.
+- (b) Capture only the fields read. Removes the surprise, but capture, flow, frames and the spec
+  all learn a second shape of capture (8-15 files), against "conservative and simple".
+
+**D3 · Start or rejoin (H4).** A function of `/std/runtime`; the name and the shape are yours.
+Proposed: `runtime.once("order-17") purchase(…)`, giving the same future at every program start:
+it starts the work the first time and rejoins it afterwards. `runtime.run` keeps meaning "start
+anew". The alternative is to change `run` itself to rejoin, with a new word for "start anew";
+fewer words, but it changes what existing programs do.
+
+**D4 · The rename (N1, N2).** In this task, as its last phase (recommended: the site and the
+skill already say `ista`, and every week adds files to rename), or a task of its own.

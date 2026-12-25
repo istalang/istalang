@@ -1,0 +1,95 @@
+---
+description: process and phases of the todo-backlog task (the open issues of TODO.md, batched by scope) — read to know what each phase must make true
+status: active
+applies_to: todo-backlog
+last_verified: 2026-12-25
+last_updated: 2026-12-25
+tags: [todo-backlog, plan]
+---
+
+# todo-backlog: plan
+
+Issues, their ids and the state each phase leaves: `design.md`. Evidence: `research/`.
+
+## Process
+
+Ten phases, batched by the code they touch, each in its own worktree, forked from this lead, at
+most three running at once. Reason: the batches share almost no files, so they parallelize, and
+each is small enough for one fork to carry to its end.
+
+- **Order.** Wave 1: P8, P1, P2. Wave 2: P3, P4, P6. Wave 3: P5, P7, P9. Then P10 alone. P8 goes
+  first because a `verify` that can't pass makes every later merge a guess; P1, P2 and P6 early
+  because they hold the issues where a wrong program is accepted.
+- **Examiners.** A reviewer on every phase. QA on every phase but P3 (L1 structural; L2 and L3
+  held by its own property and depth tests), P8 (no spec behaviour; its proof is `verify` passing)
+  and P10 (a rename; its proof is `verify` and `npm run site`).
+- **Verify.** Forks run the tests their diff can affect; the lead runs `verify` once per wave
+  after its merges, queued (`herd queue`), and sends failures back to the phase that made them.
+- **Close.** A merge review of the whole branch, mandatory since phases ran in parallel.
+- **Gate.** D1-D4 of `design.md` are the human's; P7 waits on D3, P9 on D1 and D2, P10 on D4.
+  Nothing else waits on them.
+
+A phase is accepted when each of its issues has a test that was red before its fix and is green
+after, the sentence under "Then" in `design.md` is true, and its lines are gone from `TODO.md`.
+
+## P1 · Copy rule
+
+K1, K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
+are conformance cases under spec 7.2: K1 gives 5232, K3 checks clean, K2's program passes
+`ista test`; and a Definition test shows no `copy` for a temporary passed by `&`.
+
+## P2 · Endless instantiation
+
+E1, E2. Accepted when `const x = endless(1)` gives 5111 with no overflow, the two-module program
+gives 5111 under `check`, and a test holds `check` and build to the same verdict over the
+expansion cases.
+
+## P3 · Lifetimes analysis
+
+L1, L2, L3, in that order, L2 as its own commit. Accepted when `sourcesOf` and `traceOf` no longer
+exist, a property test gives the same reach state under shuffled node numbering, chains of 5,000
+functions (plain and `&` parameters) check without overflow, and the phase's line count falls.
+
+## P4 · Resolution and messages
+
+C1-C5. Accepted when each research program is a conformance case: C1, C2 and C3 check clean (C3
+for `Int` and `Float`); C4's message names no word that 5185 would refuse; C5's three messages
+say what to write, or the program compiles.
+
+## P5 · Tools at their edges
+
+T1-T8. Accepted when: a formatter property covers comments at every position (T1); `fmt --check`
+on every `src/stdlib/**/*.ista` is clean and names real paths (T2); a slow test shows `ista run`
+exiting within a second of its result while a longer timer is pending (T3); `start` with
+`function: undefined` is refused as unknown (T4); `unmockedDispose` asserts `Ok` (T5); a
+documentation example with a constant call checks (T6); `skill-std.ts` and `std-pages.ts` hold no
+owner or operator logic of their own (T7); the report prints both rates (T8).
+
+## P6 · Persisted identity
+
+S1, S2. Accepted when the `it.fails` in `fingerprints.test.ts` is a plain `it`,
+`withoutFingerprints` is gone, a two-build test takes a snapshot holding a `_keeping<Int>` closure
+after the new build drops `_keeping<String>`, and the format moved once.
+
+## P7 · Hosting
+
+H1, H2, H3, H5, and H4 once D3 is decided. Accepted when the three hand-written loops are gone in
+favour of `istalang/host`; the shop starts with an untakeable order present and lists it; a
+payment to a terminated order says it has ended; the six "built `ista`" copies are one kit; and,
+for H4, no program or page holds the `ista const running` idiom.
+
+## P8 · Test tiers
+
+V1, V2. Starts with a measurement on main, written to `research/test-tiers.md`. Accepted when a
+killed worker fails the run (a test forces one), and `npm run verify` passes in one go, twice.
+
+## P9 · If without else
+
+G1 as D1 decides, G2 as D2 decides. Accepted when the spec states the rule, the conformance cases
+hold it, and (D2a) 5180 names reading the fields first when only fields are read.
+
+## P10 · The name
+
+N1, N2, after every other phase has merged. Accepted when `rg -i istalang` finds only the domain
+`istalang.com` and history under `docs/work/done/`, the package installs and builds as `ista`,
+and `verify` passes.
