@@ -3,12 +3,12 @@
  * asks of the compiler, so a page never shows code nobody checked, colours it by a guess, or
  * describes a module by hand.
  *
- * - `examplesOf` reads a document's examples, `checkExamples` really checks them, each on what the ones
- *   before it declare and on a setup, a constant's call run as a build runs it, and `checkDocument` a file's on the setup beside it. An example is
- *   refused unless it does what its fence says: checks without a problem, a warning included, since
- *   a reader copying it would meet that warning, or, under `error <code>`, is refused with that code
- *   and no other, so a typo can't pass for the lesson. `reportOf` shows what it reports as
- *   `ista check` does.
+ * - `examplesOf` reads a document's examples, `checkExamples` really checks them, each on what
+ *   the ones before it declare and on a setup, a constant's call run as a build runs it, and
+ *   `checkDocument` a file's on the setup beside it. An example is refused unless it does what its
+ *   fence says: checks without a problem, a warning included, since a reader copying it would meet
+ *   that warning, or, under `error <code>`, is refused with that code and no other, so a typo can't
+ *   pass for the lesson. `reportOf` shows what it reports as `ista check` does.
  * - `highlight` classifies code from its syntax alone, as an editor on `ista lsp` shows it.
  * - `describeModule` describes any module a package can import, a std one or a dependency's, by the
  *   units a hover uses, `describeModules` several as one program, and `describeStd` every std module.

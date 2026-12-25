@@ -542,7 +542,8 @@ test/conformance/       every language-level test by spec section: reject files 
 Imports point only downward; cycles are forbidden. Both rules are enforced by lint, not left to review.
 
 ```
-documentation                           what documents Istalang code reads, over a project or the std; no app imports it
+documentation                           what documents Istalang code reads, over a project or the std, an example's
+                                        constant calls run on the build's side runner (runtime); no app imports it
 cli · editor/vscode-client              the apps (composition roots); nothing imports them. vscode-client
                                         imports of the server only editor/lsp/client-protocol.ts, what both sides speak beyond LSP
 editor/lsp                              the language server, a composition root that `ista lsp` runs

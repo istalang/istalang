@@ -1,11 +1,11 @@
 /**
  * What a module offers its users: each name it exports, as documentation shows it.
  *
- * - The names are the module's exports as the binder reads them (§13.1), so a name it re-exports is
- *   its own, and a private one never shows; `declaredIn` says which module it is from, and `owner`
- *   which one shows it, so every page and reference agrees on where a declaration is shown once. Each overload is a declaration of its own, with its own
- *   documentation. A function of a private type isn't listed: nobody outside holds a value to call it
- *   with.
+ * - The names are the module's exports as the binder reads them (§13.1), so a name it re-exports
+ *   is its own, and a private one never shows; `declaredIn` says which module it is from, and
+ *   `owner` which one shows it, so every page and reference agrees on where a declaration is shown
+ *   once. Each overload is a declaration of its own, with its own documentation. A function of a
+ *   private type isn't listed: nobody outside holds a value to call it with.
  * - A static function is no export: whoever has the type calls it. So a module offers those it
  *   declares, on whichever type, and those a type it re-exports was declared with.
  * - A declaration reads as in a hover, by the same units (signatures/declaration-code.ts,
@@ -59,7 +59,7 @@ interface DescribedDeclaration extends OfferedDeclaration, Summarized {
    * The path of the module that shows it to readers: the one declaring it, or, where that one is
    * internal (`isInternalModule`), which nobody imports or reads about, the module described.
    */
-  readonly owner: string;
+  readonly owner: ModuleId;
 }
 
 /** A declaration as the checker's program gives it. */
