@@ -146,7 +146,11 @@ fn eithers():
       )
       assertEq(
         _of((flag or p) and (other or q))
-        `${if flag: if other: "true" else: "q" else: if other: "(p and true)" else: "(p and q)"}`
+        match (flag, other):
+          case (true, true): "true"
+          case (true, false): "q"
+          case (false, true): "(p and true)"
+          case (false, false): "(p and q)"
       )
 
 fn skipped():
