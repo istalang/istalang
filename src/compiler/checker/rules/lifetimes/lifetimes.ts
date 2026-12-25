@@ -37,10 +37,10 @@ import type {
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { hasBody, isTopConstant } from '../flow/function-code.ts';
-import type { CopyOpening } from './analysis/copy-openings/copy-record.ts';
+import type { CopyOpening, KnownValueCall } from './analysis/copy-openings/copy-record.ts';
 import { type CallsMade, callsMadeBy, handedOn } from './call-graph/edges.ts';
 import { declaredBefore, hasCode } from './call-graph/groups.ts';
 import { constantFlow, Declared } from './declared.ts';
@@ -163,6 +163,19 @@ export class Lifetimes {
   closureSummaryOf(declaration: FunctionDeclaration, closure: FlowFunction): Summary | undefined {
     return hasCode(declaration)
       ? this.#nodes.analysisOf(declaration).closures.get(closure)
+      : undefined;
+  }
+
+  /**
+   * What `call`, a call of a function value in `declaration`'s code or a closure's it makes, runs,
+   * where the `nodes` grain knows: a closure made there, a function named as a value.
+   */
+  valueCallOf(
+    declaration: FunctionDeclaration,
+    call: OperationOf<'callValue'>,
+  ): KnownValueCall | undefined {
+    return hasCode(declaration)
+      ? this.#nodes.analysisOf(declaration).valueCalls.get(call)
       : undefined;
   }
 

@@ -20,7 +20,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { keptParameters, referenceParameters } from '../../../surface/flow/flow-graph.ts';
-import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { FlowBlock, FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runRecorded } from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';
@@ -29,7 +29,7 @@ import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import type { AnalysisContext } from './context.ts';
-import type { CopyOpening } from './copy-openings/copy-record.ts';
+import type { CopyOpening, KnownValueCall } from './copy-openings/copy-record.ts';
 import { noteCopyOpenings, noteOutlivingOpenings } from './copy-openings/index.ts';
 import { noteDisposalOpening } from './copy-openings/state-openings.ts';
 import { runOperation } from './operations.ts';
@@ -51,6 +51,11 @@ export interface Analysis {
    * the `nodes` grain (copy-openings/index.ts).
    */
   readonly copyOpenings: ReadonlyMap<FlowFunction, readonly CopyOpening[]>;
+  /**
+   * What each call of a function value in its flow, and in those of the closures it makes, runs,
+   * where the body making the call knows it (copy-openings/copy-record.ts `KnownValueCall`).
+   */
+  readonly valueCalls: ReadonlyMap<Operation, KnownValueCall>;
 }
 
 interface AnalyzeOptions {
@@ -307,6 +312,10 @@ function analysisFound(
     copyOpenings: new Map([
       [analysis.nodes.flow, analysis.copies.openings],
       ...nested.flatMap((inner) => [...inner.copyOpenings]),
+    ]),
+    valueCalls: new Map([
+      ...analysis.copies.valueCalls,
+      ...nested.flatMap((inner) => [...inner.valueCalls]),
     ]),
   };
 }

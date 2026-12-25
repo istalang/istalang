@@ -54,6 +54,7 @@ export const doesNothing: FunctionAnalysis = {
   inputTypes: new Map(),
   closures: new Map(),
   copyOpenings: new Map(),
+  valueCalls: new Map(),
   defaults: noDefaults,
 };
 

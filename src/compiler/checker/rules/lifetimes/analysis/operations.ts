@@ -44,6 +44,7 @@ import { givenArguments, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { noteDisposalOpening, noteReplacedOpening } from './copy-openings/state-openings.ts';
+import { noteValueCall } from './copy-openings/value-calls.ts';
 import {
   type At,
   closureBindings,
@@ -205,6 +206,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     const { into, callee, site } = operation;
     const { analysis, state } = at;
     const known = state.callees.get(callee);
+    noteValueCall(at, operation);
     noteLends(at, operation, lendingCalleeOf(at, known, callee));
     if (known?.kind === 'items') {
       if (analysis.nodes.isTracked(into)) {

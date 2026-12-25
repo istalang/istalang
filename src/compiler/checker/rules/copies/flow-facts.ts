@@ -38,11 +38,10 @@ import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
 import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf, type GivingCall } from '../flow/given-values.ts';
-import type { Summary } from '../lifetimes/summaries/summary.ts';
+import type { KnownValueCall } from '../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
-import { originOf } from './flow-values.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
@@ -106,13 +105,10 @@ export interface CopyFlow {
   /** Whether `from` may run before `to`, on some path from one to the other. */
   readonly runsBefore: (from: FlowPosition, to: FlowPosition) => boolean;
   /**
-   * The closure `call` calls, where the flow made it and names it once, as a variable written once
-   * or a part of a struct or tuple it made: what calling it does, and the values it captured, in
-   * its captures' order.
+   * What `call` runs, where the lifetime analysis knows the function its callee is: a closure the
+   * flow made, however it reached the call, or a function named as a value.
    */
-  readonly closureCalledBy: (
-    call: OperationOf<'callValue'>,
-  ) => { readonly summary: Summary; readonly captured: readonly ValueId[] } | undefined;
+  readonly closureCalledBy: (call: OperationOf<'callValue'>) => KnownValueCall | undefined;
   /**
    * The container and key `call` reads an element of, where it gives one of the values an `Array`
    * or a `Map` holds, a slot of its own (`elementSlotOf`); none for a slice or a type's own
@@ -139,13 +135,13 @@ export function copyFlowOf(
   {
     parameters,
     summaryAt,
-    closureSummary,
+    valueCall,
     relations,
   }: {
     readonly parameters: FlowParameters;
     readonly summaryAt: SummaryAt;
-    /** What calling the closure of a nested flow does, where known. */
-    readonly closureSummary: (closure: FlowFunction) => Summary | undefined;
+    /** What a call of a function value runs, where the lifetime analysis knows (`Lifetimes.valueCallOf`). */
+    readonly valueCall: (call: OperationOf<'callValue'>) => KnownValueCall | undefined;
     readonly relations: Pick<TypeRelations, 'holdsUnbounded' | 'mayShare'>;
   },
 ): CopyFlow {
@@ -194,7 +190,7 @@ export function copyFlowOf(
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
-    closureCalledBy: (call) => closureMadeFor(closureSummary, functionOrigin(copy, call.callee)),
+    closureCalledBy: valueCall,
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
@@ -230,39 +226,6 @@ function itemsMayHold(
       : (wellKnownArguments(checker, wellKnown.array, type) ??
         wellKnownArguments(checker, wellKnown.map, type));
   return items === undefined || items.some((each) => relations.holdsUnbounded(each));
-}
-
-/**
- * The operation that made the function value `value` (`originOf`), followed through a part read
- * out of a struct or a tuple the flow made to the part put there.
- */
-function functionOrigin(copy: CopyFlow, value: ValueId): Operation | undefined {
-  const origin = originOf(copy, value);
-  if (origin?.op !== 'read' || origin.part.kind !== 'step') {
-    return origin;
-  }
-  const whole = originOf(copy, origin.from);
-  const { step } = origin.part;
-  if (whole?.op !== 'make') {
-    return origin;
-  }
-  const named = step !== undefined && typeof step !== 'number' && step.kind === 'field';
-  const fields = whole.made.kind === 'struct' ? whole.made.fields : [];
-  const index = named ? fields.indexOf(step.name) : step;
-  const part = typeof index === 'number' ? whole.parts[index] : undefined;
-  return part === undefined ? origin : functionOrigin(copy, part);
-}
-
-/** The closure `made` makes, where it makes one whose summary is known (`closureCalledBy`). */
-function closureMadeFor(
-  closureSummary: (closure: FlowFunction) => Summary | undefined,
-  made: Operation | undefined,
-): { readonly summary: Summary; readonly captured: readonly ValueId[] } | undefined {
-  if (made?.op !== 'make' || made.made.kind !== 'closure') {
-    return undefined;
-  }
-  const summary = closureSummary(made.made.function);
-  return summary === undefined ? undefined : { summary, captured: made.parts };
 }
 
 /**
