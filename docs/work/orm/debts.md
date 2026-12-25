@@ -13,3 +13,14 @@ status: active
 - [x] Paid in P4b. Found in its review: the shop's test made its tables by a program of its own. It makes them by `ista run migrate -- apply`, as the README tells a user to.
 - [x] Paid in P4b, whose review found it: a host value a live run accepted but hadn't taken yet had no owner, so nobody released it where the run panicked or let go of its future first. The host now hears it through `onCancel`, and `connect` lets the connection go.
 - [x] Paid on the task branch. Found in P5a: `src/compiler/checker/constructs/declarations/constants/checked-clean.ts` runs `checkNoted` twice for each body a constant's call reaches, and each walks every note reached again: checking `examples/orm/library` takes 7.0 s, 5.4 s without it. A set of walked entries shared by one constant's calls (`unwalkedNotes`) would do.
+- [ ] Older than this task (found reopening P1): a lambda passed through a generic function that returns it can't give a function: "Expected sendable fn(Int) -> Never, found sendable fn(Int) -> Int" (5001). It isn't about receivers: naming the result first fails too. Repro:
+
+  ```ista
+  fn same<...A, B>(esc body: fn(...A) -> B) -> fn(...A) -> B: body
+  fn one<A, C>(value: A, last: fn(A) -> C) -> C: last(value)
+  fn failing() -> Int:
+    const f = one(1, same fn(b): fn(n: Int): b * n)
+    f(2)
+  fn fine() -> Int: one(1, fn(b): fn(n: Int): b * n)(2)
+  ```
+- [ ] Older than P1's reopening (its reviewer found it; not tried on main): an array literal of many lambdas checks slowly, 50 in about 2 s and 200 in about 60 s. Repro: `const xs = [`, 200 lines `fn(x: Int): x + <i>`, `]`, then `xs.length()`.
