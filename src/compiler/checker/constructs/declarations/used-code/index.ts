@@ -56,6 +56,7 @@ import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
 import type { KeyedDeclaration } from '../../../surface/durable-keys.ts';
 import type { UsedCode as UsedCodeQueries } from '../../../surface/used-code.ts';
 import type { Expansion } from '../expansion/functions.ts';
+import { runCodeOf } from '../expansion/run-code.ts';
 import type { NotedChecks } from '../noted-checks/index.ts';
 import { declaredItemsIn } from './declared-items.ts';
 import {
@@ -65,6 +66,7 @@ import {
   type TextMistake,
   textMistakesIn,
 } from './mistaken-text.ts';
+import { namesReadUnder } from './names-read.ts';
 import { placedDiagnostics } from './placed-diagnostics.ts';
 import { UnreadChoices } from './unread-choices.ts';
 
@@ -242,7 +244,7 @@ export class UsedCode implements UsedCodeQueries {
    * items holding a call that never does, to be used, being on a cycle `items` run.
    */
   #checkExpansion(items: readonly Declaration[]): UsedItem[] {
-    return [...this.#run.add(functionsOf({ items }))].map(([caller, diagnostics]) => {
+    return [...this.#run.add(runCodeOf(items))].map(([caller, diagnostics]) => {
       const expanding = this.#itemOf(caller);
       const { module } = expanding;
       this.#sort(diagnostics.map((diagnostic) => ({ kind: 'diagnostic', module, diagnostic })));
@@ -295,20 +297,7 @@ export class UsedCode implements UsedCodeQueries {
   #namedIn(item: Declaration, module: ModuleId): readonly UsedItem[] {
     const { bindings } = this.#checks.checker;
     const { tree } = programModule(this.#program, module);
-    const named = new Map<Entity, string>();
-    const members = new Set<string>();
-    for (const node of nodesUnder(tree, item)) {
-      const entity = node.kind === 'Identifier' ? bindings.entityOf(module, node) : undefined;
-      if (node.kind === 'Identifier' && entity === undefined) {
-        members.add(node.text);
-      } else if (
-        node.kind === 'Identifier' &&
-        entity !== undefined &&
-        bindings.isTopLevel(entity)
-      ) {
-        named.set(entity, node.text);
-      }
-    }
+    const { topLevel: named, members } = namesReadUnder(bindings, tree, module, item);
     for (const each of [...named.keys()].flatMap(overloadsOf)) {
       this.#functionsNamed.add(each);
     }

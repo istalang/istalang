@@ -6,20 +6,26 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TopConstant } from '../../../syntax/items.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 
-/** The functions something instantiating code has run so far, judged as they are added (§8.1). */
+/**
+ * A declaration whose code makes instances: a function, or a top-level constant, whose initializer
+ * calls and converts as a body does, though nothing calls it.
+ */
+export type RunCode = FunctionDeclaration | TopConstant;
+
+/** The code something instantiating code has run so far, judged as it is added (§8.1). */
 export interface ExpansionRun {
   /** Every function added, and all they run. */
   readonly functions: ReadonlySet<FunctionDeclaration>;
   /**
-   * Adds `functions` and every function they run, at any depth, the witnesses their calls choose
-   * among them; the calls that never stop instantiating a module's check would report among the
-   * functions run of each module that gained one, by the function each stands in.
+   * Adds `code` and every function it runs, at any depth, the witnesses its calls choose and its
+   * values carry into an `any` among them; the calls that never stop instantiating a module's check
+   * would report among the code run of each module that gained some, by the declaration each
+   * stands in.
    */
-  readonly add: (
-    functions: Iterable<FunctionDeclaration>,
-  ) => ReadonlyMap<FunctionDeclaration, readonly CheckerDiagnostic[]>;
+  readonly add: (code: Iterable<RunCode>) => ReadonlyMap<RunCode, readonly CheckerDiagnostic[]>;
   /** Whether what was added so far holds a call that never stops instantiating. */
   readonly isEndless: () => boolean;
 }

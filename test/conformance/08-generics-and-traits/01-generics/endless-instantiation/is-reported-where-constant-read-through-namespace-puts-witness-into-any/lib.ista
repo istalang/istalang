@@ -1,0 +1,4 @@
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+from './far' import * as far
+fn run<X>(s: any(Loop), x: X) -> Int: s.step([x])
+fn again<X>(x: X) -> Int: run(far.kept(), x)

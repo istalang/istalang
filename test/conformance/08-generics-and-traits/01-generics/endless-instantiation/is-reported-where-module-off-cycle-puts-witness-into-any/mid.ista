@@ -1,0 +1,4 @@
+from './lib' import Loop, again
+struct Counter { next: (any(Loop))? }
+fn step<X>(self: Counter, x: X) -> Int: again(self.next, x)
+fn start(c: Counter) -> Int: step(c, 1)

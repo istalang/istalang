@@ -3,7 +3,8 @@
  * a type argument built from the caller's own parameter and the callee leads back to the caller.
  * Checking a module stays lazy: it never checks the body of a generic function it can't reach.
  * A check and a build report it at the same calls, also where one module's witness closes a cycle
- * another module's calls grow, and where a constant's call is what reaches it.
+ * another module's calls grow, where a constant's call is what reaches it, and where the
+ * requirement is called on an `any`, whose witness the value put into it carries.
  */
 
 import fc from 'fast-check';
@@ -13,13 +14,12 @@ import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../../compile.ts';
-import type { ProgramDiagnostics } from '../../../../module-diagnostics.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import type { Program } from '../../../../program/program.ts';
 import { diagnosedMain } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
+import { endlessBuilding, endlessIn } from './functions.test-kit.ts';
 
 /** A call from `f<from>` to `f<to>`, passing `x` itself or `[x]`, an array built from it. */
 interface Call {
@@ -91,11 +91,19 @@ const crossCalls = fc.array(
   { maxLength: 8 },
 );
 
+/** How a runner takes the `Loop` it calls: a type parameter bound by it, or a value of `any`. */
+type Taking = 'bound' | 'any';
+
 /**
- * A library of runners generic over a `Loop` and a program meeting `Loop`, making `made`: the
- * witness calls runners, and `main` runs every function, so a build judges what a check does.
+ * A library of runners over a `Loop`, each `taking` it, and a program meeting `Loop`, making
+ * `made`: the witness calls runners, and `main` runs every function, so a build judges what a
+ * check does.
  */
-function crossModuleProgram(made: readonly CrossCall[]): { main: string; lib: string } {
+function crossModuleProgram(
+  made: readonly CrossCall[],
+  taking: Taking = 'bound',
+): { main: string; lib: string } {
+  const head = taking === 'bound' ? '<S: Loop, X>(s: S, x: X)' : '<X>(s: any(Loop), x: X)';
   const body = (from: CrossCall['from'], self: string) =>
     made
       .filter((call) => call.from === from)
@@ -106,7 +114,7 @@ function crossModuleProgram(made: readonly CrossCall[]): { main: string; lib: st
         return `  const c${index} = ${call}`;
       });
   const runners = Array.from({ length: runnerCount }, (_, index) => [
-    `fn r${index}<S: Loop, X>(s: S, x: X) -> Int:`,
+    `fn r${index}${head} -> Int:`,
     ...body(index, 's'),
     '  1',
   ]);
@@ -138,23 +146,6 @@ function growsEndlessly(made: readonly CrossCall[]): boolean {
   return edges.some(
     (call) => call.expanding && (call.to === call.from || leadsTo(edges, call.to, call.from)),
   );
-}
-
-/** Where `diagnostics` report an endless instantiation: each one's module and text. */
-function endlessIn(diagnostics: ProgramDiagnostics): readonly string[] {
-  return [...diagnostics]
-    .flatMap(([module, { source, diagnostics: each }]) =>
-      each
-        .filter(({ code }) => code === checkerDiagnostics.expandingInstantiation.code)
-        .map(({ span }) => `${module} ${span.start}: ${source.text.slice(span.start, span.end)}`),
-    )
-    .sort();
-}
-
-/** Where a build of `program` from `main` reports an endless instantiation; none when it builds. */
-function endlessBuilding(program: Program): readonly string[] {
-  const built = compileProgram(program, idOf('main'));
-  return built.kind === 'failed' ? endlessIn(built.diagnostics) : [];
 }
 
 describe('endless instantiation', () => {
@@ -218,8 +209,8 @@ describe('endless instantiation', () => {
     timeout: longTestTimeout,
   }, () => {
     fc.assert(
-      fc.property(crossCalls, (made) => {
-        const program = stdProgramOf(crossModuleProgram(made));
+      fc.property(crossCalls, fc.constantFrom<Taking>('bound', 'any'), (made, taking) => {
+        const program = stdProgramOf(crossModuleProgram(made, taking));
         const checked = endlessIn(diagnose(program));
         expect(checked.length > 0).toBe(growsEndlessly(made));
         expect(endlessBuilding(program)).toEqual(checked);
@@ -228,19 +219,23 @@ describe('endless instantiation', () => {
         numRuns: 60,
         // A cycle only the program's witness closes, grown by a call of the library's alone.
         examples: [
-          [
+          ...(['bound', 'any'] as const).flatMap((taking): [readonly CrossCall[], Taking][] => [
             [
-              { from: 0, to: 'requirement', expanding: true },
-              { from: 'witness', to: 0, expanding: false },
+              [
+                { from: 0, to: 'requirement', expanding: true },
+                { from: 'witness', to: 0, expanding: false },
+              ],
+              taking,
             ],
-          ],
-          [
             [
-              { from: 0, to: 1, expanding: true },
-              { from: 'witness', to: 0, expanding: false },
-              { from: 1, to: 'requirement', expanding: false },
+              [
+                { from: 0, to: 1, expanding: true },
+                { from: 'witness', to: 0, expanding: false },
+                { from: 1, to: 'requirement', expanding: false },
+              ],
+              taking,
             ],
-          ],
+          ]),
         ],
       },
     );

@@ -37,6 +37,8 @@ export function checkedCleanOf(
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
   const instantiated = checker.expansionRun();
+  // The constant's own initializer runs too: what it puts into an `any`, a call through it runs.
+  instantiated.add([constant]);
   const reached = new ReachedMistakes(checker);
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     const item = itemHolding(checker, declaring, node);

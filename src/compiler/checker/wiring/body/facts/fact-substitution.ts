@@ -89,7 +89,7 @@ function mappedPart(
   const path = mappedTargetPath(part.path, substituted);
   const type = substituted.type(part.type);
   return isKeyedFit(part.fits)
-    ? { ...part, path, type }
+    ? { ...part, path, type, fits: { ...part.fits, fields: part.fits.fields.flatMap(fits) } }
     : { ...part, path, type, fits: part.fits.flatMap(fits) };
 }
 
