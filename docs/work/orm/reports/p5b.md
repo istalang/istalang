@@ -36,6 +36,8 @@ REVIEW (felove), verbatim, last: p5b at 6af7f81efc: approve. Tests only; the swa
 made is still settled to no reference. Ran command.test.ts and generate.test.ts on SQLite (38 pass), not Postgres nightly. Nothing new from me.
 Its first round, all fixed: the rules of a column, a migration's file name and "there is no migration" each written twice or more, test tables
 declared again, a changed key swallowed; and a baseline that took a library table of another shape, after which `apply` could never work.
+At the head, every phase merged in (e37546b250), both approve again: QA with examples/orm 416 passing on both databases and the slow orm-migrate and
+orm-shop; the reviewer with the library's 114 Ista tests and the quick ones of migrations/.
 
 RISK:
 - What a `Sql` or `Run` of a merged branch touches is unknown to `--merge`; the README says what it compares.
