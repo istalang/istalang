@@ -302,8 +302,8 @@ export class BodyAnalysis {
   /** The function input `callee` is, as given: a function parameter, a capture or its own closure. */
   functionInputOf(state: FlowState, callee: NodeId): Input | undefined {
     const known = state.callees.get(callee);
-    if (known?.kind === 'parameter') {
-      return { kind: 'parameter', index: known.index };
+    if (known?.kind === 'parameter' || known?.kind === 'capture') {
+      return known;
     }
     const named = this.canonOf(state, callee);
     return this.nodes.inputs.find(

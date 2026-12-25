@@ -49,6 +49,9 @@ function givenBackInputs(input: Input): readonly GivenBackInput[] {
     return [input];
   }
   const root = rootInput(input);
+  if (root.kind === 'invocation' && root.of.kind !== 'witness') {
+    return [{ kind: 'givenBack', of: root.of }];
+  }
   if (root.kind === 'global' || root.kind === 'anyGlobal') {
     return [{ kind: 'anyGlobal' }];
   }

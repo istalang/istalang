@@ -58,7 +58,7 @@ export function stdCopiesOf(name: string, receiver: string): readonly string[] {
 }
 
 /** `declaration`'s `nodes` grain summary, one item a line, sorted, its inputs by name. */
-function summaryLines(
+export function summaryLines(
   checker: ProgramChecker,
   declaration: FunctionDeclaration,
 ): readonly string[] {
@@ -117,8 +117,8 @@ function inputName(input: Input, names: readonly string[]): string {
 
 /** A function input by the names a test reads: a parameter's own, a witness by its function's. */
 function invokedName(of: InvokedInput, names: readonly string[]): string {
-  if (of.kind === 'parameter') {
-    return names[of.index] ?? `#${of.index}`;
+  if (of.kind !== 'witness') {
+    return inputName(of, names);
   }
   const { on, traitBound, member } = of.requirement;
   return `${on.name.text}: ${traitBoundText(traitBound)} #${member}`;

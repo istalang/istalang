@@ -26,12 +26,13 @@ import {
   unrelatedValue,
 } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
-import type { FlowState, Given } from '../state/flow-state/facts.ts';
+import type { FlowState } from '../state/flow-state/facts.ts';
 import { joinedStates } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot, Nodes } from '../state/nodes.ts';
 import type { ReachState } from '../state/reach-state/index.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
+import { givenRelations, readOfState, resultRelations } from './result-relations.ts';
 
 /** A state where the function returns, and the value it returns there. */
 export interface Return {
@@ -271,17 +272,6 @@ function resultsOf(
   };
 }
 
-/**
- * `relation`, of the returned `value`, marked as a read of state (`ResultRelation.ofState`) where
- * the value shares a node with state and the input reaches it: it was read out of that input's
- * state, behind a handle it is or holds.
- */
-function readOfState(state: FlowState, value: ValueId, relation: ResultRelation): ResultRelation {
-  return relation.relation === 'reachedBy' && state.stateShares.has(value)
-    ? { ...relation, ofState: true }
-    : relation;
-}
-
 /** What the returned value's parts apart and items say beyond its relations (`GivenValue`). */
 function insideGiven(
   analysis: BodyAnalysis,
@@ -392,64 +382,6 @@ function shareMadeHere(
 
 function related(state: FlowState, first: NodeId, second: NodeId): boolean {
   return state.reach.reaches(first, second) || state.reach.shares(first, second);
-}
-
-/**
- * How a future's value relates to the input `node`, from how it relates to `given.node`: as that
- * node does, where it is the input or one with it, or within what the input reaches.
- */
-function givenRelations(
-  state: FlowState,
-  given: Given,
-  node: NodeId,
-): readonly ResultRelation['relation'][] {
-  if (given.node === node || state.reach.aliases(given.node, node)) {
-    return [given.relation];
-  }
-  if (state.reach.reaches(node, given.node)) {
-    return [given.relation === 'movedFrom' ? 'movedFrom' : 'reachedBy'];
-  }
-  if (state.reach.reaches(given.node, node)) {
-    return given.relation === 'reachedBy' ? ['shares'] : ['reaches'];
-  }
-  return state.reach.shares(given.node, node) ? ['shares'] : [];
-}
-
-/**
- * How the value `value` relates to the input `node`: each relation that may hold. One moved out of
- * the input, or out of what it reaches, is moved from it rather than reached by it.
- */
-export function resultRelations(
-  state: FlowState,
-  value: NodeId,
-  node: NodeId,
-): readonly ResultRelation['relation'][] {
-  const relations: ResultRelation['relation'][] = [];
-  if (state.reach.aliases(value, node)) {
-    relations.push('aliases');
-  }
-  if (state.reach.reaches(value, node)) {
-    relations.push('reaches');
-  }
-  if (isMovedOut(state, value, node)) {
-    relations.push('movedFrom');
-  } else if (state.reach.reaches(node, value)) {
-    relations.push('reachedBy');
-  }
-  if (relations.length === 0 && state.reach.shares(value, node)) {
-    relations.push('shares');
-  }
-  return relations;
-}
-
-/** Whether `value` was moved out of the input `node`, or out of what it holds or reaches. */
-function isMovedOut(state: FlowState, value: NodeId, node: NodeId): boolean {
-  return state.reach
-    .movedOutOf(value)
-    .some(
-      (whole) =>
-        whole === node || state.reach.aliases(whole, node) || state.reach.reaches(node, whole),
-    );
 }
 
 /**

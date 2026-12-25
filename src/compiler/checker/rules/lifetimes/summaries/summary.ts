@@ -212,13 +212,15 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
     }),
 };
 
-/** An invoked function input as `mapping` takes it: a parameter to the one it maps to, if any. */
+/** An invoked function input as `mapping` takes it: a function value to the one it maps to, if any. */
 function mappedInvoked(of: InvokedInput, mapping: SummaryMapping): InvokedInput | undefined {
   if (of.kind === 'witness') {
     return of;
   }
   const mapped = mapping.input(of);
-  return mapped?.kind === 'parameter' ? { kind: 'parameter', index: mapped.index } : undefined;
+  return mapped?.kind === 'parameter' || mapped?.kind === 'capture'
+    ? { kind: mapped.kind, index: mapped.index }
+    : undefined;
 }
 
 /** `invocations`, one per input, each argument what any of them gives there. */

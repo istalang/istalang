@@ -167,10 +167,9 @@ function runPassed(
     runner.apply(at, closure, known.summary, bindings);
   } else if (known?.kind === 'function') {
     runDeclared(at, substituted, { call: known.call, bound: (summary) => summary }, runner);
-  } else if (known?.kind === 'parameter') {
+  } else if (known?.kind === 'parameter' || known?.kind === 'capture') {
     analysis.calledInput(state, function_);
-    const of = { kind: 'parameter', index: known.index } as const;
-    invokedOwn(at, { into: result, of, type: substituted.type, args });
+    invokedOwn(at, { into: result, of: known, type: substituted.type, args });
   } else {
     runner.unknown(at, result, unseenGiven(at, function_, args, givenBack));
   }

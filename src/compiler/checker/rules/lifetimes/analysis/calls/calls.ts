@@ -84,11 +84,9 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   giveResult(at, made, summary, { bound, places });
   const handed = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
   const substituted = new Set(
-    summary.invocations.flatMap(({ of }) => (of.kind === 'parameter' ? [of.index] : [])),
+    summary.invocations.flatMap(({ of }) => (of.kind === 'witness' ? [] : [inputKey(of)])),
   );
-  const calledBackInputs = summary.calls.filter(
-    (input) => !(input.kind === 'parameter' && substituted.has(input.index)),
-  );
+  const calledBackInputs = summary.calls.filter((input) => !substituted.has(inputKey(input)));
   for (const node of calledBackInputs.flatMap((input) => bound(input).nodes)) {
     calledBack(at, node, handed, new Set());
   }

@@ -32,7 +32,7 @@ fn nested(callback: fn(Int) -> String) -> String:
 
 struct Tree<T> { label: T, children: Array<Tree<T>> }
 
-fn render<T>(esc node: Tree<T>, esc text: fn(T) -> String) -> String:
+fn render<T>(node: Tree<T>, text: fn(T) -> String) -> String:
   nested(fn depth: {
     const below = node.children.map(fn child: render(clone(child), text)).join("")
     `${depth}${text(node.label)};${below}`

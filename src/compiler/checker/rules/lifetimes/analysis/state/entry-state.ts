@@ -56,8 +56,8 @@ export function entryState(analysis: BodyAnalysis): FlowState {
 function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
   const state = emptyState(reach);
   for (const { input, value, type } of nodes.inputs) {
-    if (input.kind === 'parameter' && type?.kind === 'function') {
-      state.callees.set(value, { kind: 'parameter', index: input.index });
+    if ((input.kind === 'parameter' || input.kind === 'capture') && type?.kind === 'function') {
+      state.callees.set(value, { kind: input.kind, index: input.index });
     }
   }
   return state;

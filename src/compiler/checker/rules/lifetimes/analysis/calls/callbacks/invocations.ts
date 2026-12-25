@@ -5,7 +5,8 @@
  * (`Invocation`); a caller knowing what stands for that input substitutes it there
  * (substituted-invocations.ts).
  *
- * - **Function inputs** are its function parameters and its witnesses: a requirement called on one
+ * - **Function inputs** are its function parameters, the functions a closure captured and its
+ *   witnesses: a requirement called on one
  *   of its own type parameters (`op_compare(a, b)` under `T: Comparable`) runs whatever witness
  *   each instantiation gives, so it is a parameter only the call instantiating it passes. One rule
  *   for both: the witness's result, writes and openings reach the caller as a lambda's do.
@@ -24,11 +25,17 @@ import type { RequirementCall } from '../../../../../surface/calls/resolved-call
 import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
 import { argumentTaking } from '../../../../../types/type/functions/argument-taking.ts';
 import type { Type } from '../../../../../types/type/index.ts';
-import { type InvokedInput, inputKey, invokedKey, type WitnessInput } from '../../../input.ts';
+import {
+  type FunctionValueInput,
+  type InvokedInput,
+  inputKey,
+  invokedKey,
+  type WitnessInput,
+} from '../../../input.ts';
 import { joinedArgument } from '../../../summaries/given-value.ts';
 import type { Invocation } from '../../../summaries/summary-items.ts';
 import { nodesAreValues } from '../../../type-facts/reach.ts';
-import { resultRelations } from '../../callers/summarize.ts';
+import { resultRelations } from '../../callers/result-relations.ts';
 import { type At, functionBindings, nodesGiven } from '../../state/bindings.ts';
 import type { NodeId } from '../../state/node-numbering.ts';
 import { cellMayChange } from '../../state/value-change.ts';
@@ -36,13 +43,13 @@ import { heldByWords, noteUnseenOpenings, relateByTypes } from '../../unseen/ind
 import { type GivenArgument, runGiven, unseenGiven } from '../unseen-given.ts';
 
 /**
- * A call of the function parameter at `index`: noted with how its arguments relate to the
+ * A call of the function value `of` this body was given: noted with how its arguments relate to the
  * function's inputs, the paths it may change ended, and its result the invocation input.
  */
-export function invokedParameter(
+export function invokedValue(
   at: At,
   { into, callee, arguments: args }: OperationOf<'callValue'>,
-  index: number,
+  of: FunctionValueInput,
 ): void {
   at.analysis.calledInput(at.state, callee);
   const calleeType = at.analysis.nodes.typeOf(callee);
@@ -51,7 +58,7 @@ export function invokedParameter(
     at,
     {
       into,
-      of: { kind: 'parameter', index },
+      of,
       type: resultOf(calleeType),
       called: callee,
       confined: false,

@@ -17,7 +17,7 @@ import type { MadeClosure } from './state/flow-state/facts.ts';
 import { materialize } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
-import { endPathsFrom, endPathsThrough } from './state/paths.ts';
+import { carryCallee, carryPaths, endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { tracedThrough } from './state/reach-state/via.ts';
 import { changeValue } from './state/value-change.ts';
 import { givenBackOf } from './unseen/given-back.ts';
@@ -84,10 +84,16 @@ function retainSlot(
   if (cell && !state.reach.isLive(held) && analysis.nodes.isTracked(held)) {
     state.reach.fresh(held);
   }
+  if (!(cell || runsWithin({ analysis, state }, held, into))) {
+    carryCallee(state, slot, held);
+  }
   if (!state.reach.isLive(held)) {
     return;
   }
   state.reach.copy(slot, held);
+  if (state.callees.get(slot)?.kind === 'closure') {
+    carryPaths(analysis.nodes, state, slot, held);
+  }
   if (cell) {
     state.canon.set(slot, held);
     const type = analysis.nodes.typeOf(part);
@@ -109,6 +115,22 @@ function retainSlot(
   }
 }
 
+/**
+ * Whether what `node` runs is the closure made at `into`, or holds it: in a loop a closure may
+ * capture the one its last pass made, whose captures would nest one deeper each pass, so what such
+ * a capture runs stays unknown.
+ */
+function runsWithin({ analysis, state }: At, node: NodeId, into: NodeId): boolean {
+  const known = state.callees.get(node);
+  return (
+    known?.kind === 'closure' &&
+    (known.value === into ||
+      slotsOf(analysis.nodes, known, node).some(({ slot }) =>
+        runsWithin({ analysis, state }, slot, into),
+      ))
+  );
+}
+
 export function capturedBindings(
   { analysis, state }: At,
   closure: MadeClosure,
@@ -126,10 +148,11 @@ export function capturedBindings(
         materialize(analysis.nodes, state, value);
       }
     }
-    // A capture holding nothing tracked is no node, yet what it gives back still binds.
+    // A capture holding nothing tracked is no node, yet what it runs and gives back still binds.
     bindings.set(inputKey({ kind: 'capture', index }), {
       nodes: live ? [value] : [],
       owner: undefined,
+      ...(state.callees.has(value) ? { known: value } : {}),
       givenBack: () => givenBackOf(analysis, part),
     });
   }

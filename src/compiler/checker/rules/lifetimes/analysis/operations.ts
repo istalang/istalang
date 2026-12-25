@@ -29,7 +29,7 @@ import type { Type } from '../../../types/type/index.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { endLends, openLentAtWait } from './calls/call-items.ts';
-import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
+import { invokedValue, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
 import { applySummary, unknownCall } from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
@@ -208,8 +208,8 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
         const made = { site, into, ...calledAs(known.call) };
         applySummary(at, made, summary, parameterBindings(at, operation));
       }
-    } else if (known?.kind === 'parameter') {
-      invokedParameter(at, operation, known.index);
+    } else if (known?.kind === 'parameter' || known?.kind === 'capture') {
+      invokedValue(at, operation, known);
     } else {
       unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);
     }

@@ -107,13 +107,19 @@ export function readsBehindHandle(nodes: Nodes, read: PathNode): boolean {
   return read.part.kind === 'behind' && !nodes.isCellNode(read.root);
 }
 
-/** `into`, a copy of `from`, has the parts read of it read of `into` too: one value. */
+/**
+ * `into`, a copy of `from`, has the parts read of it read of `into` too: one value. A captured
+ * function holding nothing tracked is no node, yet what it runs is carried (`FlowState.callees`).
+ */
 export function carryPaths(nodes: Nodes, state: FlowState, into: NodeId, from: NodeId): void {
-  for (const path of nodes.pathsFrom(from).filter((each) => state.reach.isLive(each))) {
+  for (const path of nodes.pathsFrom(from).filter((each) => isKnownPath(state, each))) {
     const read = nodes.pathOf(path);
     if (read !== undefined) {
       const carried = nodes.path(into, read.part, read.type);
-      state.reach.copy(carried, path);
+      if (state.reach.isLive(path)) {
+        state.reach.copy(carried, path);
+      }
+      carryCallee(state, carried, path);
       const cell = state.canon.get(path);
       if (cell !== undefined && read.kind === 'saved') {
         state.canon.set(carried, cell);
@@ -125,10 +131,25 @@ export function carryPaths(nodes: Nodes, state: FlowState, into: NodeId, from: N
   }
 }
 
+/** Whether `path` is known in `state`: live, or a captured function whose code is. */
+function isKnownPath(state: FlowState, path: NodeId): boolean {
+  return state.reach.isLive(path) || state.callees.has(path);
+}
+
+/** `into`, one value with `from`, runs what `from` does, where known. */
+export function carryCallee(state: FlowState, into: NodeId, from: NodeId): void {
+  const known = state.callees.get(from);
+  if (known === undefined) {
+    state.callees.delete(into);
+  } else {
+    state.callees.set(into, known);
+  }
+}
+
 /** Ends the paths read from `root`, and from those. */
 export function endPathsFrom(nodes: Nodes, state: FlowState, root: NodeId): void {
   for (const path of nodes.pathsFrom(root)) {
-    if (state.reach.isLive(path)) {
+    if (isKnownPath(state, path)) {
       endPath(nodes, state, path);
     }
   }
@@ -143,6 +164,7 @@ export function endPath(nodes: Nodes, state: FlowState, path: NodeId): void {
   endPathsFrom(nodes, state, path);
   state.reach.kill(path);
   state.canon.delete(path);
+  state.callees.delete(path);
 }
 
 /**
