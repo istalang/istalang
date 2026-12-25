@@ -9,6 +9,4 @@ tags: [todo-backlog, debts]
 
 # todo-backlog: debts
 
-| # | Found in | Debt |
-|---|---|---|
-| 1 | P7 QA | One snapshot text the runtime can't parse stops a host as H2's order did. `Host.resume()`, `frozen()` and `versions()` (`src/hosting/host.ts`, `#standing`) catch only a `Refusal`; `Runtime.inspect` throws a `FormatError` ("Not a istalang-snapshot text: it isn't JSON.") for a store row that isn't a snapshot, or is one of another format version, so the shop's server exits before listening and the others never start. Repro: `store.writeSnapshots(new Map([['broken', 'not a snapshot']]))`, then `new Host({ programs, store }).resume()` throws. H2 names only an order no build can take over, so it is left here. |
+- [x] P7 QA: one store row the runtime can't parse (not a snapshot, or one of another format version) stopped `Host.resume()`, `frozen()` and `versions()`, which caught only a `Refusal`. Paid in P7: `#standing` takes a `FormatError` as it takes a refusal (`src/hosting/host.ts`, host.test.ts "tells of a row that is no snapshot").

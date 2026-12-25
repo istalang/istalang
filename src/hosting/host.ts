@@ -12,13 +12,14 @@
  *   the store's instead (website how-to/own-store).
  * - **A wake that fails** (the store unreachable, an extern throwing) saves nothing and is tried
  *   again later; a call that fails rejects for its caller, who repeats it.
- * - **An instance the deployed programs can't read** (its build removed and no other standing for
- *   it) is told of and left alone, so it never keeps the others from running.
+ * - **An instance nothing here can read** (its build removed and no other standing for it, or a
+ *   row that is no snapshot of this version) is told of and left alone, so it never keeps the others from running.
  * - Rejected: timers kept in the store, so a restart needed none planned again. Every wake is read
  *   off a committed state, which a store already keeps, and a second copy could disagree with it.
  */
 
 import type { EncodedDefinition } from '../definition/definition.ts';
+import { FormatError } from '../definition/formats/format.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { HostBinding } from '../runtime/host/binding.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
@@ -43,8 +44,8 @@ export interface HostReport {
   readonly frozen?: (instance: string, panic: Panic) => void;
   /** A wake of `instance` failed, which is tried again (`retryAfter`). */
   readonly failed?: (instance: string, error: unknown) => void;
-  /** The store holds `instance`, which no deployed program can run (`resume`). */
-  readonly refused?: (instance: string, refusal: Refusal) => void;
+  /** The store holds `instance`, which no deployed program can read, for `reason` (`resume`). */
+  readonly refused?: (instance: string, reason: Refusal | FormatError) => void;
 }
 
 /**
@@ -106,10 +107,10 @@ export class Host {
       ...(options.budget === undefined ? {} : { budget: options.budget }),
     });
     this.programs = options.programs.map((each) => this.#runtime.deploy(each));
-    const elsewhere = options.elsewhere ?? (() => false);
     this.#wakes = wakes({
       clock: this.#clock,
-      stateOf: (instance) => (elsewhere(instance) ? undefined : this.#readable(instance)?.state),
+      stateOf: (instance) =>
+        this.#elsewhere(instance) ? undefined : this.#readable(instance)?.state,
       wake: (instance) => this.#wake(instance),
     });
   }
@@ -160,8 +161,9 @@ export class Host {
    * with the last one; plans every other wake, and tells of what is stuck.
    */
   resume(): void {
-    for (const [instance, stands] of this.#kept()) {
-      if (stands instanceof Refusal) {
+    const mine = this.#kept().filter(([instance]) => !this.#elsewhere(instance));
+    for (const [instance, stands] of mine) {
+      if (stands instanceof Error) {
         this.#options.report?.refused?.(instance, stands);
       } else if (stands.state.kind === 'panicked') {
         this.#options.report?.frozen?.(instance, stands.state);
@@ -176,7 +178,7 @@ export class Host {
   /** The instances only an operator moves on. */
   frozen(): readonly Stuck[] {
     return this.#kept().flatMap(([name, stands]): Stuck[] => {
-      if (stands instanceof Refusal) {
+      if (stands instanceof Error) {
         return [{ name, refused: stands.message }];
       }
       const { state } = stands;
@@ -191,11 +193,8 @@ export class Host {
   versions(): Readonly<Record<string, number>> {
     const counts: Record<string, number> = {};
     for (const [instance, stands] of this.#kept()) {
-      const refused = stands instanceof Refusal;
-      if (refused || stands.waitingAt.length > 0 || stands.state.kind === 'panicked') {
-        const hash = refused
-          ? this.#runtime.committedBy(instance)
-          : this.#runtime.programOf(instance).hash;
+      const hash = this.#holder(instance, stands);
+      if (hash !== undefined) {
         counts[hash] = (counts[hash] ?? 0) + 1;
       }
     }
@@ -258,26 +257,45 @@ export class Host {
     return typeof externs === 'function' ? externs(program) : externs;
   }
 
-  /** Where `instance`, which the store holds, stands, or the refusal of one no program here reads. */
-  #standing(instance: string): Inspection | Refusal {
+  /**
+   * Where `instance`, which the store holds, stands, or why nothing here reads it: no program
+   * deployed stands for it, or its row is no snapshot this version reads.
+   */
+  #standing(instance: string): Inspection | Refusal | FormatError {
     try {
       return this.#runtime.inspect(instance);
     } catch (error) {
-      if (error instanceof Refusal) {
+      if (error instanceof Refusal || error instanceof FormatError) {
         return error;
       }
       throw error;
     }
   }
 
+  /** The hash of the program holding the unfinished `instance`, which stands as `stands`. */
+  #holder(instance: string, stands: Inspection | Refusal | FormatError): string | undefined {
+    if (stands instanceof FormatError) {
+      return undefined;
+    }
+    if (stands instanceof Refusal) {
+      return this.#runtime.committedBy(instance);
+    }
+    const unfinished = stands.waitingAt.length > 0 || stands.state.kind === 'panicked';
+    return unfinished ? this.#runtime.programOf(instance).hash : undefined;
+  }
+
+  #elsewhere(instance: string): boolean {
+    return this.#options.elsewhere?.(instance) ?? false;
+  }
+
   /** Every instance the store holds, with where it stands. */
-  #kept(): readonly (readonly [string, Inspection | Refusal])[] {
+  #kept(): readonly (readonly [string, Inspection | Refusal | FormatError])[] {
     return this.#options.store.instances().map((each) => [each, this.#standing(each)] as const);
   }
 
   #readable(instance: string): Inspection | undefined {
     const stands = this.has(instance) ? this.#standing(instance) : undefined;
-    return stands instanceof Refusal ? undefined : stands;
+    return stands instanceof Error ? undefined : stands;
   }
 
   /** What an activation leaves to do: its records told, and every wake it changed planned. */

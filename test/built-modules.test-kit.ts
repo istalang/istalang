@@ -13,8 +13,8 @@
 
 import { spawnSync } from 'node:child_process';
 import process, { env } from 'node:process';
-import { fileURLToPath } from 'node:url';
 import { inject } from 'vitest';
+import { builtCliPath, distFolder } from './dist-folder.ts';
 import { longTestTimeout } from './timeouts.ts';
 
 // Declared with its reader, which the site's and the examples' tests import too; the slow
@@ -33,7 +33,7 @@ export function distRoot(): URL {
       'This test runs the build, which only the slow project builds: name its file *.slow.test.ts.',
     );
   }
-  return new URL('../dist/', import.meta.url);
+  return distFolder;
 }
 
 /** The built module at `path` under `dist/`, typed as its source. */
@@ -43,7 +43,8 @@ export async function built<Module>(path: string): Promise<Module> {
 
 /** The built `ista` executable. */
 export function builtCli(): string {
-  return fileURLToPath(new URL('cli/main.js', distRoot()));
+  distRoot();
+  return builtCliPath;
 }
 
 /** What one `ista` run produced. */

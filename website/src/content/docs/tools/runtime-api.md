@@ -273,7 +273,7 @@ If one of your functions throws when it is called directly, the promise rejects 
 | `programs` | what `deploy` takes, the newest last. A new instance runs the newest |
 | `store` | where instances are saved |
 | `externs` | your functions, or a function that gives them for a deployed program |
-| `report` | `logs(records)`, `frozen(name, panic)`, `failed(name, error)` for a wake that failed, and `refused(name, refusal)` for an instance that no program here can read. Each is optional |
+| `report` | `logs(records)`, `frozen(name, panic)`, `failed(name, error)` for a wake that failed, and `refused(name, error)` for an instance that nothing here can read: no program stands for it, or its row is no saved instance. Each is optional |
 | `clock`, `seed`, `natives`, `budget` | as for `createRuntime`. Real time, random bytes and the standard library without them |
 | `turnOf` | gives the name of the group an instance takes turns in. Each instance alone without it |
 | `elsewhere` | says whether another host wakes an instance |

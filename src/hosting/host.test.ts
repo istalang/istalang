@@ -262,6 +262,36 @@ describe('a host', () => {
   });
 });
 
+describe('a host over a store it shares', () => {
+  it('activates nothing another host runs as it resumes', async () => {
+    const store = memoryStore();
+    const first = hosting([family], { store, slow: () => new Promise(() => undefined) });
+    first.host.begin('late', key('late()')).catch(() => undefined);
+    await expect.poll(() => first.host.has('late')).toBe(true);
+    const activated: string[] = [];
+    const second = hosting([family], {
+      store,
+      elsewhere: () => true,
+      ran: (instance) => activated.push(instance),
+    });
+    second.host.resume();
+    await second.host.idle();
+    expect(activated).toEqual([]);
+  });
+
+  it('tells of a row that is no snapshot, and runs the others', async () => {
+    const store = memoryStore();
+    store.writeSnapshots(new Map([['broken', 'not a snapshot']]));
+    const { host, heard } = hosting([family], { store });
+    host.resume();
+    expect(heard).toEqual(['broken refused']);
+    expect(host.frozen()).toMatchObject([{ name: 'broken', refused: expect.any(String) }]);
+    expect(host.versions()).toEqual({});
+    await host.begin('case', key('asked()'));
+    expect(host.where('case').state.kind).toBe('waiting');
+  });
+});
+
 describe('a host of several programs', () => {
   const waits = (answer: string): Built =>
     built(

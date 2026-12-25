@@ -12,6 +12,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import process from 'node:process';
+import { builtCliPath } from '../../test/dist-folder.ts';
 
 const tables = 60;
 /** The types of the fourteen columns beside a key. */
@@ -53,9 +54,8 @@ const some${name} = ${asked(`all${name}`)}
 const mostLines = 5;
 
 const project = realpathSync(mkdtempSync(join(tmpdir(), 'orm-speed-')));
-const cli = join(import.meta.dirname, '../../dist/cli/main.js');
 const ista = (...given: readonly string[]) =>
-  execFileSync(process.execPath, [cli, ...given], {
+  execFileSync(process.execPath, [builtCliPath, ...given], {
     cwd: project,
     stdio: ['ignore', 'ignore', 'inherit'],
   });

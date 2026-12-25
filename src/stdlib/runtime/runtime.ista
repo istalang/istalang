@@ -214,7 +214,7 @@ extern live fn _jobCalled<R: Sendable>(
 live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) -> R:
   """
   Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await
-  runtime.run("order-17") outcome()`. If the workflow panics, so does this. Each call starts `f`
+  runtime.run("order-17") purchase("4242")`. If the workflow panics, so does this. Each call starts `f`
   anew, also when the program is started again: `once` starts it only the first time.
   """
   const rt = await Runtime.open(hostStore())

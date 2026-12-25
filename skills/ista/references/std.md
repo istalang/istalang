@@ -754,7 +754,7 @@ live fn call<R: Sendable>(
   key: String
   f: sendable ista async fn() -> R
 ) -> Call<R>
-# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") outcome()`.
+# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") purchase("4242")`.
 live async fn run<R: Sendable>(
   key: String
   f: sendable ista async fn() -> R
