@@ -96,6 +96,11 @@ interface InputOptions<Args extends readonly unknown[], Value> {
   readonly read: (...args: Args) => Value;
   /** Whether a later revision's answer equals this one's; identity unless given. */
   readonly equal?: Equality<Value>;
+  /**
+   * Whether this revision has what the arguments name, always unless given: an earlier read of what
+   * it lacks answers otherwise now, and isn't asked of `read`, which only takes what is there.
+   */
+  readonly isThere?: (...args: Args) => boolean;
 }
 
 /** What a revision is made from. */
@@ -137,7 +142,7 @@ export class Entries<Note> {
         const input = named(this.#inputs, read.input);
         // Read apart from `#inputReads`: keeping a program's tens of thousands of reads there cost
         // an edit a fifth more than reading again the few its entries then ask for.
-        return input.equal(read.answer, input.read(...read.args));
+        return input.isThere(...read.args) && input.equal(read.answer, input.read(...read.args));
       }),
     };
     this.#observe = observe;
@@ -173,6 +178,7 @@ export class Entries<Note> {
     const input: Input = {
       read: options.read as Input['read'],
       equal: (options.equal ?? Object.is) as Equality<unknown>,
+      isThere: (options.isThere ?? (() => true)) as Input['isThere'],
     };
     register(this.#inputs, options.name, input);
     return (...args) => this.#readInput(options.name, input, args) as Value;

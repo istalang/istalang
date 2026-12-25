@@ -37,6 +37,7 @@ export interface Table<Note> {
 export interface Input {
   readonly read: (...args: readonly unknown[]) => unknown;
   readonly equal: Equality<unknown>;
+  readonly isThere: (...args: readonly unknown[]) => boolean;
 }
 
 /**

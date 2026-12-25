@@ -120,6 +120,36 @@ describe('unchanged entries', () => {
     expect(compared).toBe(revisions.length * inputs.length);
   });
 
+  it('read nothing of what a revision lacks, and compute again what read it', () => {
+    const revision = (texts: ReadonlyMap<string, string>, previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const textOf = entries.input({
+        name: 'text of',
+        read: (name: string) => {
+          const text = texts.get(name);
+          if (text === undefined) {
+            throw new Error(`${name} isn't there.`);
+          }
+          return text;
+        },
+        isThere: (name) => texts.has(name),
+      });
+      const table = entries.table<'all', string>({
+        name: 'texts',
+        compute: () => [...texts.keys()].map(textOf).join(),
+      });
+      return { entries, all: () => table.get('all') };
+    };
+    const both = revision(
+      new Map([
+        ['gone', 'a'],
+        ['kept', 'b'],
+      ]),
+    );
+    expect(both.all()).toBe('a,b');
+    expect(revision(new Map([['kept', 'b']]), both.entries).all()).toBe('b');
+  });
+
   it('read no input past one that changed', () => {
     const revision = (names: readonly string[], previous?: Entries<string>) => {
       const read: string[] = [];
