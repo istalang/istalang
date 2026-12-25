@@ -229,19 +229,29 @@ function resultsOf(
     (exit): exit is Return & { readonly value: ValueId } =>
       exit.value !== undefined && exit.state.reach.isLive(exit.value),
   );
+  const noted = (into: Map<string, ResultRelation>, relations: readonly ResultRelation[]) => {
+    for (const relation of relations) {
+      into.set(relationKey(relation), relation);
+    }
+  };
   for (const { state, value } of returned) {
-    for (const slot of slots) {
-      const node = analysis.inputNodeOf(slot);
-      const given = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
-      const own = isAsync ? gives : result;
-      for (const relation of resultRelations(state, value, node)) {
-        const toInput = readOfState(state, value, { input: slot.input, relation });
-        own.set(relationKey(toInput), toInput);
-      }
-      for (const relation of given.flatMap((each) => givenRelations(state, each, node))) {
-        const toInput = { input: slot.input, relation };
-        gives.set(relationKey(toInput), toInput);
-      }
+    for (const { input, node } of slots.map((slot) => ({
+      ...slot,
+      node: analysis.inputNodeOf(slot),
+    }))) {
+      noted(
+        isAsync ? gives : result,
+        resultRelations(state, value, node).map((relation) =>
+          readOfState(state, value, { input, relation }),
+        ),
+      );
+      const settled = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
+      noted(
+        gives,
+        settled.flatMap((each) =>
+          givenRelations(state, each, node).map((relation) => ({ input, relation })),
+        ),
+      );
     }
   }
   const selfReaching = returned.some(({ state, value }) => state.reach.reaches(value, value));

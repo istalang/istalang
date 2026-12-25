@@ -157,9 +157,6 @@ export function copyFlowOf(
   const heldThroughout = (value: ValueId) => kindOf(value) === 'outside';
   const givesMade = (operation: Operation) =>
     operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
-  const typeOf = (value: ValueId) => flow.values[value]?.type;
-  const holdsNodes = (type: Type | undefined) =>
-    type === undefined || relations.holdsUnbounded(type);
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
   let ends: HolderEnds | undefined;
   const holderEnds = () => {
@@ -176,13 +173,7 @@ export function copyFlowOf(
     producerOf: (value) => producers.get(value),
     writersOf: (value) => writers.get(value) ?? [],
     liveAfter,
-    mayHoldNodes: (value) => holdsNodes(typeOf(value)),
-    itemsMayHoldNodes: (value) => itemsMayHold(checker, relations, typeOf(value)),
-    mayShare: (first, second) => relations.mayShare(first, second),
-    mayReachDisposable: (value) => {
-      const type = typeOf(value);
-      return type === undefined || checker.reachesDisposable(type);
-    },
+    ...typeFactsOf(checker, flow, relations),
     holdsAt: (value, at) => holderEnds().holdsAt(value, at),
     lingersBefore: (holder, at) => holderEnds().lingersBefore(holder, at),
     heldThroughout,
@@ -204,6 +195,24 @@ export function copyFlowOf(
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
+}
+
+/** What the demands read of a flow's values by their types alone. */
+function typeFactsOf(
+  checker: CheckerContext,
+  flow: FlowFunction,
+  relations: Pick<TypeRelations, 'holdsUnbounded' | 'mayShare'>,
+): Pick<CopyFlow, 'mayHoldNodes' | 'itemsMayHoldNodes' | 'mayShare' | 'mayReachDisposable'> {
+  const typeOf = (value: ValueId) => flow.values[value]?.type;
+  const unknownOr = (type: Type | undefined, holds: (known: Type) => boolean) =>
+    type === undefined || holds(type);
+  return {
+    mayHoldNodes: (value) => unknownOr(typeOf(value), relations.holdsUnbounded),
+    itemsMayHoldNodes: (value) => itemsMayHold(checker, relations, typeOf(value)),
+    mayShare: (first, second) => relations.mayShare(first, second),
+    mayReachDisposable: (value) =>
+      unknownOr(typeOf(value), (type) => checker.reachesDisposable(type)),
+  };
 }
 
 /** Whether an item of a collection of `type` may hold an unbounded node (`itemsMayHoldNodes`). */
