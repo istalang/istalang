@@ -239,6 +239,20 @@ describe('a host', () => {
     expect(said).toEqual(['10', 'two']);
   });
 
+  it('answers a call into an ended instance as into a frozen one, told apart by where it stands', async () => {
+    // What a server says of a payment to each (the shop's "is frozen" and "has ended") rests on it.
+    const { host } = hosting([family]);
+    await host.begin('family', key('parent()'));
+    await host.idle();
+    const call = () => host.call('family/2', key('answer(String)'), ['late']);
+    expect(await call()).toMatchObject({ kind: 'panicked', message: 'two' });
+    expect(host.where('family/2').state.kind).toBe('panicked');
+    await host.end('family/2');
+    expect(await call()).toMatchObject({ kind: 'panicked', message: 'two' });
+    expect(host.where('family/2').state.kind).toBe('terminated');
+    expect(host.versions()).toEqual({});
+  });
+
   it('wakes no instance another host runs', async () => {
     const { host, said } = hosting([family], { elsewhere: (instance) => instance === 'family/1' });
     await host.begin('family', key('parent()'));

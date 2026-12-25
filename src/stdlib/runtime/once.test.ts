@@ -13,13 +13,17 @@ import { recordingStore, startToEnd, testRuntime } from '../../runtime/runtime.t
 import { memoryStore } from '../../runtime/store.ts';
 import { chargeKey, countingHost, header } from './delegate.test-kit.ts';
 
-/** A program whose `main` gives what `started` does: a purchase charging its id through a job. */
-function purchasing(started: string): EncodedDefinition {
+/** A program whose `main` has `body`: a purchase charging its id through a job, or failing on it. */
+function purchasing(...body: string[]): EncodedDefinition {
   return compiledEncoded(
     lines(
       ...header,
       'ista async fn purchase(id: String) -> String: (await runtime.delegate charge(id)) + "!"',
-      `live async fn main() -> String: ${started}`,
+      'ista async fn refused(id: String) -> String:',
+      '  const receipt = await runtime.delegate charge(id)',
+      '  panic("refused after " + receipt)',
+      'live async fn main() -> String:',
+      ...body.map((line) => `  ${line}`),
     ),
   );
 }
@@ -89,6 +93,36 @@ describe('once', () => {
       kind: 'finished',
       outcome: '"receipt for o1!receipt for o1!"',
     });
+    expect(calls).toEqual(new Map([['o1', 1]]));
+  });
+
+  it('gives a once begun beside the first, before it ended, what the first gives', async () => {
+    const { host, calls } = countingHost();
+    const beside = purchasing(
+      'const first = runtime.once("o1") purchase("o1")',
+      'const second = runtime.once("o1") purchase("other")',
+      '(await first) + (await second)',
+    );
+    expect(await startToEnd(testRuntime({ externs: host }), beside)).toEqual({
+      kind: 'finished',
+      outcome: '"receipt for o1!receipt for o1!"',
+    });
+    expect(calls).toEqual(new Map([['o1', 1]]));
+  });
+
+  it('panics again for a program started again after its work panicked, starting none', async () => {
+    const store = memoryStore();
+    const { host, calls } = countingHost();
+    const failing = purchasing('await runtime.once("o1") refused("o1")');
+    for (const _ of [1, 2]) {
+      const test = testRuntime({ externs: host, store: recordingStore(store) });
+      // biome-ignore lint/performance/noAwaitInLoops: the second start follows the first's end.
+      expect(await startToEnd(test, failing)).toMatchObject({
+        kind: 'panicked',
+        message: 'refused after receipt for o1',
+      });
+    }
+    // It rejoined the work that panicked: beginning it again would have charged twice.
     expect(calls).toEqual(new Map([['o1', 1]]));
   });
 });
