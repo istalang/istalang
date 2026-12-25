@@ -73,15 +73,18 @@ async function waited(
   }
   const due = past ? undefined : timer;
   if (world.awaitsHost) {
-    // Whichever wins, the wait on the clock is over: left standing, a far timer would keep its
+    // Whichever wins, or fails, the wait on the clock is over: left standing, a far timer would keep its
     // process alive until it fires, long after the answer ended the run (clock.ts).
     const raced = new AbortController();
-    await Promise.race([
-      world.arrival(),
-      ...(due === undefined ? [] : [clock.until(due, raced.signal)]),
-      ...(signal === undefined ? [] : [aborting(signal)]),
-    ]);
-    raced.abort();
+    try {
+      await Promise.race([
+        world.arrival(),
+        ...(due === undefined ? [] : [clock.until(due, raced.signal)]),
+        ...(signal === undefined ? [] : [aborting(signal)]),
+      ]);
+    } finally {
+      raced.abort();
+    }
   } else if (due === undefined) {
     return 'idle';
   } else {
