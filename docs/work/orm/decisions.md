@@ -67,3 +67,10 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** each table is created whole, in any order. Postgres adds the reference as soon as the table it names is there; SQLite needs nothing. A migration then just says "create users, create teams".
 - **Alternatives:** keeping the ordering, with a faster walk.
 - **Where:** `design.md` §7, P2a; P5a and P5b use the same.
+
+## Tests install a real Postgres: 330 MB
+
+- **Question:** the approved plan's `embedded-postgres` adds about 330 MB to `npm install` of the repo.
+- **Decided:** kept as planned, so the nightly tests need nothing else installed. Yours to undo if installs matter more.
+- **Alternatives:** a Postgres each machine installs itself, or one in Docker.
+- **Where:** `examples/package.json`, P4a.
