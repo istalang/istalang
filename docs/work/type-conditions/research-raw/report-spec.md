@@ -2,7 +2,7 @@
 description: evidence inventory of every place the spec (main + exit-outcomes) writes, tests or binds a type condition, with stated exceptions and observed asymmetries; input for proposal 22 (type conditions)
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-02
 last_updated: 2026-12-02
 tags: [research, spec, generics, type-conditions]

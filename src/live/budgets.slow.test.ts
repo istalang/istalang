@@ -1,5 +1,5 @@
 /**
- * Budgets through `istalang/live`'s start options (§14, *Budgets*), on a built module, debug and
+ * Budgets through `ista/live`'s start options (§14, *Budgets*), on a built module, debug and
  * release: the same program under the same fuel ends the same way in both, a step is a stretch
  * between two waits (so a budget refills at every wait), and `repeat` of a large count spends
  * fuel for the string it makes, not only for its few appends.

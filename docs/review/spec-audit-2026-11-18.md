@@ -1,8 +1,8 @@
 ---
-description: traps in Istalang still undecided — forms a developer from another language reads one way and Istalang another, which proposal 6 (familiar forms) doesn't settle yet; read before deciding a familiar form or writing the guide's warnings
+description: traps in Ista still undecided — forms a developer from another language reads one way and Ista another, which proposal 6 (familiar forms) doesn't settle yet; read before deciding a familiar form or writing the guide's warnings
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-19
 tags: [review, spec, language, traps]
@@ -14,7 +14,7 @@ Left from the 2026-11-18 audit of the spec and proposals 6, 12 and 18 (numbers k
 
 Severity: **H** a developer will hit it and get wrong behaviour or a confusing error; **M** surprising, but loud or rare; **L** minor.
 
-| # | Sev | Form | Assumed (from) | Istalang |
+| # | Sev | Form | Assumed (from) | Ista |
 |---|---|---|---|---|
 | T14 | M | `"n: " + a + b` with ints | (JS's own trap) | `"n: 12"` for `a=1,b=2`: `+` concatenates any `Stringable` left to right. |
 | T19 | M | struct fields in declaration order | Go/Rust/TS/Kotlin keep it | name order wherever order shows: field loops, struct comprehensions, mapped types, JSON. Declaration order matters only to defaults and evaluation. |

@@ -1,7 +1,7 @@
 # Brief: compiler and corpus inventory of type conditions
 
 Why: proposal 22 (docs/proposals/done/22-type-conditions.md, not written yet) designs one consistent set of
-type conditions for Istalang (a new subtype bound `T extends U`, and the existing `T is Trait`,
+type conditions for Ista (a new subtype bound `T extends U`, and the existing `T is Trait`,
 `S is struct {…}`, `S in U`, `infer T is C`, associated-type bounds `type K is C` / `type M in U`,
 packs, type `match` cases). Its implementation plan needs to know how the compiler represents and
 checks them today and how much source uses each form.
@@ -27,5 +27,5 @@ names, line counts, counts), never design advice.
 5. Value-level `x is T`: what it accepts in the checker (types, traits, any, struct constraints).
 
 Write the full report to docs/work/type-conditions/research-raw/report-code.md (front-matter:
-description, owner: tech-lead, status: active, applies_to: istalang, last_verified/last_updated:
+description, owner: tech-lead, status: active, applies_to: ista, last_verified/last_updated:
 2026-12-02, tags) and return a 10-line summary. Do not edit anything else.

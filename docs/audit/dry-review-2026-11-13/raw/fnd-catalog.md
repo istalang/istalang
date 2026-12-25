@@ -245,7 +245,7 @@
 - textOf(source, span): string — slices `source.text` over `[span.start, span.end)`; [exp]; callers: 7 outside folder
 - encloses(outer, inner): boolean — true when `outer.start <= inner.start && inner.end <= outer.end`; [exp]; callers: 2 outside folder
 
-## src/definition/definition.ts — Top-level Definition schema and versioned persisted format (`istalang-definition` v1)
+## src/definition/definition.ts — Top-level Definition schema and versioned persisted format (`ista-definition` v1)
 - Definition — validated compiled program IR (`Tables` refined with `checkReferences`); [exp]; callers: 18 outside folder
 - definitionFormat: Format<typeof definition> — version 1 persisted format for `Definition`; [exp]; callers: 4 outside folder
 

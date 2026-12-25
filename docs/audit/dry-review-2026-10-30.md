@@ -2,7 +2,7 @@
 description: full-codebase DRY, generality, consistency, data-flow, modularity and spec audit at main @ a748669 — read before refactoring or planning debt paydown
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-10-30
 last_updated: 2026-11-04
 tags: [audit, dry-review, generality, consistency, architecture, spec]

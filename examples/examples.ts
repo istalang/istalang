@@ -1,7 +1,7 @@
 /**
  * What the examples package holds, found by convention rather than listed anywhere: its examples,
  * their pages and their preparations. vite.config.ts serves them, prepare.ts prepares them, and
- * test/examples/ checks every example's Istalang packages.
+ * test/examples/ checks every example's Ista packages.
  *
  * - **An example is a top-level folder** of the package, every one but hidden folders, installed
  *   packages and the build's output (`notExamples`).

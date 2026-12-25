@@ -1,4 +1,4 @@
-# How does the Istalang type checker work? {#istalang-checker}
+# How does the Ista type checker work? {#ista-checker}
 
 The checker is a **lazy, incremental query engine** over one immutable Program. `checkProgram` makes one `ProgramChecker` per Program, every answer is an entry that records what it read, and each body is checked once by a `BodyChecker` that records what lowering needs.
 

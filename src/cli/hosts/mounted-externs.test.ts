@@ -1,6 +1,6 @@
 /**
  * A host of one's own binding a linked package's externs with that package's own host module, by
- * the interface built beside the program (`istalang/externs`, §17.3): the module's keys are the
+ * the interface built beside the program (`ista/externs`, §17.3): the module's keys are the
  * package's, and no host writes one anew.
  */
 

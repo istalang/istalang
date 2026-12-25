@@ -3,14 +3,14 @@ from '/std/package' import Lock, Locked, Pinned
 const lock = Lock:
   packages:
     "/lib/contract": Locked:
-      name: "github.com/istalang/istalang/examples/hosted-app/contract"
+      name: "github.com/istalang/ista/examples/hosted-app/contract"
       version: "0.1.0"
       source: Pinned.Path(dir: "../contract")
     "/lib/uikit": Locked:
-      name: "github.com/istalang/istalang/examples/hosted-app/uikit"
+      name: "github.com/istalang/ista/examples/hosted-app/uikit"
       version: "0.1.0"
       source: Pinned.Path(dir: "../../uikit")
     "/lib/uikit:/lib/contract": Locked:
-      name: "github.com/istalang/istalang/examples/hosted-app/contract"
+      name: "github.com/istalang/ista/examples/hosted-app/contract"
       version: "0.1.0"
       source: Pinned.Path(dir: "../../ista/contract")

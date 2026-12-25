@@ -1,6 +1,6 @@
 /**
  * What each database implements (design.md §6). A driver knows nothing of tables, queries or
- * dialects' SQL, and converts no value: Istalang writes every cell as its dialect holds it and
+ * dialects' SQL, and converts no value: Ista writes every cell as its dialect holds it and
  * reads each back.
  */
 

@@ -9,7 +9,7 @@
  *   values are one choice, with one key, what a react-aria collection and an input's `value` take.
  */
 
-import { encodeJson } from 'istalang/json';
+import { encodeJson } from 'ista/json';
 import { type AppValue, appValue } from '../picked/app-value.ts';
 
 /** A choice's value in a schema: the type parameter `V` of an option and of its input. */

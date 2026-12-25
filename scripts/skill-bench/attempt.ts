@@ -164,7 +164,7 @@ function shortened(output: string): string {
 export function systemPrompt({ text, references }: Setup): string {
   return [
     ...(text === '' ? [] : [text.trimEnd(), '---']),
-    'You write programs in Istalang, a statically typed language whose compiler is `ista`. You are given a task and the files of a package. Your files are laid over it, checked with `ista check`, then tested by tests you are not shown.',
+    'You write programs in Ista, a statically typed language whose compiler is `ista`. You are given a task and the files of a package. Your files are laid over it, checked with `ista check`, then tested by tests you are not shown.',
     answerFormat,
     ...(references.size > 0 ? [readFormat] : []),
   ].join('\n\n');

@@ -2,7 +2,7 @@
 description: the whole language at a glance, one line per construct; read first to recall a form's spelling, then follow its section for the rules
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-21
 tags: [language, spec]

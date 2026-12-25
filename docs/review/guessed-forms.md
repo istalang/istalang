@@ -1,8 +1,8 @@
 ---
-description: the syntax and typing forms an agent guessed from other languages when it wrote Istalang (the FormBuilder prototype, fixed in commit cd81d645), the Istalang form each became, how clearly the spec states it, which were compiler limitations instead, and what proposals 5–8 change — read before writing or generating Istalang, briefing an agent to, or deciding which guessed forms the language should accept or diagnose better
+description: the syntax and typing forms an agent guessed from other languages when it wrote Ista (the FormBuilder prototype, fixed in commit cd81d645), the Ista form each became, how clearly the spec states it, which were compiler limitations instead, and what proposals 5–8 change — read before writing or generating Ista, briefing an agent to, or deciding which guessed forms the language should accept or diagnose better
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-05
 last_updated: 2026-11-05
 tags: [review, language, agents, diagnostics, form-builder]
@@ -16,11 +16,11 @@ Layout was never the problem: indentation, `:` bodies, one-line bodies, `elif`/`
 
 ## Guessed forms
 
-| Category | As written | Istalang form | Likely from | Count |
+| Category | As written | Ista form | Likely from | Count |
 | --- | --- | --- | --- | --- |
 | Lambda parameters | `fn({data, ctx}): …` | `fn(sc: S): { const struct{data, ctx} = sc; … }` | JavaScript and TypeScript destructuring | 55 |
 | Struct values | `{ sku: …, qty: … }`, `{ for f, n in …: [f]: … }` | `struct{…}`: a bare `{…}` in an expression is a block | JavaScript and TypeScript object literals | about 38, from 3 generator sites and 1 JSON expression |
-| Optionals | `x is Some{value as y}`, `case Some{value == false}` | `match x:` with `case None:` and `case y:`; `case false:` | Rust and Swift `Option`, or Istalang before proposal 3 | 11 |
+| Optionals | `x is Some{value as y}`, `case Some{value == false}` | `match x:` with `case None:` and `case y:`; `case false:` | Rust and Swift `Option`, or Ista before proposal 3 | 11 |
 | Std method names | `.any(fn …)` | `.some(fn …)` | Python, Kotlin, Rust | 6 in generated code and form JSON, 6 in test strings |
 | Async callbacks | `eval: fn(Sc) -> Future<T>` | `async fn(Sc) -> T` | TypeScript's `(sc) => Promise<T>` | 5 |
 | Optionals in text | `${data.country}`, `String(x)` with `x: T?` | a helper matching `None` first (`forms.text(x)`): `None` isn't `Stringable` | JavaScript templates, which print `null` | 3 calls, 6 interpolations |
@@ -97,7 +97,7 @@ Easy to guess wrong:
 
 ## Left as instruction, not language
 
-The human decided that writing `struct{…}` for a struct value stays, and is taught rather than changed. Briefs and guides that ask an agent to write Istalang should state:
+The human decided that writing `struct{…}` for a struct value stays, and is taught rather than changed. Briefs and guides that ask an agent to write Ista should state:
 - **Struct values.** A struct value is `T{…}` or `struct{…}`; a bare `{…}` in an expression is a block. Types are written `{ a: Int }`, values `struct{a: 1}`.
 - **No `impl`.** A type meets a trait through top-level functions taking `self` (§3.10).
 - **Optionals.** `T?` is `T | None`: there is no `Some`. Take one apart with `case None:` and `case x:`, or with `?.` and `??`.

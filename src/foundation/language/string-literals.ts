@@ -1,5 +1,5 @@
 /**
- * A String as a literal spells it (§3.1): what tooling that writes Istalang source (a lockfile, a
+ * A String as a literal spells it (§3.1): what tooling that writes Ista source (a lockfile, a
  * manifest edit) quotes values with. The escapes are the spec's: a backslash, a double quote and
  * the common control characters by name, every other control character by its code point, so any
  * text round-trips through the scanner.

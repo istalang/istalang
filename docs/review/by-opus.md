@@ -2,7 +2,7 @@
 description: generality review of M1–M3 (extractable solutions, type-hardcoded rules, spec generalizations, other languages' pitfalls, plugin modularity, cross-module extractions) — read before refactoring compiler or runtime internals or starting M4
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-10-26
 last_updated: 2026-10-26
 tags: [review, architecture, refactoring, debt]

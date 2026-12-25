@@ -2,7 +2,7 @@
 description: proposal 21 of docs/proposals, type algebra — one engine answering every type question, a type being a set of values with emptiness as its one primitive; conversions and the join as layers above it; "not yet" for types not inferred; type arguments decided by their uses; unions merged by inclusion; `any(X)` and `keyof(S)` as the call-like forms, the bare ones accepted; the type operators `|`, `&`, `-`; and the rules it settles (Never parts, Bool, literal identity, tests as membership, widening by variance, Never's traits, open conformance) — read before specifying or implementing anything that asks a type question
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-20
 last_updated: 2026-11-23
 tags: [proposal, language, types, type-algebra]

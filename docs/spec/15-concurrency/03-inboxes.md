@@ -2,7 +2,7 @@
 description: inboxes, durable and revertible messages, Revertible, death signals; read before changing inboxes
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-24
 tags: [language, spec]

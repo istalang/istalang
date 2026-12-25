@@ -1,5 +1,5 @@
 /**
- * An `.ista` file is one Istalang source, written out as it is, and the examples its docstrings
+ * An `.ista` file is one Ista source, written out as it is, and the examples its docstrings
  * show are sources of their own, read as a document's are. A byte order mark is the file's and not
  * the source's; the engine accounts for the one `createSourceText` drops.
  *

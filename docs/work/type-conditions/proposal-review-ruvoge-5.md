@@ -2,7 +2,7 @@
 description: fifth cold review of proposal 22 (type conditions) at a6988ea54, after braces read alone, operand vs condition joins, and the rewrite of joins with one reading — status of round 4's findings, new findings ranked by severity, root causes; read before revising proposal 22 again or planning `ista fmt`'s condition rewrites
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, spelling, formatter, language, spec]

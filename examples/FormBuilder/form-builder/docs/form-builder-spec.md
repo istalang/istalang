@@ -1,26 +1,26 @@
 ---
-description: specification and Istalang implementation design of the schema-based form builder — schema, code generator, generic runtime, and acceptance scenarios
+description: specification and Ista implementation design of the schema-based form builder — schema, code generator, generic runtime, and acceptance scenarios
 owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
 last_verified: 2026-12-15
 last_updated: 2026-12-15
-tags: [form-builder, specification, istalang]
+tags: [form-builder, specification, ista]
 ---
 
-# Form Builder: Specification and Istalang Implementation
+# Form Builder: Specification and Ista Implementation
 
-This document specifies a form builder whose forms are data, edited by people in a drag-and-drop editor and by agents, and run as Istalang code. It covers the problem, the form schema, how a form becomes Istalang, the runtime that runs every form, and the language features the design relies on. It is written for the agent implementing Istalang, and doubles as an end-to-end test of the language's expressiveness: the two example forms exercise every part of the design, and §9 gives acceptance scenarios.
+This document specifies a form builder whose forms are data, edited by people in a drag-and-drop editor and by agents, and run as Ista code. It covers the problem, the form schema, how a form becomes Ista, the runtime that runs every form, and the language features the design relies on. It is written for the agent implementing Ista, and doubles as an end-to-end test of the language's expressiveness: the two example forms exercise every part of the design, and §9 gives acceptance scenarios.
 
-**Status of the companion code.** The TypeScript files (`form-spec.ts`, `form-spec.test.ts`, `generate.ts`) compile under `tsc --strict`, the spec tests pass, and the generator produces the two `.gen.ista` files from the two `.form.json` files. The Istalang files (`forms/`, `*.gen.ista`, `order.ista`, `supplier.ista`) are checked against the Istalang compiler; see `ista-alignment.md` for the alignment report.
+**Status of the companion code.** The TypeScript files (`form-spec.ts`, `form-spec.test.ts`, `generate.ts`) compile under `tsc --strict`, the spec tests pass, and the generator produces the two `.gen.ista` files from the two `.form.json` files. The Ista files (`forms/`, `*.gen.ista`, `order.ista`, `supplier.ista`) are checked against the Ista compiler; see `ista-alignment.md` for the alignment report.
 
 | File | What it is |
 | --- | --- |
 | `form-builder-spec.md` | This document |
-| `ista-alignment.md` | Archived: alignment of the first runtime with the Istalang specification and compiler |
+| `ista-alignment.md` | Archived: alignment of the first runtime with the Ista specification and compiler |
 | `form-spec.ts` | The form schema as TypeScript types (also in §4.8) |
 | `form-spec.test.ts` | Type tests: both example forms, and 14 forms that must be rejected |
-| `generate.ts` | The generator: form JSON → Istalang module |
+| `generate.ts` | The generator: form JSON → Ista module |
 | `forms/` | The runtime every form uses: its model, checks, views, tree, and the form with its two live functions |
 | `order.test.ista`, `supplier.test.ista`, `forms/form.test.ista` | The runtime's scenarios, on both example forms and on small forms of their own |
 | `order-demo.ista`, `supplier-demo.ista` and their `.host.mjs` | Both example forms run through their live functions, with scripted hosts |
@@ -54,7 +54,7 @@ And they must be dependable:
 - Validation must be **identical in the browser and on the server**; the server's result is authoritative.
 - A form whose submission waits days for an approval must **survive restarts**.
 
-**Istalang** is the language the workflows are written in. It is statically typed, runs anywhere (its compiler and interpreter are TypeScript), and its instances are durable: every `await` is a save point, and an instance can wait for days. So the design is: **forms are JSON; each form becomes a small Istalang module; one generic Istalang runtime runs every form.**
+**Ista** is the language the workflows are written in. It is statically typed, runs anywhere (its compiler and interpreter are TypeScript), and its instances are durable: every `await` is a save point, and an instance can wait for days. So the design is: **forms are JSON; each form becomes a small Ista module; one generic Ista runtime runs every form.**
 
 ## 2. The solution in brief
 
@@ -65,7 +65,7 @@ And they must be dependable:
                      forms/ (the runtime, written once) ────────────────┘
 ```
 
-**The JSON is the source of truth**, typed in TypeScript (`form-spec.ts`) for editors and agents. The types catch structural mistakes. Expressions inside the JSON are Istalang, and the Istalang compiler checks them.
+**The JSON is the source of truth**, typed in TypeScript (`form-spec.ts`) for editors and agents. The types catch structural mistakes. Expressions inside the JSON are Ista, and the Ista compiler checks them.
 
 **The generator never parses an expression.** It pastes each one into a closure. Its only text handling is splitting paths on `.`, finding the `${…}` spans of a message template, and finding whether an expression names a single-field row's variable.
 
@@ -94,11 +94,11 @@ They compose through the tree with mapped types, so `OrderData = Group<OrderMode
 
 **Editing.** The editor and agents edit the JSON, and `form-spec.ts` validates it as they go. Editing labels, layout, widgets, literals or options changes only the JSON. Changing an expression or a path changes the generated module, which must be recompiled.
 
-**Compiling.** The generator emits the module. The Istalang compiler then compiles it together with `forms` and the form's `imports`. A running interpreter cannot load new modules, so every change produces a new program version.
+**Compiling.** The generator emits the module. The Ista compiler then compiles it together with `forms` and the form's `imports`. A running interpreter cannot load new modules, so every change produces a new program version.
 
 **Previewing.** The editor's preview restarts the form's browser function on each new version and replays the events recorded so far, so the preview keeps what the user has typed.
 
-**Running.** The form runs in the browser, on the page's main thread: its program is built to JavaScript (`ista build`) and started through `istalang/live`, in the page's realm, so the trees it shows reach React directly. The host starts the form's browser function once, as a live run, which holds the form for the whole session: the host starts a function with JSON arguments and disposes what it holds when it returns, so the form lives as long as the run. The run waits for each event on a host extern, `nextEvent`, and gives each tree to another, `show` (`forms/form.ista`).
+**Running.** The form runs in the browser, on the page's main thread: its program is built to JavaScript (`ista build`) and started through `ista/live`, in the page's realm, so the trees it shows reach React directly. The host starts the form's browser function once, as a live run, which holds the form for the whole session: the host starts a function with JSON arguments and disposes what it holds when it returns, so the form lives as long as the run. The run waits for each event on a host extern, `nextEvent`, and gives each tree to another, `show` (`forms/form.ista`).
 - **Rendering:** the frontend renders each tree with React, keyed by node key. The runtime gives a host the same frozen object for a value it gave before, kept unchanged (spec §17.4, "Stable references"), and the computed views keep an unchanged node's object, so a frontend drawing in the interpreter's JavaScript realm gets it again and React's memoization works without a diffing pass. No identity crosses a message channel.
 - **Drafts:** a partly filled form may be saved at any time; drafts are not validated.
 
@@ -115,11 +115,11 @@ A running instance stays on the version it started with.
 
 ## 4. The form schema
 
-The schema is the TypeScript in §4.8, which is `form-spec.ts`. This section explains its parts. The types are best-effort: they catch structural mistakes, such as a widget that can't render a field type, a missing label, a wrong prop type, or an option list on a widget that takes none. Everything about expressions and data types is the Istalang compiler's job.
+The schema is the TypeScript in §4.8, which is `form-spec.ts`. This section explains its parts. The types are best-effort: they catch structural mistakes, such as a widget that can't render a field type, a missing label, a wrong prop type, or an option list on a widget that takes none. Everything about expressions and data types is the Ista compiler's job.
 
 ### 4.1 Expressions, props, templates
 
-An **expression** (`Expr`) is an Istalang expression, pasted into the generated code. These names are in scope:
+An **expression** (`Expr`) is an Ista expression, pasted into the generated code. These names are in scope:
 
 | Name | Meaning |
 | --- | --- |
@@ -131,7 +131,7 @@ An **expression** (`Expr`) is an Istalang expression, pasted into the generated 
 
 Everything an expression calls returns at once; see §4.3.
 
-A **prop** (`Prop<T>`) is anything that may be computed: a JSON literal, or `{ "expr": "…" }`. The generator emits it as the runtime's `Expr<T>`: a literal as an Istalang literal, as it is; an expression, or a string with a translation, as a closure giving it. Props include:
+A **prop** (`Prop<T>`) is anything that may be computed: a JSON literal, or `{ "expr": "…" }`. The generator emits it as the runtime's `Expr<T>`: a literal as an Ista literal, as it is; an expression, or a string with a translation, as a closure giving it. Props include:
 - labels, help, and every widget ui prop;
 - `ui.parent` props;
 - defaults;
@@ -139,7 +139,7 @@ A **prop** (`Prop<T>`) is anything that may be computed: a JSON literal, or `{ "
 
 Every expression's type follows from where it sits (a label is a `String`, a `when` a `Bool`, a default the field's type), so the generator never infers a type.
 
-A **template** (`Template`) is message text with `${…}` Istalang interpolations, such as `We don't ship to ${data.country}`. It becomes an Istalang template literal. Its literal text is the localization key. `\${` is a literal `${`.
+A **template** (`Template`) is message text with `${…}` Ista interpolations, such as `We don't ship to ${data.country}`. It becomes an Ista template literal. Its literal text is the localization key. `\${` is a literal `${`.
 
 ### 4.2 Paths and names
 
@@ -148,7 +148,7 @@ A path is `data` or a bound variable, followed by field names joined by `.`: `da
 - **Single-value items:** an item that is a single value (a multiselect's choice) has the bare variable as its path.
 - **No indexes:** there is no `[]` and no index anywhere.
 
-Each segment becomes an Istalang field name, so it is a camelCase identifier.
+Each segment becomes an Ista field name, so it is a camelCase identifier.
 
 Several nodes may write one path; they share one value (§6.1).
 
@@ -197,7 +197,7 @@ A field takes options when its widget requires them (select, radio, segmented, a
 - `from` yields rows, and may call a source.
 - `value` and `label` map each row, with `row` in scope.
 - `resolve` checks the submitted value. It is always required: rows may come from a search, or change after the user picked, so `resolve` is the one membership check.
-- `store: "snapshot"` stores the picked row itself instead of its value. Its type is `rowType`, an Istalang type name.
+- `store: "snapshot"` stores the picked row itself instead of its value. Its type is `rowType`, an Ista type name.
 - With a widget that provides `search`, `from` reads the typed text as `ctx.search`.
 
 ### 4.6 Widgets, content, labels
@@ -208,7 +208,7 @@ A field takes options when its widget requires them (select, radio, segmented, a
 - **variant widgets** render a variant;
 - **layout widgets** arrange children and hold no data.
 
-The generator turns the registry into Istalang enums (`FieldWidget`, `RepeatWidget`, `VariantWidget`, `LayoutWidget`), one variant per widget, with its ui props as the variant's fields.
+The generator turns the registry into Ista enums (`FieldWidget`, `RepeatWidget`, `VariantWidget`, `LayoutWidget`), one variant per widget, with its ui props as the variant's fields.
 
 **Content policies.** A repeat or layout widget declares what it holds: `none`, `any` node, or only nodes using named widgets of each kind.
 - A `wizard` holds only `step`s.
@@ -263,7 +263,7 @@ A variant draws its case labels in its case picker, if it has one.
 
 **The document:**
 - `id`, `version` (semver);
-- `params`: the form's inputs, declared types (§4.8 `TypeDecl`, including `{ ista: "crm.User" }` for any Istalang type);
+- `params`: the form's inputs, declared types (§4.8 `TypeDecl`, including `{ ista: "crm.User" }` for any Ista type);
 - `types`: assigns a path's type, to which every writer must conform; undeclared, a path's type is the intersection of what its writers produce;
 - `imports`: modules the expressions use, by alias;
 - `defs`: local forms;
@@ -273,7 +273,7 @@ A variant draws its case labels in its case picker, if it has one.
 
 The complete schema follows at the end of this document as Appendix B (it is `form-spec.ts`, verbatim). `form-spec.test.ts` checks both example forms against it, plus 14 forms it must reject.
 
-## 5. From JSON to Istalang
+## 5. From JSON to Ista
 
 ### 5.1 The generated module
 
@@ -287,7 +287,7 @@ For the form and for each local def `d`, the generator emits:
 | The view, as its root node | `fn orderView(m: OrderModel, ctx: OrderCtx) -> ViewNode`; for a def, `fn addressView(m, ctx, k: String)`, with `k` prefixing its keys |
 | For the form only, its opening and entry points | `fn openOrder(params, user) -> Form<OrderModel>`, making its model from its type; `live async fn orderForm(params, user)`, giving the value to submit, and `live fn validateOrder(params, user, value)` |
 
-It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`from './catalog/contact-card-v1' import * as contactCard`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by module path: `/pkg/form-builder/…` when the form lies in the library's package, else under the mount its caller gives (`--library /lib/forms/form-builder` where a package mounts FormBuilder at `/lib/forms`), as a package importing the library sees it. The JSON is first type-checked against `schema/form-spec.ts` (`generator/validate.ts`), so a mistake is reported at its line and column in the JSON, never as an error in the generated module. The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
+It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`from './catalog/contact-card-v1' import * as contactCard`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by module path: `/pkg/form-builder/…` when the form lies in the library's package, else under the mount its caller gives (`--library /lib/forms/form-builder` where a package mounts FormBuilder at `/lib/forms`), as a package importing the library sees it. The JSON is first type-checked against `schema/form-spec.ts` (`generator/validate.ts`), so a mistake is reported at its line and column in the JSON, never as an error in the generated module. The Ista formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
 
 ### 5.2 Deriving the model
 
@@ -405,7 +405,7 @@ The frontend draws it with a generic recursive component and sends events by key
 | The model holds values; the view holds everything else | Multiple writers and tag writers fall out as shared handles, and the model's types stay free of cycles |
 | `Data` and `Seen` are computed types | The form's result type is derived from its definition, never written or generated separately |
 | Hidden nodes don't exist | Hidden values can't silently affect expressions, validation or output |
-| Output shape is free (`{ tag, value }` for variants) | Istalang owns the data; no external JSON contract constrains it |
+| Output shape is free (`{ tag, value }` for variants) | Ista owns the data; no external JSON contract constrains it |
 | Values and views are computeds, pulled | A node evaluates only when what it read changed, at most once per view; nothing writes during a view, so no redraw loop or pass limit exists |
 | Simple code, two live entry points | One core serves the browser and validates on the server |
 | The server validates the submitted value | No event log to replay; the server's result is authoritative |
@@ -413,7 +413,7 @@ The frontend draws it with a generic recursive component and sends events by key
 
 ## 8. Language features the design relies on
 
-The design uses Istalang as the guide describes it: structs, enums, generics, traits with associated types, struct constraints, mapped struct types, field loops, `keyof`, literal unions, shared structs and live functions. It also relies on the following, which the guide doesn't show, each used by `forms/` or the generated code. Where a fallback exists, it is noted.
+The design uses Ista as the guide describes it: structs, enums, generics, traits with associated types, struct constraints, mapped struct types, field loops, `keyof`, literal unions, shared structs and live functions. It also relies on the following, which the guide doesn't show, each used by `forms/` or the generated code. Where a fallback exists, it is noted.
 
 | # | Feature | Used for | Example | Fallback |
 | --- | --- | --- | --- | --- |
@@ -510,7 +510,7 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
 | Static refs: local def with params; recursive local def; catalog form | address; category; contact card |
 | Dynamic ref | the additional questionnaire |
 | `types` block constraint | `data.company.vatId` pattern |
-| `params` of every TypeDecl kind | region, tier (literal), products (array of objects), owner (Istalang type) |
+| `params` of every TypeDecl kind | region, tier (literal), products (array of objects), owner (Ista type) |
 | Localization of labels, ui props and templates | "Company"; employees rule |
 | Label as an expression | notes |
 | Divider, errors widget | Review step |
@@ -920,7 +920,7 @@ live fn validateOrder(
 
 ```ista
 # order.ista — hand-written logic, called from the form's expressions. Edited by people.
-# Istalang.
+# Ista.
 
 fn isBlocked(country: String?) -> Bool:
     country == "kp" or country == "ir"
@@ -935,19 +935,19 @@ fn totalQty(items: Array<{ sku: String?, qty: Int? }>) -> Int:
 
 ```typescript
 // Form Builder Spec — the form JSON, typed for editors and agents. Checked with tsc 5.6 --strict.
-// Best effort: these types catch structural mistakes; the Istalang compiler is the authority.
+// Best effort: these types catch structural mistakes; the Ista compiler is the authority.
 //
 // A form is JSON, edited by a drag-and-drop editor or an agent. A generator turns each form into
-// one Istalang module, and the Istalang compiler checks it. That decides the design:
-//   - Nothing is parsed. Expressions are Istalang, pasted into the generated code where they sit.
-//     Paths are only split on ".". A mistake surfaces as an Istalang compile error, which the
+// one Ista module, and the Ista compiler checks it. That decides the design:
+//   - Nothing is parsed. Expressions are Ista, pasted into the generated code where they sit.
+//     Paths are only split on ".". A mistake surfaces as an Ista compile error, which the
 //     generator maps back to the node it came from.
 //   - Every value that may be computed is a Prop: a JSON literal, or { expr }. The generator emits
-//     the literal as an Istalang literal, or pastes the expression. One code path for both.
+//     the literal as an Ista literal, or pastes the expression. One code path for both.
 //   - Every expression's type follows from where it sits (a label is a string, `when` a bool, a
 //     default the field's type), so the generator never infers a type. Options are the one place
 //     an expression yields rows of an unknown type; `value` and `label` map each row right there.
-//   - Types of data, of `data` in expressions, and of the output are generated Istalang types.
+//   - Types of data, of `data` in expressions, and of the output are generated Ista types.
 //     This file types only the JSON: which nodes, widgets and props fit together.
 //   - Everything an expression calls returns at once: sources are functions the host
 //     implements, so nothing waits and no node says how to.
@@ -955,7 +955,7 @@ fn totalQty(items: Array<{ sku: String?, qty: Int? }>) -> Int:
 
 // ═══════════ Expressions and props ═══════════
 
-/** An Istalang expression. In scope where it sits:
+/** An Ista expression. In scope where it sits:
  *    data    the form's values, by path; each is none while unanswered or hidden
  *    ctx     ctx.params, ctx.user, and the variables the node's widget provides (ctx.search)
  *    the variables bound by enclosing repeats and variants (`as`)
@@ -967,11 +967,11 @@ type Expr = string;
 /** A literal, or an expression. */
 type Prop<T> = T | { expr: Expr };
 
-/** Text with ${…} Istalang interpolations. Becomes an Istalang template, and its literal text is
+/** Text with ${…} Ista interpolations. Becomes an Ista template, and its literal text is
  *  the localization key. \${ is a literal "${". */
 type Template = string;
 
-/** A name: a camelCase identifier. Becomes an Istalang name. */
+/** A name: a camelCase identifier. Becomes an Ista name. */
 type Ident = `${Letter}${string}`;
 type Letter =
   | 'a'
@@ -1080,7 +1080,7 @@ interface StaticOptions<T extends OptionableType> {
   items: readonly { value: Literal<T>; label: Prop<string> }[];
 }
 /** Options from rows: `from` yields them (it may call a source), `value` and `label` map each,
- *  with `row` in scope, and `resolve` checks the submitted value. rowType, an Istalang type
+ *  with `row` in scope, and `resolve` checks the submitted value. rowType, an Ista type
  *  name, is needed only to store the picked row (store "snapshot"): the field then holds the
  *  row itself, and `value` only identifies it. With a widget that provides `search`,
  *  `from` reads the typed text as ctx.search. */
@@ -1097,7 +1097,7 @@ type Options<T extends FieldType> = T extends OptionableType
 
 // ═══════════ Widgets ═══════════
 // The registry is declared by the platform and extended over time. The generator turns it into
-// Istalang enums, one per node kind (FieldWidget, RepeatWidget, VariantWidget, LayoutWidget),
+// Ista enums, one per node kind (FieldWidget, RepeatWidget, VariantWidget, LayoutWidget),
 // one variant per widget, its ui props as the variant's fields; childUi becomes ParentUi.
 
 type OptionsPolicy = 'none' | 'required';
@@ -1400,7 +1400,7 @@ interface Children<P, ChildUi> {
 // ═══════════ Form document ═══════════
 
 /** A declared type: a field type (with constraints), a literal set, an array, an object,
- *  or any Istalang type by name ({ ista: "geo.Country" }). */
+ *  or any Ista type by name ({ ista: "geo.Country" }). */
 type TypeDecl =
   | FieldType
   | { [T in FieldType]: { type: T } & Constraints<T> }[FieldType]

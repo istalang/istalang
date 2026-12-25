@@ -2,7 +2,7 @@
 description: the prelude's declarations: built-in types, futures, resolvers, slots, weak references, instances, callers, spawn and lifetime helpers; read before changing the prelude
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-22
 tags: [language, spec]

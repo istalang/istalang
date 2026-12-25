@@ -2,7 +2,7 @@
 description: what would change if a struct value with more fields were assignable to a struct type with fewer (width subtyping), per direction; what blocks it in spec and code, what is lost and gained, the options with costs, and peers; evidence only, no decision; input for proposal 22 (type conditions)
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [research, spec, structs, shapes, subtyping, type-conditions]
@@ -107,13 +107,13 @@ The open struct constraint already pays for its openness here: "A struct constra
 ### 1.9 Literal typing
 
 - A `struct{…}` literal "takes its type from context: the expected type where there is one … and otherwise the shape of its named items" (02-structs.md:68). It is **built as** the expected type, not converted into it. `const p: {x: Int} = struct{x: 1, y: 2}` is an error today, since the literal names a field the type lacks.
-- So Istalang already has TypeScript's **excess property check** for free: a literal is fresh by construction. Width subtyping on *values* does not have to weaken it. The literal can keep being built as the expected type, with width applying only to an existing value of another type. In TypeScript the two are separate rules: freshness for literals, assignability for the rest.
+- So Ista already has TypeScript's **excess property check** for free: a literal is fresh by construction. Width subtyping on *values* does not have to weaken it. The literal can keep being built as the expected type, with width applying only to an existing value of another type. In TypeScript the two are separate rules: freshness for literals, assignability for the rest.
 - Overload choosing reads literals the same way: "`struct{…}` … takes a struct it gives every field of, but those with a default, or a shape its fields fit" (§6.3, 06-functions/03-overloading.md:23).
 
 ### 1.10 Inference and joins
 
 - "A struct's fields fill a shape, so `fn f<T>(p: { x: T, y: T })` called with a `struct Pixel { x: Int, y: Int }` gives `T` an `Int`" (01-generics.md:13). Under width, a `Pixel3` would also infer `T`, and the extra fields would be dropped by the conversion.
-- Joins: "Values agree on their join … the one of them … that holds the others" and "A union is a type only where one is written" (02-unions.md:22). Today `if c: {a, b} else: {a, c}` has no join, an error. Under width as a **relation**, the least upper bound is `{a}`, so the branches would silently agree on a type that drops `b` and `c`. TS instead infers the union `{a, b} | {a, c}` (for array literals) or the best common type. Istalang refuses inferred unions, so the LUB would be the outcome. That is a predictability cost OCaml's objects and Scala's `lub` are known for.
+- Joins: "Values agree on their join … the one of them … that holds the others" and "A union is a type only where one is written" (02-unions.md:22). Today `if c: {a, b} else: {a, c}` has no join, an error. Under width as a **relation**, the least upper bound is `{a}`, so the branches would silently agree on a type that drops `b` and `c`. TS instead infers the union `{a, b} | {a, c}` (for array literals) or the best common type. Ista refuses inferred unions, so the LUB would be the outcome. That is a predictability cost OCaml's objects and Scala's `lub` are known for.
 - Union collapse: "A member below another … merges into it, so no value sits in two members" (02-unions.md:17). If width makes `{a, b} ≤ {a}`, then `{a, b} | {a}` collapses to `{a}`, and `case struct{a, b}` no longer has a member to select. §4.2 already keeps "a struct declaration and its shape … apart, since the conversion from one to the other rebuilds the value". Width as a **conversion** (rebuilds, applies once) rather than a "below" relation would keep unions uncollapsed, as D→S does today.
 
 ### 1.11 Overload resolution
@@ -191,9 +191,9 @@ Notes on the options:
 | **OCaml** | records nominal; objects structural | objects: explicit coercion `(o :> <x: int>)`; open object types `< x: int; .. >` (row variable) for polymorphism | methods looked up by hashed label at run time | No implicit subsumption: width is explicit (C) or row-polymorphic (F); records have neither. Polymorphic variants are the sum-type analog |
 | **Elm** | structural records | row polymorphism in functions: `{ r \| x : Int }` | value keeps every field; no subtyping, no projection | A type annotation `{ x : Int }` is closed. Field addition and deletion syntax was removed (0.16) for simplicity |
 | **PureScript** | structural records over rows | row polymorphism `{ x :: Int \| r }` | `Record.delete`, `Record.union`, `Lacks` and `Union` constraints | Explicit row ops as library functions; compiled to JS objects (name-keyed) |
-| **Roc** | structural records | open records `{ x : I64 }a` (row variable) | monomorphized, fields laid out sorted | Closest to Istalang's struct constraints: sorted layout plus monomorphization instead of name lookup |
+| **Roc** | structural records | open records `{ x : I64 }a` (row variable) | monomorphized, fields laid out sorted | Closest to Ista's struct constraints: sorted layout plus monomorphization instead of name lookup |
 | **Scala** | case classes nominal; structural refinement types | `{ def x: Int }` refinements | Scala 2: reflection (`reflectiveCalls`, slow); Scala 3: `Selectable` | Width through structural types costs a lookup per access; named tuples (3.x) don't width-subtype each other |
-| **Swift** | nominal structs; labeled tuples | none for structs; protocols with property requirements | generics (`some P`, specialized) or existentials (`any P`, witness tables) | Same split as Istalang's struct constraint / `any(Trait)` with fields |
+| **Swift** | nominal structs; labeled tuples | none for structs; protocols with property requirements | generics (`some P`, specialized) or existentials (`any P`, witness tables) | Same split as Ista's struct constraint / `any(Trait)` with fields |
 | **Kotlin** | nominal classes | by declared inheritance only (data classes are final) | interfaces with properties | No structural records |
 | **Rust** | nominal structs | none | traits (no fields in traits; RFC 1546 postponed); struct update `..base` needs the same type | Width only through generics over traits, monomorphized |
 | **F#** | records nominal; anonymous records `{| x = 1 |}` | none implicit | copy-and-update `{| r with z = 1 |}` can **add** fields; no implicit removal | Explicit, copying, additive only |

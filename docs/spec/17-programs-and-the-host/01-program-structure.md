@@ -2,7 +2,7 @@
 description: main, spawn, instances, isolating calls, contexts and runtimes; read before changing how programs and instances start
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-28
 last_updated: 2026-12-25
 tags: [language, spec]

@@ -1,5 +1,5 @@
 ---
-description: archived — alignment of the FormBuilder prototype's first runtime (forms.ista, before the computed one) with the Istalang specification and compiler; read only for that history
+description: archived — alignment of the FormBuilder prototype's first runtime (forms.ista, before the computed one) with the Ista specification and compiler; read only for that history
 owner: tech-lead
 status: archived
 applies_to: examples/FormBuilder
@@ -8,11 +8,11 @@ last_updated: 2026-11-13
 tags: [form-builder, alignment, specification, compiler]
 ---
 
-# Form Builder — Istalang Alignment Report
+# Form Builder — Ista Alignment Report
 
 **Archived.** This report validated the first runtime, `forms.ista`, which the computed runtime (`forms/`, `docs/work/done/computed/design.md`) replaced; its references to `forms.ista`, tasks, `ScopedView` and the spec's §8 numbering are to that version.
 
-Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista`, `generate.ts`, `order.form.json`, `supplier.form.json`, `order.gen.ista`, `supplier.gen.ista`, and `form-builder-spec.md`) against the Istalang specification (`docs/spec.md`) and compiler (`ista check`).
+Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista`, `generate.ts`, `order.form.json`, `supplier.form.json`, `order.gen.ista`, `supplier.gen.ista`, and `form-builder-spec.md`) against the Ista specification (`docs/spec.md`) and compiler (`ista check`).
 
 ## Summary
 
@@ -68,8 +68,8 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
 - **Assumption:** `Variant<C>` declares `type Data = { [K in keyof C]: { case: K, value: Group<C[K]>.Data } }[keyof C]`.
 - **Spec (`docs/spec.md` §2.2, §5.2, §17.4):**
   1. `case` is a reserved word (§2.2) and cannot name a struct field.
-  2. While `{ [K in keyof C]: … }[keyof C]` is a valid indexed mapped type (§5.2), inside generic `Variant.read<C>` it remains an unreduced `FieldType` (`of[keyof C]`), and Istalang's fitting rules (`fit/index.ts`) do not convert a struct `{ tag: k, value: … }` built with a field-loop key `k: K in keyof C` into that unreduced `FieldType`.
-  3. In Istalang v0.1, general unions of structs do not derive `Encodable` or `Decodable` (§17.4, §21), which would prevent any form result containing a `Variant` from crossing the host/JSON boundary.
+  2. While `{ [K in keyof C]: … }[keyof C]` is a valid indexed mapped type (§5.2), inside generic `Variant.read<C>` it remains an unreduced `FieldType` (`of[keyof C]`), and Ista's fitting rules (`fit/index.ts`) do not convert a struct `{ tag: k, value: … }` built with a field-loop key `k: K in keyof C` into that unreduced `FieldType`.
+  3. In Ista v0.1, general unions of structs do not derive `Encodable` or `Decodable` (§17.4, §21), which would prevent any form result containing a `Variant` from crossing the host/JSON boundary.
 - **Alternative used:** Renamed `case` to `tag` (matching `Variant.tag` and the schema's `tag` property), simplified `Variant<C: { [_]: FormNode }>` so `cases: C` holds each case's `Group<…>` directly, and used `form-builder-spec.md` §8 #2's fallback struct:
   ```ista
   struct Variant<C: { [_]: FormNode }>:

@@ -1,8 +1,8 @@
 {
-  "name": "istalang",
+  "name": "ista",
   "version": "0.1.0",
   "private": true,
-  "description": "Toolchain for Istalang, a strongly typed language for durable, long-running workflows",
+  "description": "Toolchain for Ista, a strongly typed language for durable, long-running workflows",
   "license": "Apache-2.0 WITH Swift-exception",
   "author": "Arash Shakery",
   "type": "module",
@@ -76,7 +76,7 @@
     }
   },
   "scripts": {
-    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild istalang --ignore-scripts --silent",
+    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild ista --ignore-scripts --silent",
     "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p website",
     "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples website",
     "fix": "biome check --write",

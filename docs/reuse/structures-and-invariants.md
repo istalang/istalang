@@ -2,7 +2,7 @@
 description: memoization, kind tables, explicit stacks, cycle components and broken invariants — read before caching, dispatching on kind or walking graphs
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-13
 last_updated: 2026-12-25
 tags: [reuse, structures, memo, kind-table, invariants]

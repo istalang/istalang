@@ -3,7 +3,7 @@
  * and in a browser (messaging-design.md §4). Instances talk only by messages; a message for an
  * instance this side doesn't run is forwarded to the other side.
  *
- * - **Instances run by activation,** through the package's host (`istalang/host`), which takes the
+ * - **Instances run by activation,** through the package's host (`ista/host`), which takes the
  *   turns and plans the wakes. All of them take turns together, one activation at a time: an app's
  *   externs keep one outbox for all its instances, so two at once would mix their effects.
  * - **A message is a call of the contract's `deliver` start** (contract/mailbox.ista), one per message,
@@ -19,9 +19,9 @@
  *   (messages are at most once across a crash); keeping them needs the runtime to commit them.
  */
 
-import type { Clock } from 'istalang/clock';
-import { Host } from 'istalang/host';
-import type { RemovableStore } from 'istalang/store';
+import type { Clock } from 'ista/clock';
+import { Host } from 'ista/host';
+import type { RemovableStore } from 'ista/store';
 import type { Build } from '../build/build.ts';
 import { type BindOptions, bindExterns, type HostExterns } from './externs.ts';
 import type { Message, MovedViews } from './messages.ts';

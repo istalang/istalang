@@ -1,5 +1,5 @@
 /**
- * Profiles the Istalang toolchain across compilation phases, incremental checking, language
+ * Profiles the Ista toolchain across compilation phases, incremental checking, language
  * service queries, formatting, and the standard library test suite using Node's V8 CPU profiler
  * (`node:inspector`), reporting per-phase and per-function self/total time, type-allocation
  * counts, incremental recomputation counts, and 1x/4x/16x scaling timings.

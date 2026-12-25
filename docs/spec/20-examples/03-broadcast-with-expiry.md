@@ -2,7 +2,7 @@
 description: worked program: a broadcast whose revertible sends expire when it returns; read for revertible sends in a whole program
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-24
 tags: [language, spec]

@@ -1,4 +1,4 @@
-/** Every example of the documents Istalang is learned from does what its fence says. */
+/** Every example of the documents Ista is learned from does what its fence says. */
 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

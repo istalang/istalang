@@ -2,13 +2,13 @@
 description: examples in documents, highlighting and module descriptions — read before reading `ista` fences, checking an example, colouring code or printing a declaration outside an editor
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-25
 last_updated: 2026-12-25
 tags: [reuse, documentation, examples, highlighting]
 ---
 
-# Istalang code in documentation
+# Ista code in documentation
 
 ## Units
 

@@ -1,8 +1,8 @@
 ---
-description: proposal 18 of docs/proposals, packages — imports under fixed roots (`/std`, `/pkg`, mounts a manifest names such as `/lib/x`), the formatter simplifying each import without converting it; the manifest importable as `/pkg/package`; `package.ista` and `package-lock.ista` as Istalang modules typed by `/std/package` (`Package`, `Source`, `Lock`, `Pinned`); a module's one name is the canonical path the root sees, never a name or version, so saved state survives any upgrade; links resolved literally, the root overriding any link by its chained path and sharing copies with `Source.Symlink`; vendoring by content, verify; `_` modules internal to their package by import path; `programs` for `ista run`; the `ista` commands; replaces spec §13.2 and the toolchain paths of §13.1; read before designing or implementing the package manager, the module loader's paths, module names, manifests, lockfiles or vendoring
+description: proposal 18 of docs/proposals, packages — imports under fixed roots (`/std`, `/pkg`, mounts a manifest names such as `/lib/x`), the formatter simplifying each import without converting it; the manifest importable as `/pkg/package`; `package.ista` and `package-lock.ista` as Ista modules typed by `/std/package` (`Package`, `Source`, `Lock`, `Pinned`); a module's one name is the canonical path the root sees, never a name or version, so saved state survives any upgrade; links resolved literally, the root overriding any link by its chained path and sharing copies with `Source.Symlink`; vendoring by content, verify; `_` modules internal to their package by import path; `programs` for `ista run`; the `ista` commands; replaces spec §13.2 and the toolchain paths of §13.1; read before designing or implementing the package manager, the module loader's paths, module names, manifests, lockfiles or vendoring
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-28
 last_updated: 2026-11-28
 tags: [proposal, toolchain, packages, modules, imports, lockfile, vendoring, identity]
@@ -17,7 +17,7 @@ and saved state, which proposal 10 matches by name across releases.
 
 This proposal decides all three:
 - **Paths** say where code comes from, by their first segment, and no package can shadow the std.
-- **Manifests are Istalang,** typed by one std module, so every package exports the same schema
+- **Manifests are Ista,** typed by one std module, so every package exports the same schema
   and the compiler checks it.
 - **Identity is the path the root app sees.** It never holds a version or a source, so upgrading,
   re-sourcing or re-versioning a package renames nothing in running work.

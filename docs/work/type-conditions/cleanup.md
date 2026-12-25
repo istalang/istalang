@@ -2,7 +2,7 @@
 description: type-conditions cleanup pass — partition of audits A–D into forks c1–c3, file ownership, rules and examiners; read before working on or reviewing a cleanup fork
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [type-conditions, cleanup, audit]

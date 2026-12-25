@@ -2,7 +2,7 @@
 description: second cold review of proposal 22 (type conditions) at 95af16c78 (braces always shapes, bare form by kind, any meets the converted trait, getter requirements by inclusion) — status of the first review's findings, new findings ranked by severity, root causes; read before revising proposal 22 again or writing its spec changes
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, shapes, language, spec]

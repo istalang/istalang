@@ -2,7 +2,7 @@
 description: raw scout report for proposal 22's migration — every old-spelling site counted by the toolchain's parser per spelling and location (std, test corpus, examples, TS test strings, spec examples), how TS tests embed ista and how much of it the existing scripts/rewrite reaches, span precision per site kind for a span-edit codemod, each struct-constraint entry `name: T` with write/&/S[K]/meet/equality evidence, and existing rewrite machinery; read when planning how the type-conditions rewrite runs and splits across phases
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [type-conditions, proposal-22, research-raw, migration, rewrite, corpus]
@@ -743,7 +743,7 @@ test/unions/written-operators.test.ts
 
 - **`scripts/rewrite/`** (2,250 lines with tests), `npm run rewrite -- <pass> [--check]`
   (`package.json:52`, run under `scripts/ista-text-hook.ts`). Introduced `56e139110` ("one source
-  rewriter reaching every Istalang source, embedded ones included"); used by the async-kinds
+  rewriter reaching every Ista source, embedded ones included"); used by the async-kinds
   (`kinds`, `kind-marks`), packages (`import-paths`, acceptance "`rewrite --check` is clean",
   `docs/work/done/packages/phases.md:18`) and trailing-lambdas (`deferred-calls`, deleted after use
   in `7bd7650bb`) migrations. Parts:

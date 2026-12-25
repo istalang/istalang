@@ -25,7 +25,7 @@ import { DeployedPrograms } from './programs/deployed-programs.ts';
 import type { WorldProgram } from './programs/program.ts';
 
 export interface Runtime extends InstanceCalls {
-  /** Deploys a program: a Definition, or a built module's tables and code (`istalang/live`). */
+  /** Deploys a program: a Definition, or a built module's tables and code (`ista/live`). */
   readonly deploy: (program: EncodedDefinition | WorldProgram) => DeployedProgram;
 }
 

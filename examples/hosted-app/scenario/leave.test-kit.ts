@@ -5,7 +5,7 @@
  */
 
 import { serve } from '@hono/node-server';
-import { memoryStore } from 'istalang/store';
+import { memoryStore } from 'ista/store';
 import type { Build } from '../host/build/build.ts';
 import { MemoryStorage, settle, type World, worldOf } from '../host/host.test-kit.ts';
 import { createBackend } from '../platform/backend.ts';

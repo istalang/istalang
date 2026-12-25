@@ -2,7 +2,7 @@
 description: proposal 16 of docs/proposals, keyed members — `x.k`, where x's type has no member k, is `x["k"]`, read through an `index` whose key is a member parameter of String literals (`K in keyof S`), each key its own instantiation and result type; rules, what it takes, acceptance, spec edits and the decisions; read before designing or implementing it, or a library that mirrors a struct's fields as members (scopes, proxies, typed clients)
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-15
 last_updated: 2026-11-15
 tags: [proposal, language, members, index, operators, keys, generics, forms]

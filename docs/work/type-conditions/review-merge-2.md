@@ -2,7 +2,7 @@
 description: merge review part 2 of 4 for type-conditions (proposal 22) — src/compiler/checker/resolution/ (meets/, conformance/, choosing/, type-matches/, applying/, calls/); read before fixing its findings
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [review, type-conditions, merge]

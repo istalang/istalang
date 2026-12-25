@@ -2,7 +2,7 @@
 description: type parameters, inference and its settling order, conditions on type parameters (§8.5), packs, member parameters, key sets, variance, per-instantiation compilation; read before changing generics or inference
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-12-25
 tags: [language, spec]

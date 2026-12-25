@@ -2,7 +2,7 @@
 description: the Fn type and its sugar, marks and sendabilities as sets, closures, lambdas, async function types, functions named as values, equality, sendable and inert function types; read before changing function values
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-19
 tags: [language, spec]

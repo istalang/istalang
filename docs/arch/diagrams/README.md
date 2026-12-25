@@ -2,7 +2,7 @@
 description: architecture diagrams of the toolchain, the checker and the binder–checker internals, as archify sources with how to render them; read to find a diagram, or before changing one after the code it shows moved
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-05
 last_updated: 2026-12-06
 tags: [architecture, diagrams, checker, binder, archify]

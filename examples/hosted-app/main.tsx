@@ -3,8 +3,8 @@
  * and `localStorage`, the backend at the example's mount.
  */
 
-import { realTime } from 'istalang/clock';
-import type { LiveProgram } from 'istalang/live';
+import { realTime } from 'ista/clock';
+import type { LiveProgram } from 'ista/live';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { INSTALLED, members } from './platform/installation/installation.ts';

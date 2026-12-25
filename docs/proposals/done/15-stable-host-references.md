@@ -2,7 +2,7 @@
 description: proposal 15 of docs/proposals, stable host references — a value the program gives a host again, unchanged, arrives as the same frozen JavaScript object at every depth, through identity caches on both encoding stages; rules, mechanism, soundness against in-place writes, spec edits and the decisions; read before designing or implementing it, or a host that relies on reference equality (React)
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-15
 last_updated: 2026-11-15
 tags: [proposal, runtime, boundary, host, json, identity, react, forms]
@@ -53,8 +53,8 @@ the host gets for an extern's argument or a run's outcome is frozen, and a part 
 ## Mechanism
 
 Encoding runs in two stages today, each building anew: compiled `toJson` turns a value into a
-`Json` value (derived codecs are synthesized Istalang, `_toJson<T>`; `Array`, `Map` and `T?`
-codecs are std Istalang functions), then the runtime turns that into plain JavaScript
+`Json` value (derived codecs are synthesized Ista, `_toJson<T>`; `Array`, `Map` and `T?`
+codecs are std Ista functions), then the runtime turns that into plain JavaScript
 (`plainOfJson`, `definition/values/json-values.ts`). Each stage gets a weak identity cache.
 
 - **Values are shared by reference** in the interpreter: registers, moves, calls and returns pass
@@ -62,7 +62,7 @@ codecs are std Istalang functions), then the runtime turns that into plain JavaS
 - **One write path, `json.encode<T>`.** Every encoding of a part goes through it: the write codec
   lowering calls (`codec-calls.ts`: derived codecs' fields, extern arguments, outcomes) closes
   `encode<T>` instead of the witness, and the std `Array`, `Map` and `T?` codecs call
-  `encode(each)`. The cache lives in `encode`'s body, Istalang over two natives (look up,
+  `encode(each)`. The cache lives in `encode`'s body, Ista over two natives (look up,
   remember), so an unchanged element of a changed array hits it too. Caching at the call, not in
   the codec, keeps it sound for a codec with defaulted parameters called directly with others.
 - **Stage 1, value to `Json`:** keyed by the value object and the closed `encode<T>` instance.
@@ -133,7 +133,7 @@ those nodes' previous objects, and React skips them.
   a protocol per library, and no help to any other host.
 - **Encoding natively, bypassing `toJson`:** codecs are traits a type may declare (§9); a native
   encoder would ignore declared ones.
-- **Wrapping each lowered codec call in the cache:** the std codecs' calls in Istalang source
+- **Wrapping each lowered codec call in the cache:** the std codecs' calls in Ista source
   would miss it, so a changed array would re-encode every element.
 - **Memoizing inside each codec:** a codec called directly with a non-default argument would hit
   an entry made with the default.

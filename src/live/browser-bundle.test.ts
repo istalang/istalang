@@ -1,9 +1,9 @@
 /**
- * What a browser bundle of the runtime library (`istalang/live`, program.ts) holds, bundled by the
+ * What a browser bundle of the runtime library (`ista/live`, program.ts) holds, bundled by the
  * build's bundler for the browser, and of what a host in a browser imports besides
- * (examples/hosted-app/host/browser/): the host runtime (`istalang/runtime`) over a store
- * (`istalang/store`) on the std's natives (`istalang/stdlib`), and the canonical JSON text its
- * messages cross as (`istalang/json`).
+ * (examples/hosted-app/host/browser/): the host runtime (`ista/runtime`) over a store
+ * (`ista/store`) on the std's natives (`ista/stdlib`), and the canonical JSON text its
+ * messages cross as (`ista/json`).
  *
  * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
  *   shim. One resolving to an npm package of the built-in's own name is such a shim, installed
@@ -12,7 +12,7 @@
  *   requires and its own package doesn't map for a browser: `buffer`, whose Buffers it reads and
  *   writes, and `util`, whose `inherits` builds its types. Anything more is a new cost of shipping
  *   the runtime to a browser, which this test makes a decision.
- * - Of codegen, `istalang/live` holds only the calling convention, which the run shares with the
+ * - Of codegen, `ista/live` holds only the calling convention, which the run shares with the
  *   code it calls: a built program brings its code, so no emitter ships. The host runtime deploys
  *   Definitions too, which it compiles in-process, so a tab importing it ships the emitter.
  */
@@ -41,7 +41,7 @@ const tab = [
 
 const nodeScheme = /^node:/u;
 
-/** The Node built-ins a browser bundle of `istalang/live` needs shimmed, and whose they are. */
+/** The Node built-ins a browser bundle of `ista/live` needs shimmed, and whose they are. */
 const shimmed = ['buffer', 'util'];
 
 /** What a browser bundle of `entry` reaches. */

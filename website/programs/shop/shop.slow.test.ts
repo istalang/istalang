@@ -19,7 +19,7 @@ import { build, built, type HostExterns, module, shop } from './shop.test-kit.ts
 
 /** A directory of the test's own. */
 function temporary(): string {
-  const directory = mkdtempSync(join(tmpdir(), 'istalang-shop-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ista-shop-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   return directory;
 }
@@ -61,7 +61,7 @@ ista async fn late():
 const programs = { orders: 'builds/1.mjs', family: 'builds/test/family.mjs' };
 
 beforeAll(() => {
-  const directory = mkdtempSync(join(tmpdir(), 'istalang-family-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ista-family-'));
   cpSync(join(shop, 'package.ista'), join(directory, 'package.ista'));
   writeFileSync(join(directory, 'main.ista'), family);
   // Beside the shop's own builds, where a module finds `ista`, and out of its server's sight.

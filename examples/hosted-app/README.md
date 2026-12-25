@@ -1,5 +1,5 @@
 ---
-description: hosted-app, an Istalang app (leave requests) run by one small host on a server and in browsers, linked only by messages — read before changing the example's host, appkit, the leave app or the mock platform
+description: hosted-app, an Ista app (leave requests) run by one small host on a server and in browsers, linked only by messages — read before changing the example's host, appkit, the leave app or the mock platform
 owner: hosted-app
 status: active
 applies_to: examples/hosted-app
@@ -10,7 +10,7 @@ tags: [example, hosted-app]
 
 # hosted-app
 
-A leave-request app written in Istalang, run by one execution host that is the same on the server and
+A leave-request app written in Ista, run by one execution host that is the same on the server and
 in each person's browser. Its design, and why: `docs/work/hosted-app/messaging-design.md` (archived
 under `docs/work/done/` once the task is done).
 

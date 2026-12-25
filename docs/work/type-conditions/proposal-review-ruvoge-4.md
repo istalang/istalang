@@ -2,7 +2,7 @@
 description: fourth cold review of proposal 22 (type conditions) at 9c94e13bc, after `or` across relations, the spelling policy (Decision 30), covariant results, braces at a within/exactly root and the two-way case migration — status of round 3's findings, new findings ranked by severity, root causes; read before revising proposal 22 again
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, shapes, spelling, language, spec]

@@ -143,7 +143,7 @@ const builtAs = (name: string) => `test/${name}`;
 
 beforeAll(() => {
   for (const { name, entry = 'main.ista', main } of cases) {
-    const directory = mkdtempSync(join(tmpdir(), 'istalang-waiting-'));
+    const directory = mkdtempSync(join(tmpdir(), 'ista-waiting-'));
     cpSync(join(programs, name), directory, { recursive: true });
     if (main !== undefined) {
       writeFileSync(join(directory, 'main.ista'), main);

@@ -2,7 +2,7 @@
 description: array and struct comprehensions, over iterables and over a struct's fields or a type's keys; read before changing comprehensions
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-23
 tags: [language, spec]

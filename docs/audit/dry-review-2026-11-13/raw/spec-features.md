@@ -476,7 +476,7 @@ Legend for classification (item 3 of brief):
 3. **Classification:** **(c) Genuinely primitive** runtime wait mechanism (already enabled `futures.first`, `futures.all`, `futures.race`, `futures.any`, `futures.quorum`, `futures.timeout`, `futures.retry`, and `runtime.Call` to be written in pure `.ista` library code!).
 
 ### 4.9 Slots (`Slot<T>`, `put`, `take`, `read`), Inboxes (`Inbox<T>`, `Revertible<T>`), `rpc`, and `fanout` — §3.2, §3.8, §6
-1. **What it is:** The runtime's single synchronization primitive (`Slot<T>`), upon which `inbox.ista`, `rpc.ista`, and `fanout.ista` are built in pure Istalang.
+1. **What it is:** The runtime's single synchronization primitive (`Slot<T>`), upon which `inbox.ista`, `rpc.ista`, and `fanout.ista` are built in pure Ista.
 2. **Implementation footprint:** `Slot<T>` has only **5 files, 6 sites** in stdlib/wiring (`stdlib/prelude/slot-natives.ts`, `runtime/scheduler/instance/slots.ts`); `inbox`, `rpc`, and `fanout` have **0 compiler or runtime sites**!
 3. **Classification:** `Slot<T>` is **(c) Genuinely primitive**; `Inbox<T>`, `Revertible<T>`, `rpc.Method<P, R>`, and `fanout.Bus<M>` are **(a) Already 100% library code in `.ista`**.
 
@@ -510,7 +510,7 @@ Legend for classification (item 3 of brief):
 3. **Classification:**
    - Primitives, `Array`, `Optional`, `Map`, `Time`, `Duration`, `DateTime`, `Zone`, `Decimal`, `Regex`: **(a) Already written in `.ista`** (`json.ista`, `time.ista`, `decimal.ista`, `regex.ista`).
    - Structs, enums, tuples, literal unions (`Encoder` and `Decoder` in `compiler/lowering/synthesized/boundary/{encoder,decoder}.ts`): **(b) Partially reducible!**
-     Notice that Istalang **already** has field loops (`for k, v in ...s`) and struct comprehensions (`struct{for k, v in ...s: [k]: ...}`)! For unannotated structs/shapes (`S is struct { [_] is Encodable }` / `[_] is Decodable`), `toJson` and `fromJson` can be expressed in `json.ista` using a field loop / struct comprehension, leaving compiler synthesis only for `@JsonName`/`@JsonSkip`/`@JsonBigInt`, enums, tuples, and literal unions (or as spec §14 notes, moving codecs into `.ista`).
+     Notice that Ista **already** has field loops (`for k, v in ...s`) and struct comprehensions (`struct{for k, v in ...s: [k]: ...}`)! For unannotated structs/shapes (`S is struct { [_] is Encodable }` / `[_] is Decodable`), `toJson` and `fromJson` can be expressed in `json.ista` using a field loop / struct comprehension, leaving compiler synthesis only for `@JsonName`/`@JsonSkip`/`@JsonBigInt`, enums, tuples, and literal unions (or as spec §14 notes, moving codecs into `.ista`).
 
 ### 4.13 Testing (`@Suite`, `Test`, `mock`, `Mock<F>`, `handle<T>()`, `spawnCrashingEveryAwait`, `idle`, `reaches`, `waitingAt`, `state`) — §10
 1. **What it is:** Built-in test runner (`ista test`) and mocking/inspection primitives in `testing.ista`.
@@ -653,7 +653,7 @@ Ranked by concrete payoff (number of `file:function` sites and whole modules tha
 - **Spec §:** §3.14 ("Deferred calls"), §7 (`defer`), §9 (`spawn`).
 - **What overlaps / why it is redundant:**
   - `g f(args)` evaluates `f`'s receiver/callee and arguments eagerly by copy and passes a 0-argument closure `fn(): f(args)` to `g`.
-  - Because `const` bindings in Istalang (§3.14) are **already** captured by copy in a `Lambda` (never in a `_Cell`), and `Lambda` **already** infers its mark (`laterMarkOf`) and `"sendable"` (`capturedSend`) from its captures and body, and **already** wraps a synchronous result into an async entry when expected as `Fn<(), Future<R, K>, K>`, the entire parallel `DeferredCall` checking/flow/lowering/table pipeline duplicates `Lambda`!
+  - Because `const` bindings in Ista (§3.14) are **already** captured by copy in a `Lambda` (never in a `_Cell`), and `Lambda` **already** infers its mark (`laterMarkOf`) and `"sendable"` (`capturedSend`) from its captures and body, and **already** wraps a synchronous result into an async entry when expected as `Fn<(), Future<R, K>, K>`, the entire parallel `DeferredCall` checking/flow/lowering/table pipeline duplicates `Lambda`!
 - **Evidence (`file:function` list — 34 files, 71 sites):**
   - `compiler/checker/constructs/expressions/deferred-calls.ts` (`Deferrals`, `checkDeferredCall`, `missingComma`, `deferredFunction`, `laterMarkOf`, `laterCallKind`, `unmade`, `refused`, `computedNow` — **entire 266-line file**),
   - `compiler/checker/resolution/calls/deferred-arguments.ts` (`DeferredArgument`, `unsendable`, `checkDeferredArguments` — **entire file**),

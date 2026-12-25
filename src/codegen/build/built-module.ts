@@ -47,7 +47,7 @@ function instantiator(body: string): string {
 
 function moduleOf(definition: Definition, code: string): string {
   const tables = literal(embeddedOf(definition));
-  return `import { program } from "istalang/live";\n\nexport default program(${tables}, ${code});\n`;
+  return `import { program } from "ista/live";\n\nexport default program(${tables}, ${code});\n`;
 }
 
 /** What a built module embeds of `definition`. */

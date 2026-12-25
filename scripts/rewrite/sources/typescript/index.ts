@@ -1,5 +1,5 @@
 /**
- * The Istalang sources a TypeScript test file holds: each literal, or line group, as one source.
+ * The Ista sources a TypeScript test file holds: each literal, or line group, as one source.
  *
  * A literal's text is what it means, its escapes read, and each character maps back to the escape
  * or character spelling it, so an edit lands in the literal's raw text as a spelling of its own. A

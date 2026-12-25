@@ -2,7 +2,7 @@
 description: proposal 12 of docs/proposals, for variadic type parameters as tuples — a tuple as a product keyed by position on top of proposal 4's struct machinery (`keyof`, `T[I]`, mapped types, field loops, comprehensions, type `match`), a pack as a type parameter constrained to tuples, struct rests taking named arguments with the struct's defaults, several tuple rests when their keys are equal, a `where` clause for relations between type parameters, `enter` for brackets, and as a second stage refinement by patterns with spreads inside tuples typed by segments; supersedes the `<...A>` spelling and tracker F26's `each`, implements F3; read before designing or changing packs, rest parameters, tuples' keys, `where` or what patterns teach about types
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-09
 last_updated: 2026-11-23
 tags: [proposal, language, types, generics, tuples, packs, rests, f3, f26]

@@ -762,13 +762,13 @@
 - seedFrom(bytes) — encodes the first 32 bytes of `bytes` as a hex seed string; [exp]; callers: 2 outside folder
 - drawOf(seed, index) — computes 32-byte HMAC-SHA-256 of 64-bit big-endian `index` keyed by `seed`; [exp]; callers: 1 outside folder
 
-## src/runtime/snapshot/snapshot.ts — Versioned `istalang-snapshot` format schema and internal object-reference validation
+## src/runtime/snapshot/snapshot.ts — Versioned `ista-snapshot` format schema and internal object-reference validation
 - InstanceCall — `{function, captures, arguments}` call descriptor for starting an instance or invoking a context; [exp]; callers: 10 outside folder
 - Invocation — `{call: InstanceCall, token: string}` context invocation descriptor; [exp]; callers: 2 outside folder
 - Replay — `{kind: 'call', call} | {kind: 'invocation', invocation}` saved on a panicked snapshot for `retry`; [exp]; callers: 1 outside folder
 - Snapshot — decoded persisted instance snapshot validated by `checkObjectReferences`; [exp]; callers: 12 outside folder
 - PanickedSnapshot — `Snapshot` narrowed to `status.kind === 'panicked'`; [exp]; callers: 1 outside folder
-- snapshotFormat — `defineFormat('istalang-snapshot', 1, snapshot)` codec; [exp]; callers: 3 outside folder
+- snapshotFormat — `defineFormat('ista-snapshot', 1, snapshot)` codec; [exp]; callers: 3 outside folder
 - checkObjectReferences(contents, context) — zod refinement checking ascending object ids, `< objectsMade`, `referencedObjects`, and `ready`; callers: 0 outside folder
 
 ## src/runtime/store.ts — `InstanceStore` persistence seam and `memoryStore` in-memory implementation

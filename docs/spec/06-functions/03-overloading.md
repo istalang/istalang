@@ -2,7 +2,7 @@
 description: overloads, how a call chooses among them, and when two clash; read before changing overload resolution
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-25
 tags: [language, spec]

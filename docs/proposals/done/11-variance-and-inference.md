@@ -2,7 +2,7 @@
 description: proposal 11 of docs/proposals, for identity, variance and constraint-based inference — handles and values told apart by declaration, variance derived or written (`gives`/`takes`), conversions inside types (`Array<Int>` into `Array<Int?>`), one constraint system per expression with a fixed settling policy, the optional join; its phases, what has landed and what comes next. Read for the why and the status; the rules in full are `docs/work/done/variance-inference/design.md`
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-09
 last_updated: 2026-11-09
 tags: [proposal, language, checker, inference, variance, conversions, f25]

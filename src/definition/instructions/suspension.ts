@@ -1,7 +1,7 @@
 /**
  * Waiting (spec §14, §15.4; proposal 8, Rule 5): the one instruction a frame stops at.
  *
- * Futures, resolvers and waits are Istalang (the prelude): an `await` or a `select` registers
+ * Futures, resolvers and waits are Ista (the prelude): an `await` or a `select` registers
  * resolvers of a wait with the futures it awaits, then parks the execution, which a resolver's
  * resolution unparks with the winning case's position (ir-first design, decisions 3 and 6).
  *

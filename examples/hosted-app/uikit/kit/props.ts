@@ -1,6 +1,6 @@
 /**
  * A component's prop kinds. A prop is reactive (`Reactive<T>` in ista), given as the zod schema of
- * what it holds as it arrives drawn (`istalang/json`'s JSON: an `Int` a `bigint`, an enum
+ * what it holds as it arrives drawn (`ista/json`'s JSON: an `Int` a `bigint`, an enum
  * `{ _type }`, a struct an object, none `null`), so `z.output` of a prop is its drawn type with no
  * mapping of its own, unless it is `editable` (an input's value, which an edit sets), an `action` (what
  * a press does) or `nested` (components below it: a container's children, or a slot such as a card's

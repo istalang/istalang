@@ -2,7 +2,7 @@
 description: concurrent multi-agent execution plan for codebase audit items — partitions fixes and refactors into strictly disjoint file-ownership groups to prevent merge conflicts and duplicate research
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-10-28
 last_updated: 2026-10-28
 tags: [review, audit, plan, concurrency, refactoring]

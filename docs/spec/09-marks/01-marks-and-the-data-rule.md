@@ -2,7 +2,7 @@
 description: simple, live and ista data and code, the data rule, which calls a mark allows; read before changing marks or kinds
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-17
 tags: [language, spec]

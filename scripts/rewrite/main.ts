@@ -1,5 +1,5 @@
 /**
- * Rewrites the repository's Istalang sources with one pass, for a language change that edits them
+ * Rewrites the repository's Ista sources with one pass, for a language change that edits them
  * mechanically: `npm run rewrite -- <pass> [--check]`.
  *
  * - Without `--check`, it writes every file it rewrites and reports each one; it exits 1 when a

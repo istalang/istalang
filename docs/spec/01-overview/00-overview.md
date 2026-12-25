@@ -2,7 +2,7 @@
 description: what Ista is for and its design principles (visible persistence, one coordination primitive, predictable disposal, value semantics); read to understand why the rules are as they are
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-19
 tags: [language, spec]

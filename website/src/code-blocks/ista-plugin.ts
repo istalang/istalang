@@ -13,9 +13,9 @@ import { coloredRanges } from './colored-ranges.ts';
 
 const refused = /\berror \d+/u;
 
-export function istalangCodeBlocks() {
+export function istaCodeBlocks() {
   return definePlugin({
-    name: 'istalang',
+    name: 'ista',
     hooks: {
       performSyntaxAnalysis: ({ codeBlock }) => {
         if (codeBlock.language !== 'ista') {

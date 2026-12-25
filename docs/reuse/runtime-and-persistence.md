@@ -2,7 +2,7 @@
 description: canonical JSON codecs, versioned JSON and avsc formats, the Definition's persisted form, snapshots, run objects, holders and disposal, the World, segments and commits, and the host API — read before changing src/runtime or anything persisted
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-17
 last_updated: 2026-12-25
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
@@ -53,7 +53,7 @@ How the run works: docs/arch/runtime.md.
 - the entry encoding a spawned instance's outcome, from its `Instance<T>` type entry → `outcomeEncoderOf` (`src/definition/tables/type-facts.ts`)
 - an outcome its codec wrote as `Json`, as a host reads it and a snapshot keeps it (plain JSON; one JSON can't hold fails as the caller says: an instance's panics, `panicking`; a start's is refused) → `outcomeJson` (`src/runtime/host/instances/answering.ts`); why a value can't persist, too deep (§14) → `tooDeepToPersist` (`src/definition/values/depth.ts`)
 - create a host runtime: deploy a Definition or a built module, retry, terminate, inspect → `createRuntime`, `Runtime` (`src/runtime/host/index.ts`); start a deployed program as a live run, read an outcome's JSON text → `DeployedProgram`, `deployed` (`src/runtime/host/entries/programs.ts`); activate one context, with a host's call into it → `activate`, `ActivationOptions`, `Activation` (`src/runtime/host/entries/activation.ts`); make the world of one host call, its externs bound → `Hosting` (`src/runtime/host/entries/hosting.ts`); catch a host refusal → `Refusal` (`src/runtime/refusal.ts`)
-- run instances around a runtime, as every host does: activations of one instance in turn, each on the program that began it, woken for its timer and for an awaited end, a frozen or unreadable one told of and listed → `Host`, `HostOptions` (`src/hosting/host.ts`, the package's `istalang/host`); never a loop of your own; taking turns by key, or planning wakes from committed states, apart from it → `turns` (`src/hosting/turns.ts`), `wakes` (`src/hosting/wakes.ts`); the program that committed an instance, for one no deployed program reads too → `Runtime.committedBy` (`src/runtime/host/entries/instance-calls.ts`)
+- run instances around a runtime, as every host does: activations of one instance in turn, each on the program that began it, woken for its timer and for an awaited end, a frozen or unreadable one told of and listed → `Host`, `HostOptions` (`src/hosting/host.ts`, the package's `ista/host`); never a loop of your own; taking turns by key, or planning wakes from committed states, apart from it → `turns` (`src/hosting/turns.ts`), `wakes` (`src/hosting/wakes.ts`); the program that committed an instance, for one no deployed program reads too → `Runtime.committedBy` (`src/runtime/host/entries/instance-calls.ts`)
 - read where an instance stands from its last commit, running nothing → `committedInspection`, `inspectionOf` (`src/runtime/host/entries/standing.ts`); a program's identity, a Definition's or a built module's → `keyedTablesOf` (`src/definition/run/program-identity.ts`)
 - say in a message why a run failed, name a refused capability in it, or say a step ran out of fuel → `failureMessage`, `capabilityNames`, `outOfFuelMessage` (`src/foundation/language/failure-messages.ts`); never words of your own
 - bind a linked package's externs by that package's own host module, its keys read as the package spells them → `mountedExterns` (`src/runtime/host/boundary/mounted-externs.ts`)
@@ -67,10 +67,10 @@ How the run works: docs/arch/runtime.md.
 ## One-way rules
 
 - Persisted formats use `defineFormat` and `encodeJson`/`decodeJson`, or `defineBinaryFormat`, never `JSON.parse`/`JSON.stringify`.
-- Nothing outside `src/definition/definition.ts` encodes, decodes or embeds a Definition; only `src/definition/formats/avro/` imports avsc, through its types-only entry, and only its `avsc-buffers.ts` touches a Buffer (Node's `buffer` module, as avsc does). What a browser bundle of `istalang/live` needs of Node is pinned by `src/live/browser-bundle.test.ts`: `buffer` and `util`, avsc's.
+- Nothing outside `src/definition/definition.ts` encodes, decodes or embeds a Definition; only `src/definition/formats/avro/` imports avsc, through its types-only entry, and only its `avsc-buffers.ts` touches a Buffer (Node's `buffer` module, as avsc does). What a browser bundle of `ista/live` needs of Node is pinned by `src/live/browser-bundle.test.ts`: `buffer` and `util`, avsc's.
 - Snapshots store only what can't be derived: never holders or counts; `restore` counts them again from what holds them.
 - Runs meet only through the `World`; what crosses is copied, and an answer arrives in its run as a turn of its own (`Arrivals.arrive`), naming the object it acts on rather than capturing the run.
 - Whatever is random in an instance draws from its own seed (`Run.draw`), kept in its snapshot, so a segment run again draws alike; a seed a host's instance starts with derives from the host's by what the instance is → `instanceSeed`, `SeededInstance` (`src/runtime/random-draws.ts`), a live run's by its start → `LiveRuns` (`src/runtime/host/live-runs/index.ts`).
 - An instance's effects on others (answers, spawns, ends, log records) leave it only at its commit.
 - Fuel counts the Definition's events (codegen/control/fuel.ts), natives' declared work and the language's own walks (`==`, string `+`, copies), never time, so a step over budget panics at the same point on every run; a step's fuel is refilled only where the world starts one.
-- Natives speak primitives: an optional, a `Result` or an enum is built by the std's Istalang wrapping the native, never by the native.
+- Natives speak primitives: an optional, a `Result` or an enum is built by the std's Ista wrapping the native, never by the native.

@@ -25,7 +25,7 @@ import { schemaErrors } from './validate.ts';
 /** FormBuilder's package folder, where a generated module imports the library as `/pkg/…`. */
 const formBuilder = fileURLToPath(new URL('../..', import.meta.url));
 /** FormBuilder's package name, as its manifest gives it; the loader refuses a lock that disagrees. */
-const formBuilderName = 'github.com/istalang/istalang/examples/form-builder';
+const formBuilderName = 'github.com/istalang/ista/examples/form-builder';
 
 /** Each field type with a widget that edits it. */
 const editedBy = {

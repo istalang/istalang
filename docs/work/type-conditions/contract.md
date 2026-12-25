@@ -2,7 +2,7 @@
 description: the condition model, syntax nodes, module homes, delete lists and phase ownership every type-conditions phase codes against — read before implementing any phase or amending the model
 owner: tech-lead
 status: draft
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-04
 tags: [type-conditions, plan, contract, proposal-22]

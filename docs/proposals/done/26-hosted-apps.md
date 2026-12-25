@@ -1,8 +1,8 @@
 ---
-description: proposal 26 of docs/proposals — what a host running apps written in Istalang (a BPMS: forms, cases waiting on people, tables, schedules) needs, evaluated against the spec and the code; the host's activation API (one context per activation, answers, effect keys, per-activation externs), builds without `main`, function keys and `runtime.keyOf`, named functions as compile-time values, annotations on constants, `typeof` in types, the program interface export, run budgets, and the checker bugs found; with what was rejected and why; read before designing host-driven activation, function keys, the interface export or budgets
+description: proposal 26 of docs/proposals — what a host running apps written in Ista (a BPMS: forms, cases waiting on people, tables, schedules) needs, evaluated against the spec and the code; the host's activation API (one context per activation, answers, effect keys, per-activation externs), builds without `main`, function keys and `runtime.keyOf`, named functions as compile-time values, annotations on constants, `typeof` in types, the program interface export, run budgets, and the checker bugs found; with what was rejected and why; read before designing host-driven activation, function keys, the interface export or budgets
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-15
 last_updated: 2026-12-15
 tags: [proposal, host, runtime, toolchain, contexts, starts, keys, budgets, checker]
@@ -10,7 +10,7 @@ tags: [proposal, host, runtime, toolchain, contexts, starts, keys, budgets, chec
 
 # Proposal 26: hosted apps
 
-A host runs many small apps written in Istalang for many tenants: a BPMS where a **case** waits days for a
+A host runs many small apps written in Ista for many tenants: a BPMS where a **case** waits days for a
 person, an answer resumes it, and a runner that served it a moment ago may be serving another tenant now. The
 reference app was `examples/bpms-app` (a leave request over a stub host library `bpms`), which
 [`examples/hosted-app`](../../../examples/hosted-app/README.md) has since replaced: the same leave request over
@@ -178,7 +178,7 @@ form names of the wiring, without restating its type.
 ## 7. The program interface
 
 The host derives its manifest, install form, table schemas and the reach an admin approves from the program,
-without a second Istalang front end. `ista build … --interface <file> [--const <name>]…` writes, from the same
+without a second Ista front end. `ista build … --interface <file> [--const <name>]…` writes, from the same
 compilation as the module beside it:
 
 - **starts**: key, mark, async, each parameter's and the result's type (structured) and JSON Schema (a parameter's
@@ -254,7 +254,7 @@ awaiting between views.
 
 - **Cross-context calls from `ista` code** are proposal 9's `runtime.call(key) f(args)`. Across apps they go
   through the host by key and JSON, since closures don't cross programs.
-- **Split bundles** exist already: a built module imports `istalang/live`, so a bundler shares the runtime between
+- **Split bundles** exist already: a built module imports `ista/live`, so a bundler shares the runtime between
   releases; a host pins its version per release and builds with `--release`.
 - **Moving the forms library out of `examples/`**: a host writes its own.
 - Later, each its own proposal: JSON import with processors, a codegen-invariant fuzz test, an outline and

@@ -2,7 +2,7 @@
 description: compiling a Definition to machine code through LLVM IR, on top of a native runtime — what the Definition already gives a backend, what works against native code, the use cases worth it, and the changes our code and design need; read before proposing native compilation or changing the Definition for a backend
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-06
 last_updated: 2026-12-06
 tags: [runtime, executors, native, llvm, codegen, definition, performance]

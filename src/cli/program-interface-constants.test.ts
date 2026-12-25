@@ -236,10 +236,10 @@ const wired = Wired{count: 9007199254740993, big: 9007199254740993, run: step}
   });
 });
 
-/** A short string of letters and spaces, which an Istalang string literal writes as it is. */
+/** A short string of letters and spaces, which an Ista string literal writes as it is. */
 const shortText = /^[a-z ]{0,6}$/u;
 
-/** A value of `Rich`, below, as Istalang source. */
+/** A value of `Rich`, below, as Ista source. */
 const richSource: fc.Arbitrary<string> = (() => {
   const int = fc.oneof(
     fc.bigInt({ min: -1000n, max: 1000n }),

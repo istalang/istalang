@@ -2,7 +2,7 @@
 description: sixth cold review of proposal 22 (type conditions) at be2b23ee9, after joins kept as written, the infer keyword exception and mapped types spelled `struct { … }` — status of round 5's findings, new findings ranked by severity, root causes; read before revising proposal 22 again or planning `ista fmt`'s condition rewrites
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, spelling, formatter, language, spec]

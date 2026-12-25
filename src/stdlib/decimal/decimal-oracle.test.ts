@@ -115,7 +115,7 @@ function expressions({ left, right, places, mode, exponent }: Case): [string, st
 }
 
 /** What the program giving the array of `lines`, each an expression giving a String, gives. */
-async function istalang(lines: readonly string[]): Promise<unknown> {
+async function ista(lines: readonly string[]): Promise<unknown> {
   const declarations = `from '/std/decimal' import Decimal
 from '/std/decimal' import * as decimal
 from '/std/math' import Rounding
@@ -132,7 +132,7 @@ describe('decimal arithmetic', () => {
     await fc.assert(
       fc.asyncProperty(cases, async (generated) => {
         const each = generated.flatMap(expressions);
-        const results = await istalang(each.map(([line]) => line));
+        const results = await ista(each.map(([line]) => line));
         expect(results).toEqual(each.map(([, expected]) => expected));
       }),
       { numRuns: 4 },
@@ -149,7 +149,7 @@ describe('decimal arithmetic', () => {
     const expected = ties.map(({ dividend, mode }) =>
       written(new exact(dividend).div(-2).toDecimalPlaces(0, decimalJsRoundings[mode])),
     );
-    expect(await istalang(lines)).toEqual(expected);
+    expect(await ista(lines)).toEqual(expected);
   });
 
   it('divides to places as a deep long division rounded once does', async () => {
@@ -165,7 +165,7 @@ describe('decimal arithmetic', () => {
             new exact(new deep(left).div(right).toDecimalPlaces(places, decimalJsRoundings[mode])),
           ),
         );
-        expect(await istalang(lines)).toEqual(expected);
+        expect(await ista(lines)).toEqual(expected);
       }),
       { numRuns: 4 },
     );

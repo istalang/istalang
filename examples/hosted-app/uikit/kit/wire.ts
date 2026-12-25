@@ -1,5 +1,5 @@
 /**
- * A component's node as it crosses from its view (`istalang/json`): `_type`, then each prop as its
+ * A component's node as it crosses from its view (`ista/json`): `_type`, then each prop as its
  * kind draws it: a reactive prop or an editable as its value, an action as `true`, nested components as
  * nodes; an optional editable or action left out as `null`.
  */

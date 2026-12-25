@@ -1,5 +1,5 @@
 /**
- * What a rewrite pass is: a function from one Istalang source, read as every phase reads it, to the
+ * What a rewrite pass is: a function from one Ista source, read as every phase reads it, to the
  * rewrites it wants there. The rewriter applies them wherever the source sits (a file of its own, a
  * spec example, a TypeScript literal), so a pass knows nothing of files.
  *
@@ -18,7 +18,7 @@ import type { SyntaxTree } from '../../src/compiler/syntax/tree/index.ts';
 import { applyEdits, type Edit, editBefore } from '../../src/foundation/text/edits.ts';
 import { createSourceText, type SourceText } from '../../src/foundation/text/source-text.ts';
 
-/** An Istalang source as a pass reads it. */
+/** An Ista source as a pass reads it. */
 export interface IstaSource {
   readonly source: SourceText;
   readonly tokens: readonly Token[];

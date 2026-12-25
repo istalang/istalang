@@ -2,7 +2,7 @@
 description: review of the spec read with proposal 6 applied (its rules 1–24) — traps for developers coming from Python, TS/JS, Rust, Go, Kotlin, Swift, C# and Java, and inconsistencies of the spec with itself, with proposals 12 and 18, and with the implementation (probed); read before settling proposal 6's text or writing the guide's warnings
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-19
 tags: [review, spec, language, traps, proposals]
@@ -41,7 +41,7 @@ Severity: **H** a developer gets wrong behaviour silently, or contradictory rule
 
 ## 1. Unintuitive behaviour
 
-| § / file | What Istalang does | What a developer expects (language) | Sev |
+| § / file | What Ista does | What a developer expects (language) | Sev |
 |---|---|---|---|
 | P6 Rule 4 (clash at the declaration) | A local `fn trim(self: String)`, `fn round(self: Float)` or `fn capitalize(self: String)` is error 5105 whenever `strings` or `math` has a function clashing with it under §6.3. A later std, or a package under P18, that adds such a function breaks every program already declaring one. | A local definition shadows or overrides the library's (Python, JS, Kotlin, Rust, Go). Adding a function to a library breaks no caller that doesn't use it. §13.1 promises exactly that (see §2). | M |
 | P6 Rule 5, §2.1 | `x = (base ⏎     -discount)`, with the `-` glued and indented deeper, starts a second item: the tuple `(base, -discount)`. Only a spaced `- discount` continues. `const` infers the tuple without complaint, and an error, if any, appears only later at a use. | Python and JS join lines inside parentheses, so `(a ⏎ -b)` is `a - b`. | M |

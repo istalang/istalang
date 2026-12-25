@@ -71,7 +71,7 @@
     },
     {
       // A test's literals are its expectations, its describe blocks are tables rather than logic,
-      // and its inputs are deliberately odd strings, Istalang sources among them, whose templates
+      // and its inputs are deliberately odd strings, Ista sources among them, whose templates
       // write `${…}` as JavaScript's do.
       "includes": ["**/*.test.ts", "**/*.test-kit.ts", "test/**"],
       "linter": {
@@ -186,7 +186,7 @@
       "linter": { "enabled": false }
     },
     {
-      // The examples' dispatch tables are keyed by Istalang's enum variants (`Input`, `Section`,
+      // The examples' dispatch tables are keyed by Ista's enum variants (`Input`, `Section`,
       // `TextField`), which are PascalCase, and an enum value crossing as JSON is tagged `_type`.
       "includes": [
         "examples/FormBuilder/form-builder/renderer/**",

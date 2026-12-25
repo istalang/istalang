@@ -2,7 +2,7 @@
 description: annotations as compile-time struct values and where each applies; read before adding or reading an annotation
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-22
 tags: [language, spec]

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "class",
   "meta": {
-    "title": "Istalang checker model: syntax, entities, types and checked records",
+    "title": "Ista checker model: syntax, entities, types and checked records",
     "quality_profile": "showcase",
     "locale": "en",
     "output": "checker-model.html"

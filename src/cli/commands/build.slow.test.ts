@@ -1,6 +1,6 @@
 /**
  * `ista build` writes one JavaScript module that a host imports and starts, its runtime library
- * reached as `istalang/live` through the package's own exports, so the module runs as a host
+ * reached as `ista/live` through the package's own exports, so the module runs as a host
  * installing the package runs it, its ista code and the host's store included, kept in memory; a
  * program with errors writes nothing. `--start` keeps only the starts it names, a build keeps the
  * functions `runtime.keyOf` keys and a whole build its constants' instances, and `--release` builds
@@ -20,7 +20,7 @@ import { ista } from '../cli.test-kit.ts';
 import { framework, openKey, renderKey } from '../starts.test-kit.ts';
 
 /** How a built module begins: importing the runtime library by its package's name. */
-const importsLibrary = /^import \{ program \} from "istalang\/live";/u;
+const importsLibrary = /^import \{ program \} from "ista\/live";/u;
 const panicked = /^panic: /u;
 const reportsError = /error/u;
 /** A caller's key as a program reads it: 16 lowercase hex digits. */
@@ -28,7 +28,7 @@ const sixteenHex = /^[0-9a-f]{16}$/u;
 /** An outcome whose second item is a trace starting in `main`, at the `Error` literal. */
 const tracedInMain = /^\["8","at \/pkg\/main\.main \(\/pkg\/main:1:59\)/u;
 
-// Inside the package, so its module imports `istalang/live` as an installed package's would.
+// Inside the package, so its module imports `ista/live` as an installed package's would.
 const outputs = mkdtempSync(fileURLToPath(new URL('build-', distRoot())));
 afterAll(() => {
   rmSync(outputs, { recursive: true, force: true });

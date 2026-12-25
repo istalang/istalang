@@ -2,7 +2,7 @@
 description: proposal 1 of docs/proposals — PascalCase primitive types (`Int`, `String`, …) and patterns that test a value's type (`case Int as n`) — the rules, what changes in behaviour and power, the spec edits and implementation notes; first in order, since it is mechanical, cheapest before more code accumulates, and gives the type tests later proposals and unions need
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-04
 last_updated: 2026-11-04
 tags: [proposal, language, naming, patterns]
@@ -74,5 +74,5 @@ fn shout(x: any Stringable) -> String:
 4. **Exhaustiveness.** `checker/constructs/patterns/exhaustiveness/exhaustiveness.ts` counts a type pattern as covering its type's every constructor.
 5. **Standard library.** The 34 `.ista` modules under `src/stdlib/`, and `src/stdlib/prelude/text-forms.ts`.
 6. **Tooling.** The VS Code grammar (`.vscode/extensions/ista/syntaxes/ista.tmLanguage.json`) and its test (`test/vscode-grammar.test.ts`); semantic tokens, completion and hover read names from the checker and need no change.
-7. **Tests.** TypeScript tests embedding Istalang source rename with it. Properties: a PascalCase bare name in a pattern never binds; a type pattern on an `any` matches exactly the values converted from that type.
+7. **Tests.** TypeScript tests embedding Ista source rename with it. Properties: a PascalCase bare name in a pattern never binds; a type pattern on an `any` matches exactly the values converted from that type.
 8. **Migration hint.** An unknown lowercase primitive name can report "did you mean `Int`?" for a while.

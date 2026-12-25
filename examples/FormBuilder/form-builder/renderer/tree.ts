@@ -1,7 +1,7 @@
 /**
  * The tree a served form shows (`forms/tree.ista`), as its host receives it: each enum value a JSON
  * object tagged by `_type`, each optional `null`, an Int a `bigint` and a Float a `number`. The
- * Istalang module is the authority; these types
+ * Ista module is the authority; these types
  * restate it at the language boundary, where TypeScript can't import it.
  */
 

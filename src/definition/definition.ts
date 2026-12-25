@@ -24,7 +24,7 @@ import { keyedTablesOf } from './run/program-identity.ts';
 import { type Definition, tables } from './tables/index.ts';
 import { validationIssues } from './validation/index.ts';
 
-const name = 'istalang-definition';
+const name = 'ista-definition';
 
 const version = 30;
 

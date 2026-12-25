@@ -33,7 +33,7 @@ QUALITY - must fix before building
 4. Unquestioned serialization, and the riskiest part last - P3 and P4 wait for all of P2.
    P4 needs only `Schema`/`info` and the dialect table; P3's protocol needs only `Statement { text, parameters, columns }`. Neither needs joins or grouping. The once-only write, the plan's own top risk, was "checked, not run" and first runs in the third stage.
    Cut P2 in two: (a) a skeleton: `schema/`, fragments, dialects, single-table `query` and `insert`, the seam, the SQLite driver, one once-only write run end to end; (b) the other statements. After (a), P2b, P3 and P4 run together.
-   This also settles a DRY problem: P2 is "pure Istalang", yet its property needs a real SQLite, so today it would build a throwaway driver beside P3's.
+   This also settles a DRY problem: P2 is "pure Ista", yet its property needs a real SQLite, so today it would build a throwaway driver beside P3's.
 
 CORRECTNESS OF THE DESIGN
 5. Two SQLite writers in one process block each other - §5 "a second run waits on that insert".

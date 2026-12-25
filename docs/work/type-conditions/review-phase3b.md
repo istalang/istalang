@@ -2,7 +2,7 @@
 description: cold phase review of type-conditions phase 3b (one `meets` for every condition), diff 04efeb81f..1697f4400; read before fixing 3b or starting phase 4
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, review, phase-3b]

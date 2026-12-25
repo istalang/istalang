@@ -1,6 +1,6 @@
 /**
  * One program identity for a Definition and its built module (real codegen output, debug and
- * release, loaded as `istalang/live`): a host deploys either over one store and each goes on where
+ * release, loaded as `ista/live`): a host deploys either over one store and each goes on where
  * the other left off.
  */
 

@@ -169,7 +169,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 /** The run tables' format version, bumped with every change to their shape. */
 const runTablesVersion = 11;
 
-export const runTablesFormat = defineFormat('istalang-run-tables', runTablesVersion, runTables);
+export const runTablesFormat = defineFormat('ista-run-tables', runTablesVersion, runTables);
 
 /** Run tables as a built module embeds them: in their format's envelope, with their identity. */
 export interface EmbeddedTables extends KeyedTables {

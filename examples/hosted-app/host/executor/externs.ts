@@ -15,8 +15,8 @@
  *   app and library mounts the contract package (§13.2).
  */
 
-import type { Runtime } from 'istalang/runtime';
-import { stdNatives } from 'istalang/stdlib';
+import type { Runtime } from 'ista/runtime';
+import { stdNatives } from 'ista/stdlib';
 import type { Message, MovedViews } from './messages.ts';
 import { parentOf } from './names.ts';
 

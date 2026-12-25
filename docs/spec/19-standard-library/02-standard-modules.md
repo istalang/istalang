@@ -2,7 +2,7 @@
 description: every std module's contents: time, math, decimal, strings, json, lifetimes, regex, crypto, random, log, runtime, inbox, collections, futures, rpc, fanout, reactives, testing, package; read before adding or changing a std function
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-12-21
 tags: [language, spec]

@@ -2,7 +2,7 @@
 description: cold phase review of type-conditions phase 2b (meets/Shortfall, implies, shortfallText, normal form, properties, architecture section), diff c576b6011..371d6f701
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, review, phase-2b]

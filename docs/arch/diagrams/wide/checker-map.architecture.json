@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Istalang type checker: units and who calls whom",
+    "title": "Ista type checker: units and who calls whom",
     "output": "checker-map.html",
     "quality_profile": "showcase",
     "locale": "en",

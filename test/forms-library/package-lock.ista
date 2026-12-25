@@ -3,6 +3,6 @@ from '/std/package' import Lock, Locked, Pinned
 const lock = Lock:
   packages:
     "/lib/forms": Locked:
-      name: "github.com/istalang/istalang/examples/form-builder"
+      name: "github.com/istalang/ista/examples/form-builder"
       version: "0.1.0"
       source: Pinned.Path(dir: "../../examples/FormBuilder")

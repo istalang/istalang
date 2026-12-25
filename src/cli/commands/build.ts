@@ -2,7 +2,7 @@
  * `ista build [entry] --out <file> [--start <function>]… [--release] [--interface <file>
  * [--const <name>]…]`: compile the program `entry` names, a program of the package or a file's path
  * (compile-entry.ts), to one JavaScript ES module, which imports the runtime library as
- * `istalang/live` and default-exports the program a host starts (live/program.ts): the code compiled
+ * `ista/live` and default-exports the program a host starts (live/program.ts): the code compiled
  * from its Definition and the run tables it reads, so starting it compiles nothing. It runs in a
  * browser or Node, its ista code too, the contexts it calls kept in memory for the run.
  *

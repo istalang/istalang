@@ -2,7 +2,7 @@
 description: review of type-conditions debt fork d1 (Q206, B243, Q212, Q204, Q182, P67, P66) — read before fixing d1's findings or merging tc-d1
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [type-conditions, debt, review]

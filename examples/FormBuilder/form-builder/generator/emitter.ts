@@ -11,7 +11,7 @@ import {
   pascal,
   templateSpans,
   variantCall,
-} from './istalang-text.ts';
+} from './ista-text.ts';
 import { type Bound, constraintsOf, presenceOf, type Unit } from './model.ts';
 import { ENUM_PROPS, WIDGETS } from './widgets.ts';
 
@@ -31,7 +31,7 @@ export interface Scope {
   /** A single-field row's variable, read off the row as a closure naming it runs. */
   lazy: ReadonlyMap<string, string>;
 }
-/** Where a variable leads in the model, as an Istalang expression reaching that node. */
+/** Where a variable leads in the model, as an Ista expression reaching that node. */
 export interface Access extends Bound {
   readonly expr: string;
 }

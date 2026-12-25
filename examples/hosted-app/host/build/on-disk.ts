@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import type { LiveProgram } from 'istalang/live';
+import type { LiveProgram } from 'ista/live';
 import type { Build } from './build.ts';
 
 const execute = promisify(execFile);

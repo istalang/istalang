@@ -38,7 +38,7 @@ fn navigationView():
     shelf("Link") {
       row {[
         link("Inside the app", press: told("the link"))
-        link("istalang on GitHub", href: "https://github.com", external: true)
+        link("Ista on GitHub", href: "https://github.com", external: true)
       ]}
     }
     shelf("Breadcrumbs and Breadcrumb") {

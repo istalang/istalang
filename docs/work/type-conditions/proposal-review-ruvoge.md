@@ -2,7 +2,7 @@
 description: cold review of proposal 22 (type conditions) at 10d76b9fb — how a newcomer from TypeScript, Kotlin, Swift or Rust reads each form, and whether the spec stays consistent, uniform and DRY once the proposal is applied, including sections it doesn't list; read before revising proposal 22 again or writing the spec changes
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, language, spec]

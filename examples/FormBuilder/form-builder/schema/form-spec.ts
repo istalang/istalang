@@ -1,17 +1,17 @@
 // Form Builder Spec — the form JSON, typed for editors and agents. Checked with tsc 5.6 --strict.
-// Best effort: these types catch structural mistakes; the Istalang compiler is the authority.
+// Best effort: these types catch structural mistakes; the Ista compiler is the authority.
 //
 // A form is JSON, edited by a drag-and-drop editor or an agent. A generator turns each form into
-// one Istalang module, and the Istalang compiler checks it. That decides the design:
-//   - Nothing is parsed. Expressions are Istalang, pasted into the generated code where they sit.
-//     Paths are only split on ".". A mistake surfaces as an Istalang compile error, which the
+// one Ista module, and the Ista compiler checks it. That decides the design:
+//   - Nothing is parsed. Expressions are Ista, pasted into the generated code where they sit.
+//     Paths are only split on ".". A mistake surfaces as an Ista compile error, which the
 //     generator maps back to the node it came from.
 //   - Every value that may be computed is a Prop: a JSON literal, or { expr }. The generator emits
-//     the literal as an Istalang literal, or pastes the expression. One code path for both.
+//     the literal as an Ista literal, or pastes the expression. One code path for both.
 //   - Every expression's type follows from where it sits (a label is a string, `when` a bool, a
 //     default the field's type), so the generator never infers a type. Options are the one place
 //     an expression yields rows of an unknown type; `value` and `label` map each row right there.
-//   - Types of data, of `data` in expressions, and of the output are generated Istalang types.
+//   - Types of data, of `data` in expressions, and of the output are generated Ista types.
 //     This file types only the JSON: which nodes, widgets and props fit together.
 //   - Everything an expression calls returns at once: sources are functions the host
 //     implements, so nothing waits and no node says how to.
@@ -19,7 +19,7 @@
 
 // ═══════════ Expressions and props ═══════════
 
-/** An Istalang expression. In scope where it sits:
+/** An Ista expression. In scope where it sits:
  *    data    the form's values, by path; each is none while unanswered or hidden
  *    ctx     ctx.params, ctx.user, and the variables the node's widget provides (ctx.search)
  *    the variables bound by enclosing repeats and variants (`as`)
@@ -31,11 +31,11 @@ type Expr = string;
 /** A literal, or an expression. */
 type Prop<T> = T | { expr: Expr };
 
-/** Text with ${…} Istalang interpolations. Becomes an Istalang template, and its literal text is
+/** Text with ${…} Ista interpolations. Becomes an Ista template, and its literal text is
  *  the localization key. \${ is a literal "${". */
 type Template = string;
 
-/** A name: a camelCase identifier. Becomes an Istalang name. */
+/** A name: a camelCase identifier. Becomes an Ista name. */
 type Ident = `${Letter}${string}`;
 type Letter =
   | 'a'
@@ -153,7 +153,7 @@ interface RowOptions {
   resolve: Expr;
 }
 /** Row options of a field storing the picked row (store "snapshot"): the field holds the row
- *  itself, of `rowType`, an Istalang type name, and `value` only identifies it. */
+ *  itself, of `rowType`, an Ista type name, and `value` only identifies it. */
 interface SnapshotOptions extends RowOptions {
   rowType: string;
 }
@@ -163,7 +163,7 @@ type Options<T extends FieldType> = T extends OptionableType
 
 // ═══════════ Widgets ═══════════
 // The registry is declared by the platform and extended over time. The generator turns it into
-// Istalang enums, one per node kind (FieldWidget, RepeatWidget, VariantWidget, LayoutWidget),
+// Ista enums, one per node kind (FieldWidget, RepeatWidget, VariantWidget, LayoutWidget),
 // one variant per widget, its ui props as the variant's fields; childUi becomes ParentUi.
 
 type OptionsPolicy = 'none' | 'required';
@@ -474,7 +474,7 @@ interface Children<P, ChildUi> {
 // ═══════════ Form document ═══════════
 
 /** A declared type: a field type (with constraints), a literal set, an array, an object,
- *  or any Istalang type by name ({ ista: "geo.Country" }). */
+ *  or any Ista type by name ({ ista: "geo.Country" }). */
 type TypeDecl =
   | FieldType
   | { [T in FieldType]: { type: T } & Constraints<T> }[FieldType]

@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
-import { formatText } from 'istalang/formatter';
+import { formatText } from 'ista/formatter';
 
 /** The root of the package the program runs in: the nearest folder at or above this one with a manifest. */
 function packageRoot(from: string = process.cwd()): string {

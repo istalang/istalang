@@ -2,7 +2,7 @@
 description: proposal 25A of docs/proposals (25B, visible copies, is the alternative) — explicit copies over unique ownership, replacing copy-on-write, built from five principles: owned roots move along visible paths, borrows judged by place-path overlap, one binding time, shared reaches borrowed only while closed code runs, and non-escaping functions as a `Send` class; with `let` parameters, written projections (`-> borrow T`), `clone` as the only deep copy, `for`/`for let`, capture cells and frozen captures; read before changing value semantics, parameters, closures' captures, references, transients or how values are copied
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-13
 last_updated: 2026-12-13
 tags: [proposal, language, values, ownership, borrowing, copy]

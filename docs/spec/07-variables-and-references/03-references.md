@@ -2,7 +2,7 @@
 description: & parameters: what can be referenced, places and lends (elements and shared values changed where they are), overlap, the order arguments and lends run in, no stored or dangling references; read before changing references
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-13
 tags: [language, spec]

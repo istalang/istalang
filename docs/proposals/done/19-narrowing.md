@@ -2,7 +2,7 @@
 description: proposal 19 of docs/proposals, narrowing — `x is not P`, a name read with the type a test leaves it (in the test's branch, after an early exit, through `not`, `and` and `or`), variant facts, and `??`, `?.` and `x?` on a non-optional as warnings; split out of proposal 6 — read before specifying or implementing narrowing, `is not` or what a test teaches a name
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-26
 last_updated: 2026-11-26
 tags: [proposal, language, patterns, flow, narrowing]

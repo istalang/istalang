@@ -2,7 +2,7 @@
  * What std natives return of a declared type (`NativeContext.resultType`): a struct, or a value of
  * an extern type, the latter also as the items of the array an extern declares, one that may be
  * missing giving none. Natives speak primitives (ir-first design, decision 8): an optional, a
- * `Result` or any other enum is built by the Istalang wrapping the native. Each is built through the
+ * `Result` or any other enum is built by the Ista wrapping the native. Each is built through the
  * declared type's entry (definition/values/declared-values.ts), so the layout a Definition gives a
  * type decides where each field sits, never the native.
  */

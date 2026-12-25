@@ -2,7 +2,7 @@
 description: P6 language rules, post-P21 baseline and observable changes in calls, numeric literals, ranges, modules, fields and lifetimes. Read when checking a P6 language rule or migrating older code.
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-24
 last_updated: 2026-11-24
 tags: [proposal, language, patterns, annotations, stdlib, literals, lifetimes]
@@ -227,7 +227,7 @@ Implemented in §4.3, with branch and pattern reachability following §§11.1–
 
 ### 22. `none` prints as `none`
 
-Under §3.1 and §8.4, `none.toString()` is `"none"`, following its Istalang source spelling as `true` and `false` do, so a `T?` is `Stringable` when `T` is: `${x}` with `x: Int?` gives the number or the text `none`, where the baseline reported 5060. This changes a type as well as its printed value. Once `None` meets `Stringable`, P21’s inclusion rule collapses `any(Stringable) | None` to `any(Stringable)`. Optional operations must still recognize a boxed `none` (§10.4).
+Under §3.1 and §8.4, `none.toString()` is `"none"`, following its Ista source spelling as `true` and `false` do, so a `T?` is `Stringable` when `T` is: `${x}` with `x: Int?` gives the number or the text `none`, where the baseline reported 5060. This changes a type as well as its printed value. Once `None` meets `Stringable`, P21’s inclusion rule collapses `any(Stringable) | None` to `any(Stringable)`. Optional operations must still recognize a boxed `none` (§10.4).
 
 ### 23. Regular expression literals
 

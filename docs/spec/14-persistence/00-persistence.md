@@ -2,7 +2,7 @@
 description: await as the commit point, atomic segments, determinism, reachability, non-transactional externs, delegate jobs, versioning; read before changing what commits or when
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-23
 tags: [language, spec]

@@ -1,6 +1,6 @@
-# Istalang toolchain
+# Ista toolchain
 
-Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 
@@ -14,7 +14,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
 - `npm run citations`: `tsm mentions --stale docs/reuse`, failing on a citation whose path or symbol no longer exists; verify runs it.
 - `npm run skill-std`: writes the skill's `references/std.md` from the std's docstrings; run it after changing one.
-- `npm run skill-bench -- verify | run | report`: how well models write Istalang taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; no test checks its tasks, so `verify` them after a language change and before a run whose results you quote. DeepSeek costs money, up to the cap it holds itself to.
+- `npm run skill-bench -- verify | run | report`: how well models write Ista taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; no test checks its tasks, so `verify` them after a language change and before a run whose results you quote. DeepSeek costs money, up to the cap it holds itself to.
 
 ## Where to look
 
@@ -23,7 +23,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
-- `skills/ista/`: the skill teaching agents Istalang, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
+- `skills/ista/`: the skill teaching agents Ista, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: VS Code highlighting for `.ista`, installed with *Developer: Install Extension from Location…*. `test/vscode-grammar.test.ts` holds its reserved words to the scanner's.
 
 ## Principles
@@ -59,16 +59,16 @@ Top-level folders are toolchain features. Their layers and contracts are in `doc
 - `stdlib/`: the std modules, one folder each (`<name>/<name>.ista` beside its `natives.ts`, keyed as lowering keys the externs), each listed once in `std-sources.ts`, which the loader reads; `std-modules.ts` attaches each module's natives, and the natives table derives from it.
 - `definition/`: the compiled program, the contract between lowering and the runtime (`docs/arch/definition.md`). Like `compiler/syntax/`, its modules are imported directly. Every persisted format goes through `formats/format.ts` and `formats/codec.ts`.
 - `codegen/`: a Definition as one JavaScript ES module (`emit.ts`), the only backend (`docs/arch/codegen.md`); `calling-convention.ts` decides which entries are written over a frame record.
-- `hosting/`: the `istalang/host` entry (`host.ts`): a host's loop around the runtime, which activates instances in turns (`turns.ts`) and wakes them (`wakes.ts`), with no Node built-in, so a browser runs it too.
-- `live/`: the `istalang/live` entry (`program.ts`): a built program's module, started by key on the std's natives through `runtime/program.ts`, with no Node built-in, so it bundles for a browser.
+- `hosting/`: the `ista/host` entry (`host.ts`): a host's loop around the runtime, which activates instances in turns (`turns.ts`) and wakes them (`wakes.ts`), with no Node built-in, so a browser runs it too.
+- `live/`: the `ista/live` entry (`program.ts`): a built program's module, started by key on the std's natives through `runtime/program.ts`, with no Node built-in, so it bundles for a browser.
 - `runtime/`: the run (`docs/arch/runtime.md`). `run/` one Run per instance over compiled code, `host/` the host runtime (`index.ts`: deploy, inspect, retry, terminate; `entries/`: each host call in a world of its own, a start, an activation of one instance, a retry; `programs/`: the programs instances run in, and a snapshot read in another than wrote it; `durable-world.ts`: segments; `instances/`: resident instances, their commits and the persisted snapshot format, `snapshot/`; `live-runs/`: the live runs and the runtimes live code opens; `boundary/`: host externs and what crosses to the host, `docs/arch/boundary.md`), `natives/` and `store.ts` its seams, `program.ts` a live start over a store of its own.
 - `project/`: a project on disk, for every app: `project.ts` finds sources and picks the loaders and roles, `file-loader.ts` loads project files by import path, `project-files.ts` is the files seam, with `DiskReadings` keeping what was read while the disk holds it.
-- `formatter/`: a syntax tree to its canonical text; `format.ts` is its entry and the `istalang/formatter` API, with one printer table per family of constructs and comments placed on nodes (`comments/comment-placement.ts`).
+- `formatter/`: a syntax tree to its canonical text; `format.ts` is its entry and the `ista/formatter` API, with one printer table per family of constructs and comments placed on nodes (`comments/comment-placement.ts`).
 - `editor/`: editor support, from features to protocol to client.
   - `language-service/`: what an editor asks of a project, with no protocol and no I/O: the workspace (open texts and the program they make, `workspace.ts`), one module or folder per feature, and what features read of a module at a spot (`reading/`).
   - `lsp/`: the language server over vscode-languageserver; `server.ts` composes it, `providers/` holds one provider per request (the navigation ones in `providers/navigation/`, the outline ones in `providers/outline/`, the ones that edit text, quick fixes and formatting, in `providers/edits/`), and `ista lsp` runs it.
   - `vscode-client/`: the VS Code extension's client of `ista lsp`: `extension.ts` activates it and serves the `std:` documents, `server-command.ts` picks the `ista lsp` process a workspace runs. It imports of the server only `editor/lsp/client-protocol.ts`.
-- `documentation/`: Istalang code in documentation (`istalang/documentation`): a document's examples read and really checked, code highlighted as an editor shows it, a module described from its own source. `test/documents.ts` lists the documents it checks.
+- `documentation/`: Ista code in documentation (`ista/documentation`): a document's examples read and really checked, code highlighted as an editor shows it, a module described from its own source. `test/documents.ts` lists the documents it checks.
 - `cli/`: the `ista` app. `cli.ts` is its composition root, `compile-entry.ts` compiles the program `run` and `build` take, `hosts/` loads and binds the host modules a program runs with, `report.ts` renders diagnostics, and `commands/` holds one module per subcommand.
 
 Use a phase or feature folder only through its entry module. Upward imports and import cycles fail lint. Layers are an allow-list in `dependency-layers.mjs`, which `.dependency-cruiser.mjs` builds its rules from: a new folder can import nothing until you list it there.

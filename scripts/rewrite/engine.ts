@@ -1,5 +1,5 @@
 /**
- * The rewriter's engine: a pass run over each Istalang source a file holds, its rewrites made in
+ * The rewriter's engine: a pass run over each Ista source a file holds, its rewrites made in
  * the file wherever the file can spell them, and reported wherever it can't. It reads and writes
  * nothing itself, so every kind of file goes through the same steps.
  *

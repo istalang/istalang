@@ -2,7 +2,7 @@
 description: well-known declarations, static/qualified/extern names, module loading, binder entities and compiler entry points — read before resolving names
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-13
 last_updated: 2026-12-25
 tags: [reuse, language, modules, program, binder, names]

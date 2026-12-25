@@ -16,7 +16,7 @@ const functionName = '#aedfe1';
 const surface = '#0f1419';
 
 export const docsTheme: ExpressiveCodeThemeInput = {
-  name: 'istalang-dark',
+  name: 'ista-dark',
   type: 'dark',
   colors: { 'editor.background': surface, 'editor.foreground': text },
   settings: [

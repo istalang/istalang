@@ -2,7 +2,7 @@
 description: every expression's static type, the implicit conversions (the only ones), the built-in type table; read before adding a type or a conversion
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-28
 tags: [language, spec]

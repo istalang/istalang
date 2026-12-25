@@ -32,7 +32,7 @@
         "FormBuilder/src/forms/*/*-demo.host.mjs",
         "orm/library/host/{environment,files}.ts"
       ],
-      // `buffer` and `util` are the browser ports `istalang/live` needs, which vite.config.ts
+      // `buffer` and `util` are the browser ports `ista/live` needs, which vite.config.ts
       // aliases by name: no module imports them.
       "ignoreDependencies": ["buffer", "util"]
     }

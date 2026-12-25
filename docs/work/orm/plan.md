@@ -8,7 +8,7 @@ tags: [plan, orm]
 
 # orm
 
-A typed ORM in Istalang under `examples/orm`, its conditions written with Ista's own operators. Final
+A typed ORM in Ista under `examples/orm`, its conditions written with Ista's own operators. Final
 state: [design.md](design.md). What was tried: [research/](research/). Embedded languages are a
 [draft](drafts/macros/plan.md), not part of this plan.
 
@@ -167,7 +167,7 @@ migrations are made by it.
   - on both databases, `check` finds a column, an index, a key, a type and an optional changed by hand, and nothing on one only migrated;
   - `--baseline` takes a database made by other means with the same shapes, warning of collation and `strict`, and refuses any other;
   - `generate --check` passes on the library's own tables and its `orm/…` migrations;
-  - no TypeScript of P5 does more than read, write or list files, and lay out an `.ista` one with `istalang/formatter`.
+  - no TypeScript of P5 does more than read, write or list files, and lay out an `.ista` one with `ista/formatter`.
 
 ## Risks
 

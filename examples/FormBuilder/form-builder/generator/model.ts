@@ -1,7 +1,7 @@
 // The model: one node per path, collected from the form's nodes before anything is emitted.
 
 import type { ReadNode, ValidatedDef, ValidatedForm } from './document.ts';
-import { camel, FIELD_TYPES, isExpr, lit, litFloat, pascal } from './istalang-text.ts';
+import { camel, FIELD_TYPES, isExpr, lit, litFloat, pascal } from './ista-text.ts';
 
 export type MNode =
   | {

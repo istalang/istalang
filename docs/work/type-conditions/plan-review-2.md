@@ -2,7 +2,7 @@
 description: second cold review of the type-conditions plan (plan.md, phases.md, contract.md at 4377ab5cb) against proposal 22 and the code — verdict, ranked findings, a concrete condition model and contract to replace the indicative one, the Never-meets-a-shape recommendation, root causes; read before amending contract.md or forking a phase
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [type-conditions, plan, review, contract, proposal-22]

@@ -123,7 +123,7 @@ function packageOf(base: Base): Files {
   return filesIn(baseFolder(base));
 }
 
-/** The Istalang files under `folder`, by their path in it; none where there is no such folder. */
+/** The Ista files under `folder`, by their path in it; none where there is no such folder. */
 function filesIn(folder: string): Files {
   return new Map(
     globSync('**/*.ista', { cwd: folder })

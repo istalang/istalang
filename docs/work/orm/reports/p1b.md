@@ -3,7 +3,7 @@ status: done
 ---
 PHASE p1b — done
 
-SHIPPED: `ista run x -- args` gives `main(args: Array<String>)` its texts. `programs` maps names to `Program{main, hosts}`; `ista run` loads the listed modules only, after the program compiled, or `--host` in their place. A linked package's host module is read by the keys that package spells, symlinks followed; `istalang/externs` (`mountedExterns`) gives a `createRuntime` host the same, by an interface's `packages`. Errors at their place in the manifest: 6027 no file, 6028 not linked, 6029 linked from Git, 6030 two hosts of one extern (known only to `ista run`), 6031 a file of a nested package.
+SHIPPED: `ista run x -- args` gives `main(args: Array<String>)` its texts. `programs` maps names to `Program{main, hosts}`; `ista run` loads the listed modules only, after the program compiled, or `--host` in their place. A linked package's host module is read by the keys that package spells, symlinks followed; `ista/externs` (`mountedExterns`) gives a `createRuntime` host the same, by an interface's `packages`. Errors at their place in the manifest: 6027 no file, 6028 not linked, 6029 linked from Git, 6030 two hosts of one extern (known only to `ista run`), 6031 a file of a nested package.
 
 DEVIATED: extern keys now put a function in a union, and an `any` in a meet, in parentheses, so a key reads back to one type (hana approved).
 

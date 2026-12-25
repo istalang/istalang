@@ -2,7 +2,7 @@
 description: proposal 14 of docs/proposals, inert function types — `inert fn`, a third sendability whose values capture only values that reach no disposable, and the derived `Inert` trait naming such types, so callbacks kept in handles (observers, computeds) pass §7's cycle rule; rules, inference, lifetimes, what it takes, spec edits and the decisions; read before designing or implementing it, or a library that stores closures in shared structs
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-14
 last_updated: 2026-11-14
 tags: [proposal, language, functions, closures, lifetimes, sendable, computed, f33]

@@ -2,7 +2,7 @@
 description: proposal 30 of docs/proposals, a draft with open questions — `where` on an `implements` clause (proposal 29), asserting a generic type's conformance under conditions its type parameters don't declare (`Box<T>` sendable where `T` is); read before designing conditional conformance or extending proposal 29's clause
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-17
 last_updated: 2026-12-17
 tags: [proposal, language, traits, generics, draft]

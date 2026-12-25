@@ -2,7 +2,7 @@
 description: the host boundary (spec §17.2, §17.4) — JSON codecs as traits and derived codecs, stable identity of what a host gets, host externs and their futures, start entries, extern constants, the host API and the package's exports; read before changing externs, json, Stringable/Parsable, annotations, or how values reach a host
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-17
 last_updated: 2026-12-21
 tags: [boundary, json, externs, host, runtime, lowering]
@@ -131,7 +131,7 @@ its instance is numbered by, so its native sees only JSON:
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
   its arguments spread, then the call (`HostCall`), which a host needing no resolver leaves off,
-  so a runtime's externs, an `istalang/live` start's and an `ista run --host` module's
+  so a runtime's externs, an `ista/live` start's and an `ista run --host` module's
   (`cli/hosts/host-module.ts`) are the same objects, never adapted. The call comes after the
   arguments, so a host function with an optional or rest last parameter receives it there, and a
   wrapper of externs passes it on last (`callHostExtern`). Rejected: the arguments as one array
@@ -160,7 +160,7 @@ its instance is numbered by, so its native sees only JSON:
 
 A package's host module keys its externs as the package sees itself (`/pkg/db.open(/lib/pool/pool.Pool)`),
 whatever its root mounts it at, and a program holds them by the root's canonical paths.
-`mountedExterns` (`runtime/host/boundary/mounted-externs.ts`, `istalang/externs`) gives the first by
+`mountedExterns` (`runtime/host/boundary/mounted-externs.ts`, `ista/externs`) gives the first by
 the second, for `ista run` and for any host:
 
 - **The key is read into its types and written again** (`definition/keys/key-reading.ts`), never
@@ -289,11 +289,11 @@ side program writing the leaves stands.
 
 ## Packages
 
-`istalang/runtime` (the host API), `istalang/stdlib` (the std natives), `istalang/live` (a built
+`ista/runtime` (the host API), `ista/stdlib` (the std natives), `ista/live` (a built
 program's start, over the std's natives, with no Node built-in so it bundles for a browser),
-`istalang/store` (the instance store seam and a store in memory), `istalang/clock` (real time and a manual clock),
-`istalang/documentation` (examples checked, code highlighted and modules described, for a site or a skill)
-`istalang/failure-messages` (what a run's typed failure says, for a host showing it)
-and `istalang/formatter` are subpath exports, each a tsdown entry. Their declarations come from TypeScript itself (`tsconfig.declarations.json`):
+`ista/store` (the instance store seam and a store in memory), `ista/clock` (real time and a manual clock),
+`ista/documentation` (examples checked, code highlighted and modules described, for a site or a skill)
+`ista/failure-messages` (what a run's typed failure says, for a host showing it)
+and `ista/formatter` are subpath exports, each a tsdown entry. Their declarations come from TypeScript itself (`tsconfig.declarations.json`):
 tsdown's declaration plugin needs TypeScript's JS API, which TypeScript 7 lacks, or isolated
 declarations, which the definition layer's schemas aren't.

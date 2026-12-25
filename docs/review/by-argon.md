@@ -2,7 +2,7 @@
 description: architectural review of generalization opportunities, type-hardcoded rules, spec generalizations, language pitfalls, plugin modularity, cross-module extractions, and prioritized refactoring plan — read before refactoring compiler or runtime internals
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-10-26
 last_updated: 2026-10-26
 tags: [review, architecture, refactoring, debt]
@@ -114,9 +114,9 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 
 ## 4. Pitfalls Solved vs. Pitfalls Remaining Compared to Other Languages
 
-### Pitfalls of Other Languages Solved by Istalang
+### Pitfalls of Other Languages Solved by Ista
 
-| Pitfall in Other Languages | How Istalang Solves It |
+| Pitfall in Other Languages | How Ista Solves It |
 | --- | --- |
 | **Replay non-determinism** (Temporal in Go/TS/Python: replay breaks on wall clock, RNG, map order, or mutated globals) | **Snapshot VM (`src/runtime/`)**: Call frames are data persisted at every `await`; `now()` is pinned to segment start; `extern` constants are pinned in the snapshot on first read; maps keep deterministic insertion order. |
 | **Hidden aliasing & mutation at a distance** (JS, Python, Go, Java) | **Value semantics + explicit `&` and `Shared<T>`**: Structs, arrays, maps, and tuples are deeply immutable values copied on assignment/call; parameters are `const`; mutating a caller’s variable requires `&` or `Shared<T>` (`x$`). |
@@ -126,7 +126,7 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 | **JSON precision loss & `NaN`/`Infinity` traps** (JS `Number` 53-bit truncation) | **`bigint` integers + canonical `lossless-json` (`src/definition/formats/codec.ts`)**: Arbitrary-precision `int` end-to-end, sorted object keys, and compiled per-type JSON codecs (`src/compiler/lowering/synthesized/boundary/`). |
 | **Post-monomorphization template errors vs. trait-object serialization** (C++ templates, Rust `dyn Trait`) | **Checked-once generics + monomorphized witnesses (`src/compiler/checker/types/traits/`, `src/compiler/lowering/tables/instances/index.ts`)**: Generic bodies are type-checked once against trait constraints, and witnesses are resolved statically and monomorphized so snapshots never store vtables. |
 
-### Pitfalls Istalang Currently Has Compared to Other Languages
+### Pitfalls Ista Currently Has Compared to Other Languages
 
 1. **Coherence hazard in structural trait conformance (`src/compiler/checker/types/traits/conformance.ts`):**
    - Because traits have no `impl` blocks and witnesses are resolved at each call site from in-scope functions + ADL, the same type `T` can satisfy a trait with two different functions in two different modules. Lowering keeps them sound by including `witnessesKey` in `instanceKey` (`src/compiler/lowering/tables/instances/instance-keys.ts`), but behavior depends on call-site scope.

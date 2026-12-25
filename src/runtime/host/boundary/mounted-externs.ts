@@ -1,5 +1,5 @@
 /**
- * A linked package's externs, bound by that package's own host module (`istalang/externs`): the
+ * A linked package's externs, bound by that package's own host module (`ista/externs`): the
  * module keys them as its package sees them, `/pkg/sessions.open(/lib/pool/pool.Pool)`, whatever
  * mount a root links the package at, and a program holds them as its root does,
  * `/lib/orm/sessions.open(/lib/orm:/lib/pool/pool.Pool)`. One module so serves every root, and

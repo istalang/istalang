@@ -2,7 +2,7 @@
 description: ?., ?->, ?? and !, and optional chains; read before changing optional operators
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-12-17
 tags: [language, spec]

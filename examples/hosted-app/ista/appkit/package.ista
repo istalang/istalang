@@ -1,7 +1,7 @@
 from '/std/package' import Package, Source
 
 const package = Package:
-  name: "github.com/istalang/istalang/examples/hosted-app/appkit"
+  name: "github.com/istalang/ista/examples/hosted-app/appkit"
   version: "0.1.0"
   ista: "^0.1"
   license: "UNLICENSED"

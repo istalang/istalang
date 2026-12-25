@@ -12,7 +12,7 @@ import { env } from 'node:process';
 import { benchRoot, type Files } from './tasks.ts';
 
 export interface Setup {
-  /** Istalang as taught; empty for none. */
+  /** Ista as taught; empty for none. */
   readonly text: string;
   /** What `READ` gives, by the name a model asks for. */
   readonly references: Files;

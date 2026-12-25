@@ -1,5 +1,5 @@
 # order.ista — hand-written logic, called from the form's expressions. Edited by people.
-# Istalang.
+# Ista.
 
 fn isBlocked(country: String?) -> Bool:
   country == "kp" or country == "ir"

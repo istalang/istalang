@@ -2,7 +2,7 @@
 description: proposal 29 of docs/proposals — an `implements` clause on struct and enum heads asserting, checked where the type is declared, that it meets traits or shapes; `extends` on trait and shape heads as sugar for `&`; the prelude's `todo()` and `@BlocksRelease` failing a release build; the editor's fix declaring missing members; read before changing trait conformance checks, trait or shape heads, `@Warn`, release builds or the stub quick fix
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-17
 last_updated: 2026-12-17
 tags: [proposal, language, traits, shapes, editor]

@@ -2,7 +2,7 @@
 description: type aliases, recursive (equi-recursive) aliases and type match; read before changing aliases or computed types
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-21
 last_updated: 2026-12-21
 tags: [language, spec]

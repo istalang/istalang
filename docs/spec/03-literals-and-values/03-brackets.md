@@ -2,7 +2,7 @@
 description: what each kind of bracket means, map literals for other types, how collection literals take their item types; read before changing bracket parsing or collection literal typing
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-11-21
 tags: [language, spec]

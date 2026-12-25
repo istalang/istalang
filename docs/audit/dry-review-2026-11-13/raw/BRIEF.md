@@ -1,6 +1,6 @@
 # DRY research brief (shared by every area agent)
 
-Repo: /Users/arash/Projects/istalang (Istalang compiler/runtime/toolchain, TypeScript). Read `AGENTS.md` and
+Repo: /Users/arash/Projects/istalang (Ista compiler/runtime/toolchain, TypeScript). Read `AGENTS.md` and
 `docs/arch/architecture.md` first, then the `docs/reuse/*.md` files relevant to your area (they index the reusable
 units that already exist; anything you find that re-implements one of them is a finding).
 
@@ -40,7 +40,7 @@ Look for:
 4. **Feature reduction**: a language feature implemented with its own machinery although it could be reduced to
    (desugared into) another existing feature (the project's principle: e.g. Optional is a union with None, unions
    are laid out as enums). Flag any place where two features have parallel implementations.
-5. **Belongs in .ista**: TS natives/builtins/compiler special-cases that could be written in Istalang itself (std
+5. **Belongs in .ista**: TS natives/builtins/compiler special-cases that could be written in Ista itself (std
    `.ista` modules) on top of existing features.
 6. **Double standards**: different designs for the same problem in different places.
 Each finding: `### [high|med|low] title` then `- where:` file:line(s), `- evidence:` the concrete code facts

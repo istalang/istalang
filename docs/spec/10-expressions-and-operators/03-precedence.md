@@ -2,7 +2,7 @@
 description: the operator precedence table and associativity; read before changing the expression parser
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-11-27
 tags: [language, spec]

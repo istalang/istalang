@@ -1,5 +1,5 @@
 ---
-description: Istalang features the hosted-app example would improve with, noted as the example meets them; read before proposing a language or toolchain feature for hosted apps, and append each new need found while building the example
+description: Ista features the hosted-app example would improve with, noted as the example meets them; read before proposing a language or toolchain feature for hosted apps, and append each new need found while building the example
 owner: tech-lead
 status: active
 applies_to: examples/hosted-app
@@ -7,7 +7,7 @@ last_updated: 2026-12-21
 tags: [hosted-apps, wishlist]
 ---
 
-# Istalang wishlist from hosted-app
+# Ista wishlist from hosted-app
 
 Not planned work: each entry is a feature the example would use, with why.
 
@@ -21,7 +21,7 @@ The query function is captured by query(...), so the browser bundle sees that it
 
 ## A host runtime without the emitter
 
-A tab deploys only built programs, which bring their code, yet importing `istalang/runtime` ships
+A tab deploys only built programs, which bring their code, yet importing `ista/runtime` ships
 codegen's emitter to the browser too, since the same runtime deploys Definitions, compiled in-process
 (src/live/browser-bundle.test.ts). A host runtime taking how it compiles a Definition as a seam, or
 an entry deploying built programs only, would keep the emitter out of a tab's bundle.

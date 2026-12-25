@@ -2,7 +2,7 @@
 description: review of type-conditions debt fork d3 (Q200, Q199, Q211, B255) — read before fixing d3 or merging it
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [review, type-conditions, debt]

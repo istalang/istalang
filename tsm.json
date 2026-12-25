@@ -74,7 +74,7 @@
       "src/definition/analysis/host-externs.ts",
       // An extern key's text read back: the inverse of extern-key.ts, whose spelling it follows.
       "src/definition/keys/key-reading.ts",
-      // `istalang/externs`: a host's own binding of a linked package's externs, as `ista run` binds.
+      // `ista/externs`: a host's own binding of a linked package's externs, as `ista run` binds.
       "src/runtime/host/boundary/mounted-externs.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
@@ -238,7 +238,7 @@
       // The runner of a build's side programs, for every app that compiles one: documentation, and the
       // CLI through the import its actions make (compile-entry.ts), which the scan doesn't count.
       "src/runtime/host/side-program.ts",
-      // The host runtime's entry, the package's `istalang/runtime`: for whichever host runs programs,
+      // The host runtime's entry, the package's `ista/runtime`: for whichever host runs programs,
       // the package's own loop (hosting/) and `ista run`, whose import its action makes (cli.ts),
       // which the scan doesn't count.
       "src/runtime/host/index.ts",

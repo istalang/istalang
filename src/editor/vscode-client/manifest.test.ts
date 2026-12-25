@@ -1,6 +1,6 @@
 /**
  * The extension's manifest (.vscode/extensions/ista/package.json) makes the extension the formatter
- * of Istalang documents: the server formats (lsp/providers/edits/formatting.ts), but VS Code picks
+ * of Ista documents: the server formats (lsp/providers/edits/formatting.ts), but VS Code picks
  * a formatter by extension id, so the manifest names its own id as the language's default.
  */
 
@@ -12,7 +12,7 @@ const manifest = JSON.parse(
 );
 
 describe('the extension manifest', () => {
-  it('names the extension itself as the default formatter of Istalang documents', () => {
+  it('names the extension itself as the default formatter of Ista documents', () => {
     const id = `${manifest.publisher}.${manifest.name}`;
     expect(manifest.contributes.configurationDefaults['[ista]']['editor.defaultFormatter']).toBe(
       id,

@@ -105,7 +105,7 @@ function toldOf(instance: string, end: InstanceEnd): InvocationEnd {
 
 /**
  * How an instance or a call into it ended, as a wait on it is told (§17.1): what it gave alone, or none
- * with its panic's message and trace, which the std's Istalang makes the `Result` code reads.
+ * with its panic's message and trace, which the std's Ista makes the `Result` code reads.
  */
 export function instanceEnding(end: ContextCallEnd | InstanceEnd): Value {
   const tuple = (outcome: readonly Value[], message: string, trace: string): Value =>

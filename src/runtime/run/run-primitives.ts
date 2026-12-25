@@ -1,6 +1,6 @@
 /**
  * The run's own primitives (ir-first design, decision 6): what the prelude's futures, resolvers and
- * waits, written in Istalang, stand on, given to its natives as a capability
+ * waits, written in Ista, stand on, given to its natives as a capability
  * (runtime/natives/run-primitives.ts `WithRun`). Every backend implements these; the std's
  * other natives reach the run only through the other capabilities they are given (capabilities.ts).
  *

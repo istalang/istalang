@@ -1,5 +1,5 @@
 /**
- * A host's loop, `istalang/host` (§17.3): what every host of built programs does around the
+ * A host's loop, `ista/host` (§17.3): what every host of built programs does around the
  * runtime, which runs one instance when asked and nothing in between. It activates instances one
  * at a time each, wakes each when its timer is due or an instance it awaits has ended, and tells
  * of the ones only an operator moves on.

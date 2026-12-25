@@ -2,7 +2,7 @@
 description: trailing lambdas — the block form g { … } and its `it`, the declared form g fn(x): …, the short form g f(args) (one call, all of it later), which parameter a trailing lambda fills, and how a `{` after a name is parsed; read before changing trailing lambdas, their short form, callable structs or their syntax
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-25
 last_updated: 2026-12-25
 tags: [language, spec]

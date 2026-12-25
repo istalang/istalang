@@ -2,7 +2,7 @@
 description: type conditions, the one home for constraining a type — the three kinds (struct type, shape, trait) and their conversion, the relations extends/within/in/exactly, the bare form, joining with & | and or, `_`, spellings, implication, what a body knows, union conditions; read before changing conditions, bounds, conformance or type match cases
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-17
 tags: [language, spec, conditions]

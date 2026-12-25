@@ -2,7 +2,7 @@
 description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class with lazy counts, released at last use or, when its type may reach a disposable, at block end; one holder invariant over nodes, `clone` as an O(1) share marking each extra holder; two written parameter words, `mut` and `esc`; every other fact one inferred per-function summary over four named relations, with lambda summaries substituted at each call, computed over the whole program; `confined` as the written claim of "no ambient writes"; `&` one reference to a place, lends holding their containers; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-12
 last_updated: 2026-12-12
 tags: [proposal, language, values, copy-on-write, clone, references, lifetimes, parameters]

@@ -2,7 +2,7 @@
 description: cold language-design review of proposal 22 (type conditions), fifth round on the revision at 13f59e9fd — status of each fourth-round finding, new findings ranked by severity, root causes; read before revising proposal 22 again or planning its implementation
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, language]

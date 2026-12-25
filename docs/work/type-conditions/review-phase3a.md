@@ -2,7 +2,7 @@
 description: cold phase review of type-conditions phase 3a (type match cases as conditions, judged by a first `meets`), diff d715d895c..3ec9c8a11; read before fixing 3a or starting 3b
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-04
 last_updated: 2026-12-04
 tags: [type-conditions, review, phase-3a]

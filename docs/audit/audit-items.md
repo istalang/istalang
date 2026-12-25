@@ -2,7 +2,7 @@
 description: full-codebase generality, modularity, DRY, and architecture audit (post-M5 and language-features @ cf4a7d8) — read before refactoring or starting M6–M8
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-10-28
 last_updated: 2026-10-28
 tags: [review, audit, architecture, refactoring, generality, dry]

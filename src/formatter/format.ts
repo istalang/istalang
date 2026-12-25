@@ -1,6 +1,6 @@
 /**
  * The formatter's entry (formatter.md): a syntax tree to its canonical text, and the public API
- * `istalang/formatter` over text.
+ * `ista/formatter` over text.
  *
  * The style has no options (2-space indent, width 100, and 66 for a line holding a compressed
  * form, layout/compact.ts); only code shown for reading, as a hover's, is printed narrower

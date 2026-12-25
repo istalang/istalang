@@ -9,7 +9,7 @@ tags: [orm, sql, durable, examples]
 # orm: design
 
 
-A typed ORM written in Istalang, for durable workflows, over SQLite and Postgres. It lives in
+A typed ORM written in Ista, for durable workflows, over SQLite and Postgres. It lives in
 `examples/orm` for now (D1), so nothing in the toolchain or another example depends on it.
 What today's language does and refuses, with the prototypes: `research/language-probes.md`; the
 operators' prototype: `research/operators.md`; the signatures below, compiled: `research/contracts.ista.txt`.
@@ -19,7 +19,7 @@ operators' prototype: `research/operators.md`; the signatures below, compiled: `
 ```
 examples/orm/
   README.md
-  library/        the Istalang package `/lib/orm`
+  library/        the Ista package `/lib/orm`
     schema/       annotations, column types, tableOf, Schema
     sql/          SQL fragments, dialects, rendering, `DbError`
     expressions/  Expr, expr, its operators, aggregates, the escape hatch
@@ -352,7 +352,7 @@ write a module, print a line. Nothing reads a file: `all.ista` is written anew f
 
 - **`generate [--name x]`** opens no database, nor reads the extern `db`. It compares the state after every migration with the
   schema and writes the next file and `all.ista`. Ista writes the source in any layout, and `files.ts` lays it out with the
-  toolchain's `istalang/formatter`, whose rules nothing else copies. With nothing to change it writes nothing.
+  toolchain's `ista/formatter`, whose rules nothing else copies. With nothing to change it writes nothing.
   - **Nothing is guessed.** Names are all it compares, so a table or column gone while another is new may be a rename. It refuses,
     naming them, until each is said: `--rename users.team_id=squad_id`, `--rename users=people`, or `--drop users.team_id`. Anything
     dropped needs its `--drop`, so losing data is asked where the file is made and reviewed, not where it is applied.
@@ -458,9 +458,9 @@ programs:
   no bare path beside it.
 - **A host module** is a file of the root package or of one it links by `Source.Path`, named by its path as an import names
   one, with its extension. One of a `Source.Git` package is an error saying so: vendoring takes, hashes and trusts only
-  Istalang source (§13.2), and JavaScript there needs a design of its own. It keys its externs as its own package sees them (`/pkg/running/externs.execute(…)`), and `ista run`
+  Ista source (§13.2), and JavaScript there needs a design of its own. It keys its externs as its own package sees them (`/pkg/running/externs.execute(…)`), and `ista run`
   finds each extern by its key as that package spells it, parameter types of its own links included, not by adding a prefix. Two modules implementing one extern are an error.
-- **Finding an extern's key** is a unit of the host's side, not of the command, exported as `istalang/runtime` is, so a real host
+- **Finding an extern's key** is a unit of the host's side, not of the command, exported as `ista/runtime` is, so a real host
   implements a linked package's externs with that package's own module too.
 - **Only what is listed is loaded,** and only by `ista run`: linking a package runs none of its JavaScript. A program that
   reaches an extern none of its hosts implements doesn't start, and the error names the extern. This bounds what the

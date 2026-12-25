@@ -2,7 +2,7 @@
 description: traits, structural conformance, coherence, unions meeting traits, getter requirements, witnesses fitting as function values, associated types and static functions, calls through a requirement; read before changing traits
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-25
 tags: [language, spec]

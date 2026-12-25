@@ -2,7 +2,7 @@
 description: the runtime rewritten in Rust or C, still interpreting the Definition — what it gains (no Node, a static binary, embedding), the use cases it enables, what porting the runtime and the std natives takes, and the changes our code and spec need first; read before targeting edge devices, mobile, embedding or no-Node deployment
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-06
 last_updated: 2026-12-06
 tags: [runtime, executors, native, interpreter, embedding, edge]
@@ -40,7 +40,7 @@ All of this is new code, sized by today's TypeScript (non-test lines):
 | `definition/` | 4.7k lines: zod schemas, canonical JSON, validation of indexes, code and ownership | The same validation, against schemas exported from zod |
 | `foundation/language/values/` | `==`, map keys, the order of ints and strings | Ported exactly, checked by golden vectors |
 | Std natives | 121: prelude 44, strings 16, time 12, runtime 10, testing 8, json 7, regex 7, math 7, crypto 5, decimal 2, random 2, log 1 | Each by its extern key (`definition/keys/extern-key.ts`) |
-| Libraries | re2js, temporal-polyfill, @noble/hashes, lossless-json; `Decimal` is Istalang over `Int` | RE2, ICU or tzdata, a crypto library, a canonical JSON writer |
+| Libraries | re2js, temporal-polyfill, @noble/hashes, lossless-json; `Decimal` is Ista over `Int` | RE2, ICU or tzdata, a crypto library, a canonical JSON writer |
 
 ## Changes to our code and design
 

@@ -9,8 +9,8 @@
  */
 
 import type { SSEStreamingApi } from 'hono/streaming';
-import { encodeJson } from 'istalang/json';
-import type { InstanceStore } from 'istalang/store';
+import { encodeJson } from 'ista/json';
+import type { InstanceStore } from 'ista/store';
 import type { Message, MovedView, MovedViews, ViewSnapshot } from '../executor/messages.ts';
 
 /** The people's views, their snapshots in `store`; `forget` lets go of a retired one's. */

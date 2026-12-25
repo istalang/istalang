@@ -1,11 +1,11 @@
 /**
  * The extension's entry. Highlighting is declarative (package.json); this starts the client of
- * `ista lsp` (server-command.ts) for Istalang documents on disk, unsaved ones, and std modules.
+ * `ista lsp` (server-command.ts) for Ista documents on disk, unsaved ones, and std modules.
  *
  * Std modules are compiled into the toolchain, so a definition that leads into one names a `std:`
  * URI that no file holds. A read-only content provider asks the server for its text
  * (`ista/source`); the URI ends in `.ista` (lsp/locations.ts), which marks the document as
- * Istalang before VS Code shows any of it, a definition's preview included.
+ * Ista before VS Code shows any of it, a definition's preview included.
  *
  * A hover's links run `ista.openLocation` (lsp/client-protocol.ts), the one command its Markdown
  * is trusted to run.
@@ -48,7 +48,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     context.subscriptions.push(workspace.onDidGrantWorkspaceTrust(() => activate(context)));
     return;
   }
-  const log = window.createOutputChannel('Istalang', { log: true });
+  const log = window.createOutputChannel('Ista', { log: true });
   context.subscriptions.push(
     log,
     workspace.registerTextDocumentContentProvider(stdScheme, {
@@ -82,7 +82,7 @@ function restart(log: LogOutputChannel): Promise<void> {
     await stopClient()?.catch(() => undefined);
     const folder = workspace.workspaceFolders?.[0]?.uri.fsPath;
     const setting = workspace.getConfiguration().get<string>(serverPathSetting, '');
-    client = new LanguageClient(language, 'Istalang', serverExecutable(setting, folder), {
+    client = new LanguageClient(language, 'Ista', serverExecutable(setting, folder), {
       documentSelector: [
         { scheme: 'file', language },
         { scheme: 'untitled', language },

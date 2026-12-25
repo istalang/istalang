@@ -1,6 +1,6 @@
 /**
  * Edits to a text by span: the one place that orders them and refuses overlapping ones, for an
- * Istalang source's text and for a file's alike (the rewrite scripts, the package manager's
+ * Ista source's text and for a file's alike (the rewrite scripts, the package manager's
  * manifest edits).
  *
  * Edits are ordered by where they start, an insertion before a replacement starting where it

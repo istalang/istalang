@@ -20,8 +20,8 @@ examples' scripts call links only once its file exists.
 ## What examples share, and what they don't
 
 They share hosting only: the npm dependencies (one version each), `tsconfig.json`, the Vite config
-with the browser shims `istalang/live` needs, and the root's typecheck, lint, cohesion, knip and test
-wiring. Each keeps its own Istalang packages, runtime glue, renderer, styling and design. An import
+with the browser shims `ista/live` needs, and the root's typecheck, lint, cohesion, knip and test
+wiring. Each keeps its own Ista packages, runtime glue, renderer, styling and design. An import
 from one example's folder into another's fails lint (`.dependency-cruiser.mjs`); each page is its
 own document, so no stylesheet or global state crosses either.
 
@@ -38,6 +38,6 @@ Nothing lists them: the conventions below are all there is.
   by stripping types: relative imports carry `.ts`, and only erasable syntax.
 - **Scripts:** in this package's `package.json`, named `<folder>:<script>`. A `<folder>:prepare`
   script (a build of what the page imports, such as `ista build`) runs before `dev` and `build`.
-- **Istalang packages:** a `package.ista` at the folder's top, or in its direct sub-folders; every
+- **Ista packages:** a `package.ista` at the folder's top, or in its direct sub-folders; every
   test module in them runs in the root's suite (`test/examples/`).
 - **Tests:** `*.test.ts` beside the code, in the root's suite like any other.

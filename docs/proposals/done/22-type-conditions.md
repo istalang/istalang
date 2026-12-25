@@ -2,7 +2,7 @@
 description: proposal 22 of docs/proposals, type conditions — three kinds converting one way (struct type → shape → trait), one condition grammar for type parameters, associated types, infer variables, shape members and type match patterns: `extends` (meets a shape or a trait), `within` (every value is a value of a type), `in` (exactly one member), `exactly` (type identity); a bare form `: X` read by what X is; braces and indented blocks take the kind their site assigns (a shape where a condition stands, a struct type where a type does), `struct { … }` always a type; `_` an unnamed type; read before specifying or implementing a constraint, bound, shape, getter requirement, member parameter or type match case
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [proposal, language, types, generics, type-conditions, shapes]
@@ -10,7 +10,7 @@ tags: [proposal, language, types, generics, type-conditions, shapes]
 
 # Proposal: type conditions
 
-Istalang states conditions on types with two words that don't line up. `is` constrains by a trait or
+Ista states conditions on types with two words that don't line up. `is` constrains by a trait or
 a struct constraint (`T is Stringable`, `S is struct { … }`) and also tests a value (`x is Int`);
 `in` stands for exactly one member (`S in Status`). No form says "any type inside `U`", a struct
 constraint can't be named, and each place a condition can stand takes its own subset:
@@ -479,7 +479,7 @@ only "a type").
   "sent">` included) is an error suggesting `within`; a `within` parameter used as a value
   (`fn d<S: Status>() -> String: S`) or in an exhaustive literal `match` is an error suggesting
   `in`.
-- `Box<in Status>` in a pattern reads like Kotlin's or C#'s use-site variance; Istalang has none, so
+- `Box<in Status>` in a pattern reads like Kotlin's or C#'s use-site variance; Ista has none, so
   it means one member there too.
 
 ### 7. Type `match`: a case is a condition on its subject

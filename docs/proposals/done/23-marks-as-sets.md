@@ -2,7 +2,7 @@
 description: proposal 23 of docs/proposals, marks as sets of kinds — a code mark is the set of kinds its code may handle (simple is `Never`, `live`/`ista` unit types `Live`/`Ista`), so the mark order is ordinary union inclusion; `Fn`'s `Kind` and `Send` become covariant `within` parameters, the fourth "ordered" variance, the private orders, the string-sniffed mark parameters and "settles least" go; sendability as the set of what a closure's captures confine it by; one rule that a mark holds one kind at most — read before specifying or implementing marks, sendability, `Fn`'s type parameters, `DataKind`, or mark-generic code
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-06
 last_updated: 2026-12-06
 tags: [proposal, language, types, marks, sendability, variance]

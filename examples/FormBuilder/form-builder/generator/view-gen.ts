@@ -12,7 +12,7 @@ import {
   lit,
   litFloat,
   pascal,
-} from './istalang-text.ts';
+} from './ista-text.ts';
 import { catalogAlias, isHidden, type MNode, type Reached, type Unit, walkPath } from './model.ts';
 import type { ModelTypes } from './model-types.ts';
 import { WIDGETS } from './widgets.ts';
@@ -35,7 +35,7 @@ export class ViewGen {
     this.emit = new Emitter(u, doc, uses);
   }
 
-  /** Resolves a view path to the model, as an Istalang expression for its handle. */
+  /** Resolves a view path to the model, as an Ista expression for its handle. */
   access(path: string, env: ReadonlyMap<string, Access>, root: string): Reached<Access> {
     const data = { node: this.u.model, expr: root, canon: 'data' };
     return walkPath<Access>(this.u.name, path, data, env, {

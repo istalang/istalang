@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Istalang toolchain: layers and import direction",
+    "title": "Ista toolchain: layers and import direction",
     "output": "layer-map.html",
     "quality_profile": "showcase",
     "locale": "en",

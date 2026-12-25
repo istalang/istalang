@@ -2,7 +2,7 @@
 description: WIP P12 design for tuple products, rests, inference, bracket lifetimes and pattern refinement, with unresolved language and implementation questions. Read before finalizing proposal 12.
 owner: compiler
 status: draft
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-23
 last_updated: 2026-11-23
 tags: [design, proposal-12, products, inference, stdlib]

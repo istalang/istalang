@@ -2,7 +2,7 @@
 description: fifth cold review of proposal 22 (type conditions) at be2b23ee9 (braces with no exception, joins kept as written, infer keeps its keyword) — status of the fourth review's findings, new findings ranked by severity, root causes; read before revising proposal 22 again or writing its spec changes
 owner: reviewer
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-12-03
 last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, shapes, language, spec]
