@@ -18,15 +18,11 @@ import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { callsMadeWith } from '../../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
-import {
-  conversionsPutBy,
-  type PutWitness,
-  witnessesPutIn,
-} from '../../../types/fitting/any-conversions.ts';
+import { conversionsPutBy } from '../../../types/fitting/any-conversions.ts';
 import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { metRequirements, putRequirement } from '../../../types/traits/met-requirements.ts';
+import { metRequirements, putRequirements } from '../../../types/traits/met-requirements.ts';
 import type { FieldMember, TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
@@ -88,26 +84,11 @@ function usesMadeWith(
  * finds them (trait-objects.ts `memberWitnesses`).
  */
 function entryUses(checker: CheckerContext, bodies: readonly CheckedBody[]): readonly WitnessUse[] {
-  return bodies.flatMap((body) =>
-    conversionsPutBy(checker, body).flatMap(({ site, conversion }) =>
-      // One not named here, a type parameter's, is chosen by the call instantiating the body,
-      // whose witnesses `callUses` judges.
-      (witnessesPutIn(checker, conversion) ?? []).flatMap((put) =>
-        putUses(checker, { site, type: conversion.member, put }),
-      ),
-    ),
-  );
-}
-
-/** `put`, a witness `type` carries into an `any` at `site`, and those it chooses in turn. */
-function putUses(
-  checker: CheckerContext,
-  { site, type, put }: Pick<WitnessUse, 'site' | 'type'> & { readonly put: PutWitness },
-): readonly WitnessUse[] {
-  const met = putRequirement(checker, put);
-  return met === undefined
-    ? []
-    : [{ site, type, ...met }, ...usesMadeWith(checker, site, met.witness)];
+  const conversions = bodies.flatMap((body) => conversionsPutBy(checker, body));
+  return putRequirements(checker, conversions).flatMap(({ site, member, ...met }) => [
+    { site, type: member, ...met },
+    ...usesMadeWith(checker, site, met.witness),
+  ]);
 }
 
 /** The first field `use`'s witness, inferred, reads that its requirement's context doesn't give. */

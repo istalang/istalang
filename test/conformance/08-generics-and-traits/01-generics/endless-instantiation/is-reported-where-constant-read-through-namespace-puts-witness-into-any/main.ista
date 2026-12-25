@@ -1,0 +1,7 @@
+# is reported where a constant another module reads through a namespace puts in the witness
+from './lib' import Loop, again
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: again(x)
+#~^ 5111 `again(x)`
+const held: any(Loop) = Counter{n: 1}
+#~^ 5111 `Counter{n: 1}`

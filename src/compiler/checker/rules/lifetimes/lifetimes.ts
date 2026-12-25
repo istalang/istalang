@@ -39,7 +39,7 @@ import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/co
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
-import { hasBody } from '../flow/function-code.ts';
+import { hasBody, isTopConstant } from '../flow/function-code.ts';
 import type { CopyOpening } from './analysis/copy-openings/copy-record.ts';
 import { type CallsMade, callsMadeBy, handedOn } from './call-graph/edges.ts';
 import { type Call, groupOf, hasCode } from './call-graph/groups.ts';
@@ -228,8 +228,5 @@ export class Lifetimes {
 function constantsOf(
   items: ModuleItems,
 ): readonly (ContextConstantDeclaration | ConstantDeclaration)[] {
-  return items.filter(
-    (item): item is ContextConstantDeclaration | ConstantDeclaration =>
-      item.kind === 'ContextConstantDeclaration' || item.kind === 'VariableDeclaration',
-  );
+  return items.filter(isTopConstant);
 }

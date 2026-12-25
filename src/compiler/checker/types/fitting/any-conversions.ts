@@ -7,9 +7,10 @@
  * inferred contexts they read (resolution/conformance/witnesses/witness-contexts.ts).
  */
 
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { isKeyedFit, type ValueSite, type WrittenFit } from '../../surface/body/checked-fit.ts';
+import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { isKnown } from '../parts/knowing.ts';
@@ -72,7 +73,8 @@ export function witnessesPutIn(
 
 /** A value `body` puts into an `any`, and the site putting it there. */
 export interface SitedConversion {
-  readonly site: ValueSite;
+  /** Where the value is fitted, or the call instantiating the code that fits it. */
+  readonly site: NodeOf<string>;
   readonly conversion: Conversion;
 }
 

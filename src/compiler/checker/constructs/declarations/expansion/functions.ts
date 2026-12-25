@@ -18,7 +18,7 @@
  * witness, closed as lowering closes it. A requirement called on an `any` runs the witness of
  * whichever value was put into it, wherever: the conversion putting a value in leads from the
  * requirement to the witness the value carries, as a call choosing a witness does, and a top-level
- * constant's initializer makes such edges as a function's code does (makers.ts).
+ * constant's initializer makes such edges as a function's code does (run-code.ts).
  *
  * Checking stays lazy. A module's diagnostics follow edges only from its own functions and
  * constants, so only the bodies those edges reach are checked. A function that isn't generic has no
@@ -82,8 +82,8 @@ import {
   sameReported,
   usedBy,
 } from './function-edges.ts';
-import { Makers, makersOf } from './makers.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
+import { RunCodeReads, runCodeOf } from './run-code.ts';
 
 const genericFunctions = new WeakMap<
   readonly (Declaration | Invalid)[],
@@ -98,7 +98,7 @@ function genericAmong(items: readonly (Declaration | Invalid)[]): ReadonlySet<Fu
 /** The expansion rule over one checker's program. */
 export class Expansion {
   readonly #checker: CheckerContext;
-  readonly #makers: Makers;
+  readonly #code: RunCodeReads;
   /** The edges each function's or constant's code makes, apart from their call sites, so an edit moving a call cuts off. */
   readonly #edges: EntryTable<CheckerNote, RunCode, readonly Edge[]>;
   /** The requirement calls each function's code reaches, through its callees too, left open. */
@@ -112,7 +112,7 @@ export class Expansion {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#makers = new Makers(checker);
+    this.#code = new RunCodeReads(checker);
     this.#requirements = openRequirementCalls(checker);
     this.#edges = checker.entries.table({
       name: 'expansion edges',
@@ -127,7 +127,7 @@ export class Expansion {
     this.#runs = checker.entries.table({
       name: 'expansion runs',
       compute: (maker) => [
-        ...new Set([...this.#functionsRun(maker), ...this.#makers.constantsRead(maker)]),
+        ...new Set([...this.#functionsRun(maker), ...this.#code.constantsRead(maker)]),
       ],
       equal: sameItems(),
     });
@@ -210,9 +210,9 @@ export class Expansion {
     );
   }
 
-  /** The code `module` runs: its functions and its constants (makers.ts). */
+  /** The code `module` runs: its functions and its constants (run-code.ts). */
   #own(module: ModuleId): ReadonlySet<RunCode> {
-    return new Set(makersOf(this.#checker.inputs.itemsOf(module)));
+    return new Set(runCodeOf(this.#checker.inputs.itemsOf(module)));
   }
 
   /**
@@ -279,7 +279,7 @@ export class Expansion {
   }
 
   #functionsRun(maker: RunCode): readonly FunctionDeclaration[] {
-    return this.#makers
+    return this.#code
       .callsReached(maker)
       .flatMap(({ call }) => [
         call.function,
@@ -292,14 +292,14 @@ export class Expansion {
    * Every edge `maker`'s code makes, at its call: to each function it reaches, a requirement among
    * them, from each requirement whose witness a call chooses to the witness (`metEdges`), to each
    * witness no witness list chooses that the call runs (`#witnessesRun`), and from each requirement
-   * to the witness a value it puts into an `any` carries in (makers.ts). A constant has no type
+   * to the witness a value it puts into an `any` carries in (run-code.ts). A constant has no type
    * parameter to give, so it makes only the edges leading from a requirement.
    */
   #sitedEdges(maker: RunCode): readonly SitedEdge[] {
     const used = (callee: FunctionDeclaration, typeArguments: readonly Type[]) =>
       maker.kind === 'FunctionDeclaration' ? usedBy(maker, callee, typeArguments) : [];
     return [
-      ...this.#makers
+      ...this.#code
         .callsReached(maker)
         .flatMap(({ site, call }) =>
           [
@@ -310,7 +310,7 @@ export class Expansion {
             ),
           ].map((edge) => ({ ...edge, site })),
         ),
-      ...this.#makers.puts(maker).flatMap(({ site, required, witness }) =>
+      ...this.#code.puts(maker).flatMap(({ site, required, witness }) =>
         usedBy(required, witness.function, witness.typeArguments).map((edge) => ({
           ...edge,
           site,

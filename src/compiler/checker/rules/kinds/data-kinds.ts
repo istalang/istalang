@@ -42,6 +42,7 @@ import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { TopConstant } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isOverFields } from '../../../syntax/statements/readings.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -169,7 +170,7 @@ function checkDefaultTypedFields(
 export function checkConstantKinds(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: VariableDeclaration | ContextConstantDeclaration,
+  declaration: TopConstant,
 ): void {
   const isContext = declaration.kind === 'ContextConstantDeclaration';
   const body = constantCodeOf(checker, declaration);

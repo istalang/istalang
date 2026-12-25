@@ -6,12 +6,8 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { TopConstant } from '../../../syntax/items.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
-
-/** A top-level constant, a `const` or a context's, whose initializer is code a program runs. */
-export type TopConstant = VariableDeclaration | ContextConstantDeclaration;
 
 /**
  * A declaration whose code makes instances: a function, or a top-level constant, whose initializer

@@ -22,9 +22,9 @@
  * unannotated item free of annotation noise.
  */
 
-import type { Declaration } from './declarations/index.ts';
+import type { ContextConstantDeclaration, Declaration } from './declarations/index.ts';
 import type { Expression } from './expressions/index.ts';
-import type { Statement } from './statements/index.ts';
+import type { Statement, VariableDeclaration } from './statements/index.ts';
 import {
   type DeclarationWord,
   declarationWords,
@@ -112,3 +112,9 @@ export interface Annotation extends NodeOf<'Annotation'> {
 export interface Annotatable {
   readonly annotations?: readonly Annotation[];
 }
+
+/**
+ * A top-level constant with an initializer of its own, a `const` or a context's (§7.1): code a
+ * program runs though nothing calls it, so the rules reading what code does read both alike.
+ */
+export type TopConstant = VariableDeclaration | ContextConstantDeclaration;

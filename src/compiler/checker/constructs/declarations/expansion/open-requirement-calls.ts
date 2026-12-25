@@ -69,7 +69,7 @@ function openCallKey(
 /**
  * Whether only an instantiation decides the witness `call` runs: one on a type, computed or a
  * union, not known yet. A type parameter's trait bound has the witness its caller's list chooses
- * (`metEdges`), and one through an `any` is decided where a value is put into it (makers.ts).
+ * (`metEdges`), and one through an `any` is decided where a value is put into it (run-code.ts).
  */
 function awaitsWitness(call: RequirementCall): call is OpenCall {
   return call.requirement.kind !== 'traitBound' && awaitsInstantiation(call.requirement.on);

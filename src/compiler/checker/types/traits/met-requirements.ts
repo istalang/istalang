@@ -15,8 +15,8 @@ import {
   witnessCallAt,
 } from '../../surface/calls/resolved-call.ts';
 import { guaranteedBy } from '../conditions/reading/guarantees.ts';
-import type { PutWitness } from '../fitting/any-conversions.ts';
-import type { TraitBound } from '../type/index.ts';
+import { type SitedConversion, witnessesPutIn } from '../fitting/any-conversions.ts';
+import type { TraitBound, Type } from '../type/index.ts';
 import { requiredFunctionsOf } from './trait-record.ts';
 
 /** A function a trait bound on `parameter` requires, and the call meeting it. */
@@ -42,13 +42,29 @@ export function metRequirements(
   );
 }
 
-/** The function `put`, a witness a value carries into an `any`, meets, and the call meeting it. */
-export function putRequirement(
-  checker: Pick<CheckerContext, 'traitRecordOf'>,
-  { traitBound, position, witness }: PutWitness,
-): Pick<MetRequirement, 'traitBound' | 'required' | 'witness'> | undefined {
-  const required = requiredFunctionsOf(checker, traitBound.trait)[position];
-  return witness.kind !== 'call' || required === undefined
-    ? undefined
-    : { traitBound, required, witness: witness.call };
+/** A function a value put into an `any` at `site` meets, and the call meeting it there. */
+export interface PutRequirement
+  extends Pick<MetRequirement, 'traitBound' | 'required' | 'witness'> {
+  readonly site: SitedConversion['site'];
+  /** The value's own type. */
+  readonly member: Type;
+}
+
+/**
+ * Each required function the values `conversions` put into an `any` meet with a call (§8.3), as
+ * lowering finds them. A value whose witnesses can't be named here, a type parameter's, gives
+ * none: the call instantiating the code putting it in names them.
+ */
+export function putRequirements(
+  checker: Pick<CheckerContext, 'traitRecordOf' | 'traitObjects'>,
+  conversions: readonly SitedConversion[],
+): readonly PutRequirement[] {
+  return conversions.flatMap(({ site, conversion }) =>
+    (witnessesPutIn(checker, conversion) ?? []).flatMap(({ traitBound, position, witness }) => {
+      const required = requiredFunctionsOf(checker, traitBound.trait)[position];
+      return witness.kind !== 'call' || required === undefined
+        ? []
+        : [{ site, member: conversion.member, traitBound, required, witness: witness.call }];
+    }),
+  );
 }
