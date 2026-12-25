@@ -34,6 +34,7 @@ import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { sameTraitBound } from '../../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import {
+  mappedWith,
   type Substitution,
   substitute,
   substituteAny,
@@ -96,7 +97,7 @@ export function substitutionOf(
  */
 export function callSubstitution(call: ResolvedCall): Substitution {
   const own = substitutionOf({ declaration: call.function, typeArguments: call.typeArguments });
-  return call.kind === 'requirement' ? new Map([...call.substitution, ...own]) : own;
+  return call.kind === 'requirement' ? mappedWith(call.substitution, own) : own;
 }
 
 /** How calls are closed inside `instance`; inside none, nothing is substituted. */

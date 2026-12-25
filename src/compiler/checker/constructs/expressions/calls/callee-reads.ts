@@ -7,6 +7,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { namesImplicitParameter } from '../../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
@@ -23,6 +24,7 @@ import type { NamedMembers } from '../../../resolution/choosing/members/member-m
 import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { accessOwner } from '../../../types/written/names/named-types.ts';
+import { implicitParameterMeant } from '../../closures/blocks.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
 import { readsThroughNamespace } from '../access/member-access.ts';
 import { stops } from '../stopped-operations.ts';
@@ -44,7 +46,7 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
   const callee = calledName(node);
   switch (callee.kind) {
     case 'Identifier':
-      return namedRead(context, callee, context.entityOf(callee));
+      return namedRead(context, node, callee, calledEntity(context, callee));
     case 'MemberAccess': {
       const entity = context.entityOf(callee.member);
       if (
@@ -53,7 +55,7 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
         readsThroughNamespace(context, callee) ||
         accessOwner(context, callee) !== undefined
       ) {
-        return namedRead(context, callee, entity);
+        return namedRead(context, node, callee, entity);
       }
       return calledMember(node) === undefined
         ? { kind: 'value', type: calledValue(context, callee, node) }
@@ -62,6 +64,16 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
     default:
       return { kind: 'value', type: calledValue(context, callee, node) };
   }
+}
+
+/**
+ * What the callee `name` is bound to: as a use of it is, so an `it` a block binds is that block's
+ * parameter (§6.5), a variable whose value the call reads, chosen where the name is then checked.
+ */
+function calledEntity(context: BodyContext, name: Identifier): Entity | undefined {
+  return namesImplicitParameter(name)
+    ? implicitParameterMeant(context, name)
+    : context.entityOf(name);
 }
 
 /**
@@ -80,14 +92,17 @@ function callable(context: BodyContext, type: Type, site: Call): Type {
   return context.scopes.choosing(type, site, (open) => open.kind === 'nominal');
 }
 
-/** What a call reads first of `callee`, a name bound to `entity`: a variable's value, else nothing. */
+/**
+ * What `site` reads first of `callee`, a name bound to `entity`: a variable's value, else nothing.
+ */
 function namedRead(
   context: BodyContext,
+  site: Call,
   callee: Identifier | MemberAccess,
   entity: Entity | undefined,
 ): CalleeRead {
   return entity?.kind === 'variable'
-    ? { kind: 'value', type: context.expression(callee) }
+    ? { kind: 'value', type: calledValue(context, callee, site) }
     : { kind: 'named', callee, entity };
 }
 

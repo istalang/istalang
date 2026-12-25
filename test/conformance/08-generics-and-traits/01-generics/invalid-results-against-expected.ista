@@ -1,0 +1,14 @@
+# A call's type argument no argument gives comes from the type expected of its result (§8.1), also
+# where another one disagrees with it: the call is then the type its arguments and the expected
+# type give together, which is what doesn't fit (5001), never a type argument to write (5100).
+
+fn fails(n: Int) -> Result<Int>: Err("negative")
+#~^ 5001 `Err("negative")`
+
+struct Box<T, E> { items: Array<T>, extra: E }
+fn boxed<T, E>(extra: E) -> Box<T, E>: Box{items: [], extra}
+
+fn boxes() -> Box<Int, Int>: boxed("x")
+#~^ 5001 `boxed("x")`
+
+fn fits() -> Box<Int, String>: boxed("x")
