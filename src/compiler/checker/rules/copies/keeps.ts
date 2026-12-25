@@ -10,7 +10,7 @@
  *   handle in its state, and so does a call giving a handle that keeps its arguments there, or a
  *   future settling with one, read out of it.
  * - **A call of a function value** keeps as the closure it calls does, where the flow made it and
- *   names it once (`CopyFlow.closureCalledBy`): in the places it is passed by `&`, and in the
+ *   names it once (`CopyFlow.valueCallOf`): in the places it is passed by `&`, and in the
  *   variables the closure captured. One nobody knows keeps what it takes `esc`, its type's claim,
  *   in any place it is passed by `&`: where else, nobody sees.
  * - A value from `clone` is a holder of its own, so keeping one keeps no second holder.
@@ -124,7 +124,7 @@ function callKeeps(
 
 /** What a call of a function value keeps of its arguments (the banner). */
 function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonly KeptValue[] {
-  const closure = copy.closureCalledBy(call);
+  const closure = copy.valueCallOf(call);
   if (closure !== undefined) {
     const { summary, captured } = closure;
     return keptAs(call, {

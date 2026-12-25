@@ -183,7 +183,7 @@ function appearedIn(
       return callAppeared(copy, summaryAt, { call: producer, extra, visit });
     case 'callValue': {
       // A closure the flow made and calls gives what its summary says, as a function named does.
-      const summary = copy.closureCalledBy(producer)?.summary;
+      const summary = copy.valueCallOf(producer)?.summary;
       const reading = { flow: copy.flow, summaryOf: summaryAt, valueCalled: () => summary };
       return resultAppeared(sourcesOf(producer, reading), from);
     }

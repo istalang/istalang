@@ -108,7 +108,7 @@ export interface CopyFlow {
    * What `call` runs, where the lifetime analysis knows the function its callee is: a closure the
    * flow made, however it reached the call, or a function named as a value.
    */
-  readonly closureCalledBy: (call: OperationOf<'callValue'>) => KnownValueCall | undefined;
+  readonly valueCallOf: (call: OperationOf<'callValue'>) => KnownValueCall | undefined;
   /**
    * The container and key `call` reads an element of, where it gives one of the values an `Array`
    * or a `Map` holds, a slot of its own (`elementSlotOf`); none for a slice or a type's own
@@ -190,7 +190,7 @@ export function copyFlowOf(
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
-    closureCalledBy: valueCall,
+    valueCallOf: valueCall,
     siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;

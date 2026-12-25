@@ -26,10 +26,6 @@ export type OpenedBy =
   | { readonly by: 'disposal'; readonly letGo: readonly LetGo[] };
 
 /**
- * What a body's recording run notes for the copy demands: the openings each operation, and each
- * returning exit, made, which the run (../index.ts), knowing where, settles once it has run.
- */
-/**
  * What a call of a function value runs, where the body knows it (`FlowState.callees`): what calling
  * it does, and the values a closure it made captured, in its captures' order; none for a function
  * named as a value.
@@ -39,6 +35,10 @@ export interface KnownValueCall {
   readonly captured: readonly ValueId[];
 }
 
+/**
+ * What a body's recording run notes for the copy demands: the openings each operation, and each
+ * returning exit, made, which the run (../index.ts), knowing where, settles once it has run.
+ */
 export class CopyRecord {
   readonly openings: CopyOpening[] = [];
   /** By call of a function value, what it runs; absent where the body can't tell. */
