@@ -5,7 +5,8 @@ from '../sql/dialects' import Dialect
 from './library' import libraryMigrations, libraryPrefix
 from './operations' import Migration
 from './order' import ordered
-from './state' import State, stepped, unsettled
+from './replay' import endOf, Misstep, Passage, replayed
+from './state' import State
 from './statements' import worksOf
 from './work' import Work
 
@@ -21,31 +22,22 @@ fn stateAfter(migrations: Array<Migration>) -> Result<State, String>:
   """The tables after `migrations`, given in order."""
   let state: State = []
   for each in migrations:
-    for i in 0..each.ops.length():
-      state = match stepped(state, each.ops[i]):
-        case Ok(next): next
-        case Err(why): return Err(_refused(each, i, why))
-    if unsettled(state) is String as why:
-      return Err(`${each.name} can't end so: ${why}`)
+    state = endOf(state, _stepsOf(each, state)?)
   Ok(state)
 
 fn planOf(migration: Migration, before: State, dialect: Dialect) -> Result<Array<Work>, String>:
   """What applying `migration` to the tables `before` does, in order."""
-  let state = before
-  let works: Array<Work> = []
-  for i in 0..migration.ops.length():
-    const op = migration.ops[i]
-    match stepped(state, clone(op)):
-      case Err(why): return Err(_refused(migration, i, why))
-      case Ok(after):
-        for work in worksOf(op, state, after, dialect):
-          works.push(work)
-        state = after
-  Ok(works)
+  const steps = _stepsOf(migration, clone(before))?
+  Ok([for each in steps: worksOf(clone(each.op), each.before, each.after, dialect)].flat())
 
 fn isUnminded(works: Array<Work>) -> Bool:
   """Whether SQLite must mind no reference as it does `works`, and check them all at their end."""
   works.some { it is Drop(...) }
 
-fn _refused(migration: Migration, position: Int, why: String) -> String:
-  `${migration.name} can't be applied: at its operation ${position + 1}, ${why}`
+fn _stepsOf(migration: Migration, before: State) -> Result<Array<Passage>, String>:
+  match replayed(before, migration.ops):
+    case Ok(steps): Ok(steps)
+    case Err(At(place, why)):
+      Err(`${migration.name} can't be applied: at its operation ${place + 1}, ${why}`)
+    case Err(End(why)):
+      Err(`${migration.name} can't end so: ${why}`)

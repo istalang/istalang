@@ -27,7 +27,7 @@ from './migrations/source' import migrationSource
 from './migrations/state' import State, unsettled
 from './migrations/told' import Told
 from './running/database' import db
-from './running/transactions' import connection, Tx
+from './running/transactions' import Tx
 from './schema/shapes' import ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference, TableColumn, TableShape, widens
 from './schema/soundness' import clashing, unsound
 from './sql/errors' import inWords
@@ -140,7 +140,7 @@ live async fn applied(numbers: Array<Int>) -> Result<Applied, String>:
   (await apply(db, [_first(pair), _second(pair)?], fn _: ()))?
   const tx = inWords(await Tx.open(db))?
   Ok(Applied{
-    found: (inWords(await describe(tx.connection()))?).filter { it.name != "_orm_migrations" }
+    found: (inWords(await describe(tx.connection))?).filter { it.name != "_orm_migrations" }
     wanted: asFound(pair.wants, db.dialect)
   })
 `);

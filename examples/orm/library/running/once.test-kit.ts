@@ -36,7 +36,7 @@ live async fn steps() -> Result<Int, DbError>: await runtime.run("steps") _steps
 ista async fn _both(second: String, bySession: Bool) -> Result<String, DbError>:
   await db.transaction {
     (await it.run(insert(into: users, row: struct{email: "ada@x"})))?
-    if bySession: _ = await execute(it.session, "insert into \\"user\\" (email) values (null)", [])
+    if bySession: _ = await execute(it.connection.session, "insert into \\"user\\" (email) values (null)", [])
     else: _ = await it.run(insert(into: users, row: struct{email: second}))
     Ok("both")
   }

@@ -28,7 +28,7 @@ live async fn ignoring(statements: Array<String>) -> Result<{ failed: DbError?, 
   const tx = (await Tx.open(db))?
   let failed: DbError? = none
   for text in statements:
-    match await execute(tx.session, text, []):
+    match await execute(tx.connection.session, text, []):
       case Err(error): failed = failed ?? error
       case Ok(...): ()
   const then = match await _inserted(tx, "after@x"):
@@ -61,7 +61,7 @@ live async fn leaving() -> Result<Unit, DbError>:
 
 live async fn misshapen() -> Result<Array<Note>, DbError>:
   const tx = (await Tx.open(db))?
-  (await execute(tx.session, "insert into \\"note\\" (id, tags) values (1, '{\\"a\\": 1}')", []))?
+  (await execute(tx.connection.session, "insert into \\"note\\" (id, tags) values (1, '{\\"a\\": 1}')", []))?
   await tx.all(query(from: notes))
 `);
 

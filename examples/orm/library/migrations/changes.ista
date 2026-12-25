@@ -7,7 +7,8 @@
 from '../schema/shapes' import isUnfilled, spelledType, widens
 from './differences' import Difference, differences
 from './operations' import Op
-from './state' import State, stepped, unsettled
+from './replay' import endOf, Misstep, Passage, replayed, stepsOf
+from './state' import State
 from './told' import Fates, fatesOf, inTurn, renamedBy, Told
 
 # What a table or a column is called on its way round a circle of renames.
@@ -18,19 +19,18 @@ fn operations(has: State, wants: State, told: Told = Told{}) -> Result<Array<Op>
   const fates = fatesOf(told, has, wants)?
   _checkedDrops(has, fates)?
   const settling = _told(fates)
-  const settled = _replayed(has, settling)?
+  const settled = endOf(has, _tried(stepsOf(has, settling))?)
   const left = differences(settled, wants)
   const problems = [for each in left if _problem(each, left, fates) is String as why: why]
   if problems.length() > 0: return Err(problems.join("; "))
-  const changing = _inOrder(left)
-  match unsettled(_replayed(settled, changing)?):
-    case None: Ok([...settling, ...changing])
-    case why: Err(why)
+  const ops = [...settling, ..._inOrder(left)]
+  _ = _tried(replayed(has, ops))?
+  Ok(ops)
 
-fn _replayed(before: State, ops: Array<Op>) -> Result<State, String>:
-  let state = before
-  for op in ops: state = stepped(state, clone(op))?
-  Ok(state)
+fn _tried(steps: Result<Array<Passage>, Misstep>) -> Result<Array<Passage>, String>:
+  match steps:
+    case Ok(taken): Ok(taken)
+    case Err(At(_, why) | End(why)): Err(why)
 
 fn _told(fates: Fates) -> Array<Op>:
   const Fates{tables, columns, droppedTables, droppedColumns} = fates

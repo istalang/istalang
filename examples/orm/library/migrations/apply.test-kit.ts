@@ -19,7 +19,7 @@ from './migrations/plan' import withLibrary
 from './migrations/state' import State
 from './running/database' import db
 from './running/externs' import execute
-from './running/transactions' import connection, Tx
+from './running/transactions' import Tx
 from './schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
 from './schema/table' import Schema
 from './sql/errors' import DbError
@@ -97,11 +97,11 @@ live async fn halfway(how: String) -> Result<Unit, String>:
   ])])
 
 live async fn _ignoring(tx: Tx) -> Result<Unit, DbError>:
-  if (await _anyBo(tx))?: _ = await execute(tx.session, "insert into nowhere values (1)", [])
+  if (await _anyBo(tx))?: _ = await execute(tx.connection.session, "insert into nowhere values (1)", [])
   Ok(())
 
 live async fn _anyBo(tx: Tx) -> Result<Bool, DbError>:
-  const answer = (await execute(tx.session, "select 1 from people where name = 'bo'", []))?
+  const answer = (await execute(tx.connection.session, "select 1 from people where name = 'bo'", []))?
   Ok(answer.rows.length() > 0)
 
 # Two migrations of two branches, the second applied first.
@@ -137,7 +137,7 @@ live async fn required(withSecond: Bool) -> Unit:
 
 live async fn tables() -> Result<State, DbError>:
   const tx = (await Tx.open(db))?
-  await describe(tx.connection())
+  await describe(tx.connection)
 
 live async fn command(args: Array<String>) -> Unit:
   await migrate(Schema{tables: []}, [_first, _rebuilding], args)

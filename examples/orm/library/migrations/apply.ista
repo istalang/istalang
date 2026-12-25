@@ -14,7 +14,7 @@ from '/std/time' import * as time
 from '../running/connections' import Connection
 from '../running/database' import Database
 from '../running/externs' import Answer, execute, failureOf
-from '../running/transactions' import connection, Tx
+from '../running/transactions' import Tx
 from '../sql/dialects' import formsOf
 from '../sql/errors' import DbError, inWords, spelled
 from './applied' import appliedIn, createApplied, recordApplied
@@ -51,17 +51,18 @@ live async fn begun(on: Connection) -> Result<Tx?, String>:
     case Err(Busy): return Ok(none)
     case first: inWords(first)?
   if formsOf(on.dialect).migrationLock is String as lock:
-    _ = inWords(await execute(tx.session, lock, []))?
+    _ = inWords(await execute(tx.connection.session, lock, []))?
   Ok(tx)
 
-# As Postgres does by itself: SQLite waits only as long as its driver says.
+# Postgres itself waits for the lock, however long; SQLite's driver gives up after its timeout, which a migration has no
+# reason to.
 live async fn waited(db: Database):
   """Waits for whoever holds the database, before another try."""
   log.warn(
     "Applying migrations waits for another transaction"
     struct{database: db.name}
   )
-  # The driver's own wait stops the whole process, so what holds the database, if it is here, runs meanwhile.
+  # A driver may be told to wait for no time at all, and would be asked without a rest.
   await time.delay(1s)
 
 live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn, String>:
@@ -74,7 +75,10 @@ live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn,
     case None: return Ok(_Turn.Done)
     case found: found
   const before = stateAfter(migrations.filter { it.name in has })?
-  const plan = clone(planOf(next, before, db.dialect)?)
+  const plan = match planOf(next, before, db.dialect):
+    case Ok(works): clone(works)
+    case Err(why):
+      return Err(_outOfTurn(next.name, why, migrations, has))
   if isUnminded(plan):
     _ = inWords(await execute(on.session, "pragma foreign_keys = off", []))?
   const tx = match (await begun(on))?:
@@ -93,14 +97,23 @@ live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn,
     case Err(error):
       Err(`${next.name} failed as it was committed: ${spelled(error)}`)
 
+# `why` the migration `name` can't be applied, and what to do about it. All of them hold together in their own order, so
+# what keeps it out is one that comes after it and this database was given before.
+fn _outOfTurn(name: String, why: String, order: Array<Migration>, has: Array<String>) -> String:
+  const names = order.map { it.name }
+  const early = names[(names.indexOf(name) + 1)..].filter { it in has }
+  if early.length() == 0: why
+  else:
+    `${why}. This database was given ${early.join(", ")} first, and ${name} was written without it: if no database has ${name} yet, name ${early.join(", ")} in its after, and write its operations for the tables as they then are`
+
 live async fn _done(tx: Tx, works: Array<Work>) -> Result<Unit, String>:
   for each in works:
     match each:
       case Statement(text) | Drop(text):
-        if await execute(tx.session, text, []) is Err(error):
+        if await execute(tx.connection.session, text, []) is Err(error):
           return Err(`${spelled(error)}, at ${text}`)
       case Known(table):
-        const unknown = inWords(await unknownIn(tx.connection(), table))?
+        const unknown = inWords(await unknownIn(tx.connection, table))?
         if unknown.length() > 0:
           return Err(
             `${table.name} has what no operation of the migrations applied made (${unknown.join(", ")}), and rebuilding it would lose that; apply the migration that adds a column, or drop it, and drop an index or a trigger by a Sql before and make it again after`
@@ -109,10 +122,12 @@ live async fn _done(tx: Tx, works: Array<Work>) -> Result<Unit, String>:
         if await work(tx.lent()) is Err(error):
           return Err(spelled(error))
         # One it ignored is the transaction's all the same.
-        if failureOf(tx.session) is DbError as error:
+        if failureOf(tx.connection.session) is DbError as error:
           return Err(spelled(error))
   if isUnminded(works):
-    const Answer{rows} = inWords(await execute(tx.session, "pragma foreign_key_check", []))?
+    const Answer{rows} = inWords(
+      await execute(tx.connection.session, "pragma foreign_key_check", [])
+    )?
     if rows.length() > 0:
       return Err(
         `rows of ${json.stringify(rows[0][0])} refer to rows of ${json.stringify(rows[0][2])} that aren't there`

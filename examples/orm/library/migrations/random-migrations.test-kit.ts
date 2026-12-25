@@ -24,7 +24,7 @@ from './migrations/operations' import Migration, Op
 from './migrations/state' import State, stepped, unsettled
 from './running/database' import db
 from './running/connections' import Performed
-from './running/transactions' import connection, Tx
+from './running/transactions' import Tx
 from './schema/references' import unheld
 from './schema/shapes' import ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference, TableColumn, TableShape, widens
 from './sql/cells' import ResultColumn, ResultType
@@ -166,13 +166,13 @@ live async fn _inserted(tx: Tx, table: TableShape, rows: Map<String, Array<Json>
   const names = joined(table.columns.map { sqlName(it.column.name) }, ", ")
   for row in 0..3:
     const values = joined(table.columns.map { parameter(rows[it.column.name][row], it.column.type) }, ", ")
-    _ = (await tx.perform<Unit>(sqlText("insert into ") + sqlName(table.name) + sqlText(" (") + names + sqlText(") values (") + values + sqlText(")"), []))?
+    _ = (await tx.connection.perform<Unit>(sqlText("insert into ") + sqlName(table.name) + sqlText(" (") + names + sqlText(") values (") + values + sqlText(")"), []))?
   Ok(())
 
 live async fn _stored(tx: Tx, table: TableShape) -> Result<Array<String>, DbError>:
   const chosen = table.columns.map { Sql{parts: [Part.Chosen([Part.Text(quotedName(it.column.name))], it.column.type)]} }
   const columns = table.columns.map { ResultColumn{name: it.column.name, type: ResultType.Value(it.column.type)} }
-  const Performed{rows} = (await tx.perform<Map<String, Json>>(sqlText("select ") + joined(chosen, ", ") + sqlText(" from ") + sqlName(table.name), columns))?
+  const Performed{rows} = (await tx.connection.perform<Map<String, Json>>(sqlText("select ") + joined(chosen, ", ") + sqlText(" from ") + sqlName(table.name), columns))?
   Ok(_lines(rows))
 
 fn _rowsOf(cells: Map<String, Array<Json>>) -> Array<Map<String, Json>>:
@@ -212,7 +212,7 @@ live async fn migrated(numbers: Array<Int>) -> Result<Outcome, String>:
   _said(await seeding.commit())?
   (await apply(db, [story.first, ...story.rest], fn _: ()))?
   const tx = _said(await Tx.open(db))?
-  const found = _said(await describe(tx.connection()))?
+  const found = _said(await describe(tx.connection))?
   let stored: Map<String, Array<String>> = [:]
   let rows: Map<String, Array<String>> = [:]
   for table in story.state:
@@ -230,7 +230,7 @@ live async fn created(numbers: Array<Int>) -> Result<State, String>:
   const story = _story(numbers)
   (await apply(db, [Migration{name: "0000", after: [], ops: story.state.map { Op.CreateTable(it) }}], fn _: ()))?
   const tx = _said(await Tx.open(db))?
-  Ok((_said(await describe(tx.connection()))?).filter { it.name != "_orm_migrations" })
+  Ok((_said(await describe(tx.connection))?).filter { it.name != "_orm_migrations" })
 
 fn _named(op: Op) -> String:
   match op:

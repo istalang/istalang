@@ -9,19 +9,19 @@ from '../sql/errors' import DbError
 from '../statements/query' import asked, askedColumns, atMost, counted, Query
 from './connections' import Connection, Performed
 from './database' import Database
-from './transactions' import connection, Tx
+from './transactions' import Tx
 
 live async fn all<R: Decodable>(self: Tx, query: Query<R>) -> Result<Array<R>, DbError>:
   """Every row of `query`."""
-  await self.connection().all(query)
+  await self.connection.all(query)
 
 live async fn first<R: Decodable>(self: Tx, query: Query<R>) -> Result<R?, DbError>:
   """The first row of `query`, `none` where it has none."""
-  await _first(self.connection(), query)
+  await _first(self.connection, query)
 
 live async fn count<R>(self: Tx, query: Query<R>) -> Result<Int, DbError>:
   """How many rows `query` has."""
-  await _count(self.connection(), query)
+  await _count(self.connection, query)
 
 ista async fn all<R: Encodable & Decodable>(
   self: Database

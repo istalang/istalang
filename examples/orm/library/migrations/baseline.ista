@@ -6,7 +6,7 @@
 
 from '../running/connections' import Connection
 from '../running/database' import Database
-from '../running/transactions' import connection, Tx
+from '../running/transactions' import Tx
 from '../sql/errors' import inWords
 from './applied' import appliedIn, createApplied, recordApplied
 from './apply' import begun, waited
