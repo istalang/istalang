@@ -191,7 +191,6 @@ export function testEveryStep({ name, drivers }: TestedDatabase): void {
         if (call === 'begin') {
           begun.resolve();
         }
-        return;
       };
       const waiting = testOver(driver, new ClockFrom(begun.promise));
       expect(await gives(waiting, program, 'raced', { arguments: ['ada@x'] })).toBe(true);
