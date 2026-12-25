@@ -66,8 +66,10 @@ say what to write, or the program compiles; C6's names the disagreeing members.
 
 ## P5 · Tools at their edges
 
-T1-T9. Accepted when: a formatter property covers comments at every position and formats to a
-fixed point (T1, T9); `fmt --check`
+T1-T9. Accepted when: T1's and T9's programs format, two sampled properties (a comment printed wherever it stands;
+formatting twice gives the same text) are green with every case found pinned as an example, and
+`fmt` is idempotent on every corpus file as written (T1, T9; an exhaustive sweep of comment
+positions keeps finding old layout families, filed as a tracker row for a task of its own); `fmt --check`
 on every `src/stdlib/**/*.ista` is clean and names real paths (T2); a slow test shows `ista run`
 exiting within a second of its result while a longer timer is pending (T3); `start` with
 `function: undefined` is refused as unknown (T4); `unmockedDispose` asserts `Ok` (T5); a

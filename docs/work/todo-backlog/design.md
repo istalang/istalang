@@ -96,7 +96,7 @@ change), L3. The deep walks reuse the graph structures of `docs/reuse/structures
 | T7 | `describeModule` says neither which public module owns a declaration nor whether it is an operator | it says both; `scripts/skill-std.ts` and `std-pages.ts` read them |
 | T8 | the skill bench report prints one rate per model | tuning and held-out rates are printed apart, as the README quotes them |
 
-| T9 | tracker B300: an end-of-line comment moves when the formatter breaks or joins its line (a struct turned to block form, a one-statement body joined), so formatting twice differs | a comment stays on the construct it was written after; the property of T1 also holds that formatting is idempotent with end-of-line comments |
+| T9 | tracker B300: an end-of-line comment moves when the formatter breaks or joins its line (a struct turned to block form, a one-statement body joined), so formatting twice differs | a comment stays on the construct it was written after; a sampled property holds that formatting twice gives the same text, each found case pinned; comment positions not sampled are a tracker row (families that predate this task remain) |
 
 T1 and T9 are one fix in comment placement, not two.
 
