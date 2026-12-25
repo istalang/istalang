@@ -26,7 +26,7 @@ examples/orm/
     statements/   sources (table, query, join), query, insert, update, delete
     running/      Database, Tx, once-only writes
     migrations/   operations, state, their SQL, `migrate` and its commands
-    host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts` (read, write, list, print)
+    host/         TypeScript, all of it: `database.ts` (the seam's externs), `environment.ts` (them over `DATABASE_URL`), sqlite/, postgres/, `files.ts` (read, write, list, print)
   shop/           a small app using it: its schema, `migrate.ista`, `migrations/` and one durable workflow
 ```
 
@@ -444,8 +444,8 @@ implements. A manifest says which, per program:
 
 ```ista
 programs:
-  "main": Program{main: "/pkg/main", hosts: ["/lib/orm/host/database.ts"]}
-  "migrate": Program{main: "/pkg/migrate", hosts: ["/lib/orm/host/database.ts", "/lib/orm/host/files.ts"]}
+  "main": Program{main: "/pkg/main", hosts: ["/lib/orm/host/environment.ts"]}
+  "migrate": Program{main: "/pkg/migrate", hosts: ["/lib/orm/host/environment.ts", "/lib/orm/host/files.ts"]}
   "report": Program{main: "/pkg/report"}     # no host: no database, no files
 ```
 
