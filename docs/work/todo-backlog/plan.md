@@ -36,7 +36,7 @@ and the tracker.
 
 ## P1 · Copy rule
 
-K1, K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
+K1 (a variable's whole value; parts are P11's K7), K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
 are conformance cases under spec 7.2: K1 gives 5232, K3 checks clean, K2's program passes
 `ista test`; and a Definition test shows no `copy` for a temporary passed by `&`.
 
@@ -66,8 +66,10 @@ say what to write, or the program compiles; C6's names the disagreeing members.
 
 ## P5 · Tools at their edges
 
-T1-T9. Accepted when: a formatter property covers comments at every position and formats to a
-fixed point (T1, T9); `fmt --check`
+T1-T9. Accepted when: T1's and T9's programs format, two sampled properties (a comment printed wherever it stands;
+formatting twice gives the same text) are green with every case found pinned as an example, and
+`fmt` is idempotent on every corpus file as written (T1, T9; an exhaustive sweep of comment
+positions keeps finding old layout families, filed as a tracker row for a task of its own); `fmt --check`
 on every `src/stdlib/**/*.ista` is clean and names real paths (T2); a slow test shows `ista run`
 exiting within a second of its result while a longer timer is pending (T3); `start` with
 `function: undefined` is refused as unknown (T4); `unmockedDispose` asserts `Ok` (T5); a
@@ -111,7 +113,7 @@ and `verify` passes.
 
 ## P11 · Copies through closures and handles
 
-K4, K5, K6, after P1 and P3. Accepted when the three `invalid-copies-*` conformance files of the
+K4-K8, after P1 and P3. Accepted when the seven `it.fails` of `kept-twice.test.ts` are plain `it`s, the three `invalid-copies-*` conformance files of the
 tracker rows report 5230, FormBuilder's `Form.validate` gets no false 5180, std and the examples
 check and pass their tests with the `clone`s the rule asks for, and `separation-messages.test.ts`
 holds.

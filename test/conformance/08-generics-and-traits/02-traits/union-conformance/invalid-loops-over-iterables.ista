@@ -1,0 +1,23 @@
+# A `for` over a union calls `iterate` through `Iterable<T>` (§8.2, §8.4), whose `T` only the
+# members could give, and they aren't asked (tracker F19): the loop is refused at the union (5100),
+# written out or behind an alias, also where its members agree; one member at a time loops.
+
+type Lists = Array<Int> | Array<String>
+
+fn overAUnion(u: Array<Int> | Array<String>) -> Int:
+  let n = 0
+  for x in u: n += 1
+  #~^ 5100 `u`
+  n
+
+fn overAnAlias(u: Lists) -> Int:
+  let n = 0
+  for x in u: n += 1
+  #~^ 5100 `u`
+  n
+
+fn overOneMember(u: Array<Int> | Int) -> Int:
+  let n = 0
+  if u is Array<Int>:
+    for x in u: n += x
+  n

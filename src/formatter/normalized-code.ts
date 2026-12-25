@@ -15,6 +15,9 @@
  * - **What the formatter keeps as written goes**: blank lines, entries sharing a line, a template
  *   spanning lines (`Printer.keepsWrittenLines`). A template's text keeps its line breaks and
  *   indentation, which are its value.
+ * - **What a head asserts goes** (`Printer.printsAssertions`): a type's `implements` clause is read
+ *   by its own check alone and gives the type nothing (§8.2), so writing one, or dropping it,
+ *   changes no code: no key and no fingerprint moves, and no snapshot is refused for it.
  * - **Printed alone.** A node's code is its own doc printed from column 0, so a function nested
  *   deeper, or moved, prints the same.
  * - **Spans by marks.** Each node's doc is printed between marks, private-use characters the source

@@ -4,10 +4,7 @@
  */
 
 // part: remote
-import { randomBytes } from 'node:crypto';
-import { realTime } from 'ista/clock';
-import { createRuntime } from 'ista/runtime';
-import { stdNatives } from 'ista/stdlib';
+import { Host } from 'ista/host';
 import { memoryStore } from 'ista/store';
 
 /** `rows` reads and writes saved instances inside one transaction, holding a lock on `name`. */
@@ -23,10 +20,11 @@ export async function activateFrom(rows, name, { programs, externs, call }) {
       held.writeSnapshots(new Map([[each, saved]]));
     }
   };
-  const runtime = createRuntime({
-    natives: stdNatives,
-    clock: realTime,
-    seed: randomBytes(32),
+  const host = new Host({
+    programs: programs.map((each) => each.compiled),
+    externs,
+    // The table says when each is due, for whichever server looks next.
+    elsewhere: () => true,
     store: {
       ...held,
       readSnapshot: (each) => {
@@ -43,19 +41,16 @@ export async function activateFrom(rows, name, { programs, externs, call }) {
       },
     },
   });
-  const newest = programs.map((each) => runtime.deploy(each.compiled)).at(-1);
   await load(name);
-  const isNew = held.readSnapshot(name) === undefined;
-  const program = isNew ? newest : runtime.programOf(name);
-  if (!isNew) {
+  if (held.readSnapshot(name) !== undefined) {
     // It reads how the instances it waits for ended, and never changes them.
-    await Promise.all((runtime.inspect(name).state.watching ?? []).map(load));
+    await Promise.all((host.where(name).state.watching ?? []).map(load));
   }
 
   /** Activates it, again if it asked for an instance not loaded yet: nothing of that try is kept. */
   async function activated() {
     try {
-      return await program.activate(name, { externs, call });
+      return await host.activate(name, { call });
     } catch (error) {
       if (missing.size === 0) {
         throw error;
@@ -72,7 +67,7 @@ export async function activateFrom(rows, name, { programs, externs, call }) {
     [...changed].map((each) => ({
       name: each,
       saved: held.readSnapshot(each),
-      wake: wakeOf(runtime.inspect(each).state),
+      wake: wakeOf(host.where(each).state),
     })),
   );
   return ran;
@@ -83,7 +78,7 @@ function wakeOf({ kind, until, watching }) {
   if (kind !== 'waiting' || watching.length === 0) {
     return until;
   }
-  const soon = realTime.now() + 60_000n;
+  const soon = BigInt(Date.now()) + 60_000n;
   return until !== undefined && until < soon ? until : soon;
 }
 // end

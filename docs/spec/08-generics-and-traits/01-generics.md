@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-21
+last_updated: 2026-12-25
 tags: [language, spec]
 ---
 
@@ -18,7 +18,7 @@ Structs and functions take type parameters in angle brackets. Type arguments can
 4. an upper bound every other bound agrees with, a written union among them: `pick("draft", "sent")` expected as a `Status` gives `T` the `Status`; a parameter's own `within` bound settles it here only when the call gives it some other bound, an expected type included (below);
 5. its default.
 
-A parameter left with none, or given types that disagree, which inference never joins into another union, is a compile error that asks for the type arguments. A `struct{…}` gives no type of its own, so it never disagrees with a type its parameter is given or bounded by: one that type doesn't take is the error at the literal, as where that type is expected outright: `ask(form, struct{nmae: "x"})`, for `fn ask<P>(form: Form<P>, params: P)` and a `Form<Params>`, reports the literal built as a `Params`, which has no field `nmae`. Literals alone join their anonymous structs (rule 3), so `same(struct{a: 1}, struct{b: 2})` gives types that disagree.
+A parameter left with none, or given types that disagree, which inference never joins into another union, is a compile error that asks for the type arguments. A `struct{…}` gives no type of its own, so it never disagrees with a type its parameter is given or bounded by: one that type doesn't take is the error at the literal, as where that type is expected outright: `ask(form, struct{nmae: "x"})`, for `fn ask<P>(form: Form<P>, params: P)` and a `Form<Params>`, reports the literal built as a `Params`, which has no field `nmae`. Literals alone join their anonymous structs (rule 3), so `same(struct{a: 1}, struct{b: 2})` gives types that disagree. A parameter only the expected type gives is still taken from it where another one disagrees with it, so the report is the type that doesn't fit, never a type argument to write: `Err("negative")` expected as a `Result<Int>`, whose error is an `Error`, is a `Result<Int, String>`.
 
 A function names each of its type parameters somewhere other than that parameter's own declaration, which holds its name, its conditions and its default: in its signature, where a call infers it, in another type parameter's condition or default, which it decides, or in its body, its parameters' defaults or its annotations, where what it stands for changes what the function does, as `T.parse(text)` does in `fn read<T: Parsable>(text: String) -> String`. A transient variable uses every type parameter of its function, since each instance holds its own (§7.1). One named only in its own declaration, as `U` in `fn describe<T, U>(self: Array<T>) -> String`, or `T` in `fn writes<T: Encodable>() -> Int`, which only its own condition names, could never be inferred and changes nothing the function computes, so it is a compile error where it is declared.
 

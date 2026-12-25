@@ -3,7 +3,7 @@ title: Repair a frozen instance
 description: What to do when a bug or bad data has frozen an instance. It covers finding the cause, retrying the step that failed, ending the instance, and being told in time.
 references:
   - website/programs/shop/orders.ista
-  - website/programs/shop/host.mjs
+  - src/hosting/host.ts
   - website/programs/shop/server.mjs
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
@@ -88,9 +88,7 @@ A retry runs the failed step again from the last save, together with the call th
 Time went on while the instance was frozen. A deadline that passed meanwhile goes off right after the retry, before you can send the event it was waiting for.
 :::
 
-In the host, `runtime.retry` does this. If the instance waits afterwards, the host activates it, so that its jobs and timers go on:
-
-::program{file="shop/host.mjs" part="recover"}
+In the server, the route calls `host.retry`. If the instance waits afterwards, the host activates it, so that its jobs and timers go on.
 
 A step that used up the host's [budget](/how-to/limit-code/) freezes too, and `retry` can take a larger one.
 
@@ -110,7 +108,7 @@ The last command answers:
 {"kind":"terminated","message":"No shelf holds a kite.","trace":"at /pkg/orders.place (/pkg/orders:31:40)"}
 ```
 
-Ending lets go of everything the instance held and runs its [cleanup](/reference/cleanup/). It can't be retried after that. Nobody tells the customer or gives the money back, so that is yours to do.
+Ending lets go of everything the instance held and runs its [cleanup](/reference/cleanup/). It can't be retried after that, and a later payment is answered `Order 10 has ended.` Nobody tells the customer or gives the money back, so that is yours to do.
 
 ## When the program is wrong
 
@@ -122,4 +120,4 @@ The instance stays on [the build it began with](/concepts/versions/), so a retry
 
 ## Be told
 
-Nobody watches a terminal. The shop's host calls `report.frozen` when an instance freezes, and again at each start for those still frozen. Send that to where your team looks.
+Nobody watches a terminal. The host calls `report.frozen` when an instance freezes, and again at each start for those still frozen. Send that to where your team looks.

@@ -13,7 +13,7 @@ function «/pkg/main.area»(r0, cl) {
   try {
     r1 = "/pkg/main.area(/pkg/main.Rect) argument 1";
     r2 = «/std/json._fromJson<#/pkg/main.Rect<>>»(r0, r1);
-    r3 = «/std/json._hostInput<_>»(r2);
+    r3 = «/std/json._hostInput<_>»(r2, I[…]);
     r4 = «/pkg/main.area»(r3);
     letGo(r2, r3); return r4;
   } catch (error) { unwound(error, r2, r3); throw error; }
@@ -26,7 +26,7 @@ function «/pkg/main.area»(r0, cl) {
   try {
     r1 = "/pkg/main.area(/pkg/main.Square) argument 1";
     r2 = «/std/json._fromJson<#/pkg/main.Square<>>»(r0, r1);
-    r3 = «/std/json._hostInput<_>»(r2);
+    r3 = «/std/json._hostInput<_>»(r2, I[…]);
     r4 = «/pkg/main.area»(r3);
     letGo(r2, r3); return r4;
   } catch (error) { unwound(error, r2, r3); throw error; }
@@ -192,7 +192,7 @@ function «/pkg/main.total<_>»(r0, cl) {
     r1 = closure(«/pkg/main.total<_>.lambda@16:57», [], true, d[0].dictionary);
     r2 = «/std/prelude.map<_, Int, Never>»(r0, r1, d[1]);
     r3 = 0n;
-    r4 = closure(«/pkg/main.total<_>.lambda@16:83», []);
+    r4 = closure(«/pkg/main.total<_>.lambda@16:83», [], true, d[2].dictionary);
     r5 = «/std/prelude.reduce<Int, Int, Never>»(r2, r3, r4);
     letGo(r1, r2, r4); return r5;
   } catch (error) { unwound(error, r1, r2, r4); throw error; }

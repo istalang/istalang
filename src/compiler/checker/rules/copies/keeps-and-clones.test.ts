@@ -39,6 +39,190 @@ fn f():
   });
 });
 
+describe('a value kept twice in one holder through another', () => {
+  const rows = (body: string) =>
+    demandsOf(`fn f(row: Array<Int>) -> Array<Array<Int>>:\n${body.replaceAll(/^/gmu, '  ')}\n`);
+  const nested = (body: string) =>
+    demandsOf(
+      `fn f(row: Array<Int>) -> Array<Array<Array<Int>>>:\n${body.replaceAll(/^/gmu, '  ')}\n`,
+    );
+
+  it('is an error where the holder was made of it, then keeps it', () => {
+    expect(rows('let grid = [row]\ngrid.push(row)\ngrid')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['row'],
+    });
+  });
+
+  it('is an error at the holder kept, which hands on what it keeps', () => {
+    expect(nested('let grid = [[row]]\ngrid.push([row])\ngrid')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['[row]'],
+    });
+    expect(nested('let grid = [[row]]\nlet inner = [row]\ngrid.push(inner)\ngrid')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['inner'],
+    });
+    expect(
+      demandsOf('fn f(xs: Array<Int>) -> Array<(Int, Array<Int>)>: [(1, xs), (2, xs)]').codes,
+    ).toEqual([codes.twice]);
+  });
+
+  it('is an error where a call made the holder of it', () => {
+    const wrap = 'fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]\n';
+    expect(
+      demandsOf(`${wrap}fn f(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = wrap(row)
+  grid.push(row)
+  grid`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['row'] });
+    expect(
+      demandsOf(`${wrap}fn f(row: Array<Int>) -> Array<Array<Array<Int>>>:
+  let grid = [wrap(row)]
+  grid.push(wrap(row))
+  grid`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['wrap(row)'] });
+  });
+
+  it('is no error for a value made of what each pass of a field loop read', () => {
+    const copied = (item: string) =>
+      demandsOf(`fn id<T>(x: T) -> T: x
+fn copy<T: { a: Array<Int>, b: String }>(s: T) -> { [F in keyof(T)]: T[F] }:
+  struct{for k, v in ...s: [k]: ${item}}`);
+    expect(copied('v')).toEqual(none);
+    expect(copied('id(v)')).toEqual(none);
+  });
+
+  it('counts what a collection built of spreads holds, each once', () => {
+    const spread = (body: string) =>
+      demandsOf(`fn f(xs: Array<Int>, ys: Array<Int?>) -> Int: ${body}`);
+    expect(spread('[...[xs], ...[ys]].length()')).toEqual(none);
+    expect(spread('[...["a": xs], "b": ys].size()')).toEqual(none);
+    expect(spread('[...[xs], ...[xs]].length()')).toEqual({
+      codes: [codes.twice],
+      spanTexts: ['[xs]'],
+    });
+  });
+
+  it('is no error for what one branch of a choice gave, kept each pass of a loop', () => {
+    expect(
+      demandsOf(`struct M { key: Int, data: Array<Int> }
+fn f(before: Array<M>, values: Array<Int>) -> Array<M>: [
+  for i in 0..values.length(): {
+    const k = values[i]
+    match before.filter(fn m: m.key == k).at(0):
+      case None: M{key: k, data: []}
+      case kept: kept
+  }
+]`),
+    ).toEqual(none);
+  });
+
+  it('is an error through a variable or a holder written twice, on any path', () => {
+    const f = (body: string) =>
+      demandsOf(
+        `fn f(a: Array<Int>, c: Bool) -> Array<Array<Array<Int>>>:\n${body.replaceAll(/^/gmu, '  ')}\n`,
+      ).codes;
+    expect(
+      f(
+        'let row = a\nrow = [1]\nlet grid = [[row]]\nconst inner = [row]\nif c: grid.push(inner)\ngrid',
+      ),
+    ).toEqual([codes.twice]);
+    expect(f('let grid = [[a]]\nlet inner = [a]\ninner = [a]\ngrid.push(inner)\ngrid')).toEqual([
+      codes.twice,
+    ]);
+    expect(
+      f('let grid = [[a]]\nlet inner = [a]\ninner = [[1]][0]\ngrid.push(inner)\ngrid'),
+    ).toEqual([]);
+  });
+
+  it('is no error for one of two arguments a call gives back', () => {
+    expect(
+      demandsOf(`fn pick<T>(c: Bool, a: T, b: T) -> T: if c: a else: b
+fn f(ys: Array<Int>) -> Array<Int>: pick(false, ys, ys)`),
+    ).toEqual(none);
+  });
+
+  it('is an error where the holder kept holds it on one path only', () => {
+    const f = (body: string) =>
+      demandsOf(
+        `fn f(a: Array<Int>, c: Bool) -> Array<Array<Array<Int>>>:\n${body.replaceAll(/^/gmu, '  ')}\n`,
+      ).codes;
+    const grid = 'let grid = [[a]]\n';
+    expect(
+      f(`${grid}const inner: Array<Array<Int>> = if c: [a] else: []\ngrid.push(inner)\ngrid`),
+    ).toEqual([codes.twice]);
+    expect(
+      f(`${grid}let inner: Array<Array<Int>> = []\nif c: inner = [a]\ngrid.push(inner)\ngrid`),
+    ).toEqual([codes.twice]);
+    expect(
+      f(`${grid}let inner: Array<Array<Int>> = []\nif c: inner.push(a)\ngrid.push(inner)\ngrid`),
+    ).toEqual([codes.twice]);
+  });
+
+  it('asks for a clone of a variable kept each pass that held another value before the loop', () => {
+    // Where the paths meet at the loop's top, `state` may still hold `before` (the banner).
+    const stepped = (kept: string) =>
+      demandsOf(`struct Step { before: Array<Int>, after: Array<Int> }
+fn next(xs: Array<Int>) -> Array<Int>?: if xs.length() < 3: [...xs, 1] else: none
+fn f(before: Array<Int>) -> Array<Step>:
+  let steps: Array<Step> = []
+  let state = before
+  for _ in 0..3:
+    match next(state):
+      case None: return steps
+      case after:
+        steps.push(Step{before: ${kept}, after})
+        state = after
+  steps`).codes;
+    expect(stepped('state')).toEqual([codes.twice]);
+    expect(stepped('clone(state)')).toEqual([]);
+  });
+
+  it('is no error for a variable written again each pass, kept each pass', () => {
+    expect(
+      demandsOf(`fn next(xs: Array<Int>) -> Array<Int>: [xs.length()]
+fn f(first: Array<Int>) -> Array<Array<Int>>:
+  let batch: Array<Array<Int>> = []
+  let current = clone(first)
+  for _ in 0..3:
+    batch.push(clone(current))
+    current = next(current)
+  batch`),
+    ).toEqual(none);
+  });
+
+  it('is no error where a clone is kept, of it or of the holder keeping it', () => {
+    expect(rows('let grid = [row]\ngrid.push(clone(row))\ngrid')).toEqual(none);
+    expect(nested('let grid = [[row]]\nlet inner = [row]\ngrid.push(clone(inner))\ngrid')).toEqual(
+      none,
+    );
+  });
+
+  it('is no error for a holder made of the key of each pass of a field loop', () => {
+    expect(
+      demandsOf(`struct Cases<C> { cases: C }
+fn f<C>(self: Cases<C>) -> Int:
+  let ids: Array<(String, keyof(C))> = []
+  for k, c in ...self.cases: ids.push(("id", k))
+  ids.length()`),
+    ).toEqual(none);
+  });
+
+  it('is no error for a handle kept, which names the state keeping the value', () => {
+    expect(
+      demandsOf(`shared struct Queue { items: Array<Array<Int>> = [] }
+shared struct Watch { queue: Queue }
+fn queued(self: Queue, esc message: Array<Int>) -> Int:
+  self->items.push(message)
+  self->items.length()
+fn f(self: Queue, esc message: Array<Int>) -> Watch:
+  const number = queued(self, message)
+  new Watch{queue: self}`),
+    ).toEqual(none);
+  });
+});
+
 describe('a value sent to another instance', () => {
   const sending = `${runtimeImport}
 ista async fn echo(xs: Array<Int>) -> Array<Int>: xs

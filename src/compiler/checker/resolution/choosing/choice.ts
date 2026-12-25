@@ -70,6 +70,12 @@ import {
 export interface Signature {
   readonly declaration: FunctionDeclaration;
   readonly typeParameters: readonly TypeBinder[];
+  /**
+   * What a requirement's trait is mapped by, `Self` and its parameters; nothing for a function's
+   * own. A bound on one of `typeParameters` naming them is read through it (§8.2):
+   * `join<U: Turns<Self>>` required of `Bag` bounds `U` by `Turns<Bag>`.
+   */
+  readonly mapping: Substitution;
   readonly parameters: readonly SignatureSlot[];
   /** The context it takes after them (§6.1), a requirement's trait mapped; none for none. */
   readonly context: SignatureContext | undefined;
@@ -136,6 +142,7 @@ export function signatureOf(
     declaration,
     context: signatureContext(checker, declaration, substitution),
     typeParameters: [...typeParametersOf(declaration.typeParameters), ...inferred],
+    mapping: substitution,
     parameters:
       substitution.size === 0
         ? memo(ownSlots, parameters, () => slotsOf(parameters, receives, substitution, rules))

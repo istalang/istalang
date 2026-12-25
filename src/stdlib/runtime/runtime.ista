@@ -40,15 +40,12 @@ ista async fn purchase(card: String) -> String:
   const paid = await runtime.delegate charge(card, 900)
   if paid: "paid" else: "declined"
 
-ista const running = purchase("4242")
-ista async fn outcome() -> String: await running
-
 live async fn main() -> String:
-  await runtime.run("order-17") outcome()
+  await runtime.once("order-17") purchase("4242")
 ```
 
-An `ista const` is made once in a workflow, so a program started again carries on the purchase it
-began. `runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
+`once` begins the purchase the first time, so a program started again carries on the one it began.
+`runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
 
 Durable code is saved at every `await` and can't call the outside world itself: it hands that to
 `delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
@@ -217,9 +214,8 @@ extern live fn _jobCalled<R: Sendable>(
 live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) -> R:
   """
   Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await
-  runtime.run("order-17") outcome()`. If the workflow panics, so does this. Each call starts `f`
-  anew, also when the program is started again: work to do once goes in an `ista const`, which `f`
-  awaits.
+  runtime.run("order-17") purchase("4242")`. If the workflow panics, so does this. Each call starts `f`
+  anew, also when the program is started again: `once` starts it only the first time.
   """
   const rt = await Runtime.open(hostStore())
   match await rt.call(key, f):
@@ -228,6 +224,37 @@ live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) ->
 
 # Panics as `error` says, where it says: a panic from elsewhere, raised again here.
 extern fn _raise(error: Error) -> Never
+
+live async fn once<R: Sendable & Encodable & Decodable>(
+  key: String
+  f: sendable ista async fn() -> R
+) -> R:
+  """
+  Opens the host's store and gives what `f` gives in the workflow named `key`, which starts `f` only
+  the first time: `await runtime.once("order-17") purchase("4242")`. A program started again rejoins
+  the work it began, as does a second `once` with the same key, whatever its `f`. If the workflow
+  panics, so does this. The result is kept in the workflow as JSON.
+  """
+  await run(key) _begun(f)
+
+# The work `once` began in its workflow, and what it gave, once it has: as JSON, since a context
+# constant has one type for every `R`.
+shared struct _Once:
+  began: Bool = false
+  outcome: Slot<Json> = Slot.create<Json>()
+
+ista const _once = new _Once{}
+
+# What the workflow's first `once` gives: `f`, begun here if none was.
+ista async fn _begun<R: Encodable & Decodable>(f: sendable ista async fn() -> R) -> R:
+  const work = _once
+  if not work->began:
+    work->began = true
+    const kept = work->outcome.put(json.encode(await f()))
+    drop kept
+  match json.decode<R>(await work->outcome.read()):
+    case Ok(value): value
+    case Err(error): _raise(error)
 
 ista fn delegate<R: Encodable & Decodable>(
   esc job: sendable live async fn() -> R

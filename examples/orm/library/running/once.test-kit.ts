@@ -19,10 +19,8 @@ ista async fn _signUp(email: String) -> Result<User?, DbError>:
 live async fn signUp(email: String) -> Result<User?, DbError>:
   await runtime.run(runtime.id()) _signUp(email)
 
-ista const _signingUp = _signUp("ada@x")
-ista async fn _signedUp() -> Result<User?, DbError>: await _signingUp
 live async fn signedUp() -> Result<User?, DbError>:
-  await runtime.run("sign-up") _signedUp()
+  await runtime.once("sign-up") _signUp("ada@x")
 
 ista async fn _steps() -> Result<Int, DbError>:
   (await db.transaction {

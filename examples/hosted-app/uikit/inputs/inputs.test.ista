@@ -61,9 +61,9 @@ fn ordering(_: Int) -> Node<Picked>:
       creatable: true
     )
     multiSelect("Tags", tags, options: options)
-    radioGroup("Priority", priority, options)
-    checkboxGroup("Days", days, options, columns: 2)
-    segmentedControl("View", view, options)
+    radioGroup("Priority", priority, clone(options))
+    checkboxGroup("Days", days, clone(options), columns: 2)
+    segmentedControl("View", view, clone(options))
     fileUpload("Receipt", receipt, accept: ["pdf"], maxSize: 1000)
     multiFileUpload("Extras", extras)
   ]}

@@ -32,23 +32,13 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { instruction } from '../instructions/instruction.ts';
 import { offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
-import { integer, value } from '../values/on-disk.ts';
+import { value } from '../values/on-disk.ts';
 import { orSlot } from './dictionaries.ts';
 import { fingerprint } from './instance-reference.ts';
 import { type TypeReference, typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
 const span = z.strictObject({ start: offset, end: offset });
-
-/**
- * An instance folded into an entry that no dictionary tells apart from the others there: its key's
- * number (../keys/key-numbers.ts), and its own captures' types, of which the entry's registers state
- * only one member's.
- */
-const sharingInstance = z.strictObject({
-  key: integer,
-  captures: z.array(typeReference),
-});
 
 const common = {
   /** Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages. */
@@ -62,11 +52,6 @@ const common = {
    * closures `==` reads as this one's (§6.4, `bodyOf`); absent on that one.
    */
   body: functionId.optional(),
-  /**
-   * The instances sharing it beside the one it is keyed as (dictionaries.ts), by which another build
-   * finds a function value of it; absent where it is one instance's, or each has a dictionary.
-   */
-  sharing: z.array(sharingInstance).min(1).optional(),
   /**
    * Set on the language's own machinery, a prelude function no program calls or one it nests: one
    * private to the prelude (`_unwrap`, which `!` calls; the waits `select` and `await` run) or a

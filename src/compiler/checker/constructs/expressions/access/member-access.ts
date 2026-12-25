@@ -44,6 +44,7 @@ import {
   membersOfAccess,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
+import { missingMember } from '../../../resolution/choosing/members/unimported-members.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
@@ -124,7 +125,7 @@ export function checkMemberAccess(
   context.report(
     missed ??
       keyMissed(context, node.member, type) ??
-      checkerDiagnostics.unknownField(node.member.span, typeText(type), node.member.text),
+      missingMember(context, node.member, 'getters', { type }),
   );
   return errorType;
 }

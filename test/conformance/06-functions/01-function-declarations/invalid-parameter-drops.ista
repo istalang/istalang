@@ -10,3 +10,12 @@ fn dropsWithWords(mut a: Guard, esc b: Guard):
   drop b
 fn dropsAPlain(a: Guard): drop a
 #~^ 5705 `a`
+
+# A handle takes neither word (5185), so a plain parameter of one, a future here, has no way to be
+# owned and dropped: the `drop` is refused, and so is each word that would have let it.
+ista async fn dropsAPlainFuture(x: Future<Int, Ista>): drop x
+#~^ 5705 `x`
+ista async fn dropsAMutFuture(mut x: Future<Int, Ista>): drop x
+#~^ 5185 `mut`
+ista async fn dropsAnEscFuture(esc x: Future<Int, Ista>): drop x
+#~^ 5185 `esc`

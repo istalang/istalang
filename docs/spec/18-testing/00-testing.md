@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-21
+last_updated: 2026-12-25
 tags: [language, spec]
 ---
 
@@ -32,7 +32,7 @@ ista fn approvalSuite() -> Array<Test>: [
 ```
 
 - **Each test runs in a fresh context** (§17.1), named `test`, on a fresh runtime. Function values aren't sendable, so the runner calls the suite function again inside each new context and runs the entry at that test's position.
-- **Suite functions only build their list,** which the compiler enforces: a suite function is a plain `fn` (not `async`) that doesn't call externs or touch handles, such as shared structs, slots or inboxes, so it builds the same list every time it is called. It runs in an instance, so it may be `ista fn`, as one is whose tests take an ista setup, such as `withClock`, which instantiates the setup's type there (§9.1). The rule is checked on the suite function's own body, not on the functions it calls or the tests it builds; in each test's instance the runner also checks that the list still holds that test's title at its position, and fails the test when it doesn't.
+- **Suite functions only build their list,** which the compiler enforces: a suite function is a plain `fn` (not `async`) that doesn't call its host's externs or touch handles, such as shared structs, slots or inboxes, so it builds the same list every time it is called. What the standard library itself runs, such as the text of a number in a template, is no such call. It runs in an instance, so it may be `ista fn`, as one is whose tests take an ista setup, such as `withClock`, which instantiates the setup's type there (§9.1). The rule is checked on the suite function's own body, not on the functions it calls or the tests it builds; in each test's instance the runner also checks that the list still holds that test's title at its position, and fails the test when it doesn't.
 - **The library** provides `test(title, body)`, `test(title, setup, body)`, `group(title, tests)`, `skip(test)`, `only(test)` and `failing(reason, test)`. A test's body is a plain or an `async` function, taking the setup's environment when it has one. Table-driven tests are comprehensions, as above.
 - **Skipping and focusing.** `skip` and `only` take a test or a group, and mark it, and through a group every test in it. A skipped test is reported but not run, even when `only` marks it too, whichever was applied last and at whatever level. When any test of a run is marked `only`, directly or through its group, only those tests run, and the rest are reported as skipped.
 - **Expected failures.** `failing(reason, test)` marks a test or a group expected to fail, `reason` saying why, such as a known bug: a marked test passes while its body fails, reported as failing with its reason, and fails once its body passes, so a fix shows. A test's own mark outranks its group's.

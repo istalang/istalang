@@ -1,0 +1,24 @@
+# A required function's own type parameter may be bounded by a trait naming `Self` (§8.2, §8.1): a
+# witness's parameter is held to that bound as the type meeting the trait reads it, `Self` being
+# that type; one bounded otherwise is no witness.
+
+trait Turns<T> { fn turn(self: Self) -> T }
+trait Joins { fn join<U: Turns<Self>>(self: Self, u: U) -> Self }
+
+struct Bag { n: Int }
+fn join<U: Turns<Bag>>(self: Bag, u: U) -> Bag: u.turn()
+
+struct Lid {}
+fn turn(self: Lid) -> Bag: Bag{n: 1}
+
+fn joined<T: Joins, U: Turns<T>>(t: T, u: U) -> T: t.join(u)
+
+fn usesBag() -> Bag: joined(Bag{n: 1}, Lid)
+
+struct Sack { n: Int }
+fn join<U: Turns<Int>>(self: Sack, u: U) -> Sack: Sack{n: u.turn()}
+
+fn needsJoins<T: Joins>(t: T) -> T: t
+
+fn usesSack() -> Sack: needsJoins(Sack{n: 1})
+#~^ 5101 `needsJoins(Sack{n: 1})`

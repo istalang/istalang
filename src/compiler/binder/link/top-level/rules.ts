@@ -8,7 +8,7 @@
 
 import { isPrimitiveName, primitiveNames } from '../../../../foundation/language/primitives.ts';
 import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
-import { inOnePackage, isInternalModule, isTestModule } from '../../../program/modules.ts';
+import { importRefusal } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Bindings } from '../../bindings.ts';
 import { binderDiagnostics } from '../../diagnostics.ts';
@@ -68,33 +68,21 @@ export function reusesPrelude(
 }
 
 /**
- * Reports each import or re-export by `id` of a module internal to another package (proposal 18):
- * the path is what is refused, so a name a module of that package re-exports stays public.
+ * Reports each import or re-export by `id` it may not make (program/modules.ts `importRefusal`): of
+ * a module internal to another package (proposal 18), where the path is what is refused, so a name
+ * a module of that package re-exports stays public; of `testing` or a test module by a module that
+ * is no test.
  */
-export function checkInternalImports(program: Program, id: ModuleId, links: ModuleLinks): void {
-  const module = program.modules.get(id);
-  for (const [declaration, imported] of module?.directiveTargets ?? []) {
-    if (isInternalModule(imported) && !inOnePackage(id, imported)) {
+export function checkImportsAllowed(program: Program, id: ModuleId, links: ModuleLinks): void {
+  for (const [declaration, imported] of program.modules.get(id)?.directiveTargets ?? []) {
+    const { span } = declaration.path;
+    const refusal = importRefusal(program, id, imported);
+    if (refusal === 'internal') {
       links.diagnostics.push(
-        binderDiagnostics.internalImport(
-          declaration.path.span,
-          imported,
-          packageOfModule(imported),
-        ),
+        binderDiagnostics.internalImport(span, imported, packageOfModule(imported)),
       );
-    }
-  }
-}
-
-/** Reports each import of `testing` or of a test module by `id`, unless `id` is a test module. */
-export function checkTestImports(program: Program, id: ModuleId, links: ModuleLinks): void {
-  const module = program.modules.get(id);
-  if (module === undefined || isTestModule(program, id)) {
-    return;
-  }
-  for (const [declaration, imported] of module.directiveTargets) {
-    if (imported === program.roles.testing || isTestModule(program, imported)) {
-      links.diagnostics.push(binderDiagnostics.testImport(declaration.path.span, imported));
+    } else if (refusal === 'forTests') {
+      links.diagnostics.push(binderDiagnostics.testImport(span, imported));
     }
   }
 }

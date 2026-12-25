@@ -4,8 +4,7 @@
  * a built module carries them only where its program makes instances, and no run holds them.
  *
  * - **Functions and dictionaries** by their keys' numbers, each with its ista instance's
- *   fingerprint, the names of what its closure carries and their types, and, for an entry several
- *   instances share with no dictionary, every other one's key and types.
+ *   fingerprint, and the names of what its closure carries and their types.
  * - **Types** by their keys' numbers, each with what completes an older value of it: the function
  *   computing a row's defaults, and which variant is `none`.
  * - **Context constants** (§7.1), which a snapshot keeps by name, by their types, read off the code
@@ -19,7 +18,7 @@ import { defineFormat } from '../formats/format.ts';
 import { variantIndex } from '../operands.ts';
 import { functionId } from '../table-ids.ts';
 import { dictionary } from '../tables/dictionaries.ts';
-import { capturedTypes, codeFunction, type FunctionDefinition } from '../tables/functions.ts';
+import { capturedTypes, type FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { fieldsEntry } from '../tables/instance-reference.ts';
 import { type TypeDefinition, typeReference } from '../tables/types.ts';
@@ -36,7 +35,6 @@ export const programKeys = z.strictObject({
       fingerprint: keyNumber.optional(),
       /** What a closure of it carries, in order; absent where it carries nothing. */
       captures: z.array(z.strictObject({ name: z.string(), type: typeReference })).optional(),
-      sharing: codeFunction.shape.sharing,
     }),
   ),
   dictionaries: z.array(
@@ -66,7 +64,7 @@ export const programKeys = z.strictObject({
 export type ProgramKeys = z.output<typeof programKeys>;
 
 /** The keys' format version, bumped with every change to their shape. */
-const version = 2;
+const version = 3;
 
 /** The keys' canonical text, which a program's identity covers. */
 export const programKeysFormat = defineFormat('istalang-program-keys', version, programKeys);
@@ -80,7 +78,6 @@ export function programKeysOf(definition: Definition): ProgramKeys {
       name: entry.name,
       ...fingerprintOf(entry),
       ...capturesOf(entry),
-      ...(entry.sharing === undefined ? {} : { sharing: entry.sharing }),
     })),
     dictionaries: dictionaries.map((each, at) => ({
       key: keyAt(dictionaryKeys, at),

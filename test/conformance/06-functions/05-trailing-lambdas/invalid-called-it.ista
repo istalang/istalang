@@ -1,0 +1,9 @@
+# A block's `it` is called as a variable is (§6.5, §6.4), so one holding no function can't be
+# called (5506); outside every block `it` is a name like any other, and a call of it means a
+# function nothing declares (5103).
+
+fn callsAnInt(xs: Array<Int>) -> Array<Int>: xs.map { it() }
+#~^ 5506 `it`
+
+fn callsNothing() -> Int: it()
+#~^ 5103 `it()`

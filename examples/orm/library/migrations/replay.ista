@@ -32,7 +32,7 @@ fn stepsOf(before: State, ops: Array<Op>) -> Result<Array<Passage>, Misstep>:
     match stepped(state, clone(ops[place])):
       case Err(why): return Err(Misstep.At(place, why))
       case Ok(after):
-        steps.push(Passage{op: ops[place], before: state, after})
+        steps.push(Passage{op: ops[place], before: clone(state), after})
         state = after
   Ok(steps)
 
