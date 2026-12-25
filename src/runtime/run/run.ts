@@ -20,7 +20,6 @@
 import { ownedParametersOf, type RunTables } from '../../definition/run/run-tables.ts';
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
-import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
@@ -43,7 +42,7 @@ import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
-import { type Disposer, Lifetimes } from './holders/lifetimes/index.ts';
+import { Lifetimes } from './holders/lifetimes/index.ts';
 import { Resources } from './holders/resources.ts';
 import { WeakReferences } from './holders/weak-references.ts';
 import { type Arrival, Arrivals } from './instances/arrivals.ts';
@@ -92,7 +91,7 @@ export class Run {
   readonly timers = new Timers();
   readonly arrivals = new Arrivals();
   readonly weakReferences = new WeakReferences();
-  readonly resources = new Resources();
+  readonly resources = new Resources(() => this.newId());
   readonly invocations: Invocations;
   /** The calls of functions other instances hold that its futures follow (held-calls/). */
   readonly heldCalls = new HeldCalls();
@@ -132,7 +131,7 @@ export class Run {
     this.slots = new Slots(this);
     const { spend } = this.fuel;
     this.values = valueSemanticsOf(tables.functions).charging(spend);
-    this.lifetimes = new Lifetimes(this.#disposer(), this.values, spend, seams.holderTestMode);
+    this.lifetimes = new Lifetimes(disposerOf(this), this.values, spend, seams.holderTestMode);
     this.instances = new Instances(this.lifetimes.pin);
     this.places = new Places(this.lifetimes, this.values);
     this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
@@ -168,24 +167,6 @@ export class Run {
       site,
     );
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
-  }
-
-  /** What disposing this run's objects does, over what it needs of the run (holders/disposal.ts). */
-  #disposer(): Disposer {
-    return disposerOf({
-      weakReferences: this.weakReferences,
-      resources: this.resources,
-      disposeOf: (type) => {
-        const dispose = disposeOf(this.tables.types, type);
-        return dispose === undefined ? undefined : this.instances.of(dispose);
-      },
-      passesPanics: () => this.lifetimes.passesPanics,
-      callApart: (closure, args) =>
-        this.lifetimes.apart(() => this.lifetimes.letGo(this.callValue(closure, args) as Value)),
-      letGo: (...values) => this.lifetimes.letGo(...values),
-      stop: (execution) => this.executions.stop(execution),
-      settle: (future, value) => this.settle(future, value),
-    });
   }
 
   // What compiled code calls besides its parts' helpers.

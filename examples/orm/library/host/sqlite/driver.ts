@@ -5,16 +5,25 @@
  *   one sets (`pragma foreign_keys`) reaches no other, and in WAL mode a read waits for no writer.
  * - **Writers of this process take turns.** The library is synchronous, so a second `begin` waiting
  *   for the lock would stop the event loop, and with it the transaction holding it, until the
- *   timeout. Here it waits for its turn as a promise, and the timeout is for other processes alone.
- *   A program makes one driver per file for that.
+ *   timeout. Here it waits for its turn as a promise. A program makes one driver per file for that.
+ * - **A writer of another process is waited for by asking again,** for as long as `timeout` says, so the event loop goes
+ *   on meanwhile. The library's own wait, which stops it, is left to the short locks no `begin` meets.
  * - `begin immediate` takes the write lock at once: a transaction that read first and wrote later
  *   could fail halfway for a write another made in between.
  * - Integers are read as bigints, exact to 64 bits.
  */
 
 import { DatabaseSync, type StatementResultingChanges } from 'node:sqlite';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Cell, Connection, Driver, StatementResult } from '../driver.ts';
-import { attempted, type ConstraintKind, DriverError, letGoOf, type Refusal } from '../failures.ts';
+import {
+  attempted,
+  type ConstraintKind,
+  DriverError,
+  type Lost,
+  letGoOf,
+  type Refusal,
+} from '../failures.ts';
 
 export interface SqliteOptions {
   /** How long a write waits for one of another process, in milliseconds. */
@@ -22,6 +31,8 @@ export interface SqliteOptions {
 }
 
 const defaultTimeout = 5000;
+/** How long a write waits before it asks again whether another process is done, in milliseconds. */
+const askedAgainAfter = 10;
 
 /** The database in the file at `path`, made if missing. */
 export function sqliteDriver(
@@ -40,7 +51,11 @@ export function sqliteDriver(
       attempted('unavailable', refusalOf, () => {
         const database = new DatabaseSync(path, { timeout, enableForeignKeyConstraints: true });
         database.exec('pragma journal_mode = wal');
-        const connection = connectionOver(database, turns, () => open.delete(connection));
+        const connection = connectionOver(database, {
+          turns,
+          timeout,
+          released: () => open.delete(connection),
+        });
         open.add(connection);
         return connection;
       }),
@@ -66,7 +81,51 @@ function turnsOf() {
   };
 }
 
-function connectionOver(database: DatabaseSync, turns: Turns, released: () => void): Connection {
+interface ConnectionOptions {
+  readonly turns: Turns;
+  readonly timeout: number;
+  readonly released: () => void;
+}
+
+/** Whether it took the lock every writer needs, which another process may hold now. */
+function takesLock(database: DatabaseSync, timeout: number): boolean {
+  if (!database.isOpen) {
+    throw letGoOf();
+  }
+  database.exec('pragma busy_timeout = 0');
+  try {
+    database.exec('begin immediate');
+    return true;
+  } catch (error) {
+    if (refusalOf(error)?.kind === 'busy') {
+      return false;
+    }
+    throw error;
+  } finally {
+    database.exec(`pragma busy_timeout = ${timeout}`);
+  }
+}
+
+/** Begins a transaction once no other process holds the lock, asking until the time `last`. */
+async function begun(
+  database: DatabaseSync,
+  timeout: number,
+  last = performance.now() + timeout,
+): Promise<void> {
+  if (takesLock(database, timeout)) {
+    return;
+  }
+  if (performance.now() >= last) {
+    throw new DriverError({ kind: 'busy' });
+  }
+  await delay(askedAgainAfter);
+  await begun(database, timeout, last);
+}
+
+function connectionOver(
+  database: DatabaseSync,
+  { turns, timeout, released }: ConnectionOptions,
+): Connection {
   let endTurn: (() => void) | undefined;
   const ended = () => {
     endTurn?.();
@@ -81,26 +140,28 @@ function connectionOver(database: DatabaseSync, turns: Turns, released: () => vo
       ended();
     }
   };
+  /** Each thing asked of the connection, refused once it was let go of. */
+  const asked = <Given>(lost: Lost, work: () => Given | Promise<Given>) =>
+    attempted(lost, refusalOf, () => {
+      if (!database.isOpen) {
+        throw letGoOf();
+      }
+      return work();
+    });
   return {
-    execute: (text, parameters) =>
-      attempted('unavailable', refusalOf, () => executed(database, text, parameters)),
+    execute: (text, parameters) => asked('unavailable', () => executed(database, text, parameters)),
     begin: async () => {
-      const end = await turns.next();
+      // Its own from here on: whatever ends the connection ends the turn.
+      endTurn = await turns.next();
       try {
-        await attempted('unavailable', refusalOf, () => {
-          if (!database.isOpen) {
-            throw letGoOf();
-          }
-          database.exec('begin immediate');
-        });
+        await attempted('unavailable', refusalOf, () => begun(database, timeout));
       } catch (error) {
-        end();
+        ended();
         throw error;
       }
-      endTurn = end;
     },
     commit: async () => {
-      await attempted('uncertain', refusalOf, () => database.exec('commit'));
+      await asked('uncertain', () => database.exec('commit'));
       ended();
     },
     release: () =>

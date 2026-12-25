@@ -152,6 +152,21 @@ into `_orm_done`, so a run after a crash finds the key and gives the saved resul
 Live code opens a transaction itself, `const tx = (await Tx.open(db))?`, and ends it by `commit()`; let go of, it is rolled back. It
 has no key to try again with, so an error is an error: after `Uncertain`, it may have committed.
 
+An `Err`, a panic, or a write no longer waited for (a `select` that chose another case) writes nothing, unless it had committed by
+then, and gives its connection back.
+
+## Errors
+
+| `DbError` | What happened | From durable code |
+| --- | --- | --- |
+| `Constraint(kind, name)` | a row breaks a rule of its table | given at once |
+| `Invalid(message)` | the database refused the statement, or a value no column keeps | given at once |
+| `Unsupported(message)` | the dialect can't say it | given at once |
+| `Shape(message)` | a row that is no value of its type | given at once |
+| `Busy` | another transaction was in the way for too long | a write is tried again, a read gives it |
+| `Unavailable(message)` | no connection, or one lost before the commit | a write is tried again, a read gives it |
+| `Uncertain(message)` | the connection was lost during the commit | the write is tried again, and finds whether it happened |
+
 ## Migrations
 
 A migration is a file of operations, and what the tables should be is what replaying them all gives; `migrations/all.ista` lists
@@ -202,12 +217,24 @@ float that is no number, a text holding U+0000 or half of a surrogate pair; on P
 `databaseExterns({ main: sqliteDriver(path) })` (`library/host/`) gives the library's externs, `main` being its `extern db`; any
 other name is a database the program declares by an extern of its own.
 
-- **Under `ista run`,** the program's `hosts` list `/lib/orm/host/environment.ts`, which reads `DATABASE_URL`: `sqlite:shop.db`, a
-  path from where it runs, or `postgres://…`. `migrate` lists `/lib/orm/host/files.ts` too.
-- **SQLite:** a program makes one driver per file: writers of one process take turns in it.
+- **Under `ista run`,** a program's `hosts` list `/lib/orm/host/environment.ts`, which reads `DATABASE_URL`: `sqlite:shop.db`, a
+  path from where it runs, `sqlite:///data/shop.db`, or `postgres://…`. `migrate` lists `/lib/orm/host/files.ts` too.
+- **SQLite:** a program makes one driver per file: writers of one process take turns in it. One waits 5 s (`timeout`) for a writer of
+  another process, then gets `Busy`.
 - **Postgres:** `postgresDriver('postgres://…')`, a pool of 10 connections (`connections`), each held for one transaction, so one
   opened inside another takes a second. A caller waits 10 s (`timeout`) for one, then gets `Unavailable`.
 - **`Constraint`'s `name`** is the database's own: for a repeated email, `users_email_key` on Postgres and `users.email` on SQLite.
+
+## The shop
+
+`shop/main.ista` is a durable purchase: it prices what is wanted, waits for the payment, and writes the order once. In `shop/`:
+
+```sh
+DATABASE_URL=sqlite:shop.db ista run migrate -- apply
+DATABASE_URL=sqlite:shop.db ista run --store saved
+```
+
+Stop it while it waits and run it again: it goes on where it was, and the order is there once.
 
 ## Speed of checking
 

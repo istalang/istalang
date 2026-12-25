@@ -96,6 +96,15 @@ export const runtimeOver = (
 ): TestRuntime =>
   testRuntime({ ...options, externs: { ...databaseExterns({ main: driver }), ...externs } });
 
+/** The key a host starts the live function `name` of the test's program by; throws where it has none. */
+export function startOf({ definition }: EncodedDefinition, name: string): string {
+  const start = definition.starts.find(({ key }) => key.startsWith(`${program}.${name}(`));
+  if (start === undefined) {
+    throw new Error(`The program has no live function '${name}'.`);
+  }
+  return start.key;
+}
+
 /** What the live function `name` of the test's program gives, read from JSON; throws unless it ends so. */
 export async function gives(
   test: TestRuntime,
@@ -106,11 +115,7 @@ export async function gives(
     readonly instance?: string;
   } = {},
 ): Promise<unknown> {
-  const start = encoded.definition.starts.find(({ key }) => key.startsWith(`${program}.${name}(`));
-  if (start === undefined) {
-    throw new Error(`The program has no live function '${name}'.`);
-  }
-  const ended = await startToEnd(test, encoded, { ...options, function: start.key });
+  const ended = await startToEnd(test, encoded, { ...options, function: startOf(encoded, name) });
   if (ended.kind !== 'finished') {
     throw new Error(`It didn't finish: ${JSON.stringify(ended)}`);
   }

@@ -16,8 +16,8 @@
  *   it gives back is its result.
  * - A live resolver is one-shot: a second `resolve` is a bug, which panics the run however it
  *   stands, even in the step that finishes it, and `tryResolve` says whether it took the value, for
- *   races. Its `onCancel` callbacks are called once its future is disposed unresolved, after which
- *   it takes nothing; one registered later is called at once, and one that throws panics the run,
+ *   races. Its `onCancel` callbacks are called once its future goes, or its run ends, before the code
+ *   got a value, one it took included, which a host then takes back; after that it takes nothing; one registered later is called at once, and one that throws panics the run,
  *   never the host, the others still called.
  * - A resolver the host lets go of unresolved panics its run, naming the extern. No deterministic
  *   disposal reaches a host's objects, so the runtime learns it as JavaScript collects the resolver
@@ -73,9 +73,12 @@ export interface HostCall {
 export interface HostResolver {
   /** Resolves the future with `value`; a second time panics the run, after `onCancel` nothing. */
   readonly resolve: (value: unknown) => void;
-  /** Resolves the future with `value` unless it resolved or was cancelled; whether it took it. */
+  /**
+   * Resolves the future with `value` unless it resolved or was cancelled; whether it took it. One it took may still go
+   * unused, which `onCancel` tells.
+   */
   readonly tryResolve: (value: unknown) => boolean;
-  /** Has `callback` called once if the future is disposed before it resolves. */
+  /** Has `callback` called once if the future goes, or its run ends, before the code gets its value. */
   readonly onCancel: (callback: () => void) => void;
 }
 

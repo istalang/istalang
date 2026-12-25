@@ -19,7 +19,7 @@ import type { Run } from '../../run.ts';
 export function arrived(caller: Run, value: Value, within: boolean): Value {
   return crossing(value, within, (part) =>
     isResourceType(caller.tables.types, part.type)
-      ? (caller.resources.of(part.type, part.payload, () => caller.newId()) as unknown as Value)
+      ? (caller.resources.of(part.type, part.payload) as unknown as Value)
       : part,
   );
 }

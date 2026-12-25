@@ -1,7 +1,6 @@
 /** The Postgres driver on a real server: what every driver promises, and what becomes of its connections. */
 
 import { describe, expect, it } from 'vitest';
-import { whenTestDone } from '../../../../../test/teardowns.ts';
 import { failing, item, itemsOf, namesIn, testDriver } from '../driver.test-kit.ts';
 import type { Cell, Connection, Driver } from '../driver.ts';
 import type { Lost } from '../failures.ts';
@@ -16,14 +15,7 @@ const lost = (kind: Lost) => failing({ kind, message: expect.any(String) });
 
 testDriver({
   name: 'Postgres',
-  database: async () => {
-    const url = await server.newDatabase();
-    return () => {
-      const driver = postgresDriver(url);
-      whenTestDone(() => driver.close());
-      return driver;
-    };
-  },
+  database: server.newDrivers,
   ...postgres,
   constraints: {
     key: 'item_pkey',

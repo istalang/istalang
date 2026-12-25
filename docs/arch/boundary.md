@@ -147,7 +147,8 @@ its instance is numbered by, so its native sees only JSON:
   resolves nothing, though its rejection panics while nothing resolved the future. The resolver
   is one-shot: a second `resolve` panics the run however it stands, even in the step its root
   returned in, `tryResolve` says whether it took the value, and `onCancel` callbacks run once, at
-  once, if the future is disposed first, after which it takes nothing; one registered later runs
+  once, if the future is disposed or the run ends before the code gets a value, one it took and the run hasn't
+  taken included (so whoever made a host value takes it back), after which it takes nothing; one registered later runs
   at once, and one that throws panics the run, never the host. A promise that rejects
   panics the run, with the trace of where the extern was called, and so does JSON that doesn't
   fit: no host call came with it to refuse. So does a resolver the host lets go of unresolved,
