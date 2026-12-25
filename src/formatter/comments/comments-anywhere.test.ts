@@ -34,6 +34,9 @@ function kindsOf(tree: SyntaxTree): { readonly ownLine: number; readonly endOfLi
   return { ownLine: own, endOfLine: tree.comments.length - own };
 }
 
+const wideBracedBody =
+  'ista async fn relatesContravariantReceiverAndAny() -> Int:\n  { const a, b, c = chosen(); a.a + b.a * 10 + c.a * 100 }';
+
 /** Comments the corpus places nowhere, each of which once went unprinted or moved. */
 const examples: [CommentedInput][] = [
   [{ text: 'shape A\n', addition: { line: 1, indent: 0 } }],
@@ -47,10 +50,17 @@ const examples: [CommentedInput][] = [
   [{ text: 'fn f() -> Int:\n  g()\n', addition: { line: 1, indent: 4 } }],
   // A body of one braced block too wide for its line, the comment after it at the body's depth:
   // the block kept its braces on the first format and dropped them on the second.
+  [{ text: `${wideBracedBody}\n`, addition: { line: 2, indent: 2 } }],
+  // The same beside a comment ending the block's line: the two after the block, and one ending
+  // the header's line, which sent the block's own to a line of its own.
+  [{ text: `${wideBracedBody} # c\n`, addition: { line: 2, indent: 2 } }],
+  [{ text: `${wideBracedBody} # c\n`, addition: { line: 0, indent: undefined } }],
+  // After an `else` body, at a depth between the `else` and its body: the first format kept the
+  // `else` on a line of its own, the second joined it.
   [
     {
-      text: 'ista async fn relatesContravariantReceiverAndAny() -> Int:\n  { const a, b, c = chosen(); a.a + b.a * 10 + c.a * 100 }\n',
-      addition: { line: 2, indent: 2 },
+      text: 'const label: String = if amount > 50_000:\n    "large"\nelse:\n    "normal"\n',
+      addition: { line: 4, indent: 2 },
     },
   ],
 ];
