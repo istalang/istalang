@@ -16,25 +16,26 @@ import {
   isUnnamedTarget,
 } from '../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { WrittenElement } from '../../resolution/calls/collection-functions.ts';
+import type { EndElement } from '../../contexts/body/unit-records.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { anonymousStructPlaceholder, placeholderOf } from '../agreement/placeholders.ts';
 
-interface Place {
-  readonly type: Type;
-  readonly keyedFields: readonly Type[] | undefined;
-  /** The element it is, where the value written chooses what writes it: `type` is what any takes. */
-  readonly undecided?: WrittenElement | undefined;
-}
+/** A place of a type its value must fit, or an element the value chooses what writes. */
+type Place =
+  | {
+      readonly kind: 'place';
+      readonly type: Type;
+      readonly keyedFields: readonly Type[] | undefined;
+    }
+  | { readonly kind: 'undecided'; readonly element: EndElement };
 
 export type PreparedTarget =
-  | ({
-      readonly kind: 'place';
+  | (Place & {
       readonly node: Expression;
       /** A scalar RHS takes its fit at the write. A dynamic key takes the fit for its selected field. */
       readonly source: Expression | undefined;
-    } & Place)
+    })
   | { readonly kind: 'unnamed'; readonly node: Expression }
   | {
       readonly kind: 'destructuring';
@@ -61,11 +62,11 @@ function tupleParts(source: Expression | undefined): readonly Expression[] {
   return literal?.kind === 'Tuple' ? literal.elements : [];
 }
 
-export function assignmentDestinations(
-  context: BodyContext,
+/** The targets of `assignment`, each as `place` finds it, beside what its value gives it. */
+export function preparedTargets(
   assignment: Assignment,
   place: (node: Expression) => Place,
-) {
+): readonly PreparedTarget[] {
   const { value } = assignment;
   function prepare(node: Expression, source: Expression | undefined): PreparedTarget {
     const target = destructuringOf(node);
@@ -90,24 +91,35 @@ export function assignmentDestinations(
     const bare = unparenthesized(node);
     return isUnnamedTarget(bare)
       ? { kind: 'unnamed', node: bare }
-      : { kind: 'place', node: bare, source, ...place(bare) };
+      : { node: bare, source, ...place(bare) };
   }
   function prepareTuple(nodes: readonly Expression[], source: Expression | undefined) {
     const elements = tupleParts(source);
     return nodes.map((node, index) => prepare(node, elements[index]));
   }
   const [only] = assignment.targets;
-  const single =
-    only !== undefined && assignment.targets.length === 1 ? prepare(only, value) : undefined;
-  const targets = single === undefined ? prepareTuple(assignment.targets, value) : [single];
-  if (single !== undefined && single.kind !== 'destructuring') {
-    return { targets, type: context.expression(value, fixedDestination(single)) };
+  return only !== undefined && assignment.targets.length === 1
+    ? [prepare(only, value)]
+    : prepareTuple(assignment.targets, value);
+}
+
+/** The type of the value assigned to `targets`, checked guided by them. */
+export function assignedValue(
+  context: BodyContext,
+  value: Expression,
+  targets: readonly PreparedTarget[],
+): Type {
+  const [single, ...others] = targets;
+  const only = others.length === 0 ? single : undefined;
+  if (only !== undefined && only.kind !== 'destructuring') {
+    return context.expression(value, fixedDestination(only));
   }
-  const check = () => {
-    const expected = single === undefined ? tupleGuide(context, targets) : guideOf(context, single);
-    return context.expression(value, expected);
-  };
-  return { targets, type: context.scopes.inOpenScope(check) };
+  return context.scopes.inOpenScope(() =>
+    context.expression(
+      value,
+      only === undefined ? tupleGuide(context, targets) : guideOf(context, only),
+    ),
+  );
 }
 
 /** A positional target names the one field of a single-field anonymous struct (§5.2). */
@@ -133,10 +145,7 @@ function tupleGuide(context: BodyContext, targets: readonly PreparedTarget[]): T
  * guidance to each literal constructor, including those reached through a conditional or sugar. */
 function guideOf(context: BodyContext, target: PreparedTarget): Type {
   if (target.kind !== 'destructuring') {
-    // An element its value chooses the function of guides none: the part is what it is, not either.
-    const isUndecided = target.kind === 'place' && target.undecided !== undefined;
-    const fixed = isUndecided ? undefined : fixedDestination(target);
-    return fixed ?? placeholderOf(context, target.node).type;
+    return fixedDestination(target) ?? placeholderOf(context, target.node).type;
   }
   const { destructuring } = target;
   if (destructuring.kind === 'tuple') {

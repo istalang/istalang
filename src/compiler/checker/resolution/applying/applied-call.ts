@@ -30,7 +30,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { readingOf } from '../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { bodySite } from '../../contexts/use-site.ts';
+import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { expectedFunction } from '../../types/fitting/expected/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
@@ -252,6 +252,37 @@ function reportUnchosen(
 }
 
 /**
+ * `site`, of the call `application` makes, reporting a bound its arguments fail at the literal items
+ * that fail it, where any do (misfits/refused-items.ts), else over the call.
+ */
+function explainingItems(
+  context: BodyContext,
+  request: CallApplication,
+  application: Application,
+  site: UseSite,
+): UseSite {
+  let explained: boolean | undefined;
+  return {
+    ...site,
+    report: (diagnosticAt) => {
+      explained ??= [...request.arguments.entries()]
+        .map(([index, { node }]) => {
+          const slot = application.slots.get(index);
+          return (
+            node !== undefined &&
+            slot !== undefined &&
+            explainedItems(context, node, slot.type, application)
+          );
+        })
+        .includes(true);
+      if (!explained) {
+        site.report(diagnosticAt);
+      }
+    },
+  };
+}
+
+/**
  * Completes the call `application` makes once its inference is settled: instantiated with its
  * constraints met, and its arguments fitted; undefined after reporting why it can't be made.
  */
@@ -264,21 +295,20 @@ export function completeCall(
   // A closure capturing what its parameter can't send leaves what it gives unknown too: that is
   // the mistake, so it is reported instead (§6.4, §17.1).
   let unsendable = false;
-  let refused = false;
   for (const [index, { node }] of request.arguments.entries()) {
     const slot = application.slots.get(index);
     if (node !== undefined && slot !== undefined && explainedCaptures(context, node, slot.type)) {
       unsendable = true;
     }
-    if (node !== undefined && slot !== undefined) {
-      refused = explainedItems(context, node, slot.type, application) || refused;
-    }
   }
-  if (unsendable || refused) {
+  if (unsendable) {
     return undefined;
   }
   const site = bodySite(context, request.node, request.span);
-  const instantiation = instantiate(site, application);
+  const instantiation = instantiate(
+    explainingItems(context, request, application, site),
+    application,
+  );
   if (instantiation === undefined) {
     return undefined;
   }

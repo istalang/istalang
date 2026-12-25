@@ -49,6 +49,7 @@ import { type Expression, unparenthesized } from '../../../syntax/expressions/in
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { EndElement } from '../../contexts/body/unit-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
@@ -57,9 +58,7 @@ import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 import { keyName } from '../../types/type/literals.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import type { WrittenElement } from './collection-functions.ts';
 import {
-  type EndElement,
   elementsOf,
   endElement,
   isElementStep,
@@ -73,38 +72,43 @@ import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 type PlaceUse = 'assigned' | 'referenced';
 
 /**
- * Checks `node` as a place that will change; its type, read as the place's value, so lowering
+ * Checks `node` as a place passed by `&`, which will change; its type, read as the place's value, so lowering
  * finds every part of it typed. A place has its own type, which nothing around it infers, so it is
  * read settled, and what its rules ask of its parts (a getter's read, an element's key) is known;
  * but for what a local's uses still decide of it, which the value written bounds (Rule 3).
  * A variable assigned as a whole is the assignment's own rule (constructs/statements/assignments.ts).
  */
-export function checkChangedPlace(
-  context: BodyContext,
-  node: Expression,
-  use: PlaceUse,
-): ChangedPlace {
+export function checkChangedPlace(context: BodyContext, node: Expression): Type {
   const type = context.placeType(node);
   if (type.kind === 'error') {
     noteMeantChange(context, node);
-    return { type };
+    return type;
   }
-  const end = use === 'assigned' ? endElement(context, placePath(node).steps) : undefined;
-  if (!changePlace(context, node, use, end)) {
-    return { type: errorType };
-  }
-  return end !== undefined && isUndecided(context, end)
-    ? { type, undecided: end.written }
-    : { type };
+  return changePlace(context, node, 'referenced') ? type : errorType;
 }
 
 /**
- * A place checked to change: its type, and the element it ends at where the value written is to
- * choose what writes it (element-writes.ts `elementPlace`), its type then what any takes.
+ * A place an assignment writes: one of a type its value must fit, or an element several
+ * `op_setIndex` functions take, each its own type of value, which the value is to choose among.
  */
-export interface ChangedPlace {
-  readonly type: Type;
-  readonly undecided?: WrittenElement | undefined;
+export type AssignedPlace =
+  | { readonly kind: 'typed'; readonly type: Type }
+  | { readonly kind: 'undecided'; readonly element: EndElement };
+
+/** Checks `node`, a part of a variable an assignment writes, as `checkChangedPlace` does. */
+export function checkAssignedPlace(context: BodyContext, node: Expression): AssignedPlace {
+  const type = context.placeType(node);
+  if (type.kind === 'error') {
+    noteMeantChange(context, node);
+    return { kind: 'typed', type };
+  }
+  const end = endElement(context, placePath(node).steps);
+  if (!changePlace(context, node, 'assigned', end)) {
+    return { kind: 'typed', type: errorType };
+  }
+  return end !== undefined && isUndecided(context, end)
+    ? { kind: 'undecided', element: end }
+    : { kind: 'typed', type };
 }
 
 /**
@@ -131,12 +135,12 @@ function changePlace(
   end?: EndElement,
 ): boolean {
   const { root, steps } = placePath(node);
-  if (end !== undefined && !end.taken.byReference) {
-    return isUndecided(context, end) || writesElement(context, end.step);
+  if (end !== undefined && !end.byReference) {
+    return isUndecided(context, end) || writesElement(context, end.node);
   }
   const read = steps.find(
     (step) =>
-      step.kind === 'MemberAccess' && context.calls.of(step) !== undefined && step !== end?.step,
+      step.kind === 'MemberAccess' && context.calls.of(step) !== undefined && step !== end?.node,
   );
   if (read?.kind === 'MemberAccess') {
     const { span, text } = read.member;
@@ -159,8 +163,7 @@ function changePlace(
   if (root.kind !== 'Identifier') {
     return false;
   }
-  const passedByReference =
-    use === 'referenced' || elementsOf(context, steps, use === 'assigned').length > 0;
+  const passedByReference = use === 'referenced' || elementsOf(context, steps).length > 0;
   return (
     requireChangeable(context, root, passedByReference) &&
     writesElements(context, steps, { use, end }) &&
@@ -178,7 +181,7 @@ function unplacedElement(
   steps: readonly PlaceStep[],
   use: PlaceUse,
 ): Diagnostic<AnchoredSpan> | undefined {
-  const elements = elementsOf(context, steps, use === 'assigned');
+  const elements = elementsOf(context, steps);
   const at = elements.findIndex((element) => !isSlot(context, element));
   const unplaced = elements[at];
   if (unplaced === undefined || (use === 'assigned' && at === elements.length - 1)) {
@@ -322,7 +325,7 @@ function writesElements(
   steps: readonly PlaceStep[],
   { use, end }: { readonly use: PlaceUse; readonly end: EndElement | undefined },
 ): boolean {
-  const elements = elementsOf(context, steps, use === 'assigned');
+  const elements = elementsOf(context, steps);
   const last = steps.at(-1);
   return elements.every((element) => {
     const isEnd = use === 'assigned' && element === last;

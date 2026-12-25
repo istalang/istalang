@@ -30,7 +30,7 @@ fn otherExpr(it: Patch<User>): it.name = it.id
 #~^ 5001 `it.id`
 fn eitherValue(it: Patch<User>, flag: Bool):
   it.id = if flag: 1 else: it.id
-  #~^ 5001 `if flag: 1 else: it.id`
+  #~^ 5001 `it.id`
 
 fn otherPart(it: Patch<User>): (it.id, it.name) = (1, 2)
 #~^ 5001 `it.name`

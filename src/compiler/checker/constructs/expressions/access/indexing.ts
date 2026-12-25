@@ -27,10 +27,10 @@ import type { Index, MemberAccess } from '../../../../syntax/expressions/access/
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import { writtenWhole } from '../../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { EndElement } from '../../../contexts/body/unit-records.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   elementTaken,
-  type TakenElement,
   type WrittenElement,
 } from '../../../resolution/calls/collection-functions.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
@@ -112,7 +112,7 @@ function checkWrittenElement(context: BodyContext, node: Index): Type {
     // bounds, the two agreeing for every type taking both.
     return readElement(context, node, reached, undefined);
   }
-  return takenType(context, { node, container, key }, taken);
+  return takenType(context, { node, container, key, keyNode: undefined }, taken);
 }
 
 /**
@@ -142,13 +142,17 @@ export function checkWrittenMember(
   return takenType(context, written, elementTaken(context, written));
 }
 
-/** The type `taken` says a value written may have, several types' union; reported where none is. */
+/**
+ * The type of `taken`, an element an assignment ends at, recorded: what a value written may be, of
+ * several types their union, though a value goes into one of them alone; reported where none is.
+ */
 function takenType(
   context: BodyContext,
   { node, container, key }: WrittenElement,
-  taken: TakenElement | undefined,
+  taken: EndElement | undefined,
 ): Type {
   if (taken !== undefined) {
+    context.calls.recordEnd(taken);
     return unionOf(taken.types, context.checker.typeRules);
   }
   context.report(

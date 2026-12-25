@@ -25,6 +25,7 @@ struct User:
   id: Int
   name: String
   price: Decimal
+  nick: String?
   rate: Float
   status: "new" | "old"
 
@@ -47,6 +48,7 @@ fn seen<T>(log: Log, name: String, value: T) -> T:
 fn keyedWrites() -> Array<Test>: [
   test("write through a container taken by value", byValue)
   test("choose by the value among several overloads", chosen)
+  test("write a value its branches give", branching)
   test("take a key in brackets alike", brackets)
   test("write a container taken by &", byReference)
   test("forget what was known of a container they change", forgets)
@@ -86,6 +88,34 @@ fn chosen():
     "id = (id + 2)"
     "id = (id)"
     "name = b"
+  ])
+
+fn branching():
+  const flag = 1 < 2
+  const patched = _patched {
+    it.id = if flag: 1 else: 2
+    it["id"] = if flag: 1 else: 2
+    it.nick = if flag: "x" else: none
+    it.nick = none
+    it.id = match flag:
+      case true: 7
+      case false: 8
+    it.id = if flag: it.id else: it.id + 1
+    it.rate = if flag: 1 else: 2.5
+    it.status = if flag: "old" else: "new"
+    (it.id, it.nick) = (if flag: 1 else: 2, if flag: "y" else: none)
+  }
+  assertEq(patched, [
+    "id = 1"
+    "id = 1"
+    "nick = x"
+    "nick = none"
+    "id = 7"
+    "id = (id)"
+    "rate = 1.0"
+    "status = old"
+    "id = 1"
+    "nick = y"
   ])
 
 fn brackets():

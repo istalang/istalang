@@ -180,15 +180,26 @@ interface AssignedPlace {
  * or an element its container's `op_setIndex` writes, never read unless asked to (a map may not hold
  * its key yet).
  */
-export function enterAssigned(builder: FlowBuilder, target: Expression): AssignedPlace {
+export function enterAssigned(
+  builder: FlowBuilder,
+  target: Expression,
+  chosen?: ResolvedCall,
+): AssignedPlace {
   const last = placePath(target).steps.at(-1);
-  if (last !== undefined && last.kind !== 'TupleElement' && isElement(builder, last)) {
-    const container = enteredContainer(builder, last);
+  if (
+    last !== undefined &&
+    last.kind !== 'TupleElement' &&
+    (chosen !== undefined || isElement(builder, last))
+  ) {
+    const call = chosen ?? builder.body.implicitCallOf(last, 'write');
+    const container = enteredContainer(builder, last, call);
     const key = last.kind === 'Index' ? builder.expression(last.index) : keyNamed(builder, last);
     return {
       read: () => indexed(builder, last, container.place, key),
       write: (element) =>
-        changed(container, (now) => writeElement(builder, last, { container: now, key, element })),
+        changed(container, (now) =>
+          writeElement(builder, last, { container: now, key, element }, chosen),
+        ),
     };
   }
   const entered = enteredAt(builder, target, true);
@@ -223,8 +234,12 @@ function isElement(builder: FlowBuilder, step: Index | MemberAccess): boolean {
 }
 
 /** The container `element` is written into, entered as its `op_setIndex` takes it. */
-function enteredContainer(builder: FlowBuilder, element: Index | MemberAccess): EnteredPlace {
-  if (!takesByValue(builder, builder.body.implicitCallOf(element, 'write'))) {
+function enteredContainer(
+  builder: FlowBuilder,
+  element: Index | MemberAccess,
+  call: ResolvedCall | undefined,
+): EnteredPlace {
+  if (!takesByValue(builder, call)) {
     return enteredAt(builder, element.target);
   }
   const root = builder.expression(element.target);
@@ -321,11 +336,17 @@ function writeElement(
   builder: FlowBuilder,
   node: Index | MemberAccess,
   { container, key, element }: Element,
+  chosen?: ResolvedCall,
 ) {
-  const call = builder.body.implicitCallOf(node, 'write');
+  const call = chosen ?? builder.body.implicitCallOf(node, 'write');
   const place: Argument = { kind: 'place', place: container };
   const taken = takesByValue(builder, call) ? valueAt(builder, container) : place;
-  implicitCall(builder, 'write', { site: node, passed: [taken, key, element] });
+  const at = { site: node, passed: [taken, key, element] };
+  if (chosen === undefined) {
+    implicitCall(builder, 'write', at);
+  } else {
+    resolvedCall(builder, chosen, at);
+  }
 }
 
 /** Whether `call`, an element's `op_setIndex`, takes its container by value. */

@@ -22,6 +22,7 @@ import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { callOfCallee } from '../../../syntax/expressions/calls/readings.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { TemplateLiteral } from '../../../syntax/expressions/literals/templates.ts';
 import { literalNaming } from '../../../syntax/expressions/structs/built-types.ts';
 import type { Break, Continue } from '../../../syntax/statements/index.ts';
@@ -373,12 +374,26 @@ function writtenTypeAt(site: NameSite, node: TypeNode): Type | undefined {
   return site.body?.writtenTypeOf(node) ?? site.checker.resolvedTypeOf(node);
 }
 
-/** The `op_setIndex` an assignment writes `access`, a keyed member (§10.2), through; else undefined. */
-function writtenThrough(
-  { body }: NameSite,
-  access: MemberAccess,
-): readonly Denotation[] | undefined {
-  const made = body
+/**
+ * The `op_setIndex` an assignment writes `access`, a keyed member (§10.2), through: the call the
+ * assignment is, where its value chose it, else the one made at `access`; undefined for none.
+ */
+function writtenThrough(site: NameSite, access: MemberAccess): readonly Denotation[] | undefined {
+  const assignment = site.holders.find((holder) => holder.kind === 'Assignment');
+  const [target, ...others] = assignment?.kind === 'Assignment' ? assignment.targets : [];
+  if (
+    assignment?.kind === 'Assignment' &&
+    assignment.operator === '=' &&
+    others.length === 0 &&
+    target !== undefined &&
+    unparenthesized(target) === access
+  ) {
+    const chosen = calledAt(site, assignment, undefined);
+    if (chosen !== undefined) {
+      return chosen;
+    }
+  }
+  const made = site.body
     ?.madeCalls()
     .find((each) => each.kind === 'call' && each.role === 'write' && each.site === access);
   return made && [functionDenotation(made.call.function, undefined, made.call.origins)];

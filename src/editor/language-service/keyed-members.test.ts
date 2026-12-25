@@ -64,4 +64,21 @@ describe('a keyed member in the editor', () => {
       placeOf(program, named('main', 'op_setIndex')),
     ]);
   });
+
+  it('goes to the function its value chose from a write several take', () => {
+    const writer = [
+      'struct Raw<T>:',
+      '  text: String',
+      'fn op_setIndex<S: {}, K in keyof(S)>(self: &Reads<S>, key: K, value: S[K]): self.m[key] = value',
+      'fn op_setIndex<S: {}, K in keyof(S)>(self: &Reads<S>, key: K, value: Raw<S[K]>): ()',
+      'fn grow(d: &Reads<Model>, raw: Raw<Int>): d.size = raw',
+      '',
+    ].join('\n');
+    const { program, named } = navigable({ main: `${scope.join('\n')}${writer}` });
+    const written = named('main', 'size', 1);
+    const declared = nameAt(program, written.module, spanOfUse(program, written).start);
+    expect(declared?.declarations.map(({ at }) => placeOf(program, at))).toEqual([
+      placeOf(program, named('main', 'op_setIndex', 1)),
+    ]);
+  });
 });

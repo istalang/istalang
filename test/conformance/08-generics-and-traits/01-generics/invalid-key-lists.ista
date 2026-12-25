@@ -20,3 +20,10 @@ fn literals(): named(["nme"])
 #~^ 5001 `"nme"`
 fn held(user: User, key: "id" | "age"): pick(user, ["id", key])
 #~^ 5134 `pick(user, ["id", key])`
+
+fn nested<K: "id" | "name">(rows: Array<Array<K>>?): ()
+
+fn inBranch(user: User, flag: Bool): pick(user, if flag: ["id", "nme"] else: ["id"])
+#~^ 5001 `"nme"`
+fn inRows(): nested([["id"], ["name", "nme"]])
+#~^ 5001 `"nme"`

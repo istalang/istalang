@@ -148,7 +148,8 @@ interface ReachReads {
  *   A part's declared type is read from its root's, which agrees with the part's type as read at
  *   the call wherever only a union-member selection narrowed the root.
  * - A member written that names no field of what holds it is a key its `op_setIndex` takes (§10.2),
- *   which may change any part of the holder.
+ *   which may change any part of the holder. It is read off the declared type, not off what typing
+ *   the member recorded (`CallRecord.endOf`): a loop's changes are read before its body is checked.
  */
 export function reachedIn(
   root: VariableEntity,

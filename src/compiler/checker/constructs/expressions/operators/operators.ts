@@ -180,10 +180,6 @@ function negated(context: BodyContext, node: Comparison, type: Type): Type {
   if (type.kind === 'error') {
     return type;
   }
-  if (!isRecording(context.checker, type)) {
-    expectBool(context, type, node.span);
-    return errorType;
-  }
   const { recordedBy } = unaryOperators.not;
   const result = implicitCall(context, {
     node,

@@ -23,6 +23,7 @@ import { type Expression, unparenthesized } from '../../../syntax/expressions/in
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { EndElement } from '../../contexts/body/unit-records.ts';
 import { bodySite, silent } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
@@ -75,20 +76,11 @@ function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
   return made !== undefined && runsAtOnce(context, context.implicit.of(node, role), node.span);
 }
 
-/** An element an assignment writes whole, before its value is known. */
-export type WrittenElement = Omit<ElementWrite, 'role' | 'element' | 'failure'>;
+/** An element an assignment ends at, before what writes it is known. */
+export type WrittenElement = Pick<EndElement, 'node' | 'container' | 'key' | 'keyNode'>;
 
 /**
- * What the `op_setIndex` functions taking an element's container and key take (§10.2): the types of
- * its value, one for each telling them apart, and whether any takes the container by `&`.
- */
-export interface TakenElement {
-  readonly types: readonly Type[];
-  readonly byReference: boolean;
-}
-
-/**
- * What an element `x[k] = v` writes takes, whatever its value: the value parameter of each
+ * The element `x[k] = v` writes, with what it takes whatever its value: the value parameter of each
  * `op_setIndex` its container and key fit, instantiated by them; undefined where none takes them.
  * A probe: it chooses with no scope, so each candidate's system is its own, and settles that system
  * alone, recording and reporting nothing (AGENTS.md "Probes do not mutate"); the place's write makes
@@ -97,7 +89,7 @@ export interface TakenElement {
 export function elementTaken(
   context: BodyContext,
   written: WrittenElement,
-): TakenElement | undefined {
+): EndElement | undefined {
   // A value of no type yet fits any value parameter, and gives a type parameter nothing (§8.1).
   const request = probeOf(context, written, neverType);
   const taken = request.candidates.flatMap((candidate) => {
@@ -112,7 +104,11 @@ export function elementTaken(
     .filter((type, index, all) => all.findIndex((each) => sameNormalForm(each, type)) === index);
   return types.length === 0
     ? undefined
-    : { types, byReference: taken.some(({ passing }) => passing?.kind === 'reference') };
+    : {
+        ...written,
+        types,
+        byReference: taken.some(({ passing }) => passing?.kind === 'reference'),
+      };
 }
 
 /**

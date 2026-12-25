@@ -70,6 +70,13 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
     return;
   }
   const value = builder.expression(node.value);
+  const [target] = node.targets;
+  const call = builder.body.resolved.get(node);
+  if (call !== undefined && target !== undefined) {
+    // An element the value chose what writes (§10.2): the assignment is that call.
+    enterAssigned(builder, target, call).write(value);
+    return;
+  }
   for (const part of parts) {
     const place = enterAssigned(builder, part.target);
     const given = readAlong(builder, value, part.path, part.target);

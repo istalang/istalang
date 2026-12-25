@@ -2,10 +2,11 @@
  * The calls a body makes, recorded per pass as every record of a node is (passes.ts): the function
  * each call site calls, and the functions it chose among, in the order considered, which tools
  * read; and apart from them, the function each naming of one as a value names (§6.4), which calls
- * nothing where it stands.
+ * nothing where it stands; and the elements assignments end at, whose `op_setIndex` is called once
+ * the value written is known.
  */
 
-import type { CallRecord } from '../../contexts/body/unit-records.ts';
+import type { CallRecord, EndElement } from '../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes/passes.ts';
 import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
 import type { CallCandidate, ResolvedCall } from '../../surface/calls/resolved-call.ts';
@@ -15,11 +16,13 @@ export class CallRecords implements CallRecord {
   readonly #resolved: PassTable<ResolvedSite, ResolvedCall>;
   readonly #values: PassTable<FunctionNaming, ResolvedCall>;
   readonly #candidates: PassTable<ResolvedSite, readonly CallCandidate[]>;
+  readonly #ends: PassTable<EndElement['node'], EndElement>;
 
   constructor(passes: Passes) {
     this.#resolved = passes.table((call, by) => by.call(call));
     this.#values = passes.table((call, by) => by.call(call));
     this.#candidates = passes.table();
+    this.#ends = passes.table();
   }
 
   record(site: ResolvedSite, call: ResolvedCall): void {
@@ -38,6 +41,14 @@ export class CallRecords implements CallRecord {
   /** Every call of every pass, with its site. */
   entries(): readonly (readonly [ResolvedSite, ResolvedCall])[] {
     return this.#resolved.entries();
+  }
+
+  recordEnd(element: EndElement): void {
+    this.#ends.set(element.node, element);
+  }
+
+  endOf(node: EndElement['node']): EndElement | undefined {
+    return this.#ends.get(node);
   }
 
   recordValue(naming: FunctionNaming, named: ResolvedCall): void {
