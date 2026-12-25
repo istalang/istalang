@@ -111,6 +111,15 @@ describe('a host', () => {
     expect(host.where('case').state.kind).toBe('waiting');
   });
 
+  it('begins an instance once when asked twice at once', async () => {
+    const { host, said } = hosting([family]);
+    await Promise.all([host.begin('case', key('asked()')), host.begin('case', key('asked()'))]);
+    await host.call('case', key('answer(String)'), ['yes']);
+    await host.idle();
+    expect(said).toEqual(['answered yes']);
+    expect(host.where('case').waitingAt).toEqual([]);
+  });
+
   it('refuses a call into an instance the store lacks', async () => {
     const { host } = hosting([family]);
     await expect(host.call('none', key('answer(String)'), ['yes'])).rejects.toMatchObject({

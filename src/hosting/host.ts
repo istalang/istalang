@@ -20,17 +20,15 @@
 
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
-import type { Budget } from '../runtime/host/binding.ts';
+import type { HostBinding } from '../runtime/host/binding.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { Activation, HostContextCall } from '../runtime/host/entries/activation.ts';
 import type { DeployedProgram } from '../runtime/host/entries/programs.ts';
 import { createRuntime, type Runtime } from '../runtime/host/index.ts';
 import type { WorldProgram } from '../runtime/host/programs/program.ts';
 import type { Answer, Inspection, InstanceState, LogRecord } from '../runtime/instance-state.ts';
-import type { Natives } from '../runtime/natives/index.ts';
 import { freshSeed } from '../runtime/random-draws.ts';
 import { Refusal } from '../runtime/refusal.ts';
-import type { InstanceStore } from '../runtime/store.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { turns } from './turns.ts';
 import { type Wakes, wakes } from './wakes.ts';
@@ -49,20 +47,18 @@ export interface HostReport {
   readonly refused?: (instance: string, refusal: Refusal) => void;
 }
 
-export interface HostOptions {
+/**
+ * What a host is made of: the runtime's own binding (`HostBinding`), all of it but the store
+ * optional (the std's natives, real time and a random seed without them), and what the loop adds.
+ */
+export interface HostOptions
+  extends Pick<HostBinding, 'store'>,
+    Partial<Pick<HostBinding, 'natives' | 'clock' | 'seed' | 'budget'>> {
   /** The programs it runs, built modules' or Definitions, the newest last. */
   readonly programs: readonly (EncodedDefinition | WorldProgram)[];
-  readonly store: InstanceStore;
   /** The externs an activation on `program` binds, asked for at each one; none by default. */
   readonly externs?: HostExterns | ((program: DeployedProgram) => HostExterns);
   readonly report?: HostReport;
-  /** The std's natives by default. */
-  readonly natives?: Natives;
-  /** Real time by default. */
-  readonly clock?: Clock;
-  /** The secret seed of the runtime's random values, 32 bytes; random by default. */
-  readonly seed?: Uint8Array;
-  readonly budget?: Budget;
   /**
    * Which instances take turns together, by a name for their group: each alone by default. A host
    * whose externs share state across instances names one group for them.
@@ -126,26 +122,17 @@ export class Host {
     instance: string,
     { call, program }: { readonly call?: HostContextCall; readonly program?: DeployedProgram } = {},
   ): Promise<Activation> {
-    return this.#inTurn(instance, async () => {
-      const runs = this.has(instance)
-        ? this.#runtime.programOf(instance)
-        : (program ?? this.programs.at(-1) ?? noProgram());
-      const ran = await runs.activate(instance, {
-        externs: this.#externsOf(runs),
-        ...(call === undefined ? {} : { call }),
-      });
-      this.#settle(instance, ran, runs);
-      return ran;
-    });
+    return this.#inTurn(instance, () => this.#activated(instance, call, program));
   }
 
   /** Starts the function `start` in a new instance, unless that instance is there already. */
-  async begin(instance: string, start: string, given: readonly unknown[] = []): Promise<void> {
-    if (!this.has(instance)) {
-      await this.activate(instance, {
-        call: { id: 'begin', start, arguments: given, create: true },
-      });
-    }
+  begin(instance: string, start: string, given: readonly unknown[] = []): Promise<void> {
+    // Decided inside the turn: asked twice at once, the second finds what the first began.
+    return this.#inTurn(instance, async () => {
+      if (!this.has(instance)) {
+        await this.#activated(instance, { id: 'begin', start, arguments: given, create: true });
+      }
+    });
   }
 
   /** Calls the function `start` in an instance; its answer, or none while it still runs. */
@@ -173,8 +160,7 @@ export class Host {
    * with the last one; plans every other wake, and tells of what is stuck.
    */
   resume(): void {
-    for (const instance of this.#options.store.instances()) {
-      const stands = this.#standing(instance);
+    for (const [instance, stands] of this.#kept()) {
       if (stands instanceof Refusal) {
         this.#options.report?.refused?.(instance, stands);
       } else if (stands.state.kind === 'panicked') {
@@ -189,8 +175,7 @@ export class Host {
 
   /** The instances only an operator moves on. */
   frozen(): readonly Stuck[] {
-    return this.#options.store.instances().flatMap((name): Stuck[] => {
-      const stands = this.#standing(name);
+    return this.#kept().flatMap(([name, stands]): Stuck[] => {
       if (stands instanceof Refusal) {
         return [{ name, refused: stands.message }];
       }
@@ -205,8 +190,7 @@ export class Host {
    */
   versions(): Readonly<Record<string, number>> {
     const counts: Record<string, number> = {};
-    for (const instance of this.#options.store.instances()) {
-      const stands = this.#standing(instance);
+    for (const [instance, stands] of this.#kept()) {
       const refused = stands instanceof Refusal;
       if (refused || stands.waitingAt.length > 0 || stands.state.kind === 'panicked') {
         const hash = refused
@@ -248,6 +232,23 @@ export class Host {
     return this.#turns.idle();
   }
 
+  /** One activation of `instance`, by whoever holds its turn. */
+  async #activated(
+    instance: string,
+    call?: HostContextCall,
+    program?: DeployedProgram,
+  ): Promise<Activation> {
+    const runs = this.has(instance)
+      ? this.#runtime.programOf(instance)
+      : (program ?? this.programs.at(-1) ?? noProgram());
+    const ran = await runs.activate(instance, {
+      externs: this.#externsOf(runs),
+      ...(call === undefined ? {} : { call }),
+    });
+    this.#settle(instance, ran, runs);
+    return ran;
+  }
+
   #inTurn<Result>(instance: string, work: () => Promise<Result>): Promise<Result> {
     return this.#turns.take(this.#options.turnOf?.(instance) ?? instance, work);
   }
@@ -257,16 +258,21 @@ export class Host {
     return typeof externs === 'function' ? externs(program) : externs;
   }
 
-  /** Where `instance` stands, or the refusal of one the store holds and no program here reads. */
+  /** Where `instance`, which the store holds, stands, or the refusal of one no program here reads. */
   #standing(instance: string): Inspection | Refusal {
     try {
       return this.#runtime.inspect(instance);
     } catch (error) {
-      if (error instanceof Refusal && this.has(instance)) {
+      if (error instanceof Refusal) {
         return error;
       }
       throw error;
     }
+  }
+
+  /** Every instance the store holds, with where it stands. */
+  #kept(): readonly (readonly [string, Inspection | Refusal])[] {
+    return this.#options.store.instances().map((each) => [each, this.#standing(each)] as const);
   }
 
   #readable(instance: string): Inspection | undefined {

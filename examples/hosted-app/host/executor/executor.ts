@@ -23,7 +23,7 @@ import type { Clock } from 'istalang/clock';
 import { Host } from 'istalang/host';
 import type { RemovableStore } from 'istalang/store';
 import type { Build } from '../build/build.ts';
-import { type BindOptions, bindExterns, type Deployed, type HostExterns } from './externs.ts';
+import { type BindOptions, bindExterns, type HostExterns } from './externs.ts';
 import type { Message, MovedViews } from './messages.ts';
 import { isWithin } from './names.ts';
 
@@ -74,17 +74,18 @@ export function createExecutor(options: ExecutorOptions): Executor {
   const moved = movedViews?.has ?? (() => false);
   // A parent retiring its child: a moved view off its list (server), else let go of here (a modal).
   const retire = (view: string) => (movedViews ? movedViews.retire(view) : held.forget(view));
-  const builds = [...options.builds];
+  const apps = installedApps(options, { send, movedViews, retire });
   const host: Host = hostOf(options, (hash, name) => installed(apps.get(hash), name));
-  const apps = installedApps(host.programs, builds, options, { send, movedViews, retire });
   const appNamed = (app: string) => [...apps.values()].find((each) => each.app === app);
   const listeners = new Map<string, (message: Message) => void>();
   /** Activates `name`, on `app`'s build if it is new; a failure is reported, never thrown on. */
   const activate = (name: string, call?: Call, app?: InstalledApp): Promise<void> =>
-    host.activate(name, { ...(call && { call }), ...(app && { program: app.program }) }).then(
-      () => undefined,
-      (error: unknown) => failed(name, String(error)),
-    );
+    host
+      .activate(name, { ...(call && { call }), ...(app && { program: deployedIn(host, app) }) })
+      .then(
+        () => undefined,
+        (error: unknown) => failed(name, String(error)),
+      );
 
   function send(message: Message): void {
     const { to, ...delivered } = message;
@@ -156,6 +157,7 @@ function hostOf(
     store,
     clock,
     seed,
+    // Asked for at each activation, so it is where one begins: what a failed one left is dropped.
     externs: (program) => {
       const { bound } = appOf(program.hash, program.hash);
       bound.clearOutbox();
@@ -193,25 +195,30 @@ function installed<App>(app: App | undefined, name: string): App {
   return app;
 }
 
-/** An installed app: its build deployed, and its externs bound. */
+/** `app`'s build as `host` deployed it. */
+const deployedIn = (host: Host, { hash }: InstalledApp) =>
+  installed(
+    host.programs.find((each) => each.hash === hash),
+    hash,
+  );
+
+/** An installed app: its build's hash, and its externs bound. */
 interface InstalledApp {
   readonly app: string;
-  readonly program: Deployed;
+  readonly hash: string;
   readonly bound: ReturnType<typeof bindExterns>;
 }
 
-/** Each app's externs bound to its build as `programs` deployed it, by its program's hash. */
+/** Each app's externs bound to its build, by its program's hash. */
 function installedApps(
-  programs: readonly Deployed[],
-  builds: readonly (readonly [string, Build])[],
-  { externs }: ExecutorOptions,
+  { builds, externs }: ExecutorOptions,
   own: Pick<BindOptions, 'send' | 'movedViews' | 'retire'>,
 ): ReadonlyMap<string, InstalledApp> {
   return new Map(
-    programs.map((program, at) => {
-      const [app] = installed(builds[at], program.hash);
-      const bound = bindExterns(program.tables, { ...own, platform: externs(app), app });
-      return [program.hash, { app, program, bound }] as const;
+    [...builds].map(([app, build]) => {
+      const { hash, tables } = build.program.compiled;
+      const bound = bindExterns(tables, { ...own, platform: externs(app), app });
+      return [hash, { app, hash, bound }] as const;
     }),
   );
 }
