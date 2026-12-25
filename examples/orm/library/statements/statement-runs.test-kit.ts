@@ -151,6 +151,30 @@ live async fn nested() -> Result<Array<Ordered>, DbError>:
     orderBy: expr { [asc(it.id)] }
   ))
 
+# Read two queries out, from inside a nested row of a nested row.
+live async fn deeper() -> Result<Array<{ teammates: Array<{ who: String, shared: Array<{ id: Int }> }> }>, DbError>:
+  const tx = (await Tx.open(db))?
+  await tx.all(query(
+    from: users
+    where: expr { it.id == 2 }
+    columns: expr fn u: struct{teammates: many(query(
+      from: users
+      where: expr { it.teamId == u.teamId }
+      orderBy: expr { [asc(it.id)] }
+      columns: expr fn m: struct{who: m.email, shared: many(query(pick: ["id"], from: orders, where: expr { it.userId == m.id and m.teamId == u.teamId }, orderBy: expr { [asc(it.id)] }))}
+    ))}
+  ))
+
+# A group's computed key, read by a query inside what the group gives, and inside its \`having\`.
+live async fn byKey() -> Result<Array<{ next: Int, members: Array<{ email: String }> }>, DbError>:
+  const tx = (await Tx.open(db))?
+  await tx.all(query(
+    from: users
+    groupBy: expr { struct{next: it.teamId + 1} }
+    having: expr fn(by, u): exists(query(from: orders, where: expr { it.userId == by.next }))
+    columns: expr fn(by, u): struct{next: by.next, members: many(query(pick: ["email"], from: users, where: expr { it.teamId + 1 == by.next }, orderBy: expr { [asc(it.id)] }))}
+  ))
+
 # --- writes
 
 live async fn changed(clear: Bool) -> Result<Array<Count>, DbError>:
@@ -265,6 +289,23 @@ export function testStatements(name: string, made: () => Driver | Promise<Driver
         },
       ]),
     );
+  });
+
+  it(`reads rows outside from nested rows of nested rows on ${name}`, async () => {
+    expect(await start('deeper')).toEqual(
+      ok([
+        {
+          teammates: [
+            { who: 'ada', shared: [{ id: 1 }, { id: 2 }] },
+            { who: 'bo', shared: [] },
+          ],
+        },
+      ]),
+    );
+  });
+
+  it(`reads a group's computed key from queries inside it on ${name}`, async () => {
+    expect(await start('byKey')).toEqual(ok([{ next: 3, members: [{ email: 'cy' }] }]));
   });
 
   describe(`a write on ${name}`, () => {
