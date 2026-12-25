@@ -47,3 +47,19 @@ fn statementLosesResult(n: Int):
   if n > 0: fails()
   #~^ 5025 `fails()`
   0
+
+# A lambda's one-line body is its one statement: `Unit` where a result was asked of the lambda.
+fn lambdaResult(n: Int) -> Int:
+  const pick = fn() -> Int: if n > 0: 1
+  #~^ 5001 `if n > 0: 1`
+  pick()
+
+fn lambdaParenthesized(n: Int):
+  const pick = fn(): (if n > 0: 1)
+  #~^ 5006 `1`
+  pick()
+
+fn lambdaLosesResult(n: Int):
+  const attempt = fn(): if n > 0: fails()
+  #~^ 5025 `fails()`
+  attempt()
