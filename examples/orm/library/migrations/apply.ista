@@ -9,6 +9,8 @@
 #   and ends with the connection, which no one else is given.
 
 from '/std/json' import * as json
+from '/std/log' import * as log
+from '/std/time' import * as time
 from '../running/database' import Database
 from '../running/externs' import Answer, execute, failureOf
 from '../running/transactions' import Tx
@@ -22,7 +24,7 @@ from './work' import Work
 
 enum _Turn:
   Applied(name: String)
-  # Another applied some meanwhile.
+  # Another applied some meanwhile, or holds the database still.
   Overtaken
   Done
 
@@ -38,8 +40,20 @@ live async fn apply(
       case Overtaken: ()
       case Done: return Ok(())
 
+# Waits for whoever holds the database, as Postgres does by itself: SQLite waits only as long as its driver says.
+live async fn _waiting(db: Database) -> _Turn:
+  log.warn(
+    "Applying migrations waits for another transaction"
+    struct{database: db.name}
+  )
+  # The driver's own wait stops the whole process, so what holds the database, if it is here, runs meanwhile.
+  await time.delay(1s)
+  _Turn.Overtaken
+
 live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn, String>:
-  const tx = _said(await Tx.connected(db))?
+  const tx = match await Tx.connected(db):
+    case Err(Busy): return Ok(await _waiting(db))
+    case connected: _said(connected)?
   const known = _said(await appliedIn(tx))?
   const has = known ?? []
   const next = match migrations.find { it.name not in has }:
@@ -49,7 +63,9 @@ live async fn _next(db: Database, migrations: Array<Migration>) -> Result<_Turn,
   const plan = clone(planOf(next, before, db.dialect)?)
   if isUnminded(plan):
     _ = _said(await execute(tx.session, "pragma foreign_keys = off", []))?
-  _said(await tx.begin())?
+  match await tx.begin():
+    case Err(Busy): return Ok(await _waiting(db))
+    case begun: _said(begun)?
   if formsOf(db.dialect).migrationLock is String as lock:
     _ = _said(await execute(tx.session, lock, []))?
   if _said(await appliedIn(tx))? != known:

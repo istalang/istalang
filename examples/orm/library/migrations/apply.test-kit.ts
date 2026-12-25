@@ -172,6 +172,9 @@ interface Printing {
   readonly print?: (line: string) => void;
 }
 
+/** How a run of `apply` ends on the database of `driver`, empty until then. */
+export const rebuildingOn = (driver: Driver) => ran(driver, 'rebuilding', []);
+
 /** A kind of database migrations are applied to. */
 interface MigratedOf {
   readonly name: string;

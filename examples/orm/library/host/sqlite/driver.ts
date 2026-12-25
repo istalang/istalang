@@ -14,7 +14,7 @@
 
 import { DatabaseSync, type StatementResultingChanges } from 'node:sqlite';
 import type { Cell, Connection, Driver, StatementResult } from '../driver.ts';
-import { attempted, type ConstraintKind, letGoOf, type Refusal } from '../failures.ts';
+import { attempted, type ConstraintKind, DriverError, letGoOf, type Refusal } from '../failures.ts';
 
 export interface SqliteOptions {
   /** How long a write waits for one of another process, in milliseconds. */
@@ -118,12 +118,22 @@ function connectionOver(database: DatabaseSync, turns: Turns, released: () => vo
   };
 }
 
+/** What may follow a statement: white space, comments and `;`. */
+const nothing = /^(?:[\s;]|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*$/u;
+
 function executed(
   database: DatabaseSync,
   text: string,
   parameters: readonly Cell[],
 ): StatementResult {
   const statement = database.prepare(text);
+  // The library takes the first statement of a text and says nothing of the rest.
+  if (!nothing.test(text.slice(statement.sourceSQL.length))) {
+    throw new DriverError({
+      kind: 'invalid',
+      message: 'It holds more than one statement: each is run by itself',
+    });
+  }
   statement.setReadBigInts(true);
   // The library's types know no boolean, which SQLite has none of: Istalang sends 0 or 1.
   const given = parameters as readonly Exclude<Cell, boolean>[];

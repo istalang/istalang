@@ -89,6 +89,15 @@ export function testDriver(tested: TestedDriver): void {
       );
     });
 
+    it('refuses a text holding two, running neither, and takes one a comment ends', async () => {
+      const { connection } = await connected();
+      await expect(connection.execute('delete from item; select 1', [])).rejects.toMatchObject({
+        failure: { kind: 'invalid' },
+      });
+      const { rows } = await connection.execute('select 1; -- the end', []);
+      expect(rows).toEqual([[1n]]);
+    });
+
     it('it cannot read is invalid', async () => {
       const { connection } = await connected();
       await expect(connection.execute('selec 1', [])).rejects.toEqual(

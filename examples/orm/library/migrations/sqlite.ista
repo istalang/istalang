@@ -136,7 +136,7 @@ live async fn unknownIn(tx: Tx, table: TableShape) -> Result<Array<String>, DbEr
   """The columns, indexes and triggers the database's table has and `table` doesn't say."""
   const name = parameter(table.name, ColumnType.Text)
   const columns = sqlText("select 'column ' || name from pragma_table_xinfo(") + name + sqlText(")")
-  const others = sqlText("select type || ' ' || name from sqlite_schema where type in ('index', 'trigger') and sql is not null and tbl_name = ") + name
+  const others = sqlText("select type || ' ' || name from sqlite_schema where type in ('index', 'trigger') and sql is not null and tbl_name collate nocase = ") + name
   const asked = joined([columns, others], " union all ")
   const Performed{rows} = (
     await tx.perform<{ part: String }>(asked, [
