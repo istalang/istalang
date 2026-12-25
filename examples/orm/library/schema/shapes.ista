@@ -26,6 +26,18 @@ fn widens(from: ColumnType, to: ColumnType) -> Bool:
     case (ColumnType.Decimal, Text): true
     case _: false
 
+fn spelledType(type: ColumnType) -> String:
+  """A column type as a struct's field writes it; one no field makes by its own name."""
+  match type:
+    case Boolean: "Bool"
+    case Integer: "Int"
+    case Real: "Float"
+    case ColumnType.Decimal: "Decimal"
+    case Text: "String"
+    case ColumnType.Time: "Time"
+    case ColumnType.Json: "JSON"
+    case Other(name): name
+
 struct ColumnInfo:
   name: String
   type: ColumnType

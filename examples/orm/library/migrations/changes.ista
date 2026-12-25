@@ -4,8 +4,8 @@
 # What is dropped goes first, so its name is free, then what is renamed, then the rest, which names now tell apart. Each
 # operation is replayed as it is made, so one the tables don't allow is found here and not as it is applied.
 
-from '../schema/shapes' import isUnfilled, widens
-from './differences' import Difference, differences, spelledType
+from '../schema/shapes' import isUnfilled, spelledType, widens
+from './differences' import Difference, differences
 from './operations' import Op
 from './state' import State, stepped, unsettled
 from './told' import Fates, fatesOf, inTurn, renamedBy, Told

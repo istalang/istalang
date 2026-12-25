@@ -24,7 +24,7 @@ PLAN IMPACT:
 
 DEFERRED: none
 
-DEBT FILED: one, waiting for P3's `schema/columns.ista`: `_spelled` there and `spelledType` name a column type twice.
+DEBT FILED: one, a column type named in two places, paid once P3 was in.
 
 QA (zorido), verbatim: p5b QA VERDICT: pass (verdict recorded). VIOLATIONS: none. E2E TESTS ADDED (commit 6af7f81efc): command.test-kit.ts: two
 tables swapping names by --rename, over rows and references (SQLite + Postgres); generate.test-kit.ts: tables new in the second schema now refer to
@@ -40,5 +40,5 @@ declared again, a changed key swallowed; and a baseline that took a library tabl
 RISK:
 - What a `Sql` or `Run` of a merged branch touches is unknown to `--merge`; the README says what it compares.
 - A baselined migration's `Sql` and `Run` never ran there; said in the README.
-- The whole `verify` wasn't run; the last run is named in the commit's checks: build, typecheck, lint, knip, cohesion, citations, the ORM on both
+- The whole `verify` wasn't run; the last run, with every other phase merged in, was build, typecheck, lint, knip, cohesion, citations, the ORM on both
   databases, the quick suite, and the slow tests of `test/examples` and `src/cli`.

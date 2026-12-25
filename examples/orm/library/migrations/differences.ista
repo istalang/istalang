@@ -1,7 +1,7 @@
 # How two states differ, table by table and by names alone: what a database has and what its migrations say, or what
 # they say and what a schema wants. A table's columns and indexes have no order that means anything.
 
-from '../schema/shapes' import columnNamed, ColumnType, IndexInfo, TableColumn, TableShape
+from '../schema/shapes' import columnNamed, IndexInfo, TableColumn, TableShape
 from './state' import State
 
 enum Difference:
@@ -46,15 +46,3 @@ fn _between(has: TableShape, wants: TableShape) -> Array<Difference>:
     ...has.indexes.filter { it not in wants.indexes }.map { Difference.UnknownIndex(name, it) }
     ...wants.indexes.filter { it not in has.indexes }.map { Difference.MissingIndex(name, it) }
   ]
-
-fn spelledType(type: ColumnType) -> String:
-  """A column type as a struct's field writes it; one no field makes by its own name."""
-  match type:
-    case Boolean: "Bool"
-    case Integer: "Int"
-    case Real: "Float"
-    case ColumnType.Decimal: "Decimal"
-    case Text: "String"
-    case ColumnType.Time: "Time"
-    case ColumnType.Json: "JSON"
-    case Other(name): name

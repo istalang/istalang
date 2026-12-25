@@ -5,12 +5,15 @@
 
 from '../running/connections' import Connection
 from '../running/database' import Database
-from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, indexName, Reference, TableColumn
 from '../sql/dialects' import Dialect
 from '../sql/errors' import inWords
+from '../schema/shapes' import (
+  ColumnInfo, ColumnType, IndexInfo, indexName, Reference
+  spelledType, TableColumn
+)
 from './applied' import appliedIn, appliedTable
 from './describe' import asFound, describe, looseIn
-from './differences' import Difference, differences, spelledType
+from './differences' import Difference, differences
 from './operations' import Migration
 from './plan' import stateAfter
 from './state' import State
