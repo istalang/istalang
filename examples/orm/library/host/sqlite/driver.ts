@@ -151,14 +151,14 @@ function connectionOver(
   return {
     execute: (text, parameters) => asked('unavailable', () => executed(database, text, parameters)),
     begin: async () => {
-      const end = await turns.next();
+      // Its own from here on: whatever ends the connection ends the turn.
+      endTurn = await turns.next();
       try {
         await attempted('unavailable', refusalOf, () => begun(database, timeout));
       } catch (error) {
-        end();
+        ended();
         throw error;
       }
-      endTurn = end;
     },
     commit: async () => {
       await asked('uncertain', () => database.exec('commit'));

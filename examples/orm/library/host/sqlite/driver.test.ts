@@ -55,6 +55,23 @@ describe('a transaction', () => {
   });
 });
 
+it.each([0, 1, 2, 3, 4, 5])(
+  'hands its turn on, let go of %i microtasks after it was to begin',
+  async (microtasks) => {
+    const driver = newDrivers()();
+    const [first, second] = await Promise.all([driver.connect(), driver.connect()]);
+    const beginning = first.begin().catch(() => undefined);
+    for (let passed = 0; passed < microtasks; passed += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: each is one turn of the microtask queue.
+      await Promise.resolve();
+    }
+    await first.release();
+    await beginning;
+    await second.begin();
+    await second.commit();
+  },
+);
+
 it('waits for another process without stopping its own', async () => {
   const path = databasePath();
   const [mine, other] = await Promise.all([
