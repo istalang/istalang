@@ -26,7 +26,7 @@ examples/orm/
     statements/   sources (table, query, join), query, insert, update, delete
     running/      Database, Tx, once-only writes
     migrations/   operations, state, their SQL, `migrate` and its commands
-    host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts`
+    host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts` (read, write, list, print)
   shop/           a small app using it: its schema, `migrate.ista`, `migrations/` and one durable workflow
 ```
 
@@ -323,7 +323,7 @@ const migration = Migration:
 - **Tables are created whole, in any order,** though they refer to each other (`users.team_id`, `teams.owner_id`). SQLite takes a
   reference to a table not there yet. Postgres gets each by `alter table … add constraint "users_team_id_fkey"`, as soon as its
   target is there, unique and of its type, and loses it when that ends: one rule for a table created or dropped, a type or an index changed.
-  One still waiting when a list of creations or a migration ends is an error naming both tables.   A circle of required columns is refused at the `Schema`, since
+  One still waiting when a list of creations or a migration ends is an error naming both tables. A circle of required columns is refused at the `Schema`, since
   no first row could go in. `createTables`, which tests use, and `generate` share this. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
