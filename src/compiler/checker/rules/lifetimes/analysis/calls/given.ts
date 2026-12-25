@@ -67,11 +67,10 @@ export function giveResult(
   const { gives } = summary;
   if (gives.relations.length > 0 || gives.reachesItself) {
     const settled = bind(gives);
-    // A closure can end before its future settles: the future keeps its own node for each path
-    // it settles related to, independently of what the future holds.
-    const relations = settled.relations.map((given) =>
-      analysis.nodes.pathOf(given.node) === undefined ? given : relatedSlot(at, into, given),
-    );
+    // What the call was given can end before its future settles, a closure's capture and a
+    // block's variable alike: the future keeps its own node for each value it settles related
+    // to, independently of what the future holds.
+    const relations = settled.relations.map((given) => relatedSlot(at, into, given));
     state.gives.set(into, { ...settled, relations });
   }
 }
