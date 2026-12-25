@@ -4,7 +4,9 @@
  *
  * - **An instance by its key.** A function value of an entry several instances share, with no
  *   dictionary saying which it is, is found only where the running program has every one of them,
- *   and runs them all alike: any less would guess.
+ *   and runs them all alike: any less would guess. Only reading an older snapshot leaves such a
+ *   value, where the running program makes none of that function: code making a function value
+ *   gives each instance its dictionary (lowering/tables/folding/function-values.ts).
  * - **A closure's captures by name,** a type change refused: the values carry no type to tell.
  * - **A row's fields by name:** one of another type is refused, one left out has no place, and one
  *   added holds what its declaration gives it (`defaults`), else `none` where its type admits it.

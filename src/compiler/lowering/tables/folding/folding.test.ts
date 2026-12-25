@@ -137,6 +137,16 @@ describe('folding instances', () => {
     expect(dictionaries.filter((each) => depths.includes(each.function))).toEqual([]);
   });
 
+  it('gives each instance a function value is made of its dictionary, their code differing in nothing', () => {
+    const declarations = lines(boxes, 'fn mk<T>(x: T, n: Int) -> fn() -> Int: fn(): n');
+    const body = 'mk(Foo{a: 1}, 1)() + mk(Bar{b: 1}, 2)()';
+    const definition = definitionOf(programRunning('Int', body, declarations));
+    const [lambda = ''] = entriesNamed(definition, '/pkg/main.mk<_>.lambda');
+    // Another build finds a saved closure by its dictionary's key, its own instance's.
+    expect(sharedEntries(definition).get(lambda)).toBe(2);
+    expect(sharedEntries(definition).get('/pkg/main.mk<_>')).toBe(2);
+  });
+
   it('keeps a transient per instance of a shared entry', async () => {
     const declarations = lines(
       boxes,

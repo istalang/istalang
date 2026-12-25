@@ -64,7 +64,8 @@ const common = {
   body: functionId.optional(),
   /**
    * The instances sharing it beside the one it is keyed as (dictionaries.ts), by which another build
-   * finds a function value of it; absent where it is one instance's, or each has a dictionary.
+   * finds a function value of it, which only a snapshot read from another build leaves, code making
+   * one giving each instance a dictionary; absent where it is one instance's, or each has one.
    */
   sharing: z.array(sharingInstance).min(1).optional(),
   /**

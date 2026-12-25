@@ -25,10 +25,12 @@
  * - **What another build knows a closure's instance by** outlives the fold: a dictionary keeps its
  *   member's key and captures' types, and an entry with none lists every other member's (`sharing`).
  * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
- *   keeps no state per instance has none, its members one instance. A transient is such state, and
- *   so is an ista entry's frame, which a snapshot persists and another build resumes by its own
- *   instance's key and fingerprint. A class going without can only make its callers' operands
- *   alike, so it is they that are asked again (`carryingOf`), and the program is folded once.
+ *   is no one instance to anything outliving the build has none, its members one instance. A
+ *   transient is state of one instance, and so is an ista entry's frame, which a snapshot persists
+ *   and another build resumes by its own instance's key and fingerprint; and so is a function
+ *   value (function-values.ts), which a snapshot persists too. A class going without can only make
+ *   its callers' operands alike, so it is they that are asked again (`carryingOf`), and the program
+ *   is folded once.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
@@ -58,6 +60,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
+import { valuedEntries } from './function-values.ts';
 import { closuresOf, type InstanceOf, instanceOfClosure } from './instances.ts';
 import { sharedOf } from './operands.ts';
 import { allAlike, type Sharing } from './sharing.ts';
@@ -99,7 +102,8 @@ export function folded(
   };
   const itemed = new Set(classes.filter(([own]) => carriesItems(own)));
   const sharing = classes.filter((members) => members.length > 1 && !itemed.has(members));
-  const carrying = carryingOf(unfolded, classes, { itemed, sharing }, numbering);
+  const valued = valuedEntries(unfolded);
+  const carrying = carryingOf(unfolded, classes, { itemed, sharing, valued }, numbering);
   return numberedByKey(foldedBy(unfolded, classes, { carrying, numbering }), keys);
 }
 
@@ -114,7 +118,13 @@ function carryingOf(
   {
     itemed,
     sharing,
-  }: { readonly itemed: ReadonlySet<FoldClass>; readonly sharing: readonly FoldClass[] },
+    valued,
+  }: {
+    readonly itemed: ReadonlySet<FoldClass>;
+    readonly sharing: readonly FoldClass[];
+    /** The entries a function value is made of (function-values.ts). */
+    readonly valued: ReadonlySet<FunctionId>;
+  },
   numbering: EntryNumbering,
 ): ReadonlySet<FoldClass> {
   const carrying = new Set([...itemed, ...sharing]);
@@ -129,7 +139,10 @@ function carryingOf(
       }
       return instanceOfClosure(closureOf(entry));
     };
-    return needsItsDictionary(members, classEntry(unfolded, members, { instanceOf, numbering }));
+    return (
+      members.some((member) => valued.has(member)) ||
+      needsItsDictionary(members, classEntry(unfolded, members, { instanceOf, numbering }))
+    );
   };
   // A caller added while it waits is asked once, after all it waits behind; iterating reaches it.
   const asked = new Set(sharing);

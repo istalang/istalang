@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-21
+last_updated: 2026-12-25
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -301,7 +301,8 @@ one deployed last, for a host call naming none (`KnownPrograms.runs`, asked alon
 snapshot another program runs is `translated` into its terms.
 
 - `plan.ts`: how two legends meet, kept per pair. An instance by its key, one of several sharing an
-  entry only where all of them still do; a closure's captures and a row's fields by name, each of
+  entry with no dictionary only where all of them still do (a function value of such an entry is
+  one a translation left there: code making one gives each instance its dictionary); a closure's captures and a row's fields by name, each of
   the same type; a type by its key.
 - `values.ts`, `frames.ts`, `index.ts`: the walk. A frame moves only to a function of an equal
   fingerprint, at the same site, its registers by keep key. A field no more is let go of; one added is

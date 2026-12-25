@@ -41,7 +41,8 @@
  * holding them (stable-persistence P4): 509,432 raw and 51,103 brotli bytes. Each shared struct's
  * cell stating its struct, from which the run works out how it is counted: 509,606 and 51,194.
  * The reactive context passed through every read and closure (inferred-contexts, tracker P77):
- * 541,528 and 53,150.
+ * 541,528 and 53,150. A dictionary for each instance a function value is made of, so a saved closure
+ * names its own instance (todo-backlog P6): 543,063 and 53,330, with 74 more dictionaries.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -51,7 +52,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 542_000, brotli: 53_500 };
+const limits = { raw: 543_100, brotli: 53_500 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,
