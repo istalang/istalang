@@ -96,3 +96,33 @@ Each is known to P8 (`research/test-tiers.md`) or made reachable by it, and has 
   beside `readOf`, `known` in `capturedBindings`, and a `tsm.json` export exception for
   `state/paths.ts`. Ask whether a function value always being a node (its callee a fact of the
   node, carried by the one `copy`) deletes the arms; bigger than P11, pre-existing shape.
+
+## Found in the merge review
+
+- [ ] **The open rows above are not in `docs/work/tracker.md`.** P11's QA and P4's, P5's reviews filed
+  straight to the tracker (B924-B930); P8's, P9's, P11's and P12's reviews filed here. This folder
+  goes to `docs/work/done/`, which nobody reads for debt: move every `[ ]` row to the tracker when
+  the task closes.
+- [ ] **A value kept twice is found by names, and what has no name is taken as not kept**
+  (`copies/kept-twice/names.ts`: `namesGivenBy` gives `[]` for an unknown operation, an unseen call,
+  a cursor nobody knows; `holderKey` gives none for state no value roots). Each way a value travels
+  that naming doesn't model is a miss (B929, B930's five shapes), and each it models loosely a
+  `clone` nobody needs (B927), in 800 lines beside the lifetimes' own node analysis. Ask first
+  whether the unknown can default to "may be any part of what it was computed from" (`variablesOf`
+  already walks that), so new shapes over-ask instead of missing, before another shape gets its arm.
+- [ ] **What a `ResultSource`'s relation means is asked in four files**: `keptInResultState`,
+  `isOwnInput` (lifetimes/summaries/value-sources.ts), `holdsArgument`, `isReadOutOfArgument`
+  (copies/result-arguments.ts), `isPartOfArgument` (kept-twice/names.ts), `sharesArgumentNode`
+  (grains/nodes.ts). D-P1-2 asked for one home in value-sources.ts and was closed by the cohesion
+  check's placement instead; "own value" is `input.kind === 'parameter'` in two of them and
+  `isOwnInput` in a third. A new relation kind means reading all four. One home beside the type,
+  with the `tsm.json` line saying why.
+- [ ] **`hosting` and `turn` each name two things.** `src/hosting/` (a host's loop) beside
+  `runtime/host/entries/hosting.ts` (what a runtime's worlds share), and `hosting/turns.ts` (one
+  activation at a time per instance) beside `entries/host-turns.ts` `hostTurn` (a microtask of its
+  own). Rename the older pair for what they are.
+- [ ] **`Reading` (`{ copy, summaryAt }`) is declared twice,** in `kept-twice/index.ts` and
+  `kept-twice/names.ts`, and the same pair is passed positionally to `keptValuesOf` and
+  `heldInResult` (keeps.ts): one exported type, one way to pass it.
+- [ ] **design.md states K4-K8's "Then" as true** while B928-B930 pin the shapes still missed, and
+  `kept-twice/index.ts`'s banner says "never miss one (§7.2)": say which remain, or point at the rows.
