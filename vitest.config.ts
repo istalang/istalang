@@ -25,6 +25,9 @@
  * and the long one, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
  * nearing its limit.
  *
+ * A file a dead worker left unfinished is in no count of vitest's summary, so
+ * test/unfinished-reporter.ts fails the run naming it.
+ *
  * A run is held to a share of the machine, since several worktrees run their suites side by side: at
  * most `maxWorkers` files at once, where vitest would take all cores but one, and killed past
  * `runLimit` (test/run-limits.ts). A run alone on the machine may ask for more (`--maxWorkers 8`).
@@ -57,6 +60,7 @@ import { packageSources } from './test/package-sources.ts';
 import { randomRunsPlugin } from './test/random-runs.ts';
 import { runLimitsPlugin } from './test/run-limits.ts';
 import { nightlyRunLimit, runLimit, testTimeout } from './test/timeouts.ts';
+import { UnfinishedReporter } from './test/unfinished-reporter.ts';
 
 const tests = [
   'src/**/*.test.ts',
@@ -104,7 +108,7 @@ export default defineConfig({
     setupFiles: ['test/teardowns-setup.ts'],
     // A sweep's test titled by a file names it whole, as `-t` must match it.
     taskTitleValueFormatTruncate: 0,
-    reporters: ['default', new LimitReporter()],
+    reporters: ['default', new LimitReporter(), new UnfinishedReporter()],
     projects: [
       {
         extends: true,
