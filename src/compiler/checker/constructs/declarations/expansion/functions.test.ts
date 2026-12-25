@@ -2,8 +2,8 @@
  * The expansion rule (§8.1) over generated call graphs: a call is reported exactly when it passes
  * a type argument built from the caller's own parameter and the callee leads back to the caller.
  * Checking a module stays lazy: it never checks the body of a generic function it can't reach.
- * A check and a build give one verdict, also where one module's witness closes a cycle another
- * module's calls grow, and where a constant's call is what reaches it.
+ * A check and a build report it at the same calls, also where one module's witness closes a cycle
+ * another module's calls grow, and where a constant's call is what reaches it.
  */
 
 import fc from 'fast-check';
@@ -13,6 +13,8 @@ import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../../compile.ts';
+import type { ProgramDiagnostics } from '../../../../module-diagnostics.ts';
+import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../program/program.ts';
 import { diagnosedMain } from '../../../check.test-kit.ts';
@@ -138,11 +140,21 @@ function growsEndlessly(made: readonly CrossCall[]): boolean {
   );
 }
 
-/** The code of every diagnostic checking each module of `program` whole reports. */
-function diagnosedCodes(program: Program): readonly number[] {
-  return [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-    diagnostics.map(({ code }) => code),
-  );
+/** Where `diagnostics` report an endless instantiation: each one's module and text. */
+function endlessIn(diagnostics: ProgramDiagnostics): readonly string[] {
+  return [...diagnostics]
+    .flatMap(([module, { source, diagnostics: each }]) =>
+      each
+        .filter(({ code }) => code === checkerDiagnostics.expandingInstantiation.code)
+        .map(({ span }) => `${module} ${span.start}: ${source.text.slice(span.start, span.end)}`),
+    )
+    .sort();
+}
+
+/** Where a build of `program` from `main` reports an endless instantiation; none when it builds. */
+function endlessBuilding(program: Program): readonly string[] {
+  const built = compileProgram(program, idOf('main'));
+  return built.kind === 'failed' ? endlessIn(built.diagnostics) : [];
 }
 
 describe('endless instantiation', () => {
@@ -202,20 +214,15 @@ describe('endless instantiation', () => {
     },
   );
 
-  it('is one verdict of a check and of a build, across the modules making the cycle', {
+  it('is reported by a check and by a build at the same calls, across the modules making the cycle', {
     timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(crossCalls, (made) => {
         const program = stdProgramOf(crossModuleProgram(made));
-        const reported = diagnosedCodes(program).includes(
-          checkerDiagnostics.expandingInstantiation.code,
-        );
-        const built = compileProgram(program, idOf('main')).kind === 'compiled';
-        expect({ reported, built }).toEqual({
-          reported: growsEndlessly(made),
-          built: !growsEndlessly(made),
-        });
+        const checked = endlessIn(diagnose(program));
+        expect(checked.length > 0).toBe(growsEndlessly(made));
+        expect(endlessBuilding(program)).toEqual(checked);
       }),
       {
         numRuns: 60,
@@ -246,8 +253,23 @@ describe('endless instantiation', () => {
       'live async fn main() -> Int: reached',
     ].join('\n');
     const program = stdProgramOf({ main }, undefined, undefined, testSideRunner);
-    expect(compileProgram(program, idOf('main')).kind).toBe('failed');
-    expect(diagnosedCodes(program)).toContain(checkerDiagnostics.expandingInstantiation.code);
+    const at = ['/pkg/main 28: endless([x])'];
+    expect({ checked: endlessIn(diagnose(program)), built: endlessBuilding(program) }).toEqual({
+      checked: at,
+      built: at,
+    });
+  });
+
+  it('names the call growing a cycle where it is reported at the call closing it', () => {
+    const program = stdProgramOf({
+      main: "from '/pkg/lib' import Loop, run\nstruct Counter { n: Int }\nfn step<X>(self: Counter, x: X) -> Int: run(self, x)",
+      lib: 'trait Loop { fn step<X>(self: Self, x: X) -> Int }\nfn run<S: Loop, X>(s: S, x: X) -> Int: s.step([x])',
+    });
+    const [closing] = checkProgram(program).diagnosticsOf(idOf('main'));
+    const lib = programModule(program, idOf('lib')).tree.source.text;
+    expect(
+      closing?.related.map(({ module, span }) => [module, lib.slice(span.start, span.end)]),
+    ).toEqual([[idOf('lib'), 's.step([x])']]);
   });
 
   it("checks no body a module's own generic functions don't reach", () => {

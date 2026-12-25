@@ -23,7 +23,6 @@
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
@@ -37,8 +36,7 @@ export function checkedCleanOf(
   constant: VariableDeclaration,
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
-  const instantiated = new Set<FunctionDeclaration>();
-  let endless = false;
+  const instantiated = checker.expansionRun();
   const reached = new ReachedMistakes(checker);
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     const item = itemHolding(checker, declaring, node);
@@ -54,9 +52,13 @@ export function checkedCleanOf(
       checker.checkItem(declaring, item);
       // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
       reached.checkNoted([declaring, module]);
-      endless ||= checker.expandingRunBy([node], instantiated).size > 0;
+      instantiated.add([node]);
     }
-    return !(endless || isMistakenText(textMistakesIn(checker, declaring), item) || reached.any());
+    return !(
+      instantiated.isEndless() ||
+      isMistakenText(textMistakesIn(checker, declaring), item) ||
+      reached.any()
+    );
   };
   return {
     named: (declaring, node) => isClean(declaring, node, false),

@@ -44,6 +44,7 @@ import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { ValueSite } from '../surface/body/checked-fit.ts';
 import type { ReachedCall } from '../surface/calls/call-walks.ts';
+import type { ExpansionRun } from '../surface/calls/expansion-run.ts';
 import type {
   AnnotationQueries,
   CheckedAnnotation,
@@ -223,14 +224,10 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
   /**
-   * The calls that never stop instantiating (§8.1) among everything `functions` run, by the function
-   * each stands in, `run` gaining what they run (expansion/functions.ts `expandingRunBy`): asked by
-   * whatever instantiates code, before it makes an instance.
+   * A run of functions nothing was added to yet (expansion/functions.ts `Expansion.run`): what
+   * whatever instantiates code asks, before it makes an instance, whether instantiating ends (§8.1).
    */
-  readonly expandingRunBy: (
-    functions: Iterable<FunctionDeclaration>,
-    run: Set<FunctionDeclaration>,
-  ) => ReadonlyMap<FunctionDeclaration, readonly CheckerDiagnostic[]>;
+  readonly expansionRun: () => ExpansionRun;
   /**
    * What computes a top-level constant's calls at build time, as the app making the checker gave
    * it (surface/declared/constants/constant-evaluator.ts); none where it gave none.

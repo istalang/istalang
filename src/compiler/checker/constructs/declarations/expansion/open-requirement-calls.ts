@@ -16,6 +16,7 @@ import {
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
 import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
+import { isGeneric } from './edges.ts';
 
 /**
  * The requirement calls `checker`'s functions' code reaches whose witness only an instantiation
@@ -35,7 +36,7 @@ export function openRequirementCalls(checker: CheckerContext) {
       checker
         .reachedCalls(declaration)
         .flatMap(({ call }) =>
-          call.kind === 'function' && call.function.typeParameters.length > 0 ? [call] : [],
+          call.kind === 'function' && isGeneric(call.function) ? [call] : [],
         ),
     targetOf: (call) => call.function,
     through: (_caller, call, requirements) => {

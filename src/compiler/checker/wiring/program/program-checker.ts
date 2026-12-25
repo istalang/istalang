@@ -147,7 +147,7 @@ export class ProgramChecker implements CheckerContext {
   readonly #resolvedTypes: ResolvedTypes;
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
   readonly reachedCalls: CheckerContext['reachedCalls'];
-  readonly expandingRunBy: CheckerContext['expandingRunBy'];
+  readonly expansionRun: CheckerContext['expansionRun'];
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
@@ -253,7 +253,7 @@ export class ProgramChecker implements CheckerContext {
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
     const expansion = new Expansion(this);
-    this.expandingRunBy = (functions, run) => expansion.expandingRunBy(functions, run);
+    this.expansionRun = () => expansion.run();
     this.#moduleChecks = new ModuleChecks(
       this,
       moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),

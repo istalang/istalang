@@ -91,6 +91,11 @@ function cyclicEdgesFrom<Node, Edge extends ArgumentEdge>(
   return cyclicEdges(edgesReachedFrom(roots, edgesOf, targetOf));
 }
 
+/** Whether `declaration` has type parameters of its own, so each use of it is an instantiation. */
+export function isGeneric(declaration: { readonly typeParameters: TypeParameters }): boolean {
+  return declaration.typeParameters.length > 0;
+}
+
 /** Whether `argument` is the parameter `from` itself, rather than a type built around it. */
 function isWhole(argument: Type, from: TypeBinder): boolean {
   return argument.kind === 'parameter' && argument.declaration === from;

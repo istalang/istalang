@@ -1,6 +1,6 @@
 /**
  * The program-wide rules a module's check runs (module-checks.ts), built once over the
- * checker: the expansion of functions, which the checker asks too (`expandingRunBy`), the noted
+ * checker: the expansion of functions, which the checker asks too (`expansionRun`), the noted
  * checks, and the rules reading the lifetimes analysis (lends, parameter words, mocks, copies),
  * which all share its one `Lifetimes`.
  */
