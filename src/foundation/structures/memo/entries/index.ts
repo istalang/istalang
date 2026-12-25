@@ -255,7 +255,9 @@ export class Entries<Note> {
   }
 
   #get(table: Table<Note>, key: unknown, context: unknown): unknown {
-    const found = this.#held(table, key) ?? this.#heldOnceAskedFirst(table, key, context);
+    const found =
+      this.#held(table, key) ??
+      (table.options.askedFirst && this.#heldOnceAskedFirst(table, key, context));
     if (found !== undefined) {
       return this.#read(found);
     }

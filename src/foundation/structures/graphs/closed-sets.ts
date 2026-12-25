@@ -25,6 +25,7 @@
 import { distinctItems, type Equality, sameEntries, sameItems } from '../equality.ts';
 import type { Asked, TableOptions } from '../memo/entries/entry.ts';
 import type { Entries, EntryTable } from '../memo/entries/index.ts';
+import { memo } from '../memo/index.ts';
 import { componentsIn } from './components.ts';
 
 /** What a set closed over edges is made of, for one table. */
@@ -69,9 +70,13 @@ export function closedSets<Note, Node extends object, Edge, Item>(
     targetsOf,
     before: (first, second) => identityOf(first) - identityOf(second),
   });
+  const keys = new WeakMap<readonly Node[], string>();
   const componentOf = (node: Node): Asked<string, readonly Node[]> => {
     const members = membersWith(node);
-    return { key: members.map(identityOf).join(' '), context: members };
+    return {
+      key: memo(keys, members, () => members.map(identityOf).join(' ')),
+      context: members,
+    };
   };
   const components: EntryTable<
     Note,
@@ -84,11 +89,11 @@ export function closedSets<Note, Node extends object, Edge, Item>(
       closedTogether(members, { ...options, edges, closed }),
     equal: sameEntries(sameItems(options.equal)),
     // The sets of what a component's members lead to outside it, which closing it reads.
-    askedFirst: (_key: string, members: readonly Node[]) =>
+    askedFirst: (key: string, members: readonly Node[]) =>
       members
         .flatMap(targetsOf)
-        .filter((target) => !members.includes(target))
-        .map(componentOf),
+        .map(componentOf)
+        .filter((component) => component.key !== key),
   });
   function closed(node: Node): readonly Item[] {
     const { key, context } = componentOf(node);

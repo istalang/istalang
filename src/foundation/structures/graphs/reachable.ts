@@ -51,31 +51,3 @@ export function nodesReachedFrom<Node>(
   }
   return reached;
 }
-
-/**
- * Every node a path from `root` reaches going `next`, each after all it leads to but for those a
- * cycle leads back from, `root` itself left out: the order to do work in whose every step asks for
- * what its node leads to, so none finds it undone. Nodes of one `keyOf` are one node.
- */
-export function reachedDeepestFirst<Node>(
-  root: Node,
-  next: (node: Node) => readonly Node[],
-  keyOf: (node: Node) => unknown = (node) => node,
-): readonly Node[] {
-  const entered = new Set([keyOf(root)]);
-  const done: Node[] = [];
-  const path = [{ node: root, leads: next(root), at: 0 }];
-  for (let top = path.at(-1); top !== undefined; top = path.at(-1)) {
-    const target = top.leads[top.at];
-    top.at += 1;
-    if (target === undefined) {
-      path.pop();
-      done.push(top.node);
-    } else if (!entered.has(keyOf(target))) {
-      entered.add(keyOf(target));
-      path.push({ node: target, leads: next(target), at: 0 });
-    }
-  }
-  done.pop();
-  return done;
-}

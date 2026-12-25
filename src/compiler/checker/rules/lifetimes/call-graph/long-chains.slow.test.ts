@@ -1,7 +1,9 @@
 /**
  * A chain of functions each calling the next is as long as a program writes it: the rule sums a
  * function up from its callees' summaries, and no walk of the call graph is one frame of the
- * host's stack per callee, nor walks a callee's whole chain again for each caller.
+ * host's stack per callee. That a chain is walked once in all, not once per caller, is counted
+ * where the walks are (foundation/structures/graphs/components.test.ts, memo/entries/
+ * asked-first.test.ts).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -37,22 +39,8 @@ const chains = {
     ),
 };
 
-/** The milliseconds checking `main`, which must check, takes. */
-function timeToCheck(main: string): number {
-  const before = performance.now();
-  findingsIn(main);
-  return performance.now() - before;
-}
-
 describe.each(Object.entries(chains))('a chain of functions %s', (_, chain) => {
   it('checks at 5,000 functions', () => {
     expect(findingsIn(chain(5000))).toEqual([]);
-  });
-
-  it('checks in time linear in its length', () => {
-    const short = Math.min(timeToCheck(chain(400)), timeToCheck(chain(400)));
-    const long = Math.min(timeToCheck(chain(1600)), timeToCheck(chain(1600)));
-    // Four times the functions: four times the work, where a walk per caller makes it sixteen.
-    expect(long / short).toBeLessThan(8);
   });
 });

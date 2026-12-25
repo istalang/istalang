@@ -36,9 +36,12 @@ export function componentsIn<Note, Node extends object>(
     name,
     compute: (node: Node) => {
       let holding: readonly Node[] | undefined;
-      const unknown = nodesReachedFrom([node], (from) =>
+      const walked = nodesReachedFrom([node], (from) =>
         targetsOf(from).filter((target) => {
-          const known = target === node ? undefined : components.computed(target);
+          // One computing now is a node no component is known of: a later revision taking it over
+          // asks again for what it read, which leads back to it.
+          const unknown = target === node || components.running(target);
+          const known = unknown ? undefined : components.computed(target);
           holding ??= known?.includes(node) === true ? known : undefined;
           return known === undefined;
         }),
@@ -47,14 +50,14 @@ export function componentsIn<Note, Node extends object>(
         return holding;
       }
       const componentOf = stronglyConnected(
-        [...unknown].flatMap((from) =>
-          targetsOf(from).flatMap((to) => (unknown.has(to) ? [{ from, to }] : [])),
+        [...walked].flatMap((from) =>
+          targetsOf(from).flatMap((to) => (walked.has(to) ? [{ from, to }] : [])),
         ),
       );
       const own = componentOf(node);
       return own === undefined
         ? [node]
-        : [...unknown].filter((each) => componentOf(each) === own).sort(before);
+        : [...walked].filter((each) => componentOf(each) === own).sort(before);
     },
     equal: sameItems(),
     askedFirst: (node) => targetsOf(node).map((target) => ({ key: target, context: undefined })),

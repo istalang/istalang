@@ -6,6 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sameItems } from '../equality.ts';
 import { Entries } from '../memo/entries/index.ts';
 import { componentsIn } from './components.ts';
 import { nodesReachedFrom } from './reachable.ts';
@@ -15,8 +16,12 @@ interface Node {
 }
 
 /** A graph of `size` nodes with `pairs` as its edges, its components, and how often each node was asked for its targets. */
-function graphOf(size: number, pairs: readonly (readonly [number, number])[]) {
-  const nodes = Array.from({ length: size }, (_, id) => ({ id }));
+function graphOf(
+  size: number,
+  pairs: readonly (readonly [number, number])[],
+  before?: { readonly nodes: readonly Node[]; readonly entries: Entries<never> },
+) {
+  const nodes = before?.nodes ?? Array.from({ length: size }, (_, id) => ({ id }));
   const at = (index: number) => nodes[index % size] as Node;
   const targets = new Map<Node, Node[]>(nodes.map((node) => [node, []]));
   for (const [from, to] of pairs) {
@@ -27,12 +32,14 @@ function graphOf(size: number, pairs: readonly (readonly [number, number])[]) {
     asked.times += 1;
     return targets.get(node) ?? [];
   };
-  const componentOf = componentsIn(new Entries<never>(), {
+  const entries = new Entries<never>({ previous: before?.entries });
+  const edges = entries.input({ name: 'edges', read: targetsOf, equal: sameItems() });
+  const componentOf = componentsIn(entries, {
     name: 'components',
-    targetsOf,
+    targetsOf: edges,
     before: (first, second) => first.id - second.id,
   });
-  return { nodes, targets, componentOf, asked };
+  return { nodes, targets, componentOf, asked, entries };
 }
 
 const graphs = fc.record({
@@ -52,6 +59,27 @@ describe('componentsIn', () => {
           expect(componentOf(node)).toEqual(
             nodes.filter((each) => reached(node).has(each) && reached(each).has(node)),
           );
+        }
+      }),
+      { numRuns: 2000 },
+    );
+  });
+
+  it('gives the same in a revision made from one of other edges', () => {
+    fc.assert(
+      fc.property(graphs, graphs, ({ size, pairs, order }, later) => {
+        const first = graphOf(size, pairs);
+        for (const index of order) {
+          first.componentOf(first.nodes[index % size] as Node);
+        }
+        const second = graphOf(size, later.pairs, first);
+        const fresh = graphOf(size, later.pairs, { nodes: first.nodes, entries: new Entries() });
+        const asked = [
+          ...later.order.map((index) => first.nodes[index % size] as Node),
+          ...first.nodes,
+        ];
+        for (const node of asked) {
+          expect(second.componentOf(node)).toEqual(fresh.componentOf(node));
         }
       }),
       { numRuns: 2000 },

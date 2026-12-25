@@ -21,9 +21,21 @@ export interface RootedGraph<Node> {
 }
 
 /** The nodes `graph`'s root reaches, each before every node it goes on to but along a cycle. */
-export function reversePostorder<Node>({ root, next }: RootedGraph<Node>): readonly Node[] {
+export function reversePostorder<Node>(graph: RootedGraph<Node>): readonly Node[] {
+  return postorder(graph).toReversed();
+}
+
+/**
+ * The nodes `graph`'s root reaches, each after every node it goes on to but along a cycle, the root
+ * last: the order to do work in whose every step asks for what its node goes on to. Nodes of one
+ * `keyOf` are one node.
+ */
+export function postorder<Node>(
+  { root, next }: RootedGraph<Node>,
+  keyOf: (node: Node) => unknown = (node) => node,
+): readonly Node[] {
   const done: Node[] = [];
-  const seen = new Set<Node>([root]);
+  const seen = new Set([keyOf(root)]);
   const stack: { readonly node: Node; readonly pending: Node[] }[] = [
     { node: root, pending: [...next(root)] },
   ];
@@ -33,12 +45,12 @@ export function reversePostorder<Node>({ root, next }: RootedGraph<Node>): reado
     if (successor === undefined) {
       done.push(top.node);
       stack.pop();
-    } else if (!seen.has(successor)) {
-      seen.add(successor);
+    } else if (!seen.has(keyOf(successor))) {
+      seen.add(keyOf(successor));
       stack.push({ node: successor, pending: [...next(successor)] });
     }
   }
-  return done.toReversed();
+  return done;
 }
 
 /** The dominator tree of what a graph's root reaches, and that reach in reverse postorder. */

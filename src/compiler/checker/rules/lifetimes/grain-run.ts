@@ -14,6 +14,7 @@
  */
 
 import { sameEntries } from '../../../../foundation/structures/equality.ts';
+import type { Asked } from '../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -117,10 +118,7 @@ export class GrainRun {
             : emptySummary,
       },
       // Bottom up by the table's own order too, so a chain of callers is no chain of host calls.
-      askedFirst: (declaration) =>
-        this.#readsAnalysis(declaration)
-          ? deps.calleesOf(declaration).map((callee) => ({ key: callee, context: undefined }))
-          : [],
+      askedFirst: (declaration) => this.#summariesRead(declaration),
     });
     this.#defaultResults = checker.entries.table({
       name: `lifetime ${grain} default results`,
@@ -288,19 +286,30 @@ export class GrainRun {
     const { checker } = this.#deps;
     return (
       clonedSummary(checker, declaration, this.grain) ??
-      (this.#readsAnalysis(declaration)
+      (analyzedForCallers(checker, declaration)
         ? this.analysisOf(declaration).summary
         : bodilessSummary(checker, declaration, this.grain))
     );
   }
 
-  /** Whether `declaration`'s summary is its analysis's, which reads its callees' summaries. */
-  #readsAnalysis(declaration: FunctionDeclaration): boolean {
-    const { checker } = this.#deps;
-    return (
-      analyzedForCallers(checker, declaration) &&
-      clonedSummary(checker, declaration, this.grain) === undefined
-    );
+  /**
+   * The summaries `declaration`'s own entry is sure to read: those of what its group calls outside
+   * itself, where its summary is its analysis's. A member of its group is read off the group's
+   * rounds, never off the table.
+   */
+  #summariesRead(declaration: FunctionDeclaration): readonly Asked<FunctionDeclaration, void>[] {
+    const { checker, groupOf, calleesOf } = this.#deps;
+    if (
+      clonedSummary(checker, declaration, this.grain) !== undefined ||
+      !analyzedForCallers(checker, declaration)
+    ) {
+      return [];
+    }
+    const group = groupOf(declaration);
+    return group
+      .flatMap(calleesOf)
+      .filter((callee) => !group.includes(callee))
+      .map((callee) => ({ key: callee, context: undefined }));
   }
 }
 

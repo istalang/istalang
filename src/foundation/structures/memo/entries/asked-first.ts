@@ -9,11 +9,14 @@
  *   what the walk reads to find its way is no read of that entry's either. Rejected: the caller
  *   asking in that order itself, whose log then holds every entry under it, a chain's length for
  *   each of its entries, and which a later revision replaying an entry in the middle doesn't do.
+ * - **Not a stand-in's making** (index.ts `#answerOf`), which also keeps reads out of the entry on
+ *   top, but only the inputs: an entry a stand-in reads is one its reader depends on, where one
+ *   produced here is none until the reader asks for it.
  * - **A cycle of them** is left to its own entries: one already having its own produced is skipped,
  *   and answers, once it runs, as any entry reached while it computes does.
  */
 
-import { reachedDeepestFirst } from '../../graphs/reachable.ts';
+import { postorder } from '../../graphs/dominators.ts';
 import type { Asked, Entry, Table } from './entry.ts';
 
 /** What the walk asks of the revision it produces entries in. */
@@ -46,12 +49,16 @@ export class AskingFirst<Note> {
     if (askedFirst === undefined || askingFirst.has(asked.key)) {
       return;
     }
+
     const unheld = ({ key, context }: Asked<unknown, unknown>) =>
       askedFirst(key, context).filter((each) => !(askingFirst.has(each.key) || holds(each.key)));
     askingFirst.add(asked.key);
     this.#askers.push(running);
     try {
-      reachedDeepestFirst(asked, unheld, ({ key }) => key).forEach(produce);
+      // The last is `asked` itself, which the revision produces once this is done.
+      postorder({ root: asked, next: unheld }, ({ key }) => key)
+        .slice(0, -1)
+        .forEach(produce);
     } finally {
       this.#askers.pop();
       askingFirst.delete(asked.key);
