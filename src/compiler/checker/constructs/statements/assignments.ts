@@ -276,10 +276,11 @@ function writtenFits(
     const step = context.fitWritten(producer, place, target, at);
     return step === 'misfit' || isExact(step.fit) ? [] : [step];
   }
-  for (const field of keyedFields) {
-    context.fitWritten(producer, field, target, at);
-  }
-  return { kind: 'intoKeyedField', numeric: producer.numeric };
+  const fields = keyedFields.flatMap((field) => {
+    const step = context.fitWritten(producer, field, target, at);
+    return step === 'misfit' || isExact(step.fit) ? [] : [step];
+  });
+  return { kind: 'intoKeyedField', numeric: producer.numeric, fields };
 }
 
 /**

@@ -137,7 +137,7 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         ...units.variables
           .assignedParts()
           .flatMap(({ target, fits }) =>
-            isKeyedFit(fits) ? [] : fits.map((step) => ({ site: target, step })),
+            (isKeyedFit(fits) ? fits.fields : fits).map((step) => ({ site: target, step })),
           ),
       ],
     instantiated: asChecked,
