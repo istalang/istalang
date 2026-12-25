@@ -99,15 +99,6 @@ export interface NotesGiven<Note> {
   open: readonly Entry<Note>[];
 }
 
-/** Logs `read`, an input's, in `entry`, computing, unless it has read it already. */
-export function logInput<Note>(entry: Entry<Note>, read: InputRead): void {
-  const inputs = entry.inputsRead ?? unreachable('An input was read by an entry not computing.');
-  if (!inputs.has(read)) {
-    inputs.add(read);
-    entry.log.push(read);
-  }
-}
-
 /** The value `registry`, a revision's tables or inputs, holds by `name`. */
 export function named<Value>(registry: ReadonlyMap<string, Value>, name: string): Value {
   return registry.get(name) ?? unreachable(`No table or input is named ${name}.`);

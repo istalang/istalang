@@ -52,14 +52,13 @@ import {
   type InputRead,
   isMember,
   isTakeable,
-  logInput,
   named,
   type Read,
   standInOf,
   type Table,
   type TableOptions,
 } from './entry.ts';
-import { GoneRead, type Input, type InputOptions } from './input.ts';
+import { GoneRead, type Input, type InputOptions, logInput } from './input.ts';
 import {
   newNotesOfReads,
   notesFrom,
