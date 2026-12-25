@@ -16,8 +16,8 @@ export interface Unreliable extends Driver {
   dies: boolean;
   /** How many connections were asked for. */
   asked: number;
-  /** Hears of each connection asked for, before it is made. */
-  hears: ((asked: number) => void) | undefined;
+  /** Hears of each connection asked for, which is made once what it gives is settled. */
+  hears: ((asked: number) => unknown) | undefined;
 }
 
 const lost = (kind: 'unavailable' | 'uncertain') =>
@@ -59,7 +59,7 @@ export function unreliable(driver: Driver): Unreliable {
     hears: undefined,
     connect: async () => {
       state.asked += 1;
-      state.hears?.(state.asked);
+      await state.hears?.(state.asked);
       if (state.refuse > 0) {
         state.refuse -= 1;
         throw lost('unavailable');

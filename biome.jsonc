@@ -115,6 +115,12 @@
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
     {
+      // pg re-exports what its CommonJS build assigns, which biome's resolver doesn't follow;
+      // TypeScript and Node do.
+      "includes": ["examples/orm/library/host/postgres/**"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
       // avsc's package.json gives `main` as a directory (./lib), which biome's resolver doesn't
       // resolve; TypeScript and Node do, with its types. Only the Avro folder imports it.
       "includes": ["src/definition/formats/avro/**"],

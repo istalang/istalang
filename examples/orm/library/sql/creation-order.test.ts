@@ -8,45 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { testRuntime } from '../../../../src/runtime/runtime.test-kit.ts';
 import { databaseExterns } from '../host/database.ts';
 import { sqliteDriver } from '../host/sqlite/driver.ts';
-import { databasePath, gives, programOf } from '../library.test-kit.ts';
-
-const program = programOf(`
-from './schema/annotations' import PrimaryKey, References, target, Unique
-from './schema/table' import Schema, tableOf
-from './sql/creation' import createTables
-from './sql/dialects' import Dialect
-
-struct Node:
-  @PrimaryKey
-  id: Int
-
-  @Unique
-  code: String
-
-  @References{fn(): target<Node, "code">()}
-  parent: String?
-
-struct Team:
-  @PrimaryKey
-  id: Int
-
-  @Unique
-  @References{fn(): target<Person, "id">()}
-  ownerId: Int?
-
-struct Person:
-  @PrimaryKey
-  id: Int
-
-  @References{fn(): target<Team, "ownerId">()}
-  boss: Int?
-
-live async fn toItself() -> Array<String>:
-  createTables(Schema.of([tableOf<Node>()]), Dialect.Postgres)
-
-live async fn throughAnAddedColumn() -> Array<String>:
-  createTables(Schema.of([tableOf<Team>(), tableOf<Person>()]), Dialect.Postgres)
-`);
+import { databasePath, gives } from '../library.test-kit.ts';
+import { program } from './creation-order.test-kit.ts';
 
 const quoted = /"(?<name>[^"]+)"/gu;
 const names = (list: string) => [...list.matchAll(quoted)].map(({ groups }) => groups?.name ?? '');
@@ -92,11 +55,18 @@ describe("createTables' order for Postgres", () => {
     return (await gives(test, program, name)) as string[];
   };
 
+  it('is one SQLite takes too', async () => {
+    const externs = databaseExterns({ main: sqliteDriver(databasePath()) });
+    expect(await gives(testRuntime({ externs }), program, 'created')).toMatchObject({
+      _type: 'Ok',
+    });
+  });
+
   it('has a table referring to its own unique column find it unique', async () => {
     expect(early(await made('toItself'))).toEqual([]);
   });
 
   it('has a table refer to a unique column of one created after it only once that is there', async () => {
-    expect(early(await made('throughAnAddedColumn'))).toEqual([]);
+    expect(early(await made('toEachOther'))).toEqual([]);
   });
 });

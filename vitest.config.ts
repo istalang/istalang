@@ -29,7 +29,9 @@
  * most `maxWorkers` files at once, where vitest would take all cores but one, and killed past
  * `runLimit` (test/run-limits.ts). A run alone on the machine may ask for more (`--maxWorkers 8`).
  *
- * A day's run saves what a night's (`npm run test:nightly`) spends: test/nightly.ts.
+ * A day's run saves what a night's (`npm run test:nightly`) spends: test/nightly.ts. A night alone runs, in `quick`, the
+ * tests needing a server of their own (`*.nightly.test.ts`): the ORM example's, on a real Postgres. By hand:
+ * `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.
  *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
@@ -73,6 +75,10 @@ const slowTests = [
   ...tests.map((pattern) => pattern.replace(anyTest, '*.{sweep,slow}.test.$<extension>')),
 ];
 
+const nightlyTests = tests.map((pattern) =>
+  pattern.replace(anyTest, '*.nightly.test.$<extension>'),
+);
+
 export default defineConfig({
   plugins: [
     istaTextPlugin(),
@@ -96,7 +102,12 @@ export default defineConfig({
           // Each project hands its workers whether the run updates what tests record (-u).
           globalSetup: ['test/updating-setup.ts'],
           include: tests,
-          exclude: [...configDefaults.exclude, ...slowTests, ...typeTests],
+          exclude: [
+            ...configDefaults.exclude,
+            ...slowTests,
+            ...typeTests,
+            ...(isNightly ? [] : nightlyTests),
+          ],
           benchmark: { include: [] },
         },
       },
