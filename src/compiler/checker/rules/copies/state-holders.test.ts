@@ -121,6 +121,49 @@ ista async fn ran() -> Ran:
     expect(demandsOf(reading('1'))).toEqual(none);
   });
 
+  // What is read is typed \`type\`, \`from\` a field of state or a part of one, into a value made
+  // beside a clone of a list of that state.
+  const typed = (type: string, initial: string, from = 'bought->at') =>
+    demandsOf(`enum Mode { On, Off }
+struct Point { x: Int, y: Int }
+struct Mixed { n: Int, xs: Array<Int> }
+shared struct Bought { at: ${type} = ${initial}, mixed: Mixed = Mixed{n: 0, xs: []}, nums: Array<Int> = [1] }
+struct Ran { nums: Array<Int>, at: ${type} }
+ista async fn buy(bought: Bought): bought->nums = [3]
+ista async fn ran() -> Ran:
+  const bought = new Bought{}
+  const buying = buy(bought)
+  Ran{nums: clone(bought->nums), at: ${from}}
+`);
+
+  it.each([
+    ['Bool', 'false'],
+    ['String', '""'],
+    ['Float', '0.0'],
+    ['Mode', 'Mode.On'],
+    ['Point', 'Point{x: 0, y: 0}'],
+    ['(Int, Bool)', '(0, true)'],
+    ['Int?', 'none'],
+  ])('shares nothing with it whatever its type, one that never copies: %s', (type, initial) => {
+    expect(typed(type, initial)).toEqual(none);
+  });
+
+  it.each(['bought->mixed.n', 'bought->nums[0]', 'bought->nums.length()'])(
+    'shares nothing with it read out of a part that holds one: %s',
+    (from) => {
+      expect(typed('Int', '0', from)).toEqual(none);
+    },
+  );
+
+  it.each([
+    ['Array<Int>', '[]'],
+    ['Mixed', 'Mixed{n: 0, xs: []}'],
+    ['Int | Array<Int>', '0'],
+    ['(Int, Array<Int>)', '(0, [])'],
+  ])('is a holder beside state where its type may hold one: %s', (type, initial) => {
+    expect(typed(type, initial).codes).toEqual([codes.extra]);
+  });
+
   it('leaves a value holding one a holder beside state', () => {
     expect(
       demandsOf(reading('bought->at').replace('clone(bought->best)', 'bought->best')).codes,

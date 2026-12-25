@@ -7,7 +7,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { outcomesOf, testDefinitionOf, testModule } from '../../../test/main-runs.test-kit.ts';
+import {
+  definitionOf,
+  outcomesOf,
+  programRunning,
+  testDefinitionOf,
+  testModule,
+} from '../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { reportsOfDefinition } from './testing.test-kit.ts';
 
@@ -204,5 +210,30 @@ fn suite() -> Array<Test>: [test("built", built), test("part", partOfATemporary)
         ),
     );
     expect(movedBack).toHaveLength(2);
+  });
+  it('copies no temporary into a cell, in a build that runs no tests either', () => {
+    // The copy made a second holder in every build; only a test build said so (§7.2).
+    const program = definitionOf(
+      programRunning(
+        'Int',
+        'const stock: Stock = ["lamp": 4, "desk": 2]\nstock["lamp"] + stock["desk"]',
+        `struct Stock { counts: Map<String, Int> }
+fn op_index(self: Stock, product: String) -> Int: self.counts.get(product) ?? 0
+fn op_setIndex(self: &Stock, product: String, count: Int): self.counts[product] = count
+fn Stock.default() -> Stock: Stock{counts: [:]}`,
+      ),
+    );
+    // The function holding the literal, by the cells it makes for the two entries.
+    const [instructions = []] = program.functions.flatMap((entry) =>
+      entry.kind === 'code' && entry.instructions.some((each) => each.kind === 'newCell')
+        ? [entry.instructions]
+        : [],
+    );
+    const copied = new Set(
+      instructions.flatMap((each) => (each.kind === 'copy' ? [each.dst] : [])),
+    );
+    const cells = instructions.filter((each) => each.kind === 'newCell');
+    expect(cells).toHaveLength(2);
+    expect(cells.filter((cell) => copied.has(cell.value))).toEqual([]);
   });
 });
