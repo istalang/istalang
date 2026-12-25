@@ -84,7 +84,11 @@ fn _problem(each: Difference, all: Array<Difference>, fates: Fates) -> String?:
         `${name} would be required: give it a @DefaultValue for the rows that hold none`
       else: none
     case ChangedKey(table, has, wants):
-      `the primary key of ${table} is ${has.join(", ")} and would be ${wants.join(", ")}, ${_keyStays}`
+      # A column of the key that is gone, and not told, may be renamed: that is asked first.
+      if all.some { it is UnknownColumn(of, gone) and of == table and gone.column.name in has }:
+        none
+      else:
+        `the primary key of ${table} is ${has.join(", ")} and would be ${wants.join(", ")}, ${_keyStays}`
     case Missing(...) | MissingIndex(...) | UnknownIndex(...):
       none
 
@@ -95,8 +99,8 @@ fn _untold(name: String, others: Array<String>) -> String:
 fn _nameBefore(fates: Fates, table: String) -> String:
   fates.tables.find { it.to == table }?.from ?? table
 
-# In the order they can be done; a table's key is none's. An index goes before a column it is over can change, and comes once its columns are there; a new table's names are free
-# by the end.
+# In the order they can be done; a table's key is none's. An index goes before a column it is over can change, and comes
+# once its columns are there; a new table's names are free by the end.
 fn _inOrder(left: Array<Difference>) -> Array<Op>: [
   ...[for each in left if each is UnknownIndex(table, index): Op.DropIndex(table, index)]
   ...[for each in left if each is ChangedColumn(table, _, wants): Op.AlterColumn(table, wants)]

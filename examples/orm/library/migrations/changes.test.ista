@@ -24,6 +24,7 @@ fn changesSuite() -> Array<Test>: [
   test("a type that would lose values is refused", narrowed)
   test("another primary key is refused", keyed)
   test("a column of the primary key isn't dropped", keyDropped)
+  test("one renamed is asked after, and renamed", keyRenamed)
   test("tables that come to refer to each other", circle)
 ]
 
@@ -240,6 +241,27 @@ fn keyed():
       }
     ]
     "the primary key of t is id and would be id, a, which no migration changes: declare another table, fill it in a Run, and drop this one after"
+  )
+
+fn keyRenamed():
+  const now = TableShape:
+    name: "t"
+    columns: [
+      TableColumn{...counted, column: columnOf("uid").column}
+    ]
+    primaryKey: ["uid"]
+  _refused(
+    [tableOf("t")]
+    [now]
+    "t.id is gone from the schema: say --drop t.id or --rename t.id=uid"
+  )
+  _gives(
+    operations(
+      [tableOf("t")]
+      [now]
+      Told{renames: [("t.id", "uid")]}
+    )
+    [Op.RenameColumn("t", "id", "uid")]
   )
 
 fn keyDropped():
