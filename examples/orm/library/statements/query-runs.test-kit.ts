@@ -30,6 +30,7 @@ struct User:
   since: Time
   paid: Decimal
   isAdmin: Bool
+  weight: Float
   home: Home
 struct Order { @PrimaryKey id: Int, userId: Int, total: Int }
 struct Item { @PrimaryKey id: Int, orderId: Int, price: Int }
@@ -41,7 +42,7 @@ ${created}
 live async fn create() -> Result<Unit, DbError>:
   const tx = (await _created(Schema.of([users, orders, items])))?
   const user = fn(id: Int, email: String, age: Int?, teamId: Int): struct{
-    id, email, age, teamId, since: Time{value: id}, paid: Decimal(id) + 1.10, isAdmin: id == 1, home: Home{city: email, floors: [id]}
+    id, email, age, teamId, since: Time{value: id}, paid: Decimal(id) + 1.10, isAdmin: id == 1, weight: 0.5, home: Home{city: email, floors: [id]}
   }
   _ = (await tx.run(insert(into: users, rows: [
     user(1, "ada@x", 36, 1), user(2, "bo@x", none, 1), user(3, "cy@y", 28, 2), user(4, "di@y", 36, 2)
@@ -132,6 +133,10 @@ live async fn computed() -> Result<Array<{ next: Int?, odd: Int, label: String, 
     offset: 1
   ))
 
+live async fn overflowing() -> Result<Array<{ past: Float }>, DbError>:
+  const tx = (await Tx.open(db))?
+  await tx.all(query(columns: expr { struct{past: it.weight * 1e300 * 1e300} }, from: users))
+
 live async fn distinct() -> Result<Array<{ age: Int?, team: Int }>, DbError>:
   const tx = (await Tx.open(db))?
   await tx.all(query(
@@ -196,6 +201,7 @@ export function testQueries(name: string, made: () => Driver | Promise<Driver>):
           since: '1970-01-01T00:00:00.001Z',
           paid: '2.1',
           isAdmin: true,
+          weight: 0.5,
           home: { city: 'ada@x', floors: [1] },
         }),
       );
@@ -208,6 +214,13 @@ export function testQueries(name: string, made: () => Driver | Promise<Driver>):
           { next: 36, odd: 1, label: '<ada@x>', isOld: true, since: '1970-01-01T00:00:00.001Z' },
         ]),
       );
+    });
+
+    it('is refused where it gives a number past the largest', async () => {
+      expect(await start('overflowing')).toMatchObject({
+        _type: 'Err',
+        error: { _type: 'Invalid' },
+      });
     });
 
     it('gives each distinct row once, sorted', async () => {

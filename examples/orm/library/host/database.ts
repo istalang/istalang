@@ -10,7 +10,7 @@
  * - A handle is a text the program holds as it is; what it stands for stays here.
  */
 
-import type { Cell, Connection, Driver } from './driver.ts';
+import type { Cell, Connection, Driver, StatementResult } from './driver.ts';
 import { DriverError, type Failure } from './failures.ts';
 
 /** `sql/errors.ista`'s `DbError`, as JSON. */
@@ -59,7 +59,10 @@ export function databaseExterns(databases: Databases): Externs {
       handle: string,
       text: string,
       parameters: readonly Cell[],
-    ) => sessions.over(handle, ({ connection }) => connection.execute(text, parameters)),
+    ) =>
+      sessions.over(handle, async ({ connection }) =>
+        readable(await connection.execute(text, parameters)),
+      ),
     [`${module}.fail(${module}.Session, /pkg/sql/errors.DbError)`]: sessions.fail,
     [`${module}.failureOf(${module}.Session)`]: (handle: string) =>
       sessions.of(handle).failure ?? null,
@@ -73,6 +76,18 @@ export function databaseExterns(databases: Databases): Externs {
 }
 
 const module = '/pkg/running/externs';
+
+/** `result`, refused where it holds a number JSON has no text for: SQLite computes an infinity where Postgres refuses. */
+function readable(result: StatementResult): StatementResult {
+  const past = result.rows
+    .flat()
+    .find((cell) => typeof cell === 'number' && !Number.isFinite(cell));
+  if (past !== undefined) {
+    const message = `the statement gives ${String(past)}, which is no number a row holds`;
+    throw new DriverError({ kind: 'invalid', message });
+  }
+  return result;
+}
 
 interface Session {
   readonly connection: Connection;

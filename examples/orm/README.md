@@ -75,7 +75,7 @@ Where a database can't follow Ista:
 - **A `Decimal` on SQLite** is text, so ordering or computing one is `DbError.Unsupported`; `==` and `in` work.
 - **A column kept as JSON** is compared only with `none`, and never sorted by or made distinct.
 - **An `Int` that a statement computes past 64 bits** is an error on Postgres and a rounded number on SQLite; a `Float` past the
-  largest is an error on Postgres, and infinite on SQLite, as in Ista.
+  largest is an error on Postgres, and on SQLite one only where a row gives it: a condition there takes it as infinite.
 - **Text is ordered by code point,** and by Ista in UTF-16, which puts an emoji before a character of U+E000 to U+FFFF.
 
 ## Writing
