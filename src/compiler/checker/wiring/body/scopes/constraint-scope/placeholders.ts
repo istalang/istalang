@@ -65,7 +65,7 @@ export class ScopePlaceholders {
   }
 
   /**
-   * Judges every placeholder, or every one giving what `waited` waits on, those joining while it
+   * Judges every placeholder, or every one `waited` needs (`#reaching`), those joining while it
    * runs included, until none is left: each ready one first; where none is, unless `readyOnly`,
    * one waiting on no other, so what it gives reaches those that do, else the first to join. A
    * choice made now takes them all (settle-now.ts); reducing a computed type only the ready ones.
@@ -73,9 +73,7 @@ export class ScopePlaceholders {
   judge(waited?: Type, readyOnly = false): void {
     for (;;) {
       const unjudged = this.#unjudged();
-      const giving = unjudged.filter(
-        (member) => waited === undefined || this.#gives(member, waited),
-      );
+      const giving = waited === undefined ? unjudged : this.#reaching(waited, unjudged);
       const next = readyOnly
         ? giving.find((member) => this.#isReady(member, unjudged))
         : (this.#readyOf(giving) ??
@@ -86,6 +84,23 @@ export class ScopePlaceholders {
       }
       this.#judge(next);
     }
+  }
+
+  /**
+   * Those of `unjudged` whose judging `waited` needs: each giving what it waits on, and each giving
+   * what one of those waits on in turn, so none is judged before what tells it what it is.
+   */
+  #reaching(waited: Type, unjudged: readonly PostponedMember[]): readonly PostponedMember[] {
+    const reaching = new Set(unjudged.filter((member) => this.#gives(member, waited)));
+    // A set visits what is added while it is walked, so this ends once nothing more is waited on.
+    for (const member of reaching) {
+      for (const other of unjudged) {
+        if (!reaching.has(other) && this.#waitsOn(member, [other])) {
+          reaching.add(other);
+        }
+      }
+    }
+    return unjudged.filter((member) => reaching.has(member));
   }
 
   /** The placeholders not judged yet. */

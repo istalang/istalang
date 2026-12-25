@@ -14,13 +14,18 @@ import { whenFileDone, whenTestDone } from '../../../../../test/teardowns.ts';
 import type { Driver } from '../driver.ts';
 import { type PostgresOptions, postgresDriver } from './driver.ts';
 
+interface DriverOptions extends PostgresOptions {
+  /** Has each driver closed once its user is done, a test by default. */
+  readonly when?: (cleanup: () => unknown) => void;
+}
+
 export interface PostgresServer {
   /** The address of a new, empty database. */
   readonly newDatabase: () => Promise<string>;
-  /** A driver of one, closed `when` its user is done, a test by default. */
-  readonly newDriver: (
-    options?: PostgresOptions & { readonly when?: (cleanup: () => unknown) => void },
-  ) => Promise<Driver>;
+  /** Gives drivers of one, each as another process has its own. */
+  readonly newDrivers: (options?: DriverOptions) => Promise<() => Driver>;
+  /** A driver of one. */
+  readonly newDriver: (options?: DriverOptions) => Promise<Driver>;
   /** Stops it, every connection lost and its data kept; `start` has it back at the same address. */
   readonly stop: () => Promise<void>;
   readonly start: () => Promise<void>;
@@ -60,13 +65,21 @@ export async function postgresServer(): Promise<PostgresServer> {
     await cluster.createDatabase(name);
     return `postgres://postgres:password@localhost:${port}/${name}`;
   };
-  return {
-    newDatabase,
-    newDriver: async ({ when = whenTestDone, ...options } = {}) => {
-      const driver = postgresDriver(await newDatabase(), options);
+  const newDrivers: PostgresServer['newDrivers'] = async ({
+    when = whenTestDone,
+    ...options
+  } = {}) => {
+    const url = await newDatabase();
+    return () => {
+      const driver = postgresDriver(url, options);
       when(() => driver.close());
       return driver;
-    },
+    };
+  };
+  return {
+    newDatabase,
+    newDriver: async (options) => (await newDrivers(options))(),
+    newDrivers,
     stop: () => cluster.stop(),
     start: () => cluster.start(),
   };

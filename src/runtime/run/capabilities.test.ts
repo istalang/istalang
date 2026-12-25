@@ -9,6 +9,7 @@ import { exactIntegers } from '../../definition/formats/codec.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { ManualClock } from '../clock.ts';
 import { capabilitiesOf } from './capabilities.ts';
+import { Resources } from './holders/resources.ts';
 import type { World } from './instances/world.ts';
 import type { Resource } from './objects/resource.ts';
 import type { Run } from './run.ts';
@@ -30,7 +31,8 @@ function openingRun(number: number) {
     ids += 1;
     return ids;
   };
-  const run = { newId, world, lifetimes: { written: {} } } as unknown as Run;
+  const resources = new Resources(newId);
+  const run = { newId, world, resources, lifetimes: { written: {} } } as unknown as Run;
   return { run, served };
 }
 
