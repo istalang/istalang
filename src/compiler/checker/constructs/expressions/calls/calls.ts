@@ -57,6 +57,7 @@ import {
 import { staticTargetOf } from '../../../resolution/choosing/argument-homes.ts';
 import { callableThrough } from '../../../resolution/choosing/candidates.ts';
 import { valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
+import { importGivingMethod } from '../../../resolution/choosing/members/unimported-members.ts';
 import { staticCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -195,7 +196,12 @@ function callMethod(context: BodyContext, call: WrittenCall, read: MemberRead): 
           ? checkerDiagnostics.receiverNotPlace(receiver.span, name)
           : (insideReceiver() ??
               keyMissed(context, callee.member, receiving) ??
-              checkerDiagnostics.noMember(callee.member.span, typeText(receiving), name)),
+              checkerDiagnostics.noMember(
+                callee.member.span,
+                typeText(receiving),
+                name,
+                importGivingMethod(checker, context.module, name, { ...lookedUp, type: receiving }),
+              )),
       );
     }
     return errorType;

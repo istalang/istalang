@@ -16,9 +16,13 @@
  *   goal is kept by the lowest hypothesis it rests on, as Tarjan's lowlink.
  * - A goal running when the search reaches the depth bound keeps nothing: what it found depends on
  *   how deep it was asked. Otherwise an answer doesn't, so a goal's answer serves it at any depth.
+ * - A search choosing the witness of a requirement with type parameters of its own carries them
+ *   (`Search.own`, own-parameters.ts), since what each meets depends on what the requirement's
+ *   trait is mapped by.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Asking, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
@@ -28,6 +32,7 @@ import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call
 import { byMeaning, type KeyStyle, shapeKey } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys/index.ts';
 import { boundKeyOf } from '../../../types/identity/type-keys/structure.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { EndlessSearch, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
@@ -57,6 +62,18 @@ export type WitnessOutcome =
 export interface Search {
   readonly depth: number;
   readonly goals: SearchGoals;
+  /** The type parameters of the requirements whose witnesses it is choosing (the banner). */
+  readonly own?: OwnParameters | undefined;
+}
+
+/**
+ * The type parameters of requirements a search is choosing witnesses of, what each requirement's
+ * trait is mapped by, and the key telling this mapping's goals from another's.
+ */
+export interface OwnParameters {
+  readonly parameters: readonly TypeBinder[];
+  readonly mapping: Substitution;
+  readonly key: string;
 }
 
 /** A fresh search at the root of a conformance check. */
@@ -66,7 +83,7 @@ export function startSearch(): Search {
 
 /** `search` one level deeper, sharing its goals. */
 export function deeper(search: Search): Search {
-  return { depth: search.depth + 1, goals: search.goals };
+  return { ...search, depth: search.depth + 1 };
 }
 
 /** What a search finds at the depth bound: endless, keeping nothing the goals running found. */
@@ -311,11 +328,14 @@ export function goalKey(
  */
 export function traitGoalKey(
   keys: TypeKeys,
-  { type, traitBound, onValues }: Omit<TraitGoal, 'onValues'> & { readonly onValues?: boolean },
+  { type, traitBound, onValues }: TraitGoalAsked,
   style?: KeyStyle,
 ): string {
   return `${onValues === true ? 'values ' : ''}${goalKey(keys, type, traitBound, style)}`;
 }
+
+/** A trait goal as a search asks it, `onValues` where only calls on its values need it. */
+export type TraitGoalAsked = Omit<TraitGoal, 'onValues'> & { readonly onValues?: boolean };
 
 /**
  * The search `shortfall` ran into its depth bound in, wherever it nests; undefined when it was

@@ -127,6 +127,15 @@ export function methodsNamed(
   return calledTaking(checker, candidates, receiver).methods;
 }
 
+/** The methods among `candidates`, wherever they were found, taking a receiver of type `receiver`. */
+export function methodsAmong(
+  checker: CheckerContext,
+  candidates: readonly Candidate[],
+  receiver: LookedUpReceiver,
+): Taking {
+  return calledTaking(checker, candidates, receiver).methods;
+}
+
 /** Every method and getter of `receiver` seen from `module`, whatever its name. */
 export function everyMember(
   checker: CheckerContext,

@@ -2,6 +2,26 @@
  * The checker's diagnostics of values, codes 5060–5079 and 5200–5299 (§4.2, §5.2, §6.2, §4.5): a part of the checker's one catalog (index.ts), a block of codes per family below.
  */
 
+/**
+ * The import that would give a receiver the member a call names (resolution/choosing/members/
+ * unimported-members.ts): a function `module` exports as `name`, or a trait it exports as `name`
+ * through which a union's members are called.
+ */
+export interface MemberImport {
+  readonly kind: 'function' | 'trait';
+  readonly module: string;
+  readonly name: string;
+}
+
+/** What a report of a missing member adds where an import would give it: what to write. */
+function importAdvice({ kind, module, name }: MemberImport): string {
+  const found =
+    kind === 'function'
+      ? `'${module}' exports one taking it`
+      : `its members may be called through the trait '${name}' of '${module}'`;
+  return `; ${found}: from '${module}' import ${name}.`;
+}
+
 export const valueTemplates = {
   // Templates, 5060–5079 (§3.1): what a template's values need.
   notStringable: {
@@ -73,7 +93,8 @@ export const valueTemplates = {
   },
   noMember: {
     code: 5214,
-    message: (type: string, name: string) => `${type} has no field or method '${name}'.`,
+    message: (type: string, name: string, giving?: MemberImport) =>
+      `${type} has no field or method '${name}'${giving === undefined ? '.' : importAdvice(giving)}`,
   },
   assignedTwice: {
     code: 5217,
