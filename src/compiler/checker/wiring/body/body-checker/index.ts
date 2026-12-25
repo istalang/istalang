@@ -40,6 +40,7 @@ import { freshPartOf } from '../../../constructs/agreement/placeholders.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
+import { usedEntity } from '../../../constructs/closures/name-uses.ts';
 import { ownProvided } from '../../../constructs/closures/provided-contexts.ts';
 import { ReturnScope } from '../../../constructs/closures/returns.ts';
 import { Desugarings } from '../../../constructs/desugaring/index.ts';
@@ -98,7 +99,6 @@ import { variableReportingOf } from '../scopes/undecided.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
-import { usedEntity } from './name-uses.ts';
 import { bodyNarrowing } from './narrowing.ts';
 import { BodyRoots } from './roots.ts';
 

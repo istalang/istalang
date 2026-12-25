@@ -5,12 +5,12 @@
  * of what a caller provides.
  */
 
-import { namesImplicitParameter } from '../../../../binder/entities/implicit-parameters.ts';
-import type { Entity } from '../../../../binder/entities/index.ts';
-import type { Identifier } from '../../../../syntax/tree/node.ts';
-import { implicitParameterUse } from '../../../constructs/closures/blocks.ts';
-import { noteCallerRead } from '../../../constructs/closures/provided-contexts.ts';
-import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { namesImplicitParameter } from '../../../binder/entities/implicit-parameters.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import { implicitParameterUse } from './blocks.ts';
+import { noteCallerRead } from './provided-contexts.ts';
 
 /** The entity `name` denotes where it is used in `context`'s body, its use noted. */
 export function usedEntity(context: BodyContext, name: Identifier): Entity | undefined {
