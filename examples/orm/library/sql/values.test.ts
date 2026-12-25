@@ -16,12 +16,11 @@ testValues({
 describe.each(['SQLite', 'Postgres'])("a statement's text in %s", (dialect) => {
   // It asks the database nothing but its dialect.
   const test = runtimeOver(sqliteDriver(databasePath()));
-  /** The text for `row`, its marks unnumbered: equal parameters share one. */
   const textOf = async (row: Row) => {
     const given = (await gives(test, program, 'text', {
       arguments: [row, { _type: dialect }],
     })) as { value: string };
-    return given.value.replace(/[?$]\d+/gu, '?');
+    return given.value;
   };
 
   it('is the same whatever the values', async () => {
