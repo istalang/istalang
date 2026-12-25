@@ -120,6 +120,7 @@ delete(from: users, where: expr { it.id == 3 })
 - **`query`:** only `from` is required. With neither `pick` nor `columns` it gives `R`. Also `offset`
   and `distinct`. With `groupBy`, `columns` is required and its second parameter gives `Each<T>`,
   which only an aggregate takes, so a column neither grouped nor aggregated doesn't compile.
+  A computed key groups a query holding it as a column, so a query nested in a group can read it.
   A `groupBy` of no column makes one group of every row, and none of no row.
 - **`join`, `leftJoin`:** their `columns` name the result's, so a join reads as a table does. In
   `leftJoin`'s `columns` the right side's are optional. A join adds no subquery, but for the right
@@ -181,8 +182,7 @@ delete(from: users, where: expr { it.id == 3 })
     wrapper loses with no error, reading the wrong table.
 - **Dialects:** `SQLite` and `Postgres`, one table in `sql/`, in Ista, of all that differs: quoting, column type
   names, identity, crossing forms, what `alter table` can do. Rendering and migrations read it; a driver
-  reads none of it. Equal parameters share a placeholder, so a grouped expression repeated in `columns` is one
-  expression to Postgres, which is told each parameter's type (`$1::bigint`).
+  reads none of it. Postgres is told each parameter's type (`$1::bigint`).
 - **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
 
   ```ista
