@@ -72,8 +72,9 @@ owner or operator logic of their own (T7); the report prints both rates (T8).
 
 S1-S4. Accepted when the `it.fails` in `fingerprints.test.ts` is a plain `it`,
 `withoutFingerprints` is gone, a two-build test takes a snapshot holding a `_keeping<Int>` closure
-after the new build drops `_keeping<String>`, the format moved once, B923's program runs, and no
-instance reference is recognised by schema identity.
+after the new build drops `_keeping<String>`, no persisted format moved (S2 by a dictionary for every class a function value is made of;
+the release-size raw limit moves to 543,100), and B923's program runs. S4 was stale (fixed by
+362169ba16): its tracker row is deleted.
 
 ## P7 · Hosting
 
