@@ -10,6 +10,7 @@ import { primitiveOnceSpelled } from '../../../../../foundation/language/primiti
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import { precedes } from '../../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -24,8 +25,8 @@ import { memberMismatch } from '../../../types/fitting/member-arguments.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
-import { explainedCaptures } from '../../applying/captured-sends.ts';
-import { explainedFunctionValue } from '../../applying/function-value-misfits.ts';
+import { explainedCaptures } from '../../applying/misfits/captured-sends.ts';
+import { explainedFunctionValue } from '../../applying/misfits/function-value-misfits.ts';
 import type { BindingFailure } from '../../choosing/binding/binding.ts';
 import type { Inapplicability, Misfit } from '../../choosing/binding/call-arguments.ts';
 import type { CallRequest, WrittenArgument } from './index.ts';
@@ -101,7 +102,10 @@ export function explainNone(
       checkerDiagnostics.operatorTypes(
         site.span,
         name,
-        request.arguments.map(({ type }) => (type === undefined ? '_' : typeText(type))),
+        // As written: a comparison its right operand records passes that one first (§10.2).
+        [...request.arguments]
+          .sort((one, other) => (precedes(one.node.span, other.node.span) ? -1 : 1))
+          .map(({ type }) => (type === undefined ? '_' : typeText(type))),
       ),
     );
   } else {

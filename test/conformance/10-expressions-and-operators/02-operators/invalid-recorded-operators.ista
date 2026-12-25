@@ -1,0 +1,125 @@
+# The mistakes of recording an operator (§10.2), each where it is written: in the declaration, or in
+# an operator on a recorded value, which never falls back to comparing its fields.
+
+from '/std/time' import Duration
+
+struct Expr<T> { text: String }
+
+fn op_equal<T>(self: Expr<T>, value: T) -> Expr<Bool>:
+  Expr{text: self.text}
+
+fn op_less(self: Expr<Int>, value: Int) -> Expr<Bool>:
+  Expr{text: self.text}
+
+fn op_and(self: Expr<Bool>, other: Expr<Bool>) -> Expr<Bool>:
+  Expr{text: self.text}
+
+fn op_and(self: Expr<Bool>, other: Bool) -> Expr<Bool>:
+  Expr{text: self.text}
+
+struct Flag { on: Bool }
+
+fn op_equal(self: Flag, other: Flag) -> Bool: true
+#~^ 5237 `Bool`
+fn op_less(self: Flag, other: Flag) -> Bool | Expr<Bool>: true
+#~^ 5237 `Bool | Expr<Bool>`
+fn op_greater<T>(self: Flag, other: T) -> T: other
+#~^ 5237 `T`
+fn op_or(self: Flag, other: Flag) -> any(Stringable): "or"
+#~^ 5237 `any(Stringable)`
+fn op_not(self: Flag): self.on
+#~^ 5237 `op_not`
+
+fn op_equal(self: Duration, other: Duration) -> Expr<Bool>:
+#~^ 5236 `self: Duration`
+  Expr{text: "other module"}
+
+fn op_less<T>(self: T, other: T) -> Expr<Bool>:
+#~^ 5236 `self: T`
+  Expr{text: "any type"}
+
+fn op_and(self: &Flag, other: Flag) -> Expr<Bool>:
+#~^ 5236 `self: &Flag`
+  Expr{text: "by reference"}
+
+fn op_or(self: Expr<Int> | Int, other: Int) -> Expr<Bool>:
+#~^ 5236 `self: Expr<Int> | Int`
+  Expr{text: "a union"}
+
+fn op_not() -> Expr<Bool>: Expr{text: "nothing"}
+#~^ 5236 `op_not`
+
+trait Recorded:
+  fn op_equal(self: Self, other: Self) -> String
+  #~^ 5236 `self: Self`
+
+fn undeclared(c: Expr<Int>): c > 1
+#~^ 5016 `c > 1`
+fn undeclaredOr(c: Expr<Bool>): c or c
+#~^ 5016 `c or c`
+fn undeclaredNot(c: Expr<Bool>): not c
+#~^ 5016 `not c`
+fn unequal(c: Expr<Int>): c != 1
+#~^ 5016 `c != 1`
+fn otherOperand(c: Expr<Int>): c == "one"
+#~^ 5001 `"one"`
+fn otherFields(c: Expr<Int>, d: Expr<String>): c == d
+#~^ 5001 `d`
+fn otherRight(c: Expr<Int>): "one" < c
+#~^ 5016 `"one" < c`
+fn otherAnd(c: Expr<Bool>): c and 1
+#~^ 5016 `c and 1`
+fn noCondition(c: Expr<Bool>) -> Int:
+  if c: 1 else: 2
+  #~^ 5001 `c`
+
+fn noEither(flag: Bool, c: Expr<Bool>) -> Int:
+  if flag and c: 1 else: 2
+  #~^ 5001 `flag and c`
+
+fn noLoop(c: Expr<Bool>):
+  while c: break
+  #~^ 5001 `c`
+
+fn noBool(c: Expr<Int>) -> Bool: c == 1
+#~^ 5001 `c == 1`
+fn onlyNone(c: Expr<Int>?, d: Expr<Int>) -> Bool: c == d
+#~^ 5001 `c`
+fn onlyNoneSaid(c: Expr<Int>?) -> Bool: c == none
+fn inUnion(c: Expr<Int> | Int) -> Bool: c == 1
+#~^ 5016 `c == 1`
+
+struct Held { c: Expr<Int> }
+
+fn patterns(held: Held, c: Expr<Int>) -> Bool:
+  held is Held{c == c}
+  #~^ 5016 `c == c`
+
+fn itself(c: Expr<Bool>, x: Int?): c and (x is Int as n and n > 1)
+fn past(c: Expr<Bool>, x: Int?, y: Expr<Int>):
+  c and x is Int as n and y == n
+  #~^ 5238 `n`
+
+fn either(flag: Bool, c: Expr<Bool>, x: Int?, y: Expr<Int>):
+  (flag or c) and x is Int as n and y == n
+  #~^ 5238 `n`
+
+fn before(c: Expr<Bool>, x: Int?, y: Expr<Int>):
+  x is Int as n and c and y == n
+
+fn narrowed(x: Int?, c: Expr<Bool>, y: Expr<Int>):
+  (x == none or c) and y == x
+  #~^ 5001 `x`
+
+fn taught(x: Int?, c: Expr<Bool>, y: Expr<Int>):
+  (x != none and c) and y == x
+
+fn text(flag: Bool, c: Expr<Bool>): (flag or c) and "text"
+#~^ 5016 `(flag or c) and "text"`
+fn textFirst(c: Expr<Bool>): "text" and c
+#~^ 5001 `"text"`
+
+fn reportedOnce(c: Expr<Bool>) -> Expr<Bool>:
+  c.nope == 1 and c.nope == 2
+  #~^ 5013 `nope`
+  #~^^ 5013 `nope`

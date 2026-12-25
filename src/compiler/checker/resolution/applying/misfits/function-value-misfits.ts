@@ -1,22 +1,22 @@
 /**
  * Why a function value doesn't fit the function type expected of it, where one reason alone keeps
  * it out and a report can name it: what a closure captures beyond the sendability expected
- * (captured-sends.ts), or a field its context needs that the expected type's context doesn't give
- * (§6.1, §6.4), as a function inferring its own from its body may. Each reports at the value,
- * naming it where it is written as a name; any other misfit is left to the plain one
+ * (misfits/captured-sends.ts), or a field its context needs that the expected type's context
+ * doesn't give (§6.1, §6.4), as a function inferring its own from its body may. Each reports at the
+ * value, naming it where it is written as a name; any other misfit is left to the plain one
  * (types/fitting/fit/index.ts).
  */
 
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { memberTaken } from '../../types/fitting/expected/member-taken.ts';
-import { contextUnfilled } from '../../types/fitting/fit/conversions/contexts.ts';
-import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
-import { typeText } from '../../types/text/type-text.ts';
-import { functionType } from '../../types/type/functions/function-types.ts';
-import type { FunctionType, OpenKey, Type } from '../../types/type/index.ts';
-import type { Misfit } from '../choosing/binding/call-arguments.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { memberTaken } from '../../../types/fitting/expected/member-taken.ts';
+import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
+import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { functionType } from '../../../types/type/functions/function-types.ts';
+import type { FunctionType, OpenKey, Type } from '../../../types/type/index.ts';
+import type { Misfit } from '../../choosing/binding/call-arguments.ts';
 import { explainedCaptures } from './captured-sends.ts';
 
 /**

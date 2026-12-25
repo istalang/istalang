@@ -14,11 +14,10 @@ import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import type { FieldRead } from '../../../../surface/fields/checked-field.ts';
 import type { VariantFieldAt } from '../../../../surface/fields/named-variants.ts';
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { stringType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { resolvedCall } from '../implicit-calls.ts';
 import { narrowedRead, variantFieldStep } from '../parts.ts';
-import { partOfField } from '../places.ts';
+import { keyNamed, partOfField } from '../places.ts';
 import { variantTest } from '../variants.ts';
 import { stepTarget } from './chains.ts';
 
@@ -94,12 +93,4 @@ function readVariantField(
 /** Whether a member read's call takes an argument after its receiver: a keyed index's key. */
 function takesKey(call: ResolvedCall): boolean {
   return call.binding.some((source) => source.kind === 'argument' && source.index === 1);
-}
-
-/** The key `access`'s name is, a String constant (§10.2). */
-function keyNamed(builder: FlowBuilder, access: MemberAccess): ValueId {
-  const { member } = access;
-  const key = builder.temporary(member, stringType);
-  const form = { kind: 'primitive', value: member.text } as const;
-  return builder.compute(key, member, { kind: 'constant', form });
 }

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-21
+last_updated: 2026-12-25
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -46,7 +46,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - find a node's parent, the nodes holding it from it to the root, or the nodes holding an offset from the root to the innermost → `parentOf`, `ancestorsOf`, `nodesAt` (`src/compiler/syntax/tree/traversal.ts`)
 - read where a node stands in the text: its own span → `spanIn`; it and everything under it, through a function's body or a trait's members → `extentIn` (`src/compiler/syntax/tree/positions.ts`, `src/compiler/syntax/tree/traversal.ts`)
 - identify code across builds: a node's normalized code, the formatter's canonical text of it without comments, width or lines kept as written, and an inner node's span in it, alike however it is formatted → `normalizedCode` (`src/formatter/normalized-code.ts`); never the tree's nodes or offsets
-- join or compare spans of one segment: first to last, covering several, what parts two, the empty span at a start or an end, containment, one place → `spanAcross`, `spanCovering` (`src/compiler/syntax/tree/positions.ts`), `startOf`, `endOf`, `encloses`, `startTogether` (`src/compiler/syntax/tree/span-order.ts`)
+- join or compare spans of one segment: first to last, covering several, what parts two, the empty span at a start or an end, containment, one place, one text → `spanAcross`, `spanCovering` (`src/compiler/syntax/tree/positions.ts`), `startOf`, `endOf`, `encloses`, `startTogether`, `sameSpan` (`src/compiler/syntax/tree/span-order.ts`)
 - turn a phase's anchored diagnostic into one at text positions as it leaves → `diagnosticIn` (`src/compiler/syntax/tree/positions.ts`)
 - the text a lambda or local function covers, header and body → `nestedFunctionSpan` (`src/compiler/syntax/declarations/functions.ts`); lowering's, from the tree → `nestedSpanOf` (`src/compiler/lowering/functions/bodies.ts`)
 - visit a node's field children in no order, once, at less cost → `visitFieldChildren` (`src/compiler/syntax/tree/traversal.ts`)
@@ -55,6 +55,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - look up operator precedence, associativity and meaning → `binaryOperators`, `unaryOperators` (`src/compiler/syntax/expressions/operators/index.ts`), `operatorLevels` (`src/compiler/syntax/expressions/operators/precedence.ts`)
 - classify operators or unwrap a compound assignment's operator → `isAssignmentOperator`, `compoundOperator` (`src/compiler/syntax/expressions/operators/assignments.ts`)
 - test whether a token kind is a comparison or chaining operator, or one calling `op_compare`/`includes` → `isComparisonOperator`, `isChainingOperator` (`src/compiler/syntax/expressions/operators/comparisons.ts`), `isImplicitOperator` (`src/compiler/syntax/expressions/operators/calling.ts`)
+- read a comparison from its right operand (`18 < c` as `c > 18`) → `mirrored` (`src/compiler/syntax/expressions/operators/comparisons.ts`)
 - compute precedence levels for operator parsing and printing → `tighterLevel`, `rightOperandLevel`, `bindingPower` (`src/compiler/syntax/expressions/operators/precedence.ts`)
 - strip outer parentheses from an `Expression` → `unparenthesized` (`src/compiler/syntax/expressions/index.ts`)
 - strip outer parentheses from a `Pattern` → `unparenthesizedPattern` (`src/compiler/syntax/patterns/readings.ts`)

@@ -68,6 +68,7 @@ import { enteredByHost } from './functions/contexts/contexts.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
+import { checkRecording } from './functions/members/recording-functions.ts';
 import { checkSpread } from './layout/spreads.ts';
 import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkDefault } from './type-parameters/defaults.ts';
@@ -141,6 +142,7 @@ function checkFunction(
   if (node.isGetter) {
     checkGetter(checker, module, node);
   }
+  checkRecording(checker, module, node);
 }
 
 /**

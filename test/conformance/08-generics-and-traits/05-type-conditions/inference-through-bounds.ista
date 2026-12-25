@@ -206,10 +206,10 @@ fn g37():
   const n: Array<String> = make()
   #~^ 5001 `make()`
 
-# refuses nothing at an argument: the condition judges the settled call
+# refuses an item written as a literal where it is, the condition judging any other settled call
 fn g38():
   const a = first(["a"])
-  #~^ 5134 `first(["a"])`
+  #~^ 5001 `"a"`
 
 fn g39():
   const b = pick("draft", "zzz")

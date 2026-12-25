@@ -1,0 +1,211 @@
+# Keyed writes (§10.2): `x.k = v`, where `x`'s type has no member `k`, is `x["k"] = v` through a keyed
+# `op_setIndex`, which may take `x` by value, a handle to what it changes inside, or by `&`.
+
+from '/std/decimal' import Decimal
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Expr<T> { text: String }
+
+fn op_add(self: Expr<Int>, value: Int) -> Expr<Int>:
+  Expr{text: `${self.text} + ${value}`}
+
+shared struct Sets { list: Array<String> }
+struct Patch<R: {}> { sets: Sets }
+
+fn op_index<R: {}, K in keyof(R)>(self: Patch<R>, key: K) -> Expr<R[K]>:
+  Expr{text: key}
+
+fn op_setIndex<R: { [_]: Stringable }, K in keyof(R)>(self: Patch<R>, key: K, value: R[K]):
+  self.sets->list.push(`${key} = ${value}`)
+
+fn op_setIndex<R: {}, K in keyof(R)>(self: Patch<R>, key: K, value: Expr<R[K]>):
+  self.sets->list.push(`${key} = (${value.text})`)
+
+struct User:
+  id: Int
+  name: String
+  price: Decimal
+  nick: String?
+  rate: Float
+  status: "new" | "old"
+
+struct Row { cells: Map<String, Int>, last: Int? }
+
+fn op_index<K in "a" | "b">(self: Row, key: K) -> Int:
+  self.cells[key]
+
+fn op_setIndex<K in "a" | "b">(self: &Row, key: K, value: Int):
+  self.cells[key] = value
+  self.last = none
+
+shared struct Log { ran: Array<String> }
+
+fn seen<T>(log: Log, name: String, value: T) -> T:
+  log->ran.push(name)
+  value
+
+@Suite{"keyed writes"}
+fn keyedWrites() -> Array<Test>: [
+  test("write through a container taken by value", byValue)
+  test("choose by the value among several overloads", chosen)
+  test("write a value its branches give", branching)
+  test("take a key in brackets alike", brackets)
+  test("write part of an element of a container taken by value", parts)
+  test("write a container taken by &", byReference)
+  test("forget what was known of a container they change", forgets)
+  test("compute the value, then write", order)
+]
+
+fn _patched(set: fn(Patch<User>)) -> Array<String>:
+  const patch = Patch<User>{sets: new Sets{list: []}}
+  set(patch)
+  patch.sets->list
+
+fn byValue():
+  const patched = _patched {
+    it.id = 3
+    if 1 < 2: it.name = "x"
+    it.id += 1
+    it.id += 1
+  }
+  assertEq(patched, ["id = 3", "name = x", "id = (id + 1)", "id = (id + 1)"])
+
+fn chosen():
+  const patched = _patched {
+    it.price = 1.25
+    it.price = 3
+    it.rate = 1
+    it.status = "new"
+    it.id = it.id
+    it.id = it.id + 2
+    (it.id, it.name) = (it.id, "b")
+  }
+  assertEq(patched, [
+    "price = 1.25"
+    "price = 3"
+    "rate = 1.0"
+    "status = new"
+    "id = (id)"
+    "id = (id + 2)"
+    "id = (id)"
+    "name = b"
+  ])
+
+fn branching():
+  const flag = 1 < 2
+  const patched = _patched {
+    it.id = if flag: 1 else: 2
+    it["id"] = if flag: 1 else: 2
+    it.nick = if flag: "x" else: none
+    it.nick = none
+    it.id = match flag:
+      case true: 7
+      case false: 8
+    it.id = if flag: it.id else: it.id + 1
+    it.rate = if flag: 1 else: 2.5
+    it.status = if flag: "old" else: "new"
+    (it.id, it.nick) = (
+      if flag: 1 else: 2
+      if flag: "y" else: none
+    )
+  }
+  assertEq(patched, [
+    "id = 1"
+    "id = 1"
+    "nick = x"
+    "nick = none"
+    "id = 7"
+    "id = (id)"
+    "rate = 1.0"
+    "status = old"
+    "id = 1"
+    "nick = y"
+  ])
+
+fn brackets():
+  const patched = _patched {
+    it["id"] = 4
+    it["status"] = "old"
+    it["id"] += 1
+  }
+  assertEq(patched, ["id = 4", "status = old", "id = (id + 1)"])
+  let row = Row{cells: [:], last: none}
+  row["a"] = 1
+  row["a"] += 1
+  assertEq(row.a, 2)
+
+struct Point { x: Int, y: Int }
+shared struct Plane { points: Map<Int, Point> }
+struct View { plane: Plane }
+
+fn op_index(self: View, key: Int) -> Point:
+  self.plane->points[key]
+
+fn op_setIndex(self: View, key: Int, value: Point):
+  self.plane->points[key] = value
+
+struct Views { view: View }
+
+fn _viewOf(x: Int) -> View:
+  View{plane: new Plane{points: [1: Point{x: x, y: 0}]}}
+
+fn _swapped(view: &View, to: View) -> Int:
+  view = to
+  1
+
+fn _moved(view: View):
+  view[1].x = 5
+  view[1].y += 2
+
+fn parts():
+  const views = Views:
+    view: View{plane: new Plane{points: [1: Point{x: 1, y: 1}]}}
+  _moved(views.view)
+  assertEq(views.view[1], Point{x: 5, y: 3})
+  views.view[1].x = views.view[1].y + 1
+  assertEq(views.view[1], Point{x: 4, y: 3})
+  const a = _viewOf(10)
+  const b = _viewOf(20)
+  let view = a
+  view[_swapped(&view, b)].x += 5
+  assertEq((a[1].x, b[1].x), (15, 20))
+  view = a
+  view[_swapped(&view, b)].x = 1
+  view = a
+  view[_swapped(&view, b)] = Point{x: a[1].x + 1, y: 0}
+  assertEq((a[1].x, b[1].x), (2, 20))
+
+struct Both { row: Row }
+
+fn byReference():
+  let row = Row{cells: [:], last: none}
+  row.a = 1
+  row.a += 4
+  row.b = row.a + 1
+  assertEq((row.a, row.b), (5, 6))
+  let both = Both{row: clone(row)}
+  both.row.a = 9
+  both.row.a += 1
+  assertEq((both.row.a, both.row.b), (10, 6))
+
+fn forgets():
+  let row = Row{cells: [:], last: 1}
+  if row.last != none:
+    row.a = row.last
+    const last: Int? = row.last
+    assertEq(last, none)
+  let again = Row{cells: [:], last: 1}
+  let turns = 0
+  if again.last != none:
+    while turns < 2:
+      const last: Int? = again.last
+      assertEq(last, if turns == 0: 1 else: none)
+      again.b = turns
+      turns += 1
+
+fn order():
+  const log = new Log{ran: []}
+  let row = Row{cells: ["a": 1], last: none}
+  row.a = seen(log, "value", 2)
+  row.a += seen(log, "more", row.a)
+  assertEq((row.a, log->ran), (4, ["value", "more"]))

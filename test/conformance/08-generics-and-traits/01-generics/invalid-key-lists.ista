@@ -1,0 +1,29 @@
+# A list of keys (§8.1): one its struct lacks is wrong where it is written, not over the call the
+# whole list is given to.
+
+struct User { id: Int, name: String }
+
+fn pick<R: {}, K: keyof(R)>(row: R, keys: Array<K>) -> Array<K>:
+  keys
+
+fn named<K: "id" | "name">(keys: Array<K>) -> Int: keys.length()
+
+fn right(user: User) -> Array<"id" | "name">:
+  pick(user, ["id", "name"])
+
+fn wrong(user: User): pick(user, ["id", "nme"])
+#~^ 5001 `"nme"`
+fn both(user: User): pick(user, [("nme"), "nam"])
+#~^ 5001 `("nme")`
+#~^^ 5001 `"nam"`
+fn literals(): named(["nme"])
+#~^ 5001 `"nme"`
+fn held(user: User, key: "id" | "age"): pick(user, ["id", key])
+#~^ 5134 `pick(user, ["id", key])`
+
+fn nested<K: "id" | "name">(rows: Array<Array<K>>?): ()
+
+fn inBranch(user: User, flag: Bool): pick(user, if flag: ["id", "nme"] else: ["id"])
+#~^ 5001 `"nme"`
+fn inRows(): nested([["id"], ["name", "nme"]])
+#~^ 5001 `"nme"`

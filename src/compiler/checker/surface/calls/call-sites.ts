@@ -46,6 +46,8 @@ export type ImplicitRole =
   | 'compare'
   /** The `includes` an `in` or `not in` calls, at its right operand (§10.2). */
   | 'includes'
+  /** The `op_not` a `!=` or `not in` calls on what it recorded, at the comparison (§10.2). */
+  | 'not'
   /** An array pattern's reads of its array (§11.3): its length, an item, and the items between. */
   | 'length'
   | 'item'

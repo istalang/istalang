@@ -14,16 +14,20 @@
  *   another part meanwhile stays changed. It is no place to pass by `&`, which checking reports
  *   (resolution/calls/places.ts).
  * - An assignment ending at an element writes it with `op_setIndex` alone, never reading it: a
- *   `Map` may not hold the key yet.
+ *   `Map` may not hold the key yet. So does one ending at a keyed member, `x.k = v`, its key the
+ *   member's name.
+ * - An element whose `op_setIndex` takes its container by value is written into the container as
+ *   read where the place is entered, since that changes what it holds a handle to.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Index } from '../../../../syntax/expressions/access/index.ts';
+import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import { type PlaceStep, placePath } from '../../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { FieldRead } from '../../../surface/fields/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { errorType } from '../../../types/type/primitives.ts';
+import { errorType, stringType } from '../../../types/type/primitives.ts';
 import { elementSlotOf } from '../../../types/type/well-known.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
@@ -93,6 +97,10 @@ function stepInto(
     };
   }
   const index = step;
+  // Before the key, whose expression may assign what the container is read from.
+  const holder = takesByValue(builder, builder.body.implicitCallOf(index, 'write'))
+    ? valuePlace(valueAt(builder, place), index.target)
+    : entered;
   const key = builder.expression(index.index);
   const element = (container: Place) => ({
     root: indexed(builder, index, container, key),
@@ -101,9 +109,9 @@ function stepInto(
     name: undefined,
   });
   return {
-    place: element(place),
+    place: element(holder.place),
     changing: (change) =>
-      changed(entered, (now) => {
+      changed(holder, (now) => {
         const fresh = element(now);
         change(fresh);
         writeElement(builder, index, { container: now, key, element: fresh.root });
@@ -153,7 +161,12 @@ function changed({ place, changing }: EnteredPlace, change: (now: Place) => void
 }
 
 /** The element of `container` at `key`, read now with the `op_index` checking resolved at `node`. */
-function indexed(builder: FlowBuilder, node: Index, container: Place, key: ValueId): ValueId {
+function indexed(
+  builder: FlowBuilder,
+  node: Index | MemberAccess,
+  container: Place,
+  key: ValueId,
+): ValueId {
   return resolvedCall(builder, builder.body.resolved.get(node), {
     site: node,
     passed: [valueAt(builder, container), key],
@@ -172,15 +185,26 @@ interface AssignedPlace {
  * or an element its container's `op_setIndex` writes, never read unless asked to (a map may not hold
  * its key yet).
  */
-export function enterAssigned(builder: FlowBuilder, target: Expression): AssignedPlace {
+export function enterAssigned(
+  builder: FlowBuilder,
+  target: Expression,
+  chosen?: ResolvedCall,
+): AssignedPlace {
   const last = placePath(target).steps.at(-1);
-  if (last?.kind === 'Index' && builder.body.fieldReadOf(last) === undefined) {
-    const container = enteredAt(builder, last.target);
-    const key = builder.expression(last.index);
+  if (
+    last !== undefined &&
+    last.kind !== 'TupleElement' &&
+    (chosen !== undefined || isElement(builder, last))
+  ) {
+    const call = chosen ?? builder.body.implicitCallOf(last, 'write');
+    const container = enteredContainer(builder, last, call);
+    const key = last.kind === 'Index' ? builder.expression(last.index) : keyNamed(builder, last);
     return {
       read: () => indexed(builder, last, container.place, key),
       write: (element) =>
-        changed(container, (now) => writeElement(builder, last, { container: now, key, element })),
+        changed(container, (now) =>
+          writeElement(builder, last, { container: now, key, element }, chosen),
+        ),
     };
   }
   const entered = enteredAt(builder, target, true);
@@ -197,6 +221,38 @@ export function enterAssigned(builder: FlowBuilder, target: Expression): Assigne
       }
     },
   };
+}
+
+/** The key `access`'s name is, a String constant (§10.2). */
+export function keyNamed(builder: FlowBuilder, access: MemberAccess): ValueId {
+  const { member } = access;
+  const key = builder.temporary(member, stringType);
+  const form = { kind: 'primitive', value: member.text } as const;
+  return builder.compute(key, member, { kind: 'constant', form });
+}
+
+/** Whether `step`, which an assignment ends at, names an element: an index, or a keyed member. */
+function isElement(builder: FlowBuilder, step: Index | MemberAccess): boolean {
+  return step.kind === 'Index'
+    ? builder.body.fieldReadOf(step) === undefined
+    : builder.body.implicitCallOf(step, 'write') !== undefined;
+}
+
+/** The container `element` is written into, entered as its `op_setIndex` takes it. */
+function enteredContainer(
+  builder: FlowBuilder,
+  element: Index | MemberAccess,
+  call: ResolvedCall | undefined,
+): EnteredPlace {
+  if (!takesByValue(builder, call)) {
+    return enteredAt(builder, element.target);
+  }
+  return valuePlace(builder.expression(element.target), element.target);
+}
+
+/** `value`, read at `site`, as a container no write into it changes. */
+function valuePlace(value: ValueId, site: Expression): EnteredPlace {
+  return { place: { root: value, path: [], site, name: undefined }, changing: undefined };
 }
 
 /**
@@ -284,8 +340,26 @@ interface Element {
   readonly element: ValueId;
 }
 
-/** `op_setIndex(&container, key, element)`: the element written back into its container. */
-function writeElement(builder: FlowBuilder, index: Index, { container, key, element }: Element) {
+/** The `op_setIndex` writing the element back into its container, by `&` or as it takes it. */
+function writeElement(
+  builder: FlowBuilder,
+  node: Index | MemberAccess,
+  { container, key, element }: Element,
+  chosen?: ResolvedCall,
+) {
+  const call = chosen ?? builder.body.implicitCallOf(node, 'write');
   const place: Argument = { kind: 'place', place: container };
-  implicitCall(builder, 'write', { site: index, passed: [place, key, element] });
+  const taken = takesByValue(builder, call) ? valueAt(builder, container) : place;
+  const at = { site: node, passed: [taken, key, element] };
+  if (chosen === undefined) {
+    implicitCall(builder, 'write', at);
+  } else {
+    resolvedCall(builder, chosen, at);
+  }
+}
+
+/** Whether `call`, an element's `op_setIndex`, takes its container by value. */
+function takesByValue(builder: FlowBuilder, call: ResolvedCall | undefined): boolean {
+  const { checker } = builder.inputs;
+  return call !== undefined && checker.parametersOf(call.function)[0]?.passing.kind === 'value';
 }

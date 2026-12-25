@@ -58,20 +58,13 @@ import { meetOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
+import { type BodyOf, type ChangeSite, changeSitesIn, reachedIn } from './changes.ts';
 import { withEvidence } from './evidence.ts';
 import { assume, forgettingPath, joinFacts, knownOf, noFacts, unreachable } from './facts.ts';
 import { taught } from './holders.ts';
 import type { LoopTurns } from './loop-turns.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
-import {
-  changedPath,
-  declaredAt,
-  type PathReads,
-  pathOf,
-  variablePath,
-  writtenPathOf,
-} from './paths.ts';
+import { changedPath, type PathReads, pathOf, variablePath, writtenPathOf } from './paths.ts';
 
 /** What the facts of a body read of it. */
 export interface NarrowingReads extends Pick<PathReads, 'entityOf' | 'storedField'> {
@@ -307,11 +300,8 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
   }
 
   /**
-   * `facts`, forgetting what each change `picks` picks may reach of the `let` it changes: a method
-   * call changes the value whole wherever its declared type names the method, which a receiver
-   * passed whole needs (method-receivers.ts), whatever it reads as where the call stands
-   * (./changes.ts). A part's declared type is read from its root's, which agrees with the part's
-   * type as read at the call wherever only a union-member selection narrowed the root.
+   * `facts`, forgetting what each change `picks` picks may reach of the `let` it changes
+   * (./changes.ts `reachedIn`).
    */
   #forgettingChanges(
     facts: Facts,
@@ -321,16 +311,8 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     for (const root of facts.known.keys()) {
       for (const site of this.#changesOf(root)) {
         if (picks(site, root)) {
-          const { steps, partsOnly, method } = site.reach;
-          const path = { root, steps };
-          const declared =
-            method === undefined
-              ? undefined
-              : declaredAt(path, this.#reads.declaredOf(root), this.#reads.rules);
-          const whole =
-            method !== undefined &&
-            (declared === undefined || this.#reads.namesMember(method, declared));
-          kept = forgettingPath(kept, path, partsOnly && !whole);
+          const { path, partsOnly } = reachedIn(root, site.reach, this.#reads);
+          kept = forgettingPath(kept, path, partsOnly);
         }
       }
     }

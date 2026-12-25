@@ -35,3 +35,16 @@ export type ChainingOperator = BinaryOperatorOf<'order' | 'equality' | 'membersh
 export function isChainingOperator(kind: string): kind is ChainingOperator {
   return isComparisonOperator(kind) || meaningOf(kind) === 'membership';
 }
+
+/**
+ * Each comparison as its right operand reads it, `3 == c` as `c == 3` and `18 < c` as `c > 18`: how
+ * one records where only its right operand's type does (§10.2).
+ */
+export const mirrored = {
+  '==': '==',
+  '!=': '!=',
+  '<': '>',
+  '<=': '>=',
+  '>': '<',
+  '>=': '<=',
+} as const satisfies Record<ComparisonOperator, ComparisonOperator>;

@@ -30,7 +30,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { readingOf } from '../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { bodySite } from '../../contexts/use-site.ts';
+import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { expectedFunction } from '../../types/fitting/expected/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
@@ -57,8 +57,9 @@ import {
   recordArgumentKeys,
   withSolvedTypes,
 } from './argument-fit.ts';
-import { explainedCaptures } from './captured-sends.ts';
 import { hintLiteralsSettledOnBound } from './literal-settled-on-bound.ts';
+import { explainedCaptures } from './misfits/captured-sends.ts';
+import { explainedItems } from './misfits/refused-items.ts';
 import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
@@ -251,6 +252,37 @@ function reportUnchosen(
 }
 
 /**
+ * `site`, of the call `application` makes, reporting a bound its arguments fail at the literal items
+ * that fail it, where any do (misfits/refused-items.ts), else over the call.
+ */
+function explainingItems(
+  context: BodyContext,
+  request: CallApplication,
+  application: Application,
+  site: UseSite,
+): UseSite {
+  let explained: boolean | undefined;
+  return {
+    ...site,
+    report: (diagnosticAt) => {
+      explained ??= [...request.arguments.entries()]
+        .map(([index, { node }]) => {
+          const slot = application.slots.get(index);
+          return (
+            node !== undefined &&
+            slot !== undefined &&
+            explainedItems(context, node, slot.type, application)
+          );
+        })
+        .includes(true);
+      if (!explained) {
+        site.report(diagnosticAt);
+      }
+    },
+  };
+}
+
+/**
  * Completes the call `application` makes once its inference is settled: instantiated with its
  * constraints met, and its arguments fitted; undefined after reporting why it can't be made.
  */
@@ -273,7 +305,10 @@ export function completeCall(
     return undefined;
   }
   const site = bodySite(context, request.node, request.span);
-  const instantiation = instantiate(site, application);
+  const instantiation = instantiate(
+    explainingItems(context, request, application, site),
+    application,
+  );
   if (instantiation === undefined) {
     return undefined;
   }
