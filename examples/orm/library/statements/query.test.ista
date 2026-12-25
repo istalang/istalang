@@ -1,0 +1,275 @@
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import Time
+from '../expressions/expr' import expr
+from '../schema/annotations' import Column, PrimaryKey
+from '../schema/table' import tableOf
+from '../sql/dialects' import Dialect
+from '../sql/said.test' import Said, said
+from './query' import asc, asked, atMost, counted, desc, exists, Query, query
+
+@Suite{"a query's SQL"}
+fn querySuite() -> Array<Test>: [
+  test("the design's first query", first)
+  test("a whole table, its times chosen as each dialect must", whole)
+  test("an optional filter, there and absent", filtered)
+  test("computed columns", computed)
+  test("sorted, a page of it, and no rows but some", pages)
+  test("distinct rows, sorted by what they hold", distinct)
+  test("over another query", overQuery)
+  test("a value in a query's column, null-safe where both may be null", among)
+  test("each row naming its own source: three deep, from a `map`, one constant twice", nested)
+  test("exists, `in` a query and ascending order, on Postgres too", onPostgres)
+  test("how many rows it gives", counts)
+  test("what no dialect takes", refusals)
+]
+
+struct User:
+  @PrimaryKey
+  id: Int
+
+  @Column{"mail"}
+  email: String
+
+  age: Int?
+  teamId: Int
+  since: Time
+  any: Json
+
+struct Order:
+  @PrimaryKey
+  id: Int
+  userId: Int
+  sellerAge: Int?
+
+const users = tableOf<User>()
+const orders = tableOf<Order>()
+
+fn _says<R>(query: Query<R>, text: String, parameters: Array<Json> = []):
+  assertEq(said(query.asked()), Said{text, parameters})
+
+fn first():
+  const query = query(
+    pick: ["id", "email"]
+    from: users
+    where: expr { it.id == 3 or it.age > 30 }
+    orderBy: expr {[
+      desc(it.age)
+      asc(it.id)
+    ]}
+    limit: 20
+  )
+  _says(
+    query
+    `select t1_0."id", t1_0."mail" from "user" as t1_0 where ((t1_0."id" = ?1) or (t1_0."age" > ?2)) order by t1_0."age" desc nulls last, t1_0."id" limit ?3`
+    [3, 30, 20]
+  )
+  assertEq(
+    said(query.asked(), Dialect.Postgres).text
+    `select t1_0."id", t1_0."mail" from "user" as t1_0 where ((t1_0."id" = $1::bigint) or (t1_0."age" > $2::bigint)) order by t1_0."age" desc nulls last, t1_0."id" limit $3::bigint`
+  )
+
+fn whole():
+  _says(
+    query(from: users)
+    `select t1_0."age", t1_0."any", t1_0."mail", t1_0."id", t1_0."since", t1_0."team_id" from "user" as t1_0`
+  )
+  assertEq(
+    said(query(pick: ["since", "any"], from: users).asked(), Dialect.Postgres).text
+    `select (extract(epoch from t1_0."since") * 1000)::bigint, (t1_0."any")::text from "user" as t1_0`
+  )
+
+fn _ofTeam(team: Int?) -> Query<{ id: Int }>:
+  query(pick: ["id"], from: users, where: expr { team == none or it.teamId == team })
+
+fn filtered():
+  _says(_ofTeam(3), `select t1_0."id" from "user" as t1_0 where (t1_0."team_id" = ?1)`, [3])
+  _says(_ofTeam(none), `select t1_0."id" from "user" as t1_0 where ?1`, [1])
+
+fn computed():
+  _says(
+    query(
+      columns: expr {
+        struct{
+          next: it.age
+          old: it.age > 60
+          name: "x" + it.email
+        }
+      }
+      from: users
+    )
+    `select (?1 || t1_0."mail"), t1_0."age", ((t1_0."age" > ?2) is true) from "user" as t1_0`
+    ["x", 60]
+  )
+
+fn pages():
+  const from = `select t1_0."id" from "user" as t1_0`
+  _says(query(pick: ["id"], from: users, limit: 5, offset: 10), `${from} limit ?1 offset ?2`, [
+    5
+    10
+  ])
+  const later = query(pick: ["id"], from: users, offset: 10)
+  _says(later, `${from} limit -1 offset ?1`, [10])
+  assertEq(said(later.asked(), Dialect.Postgres).text, `${from} limit all offset $1::bigint`)
+  _says(later.atMost(1), `${from} limit ?1 offset ?2`, [1, 10])
+  _says(query(pick: ["id"], from: users, limit: 0).atMost(1), `${from} limit ?1`, [0])
+
+fn distinct():
+  _says(
+    query(
+      columns: expr { struct{old: it.age > 60, team: it.teamId} }
+      from: users
+      orderBy: expr {[
+        desc(it.teamId)
+      ]}
+      limit: 2
+      distinct: true
+    )
+    `select t2_0."old", t2_0."team" from (select distinct ((t1_0."age" > ?1) is true) as "old", t1_0."team_id" as "team" from "user" as t1_0) as t2_0 order by t2_0."team" desc limit ?2`
+    [60, 2]
+  )
+
+fn overQuery():
+  const old = query(
+    columns: expr {
+      struct{who: it.id, since: it.since, old: it.age > 60}
+    }
+    from: users
+    limit: 9
+  )
+  const said9 = `(select ((t1_0."age" > ?1) is true) as "old", t1_0."since" as "since", t1_0."id" as "who" from "user" as t1_0 limit ?2)`
+  _says(
+    query(pick: ["who"], from: old, where: expr { it.old })
+    `select t2_0."who" from ${said9} as t2_0 where t2_0."old"`
+    [60, 9]
+  )
+
+fn among():
+  const sellers = query(pick: ["userId"], from: orders, where: expr { it.id > 9 })
+  _says(
+    query(pick: ["id"], from: users, where: expr { it.id in sellers })
+    `select t2_0."id" from "user" as t2_0 where (t2_0."id" in (select t1_0."user_id" as "userId" from "order" as t1_0 where (t1_0."id" > ?1)))`
+    [9]
+  )
+  _says(
+    query(
+      pick: ["id"]
+      from: users
+      where: expr { it.age in query(pick: ["sellerAge"], from: orders) }
+    )
+    `select t3_0."id" from "user" as t3_0 where exists (select t2_0."sellerAge" as "sellerAge" from (select t1_0."seller_age" as "sellerAge" from "order" as t1_0) as t2_0 where (t2_0."sellerAge" is not distinct from t3_0."age"))`
+  )
+
+fn nested():
+  const three = query(
+    pick: ["id"]
+    from: users
+    where: expr fn u: exists(
+      query(
+        pick: ["id"]
+        from: orders
+        where: expr fn o: exists(
+          query(pick: ["id"], from: users, where: expr fn v: v.id == o.userId and v.age == u.age)
+        )
+      )
+    )
+  )
+  const innermost = `(select t1_0."id" as "id" from "user" as t1_0 where ((t1_0."id" = t2_0."user_id") and (t1_0."age" is not distinct from t3_0."age")))`
+  _says(
+    three
+    `select t3_0."id" from "user" as t3_0 where exists (select t2_0."id" as "id" from "order" as t2_0 where exists ${innermost})`
+  )
+  const mapped = query(
+    pick: ["id"]
+    from: users
+    where: expr fn u: {
+      const each = [1, 2].map(
+        fn least: exists(
+          query(pick: ["id"], from: orders, where: expr fn o: o.userId == u.id and o.id > least)
+        )
+      )
+      each[0] or each[1]
+    }
+  )
+  _says(
+    mapped
+    `select t2_0."id" from "user" as t2_0 where (${_ordered("?1")} or ${_ordered("?2")})`
+    [1, 2]
+  )
+  # A constant is declared at one level, wherever it stands, and the statement around it above.
+  const some = query(pick: ["id"], from: orders)
+  _says(
+    query(pick: ["id"], from: users, where: expr { it.id in some and it.teamId in some })
+    `select t2_0."id" from "user" as t2_0 where ((t2_0."id" in (select t1_0."id" as "id" from "order" as t1_0)) and (t2_0."team_id" in (select t1_0."id" as "id" from "order" as t1_0)))`
+  )
+
+fn _ordered(least: String) -> String:
+  `exists (select t1_0."id" as "id" from "order" as t1_0 where ((t1_0."user_id" = t2_0."id") and (t1_0."id" > ${least})))`
+
+fn onPostgres():
+  const some = query(pick: ["userId"], from: orders, where: expr { it.id > 9 })
+  const asked = query(
+    pick: ["id"]
+    from: users
+    where: expr fn u: u.id not in some and exists(
+      query(from: orders, where: expr fn o: o.userId == u.id)
+    )
+    orderBy: expr {[
+      asc(it.age)
+    ]}
+  )
+  assertEq(
+    said(asked.asked(), Dialect.Postgres)
+    Said{
+      text: `select t2_0."id" from "user" as t2_0 where ((not (t2_0."id" in (select t1_0."user_id" as "userId" from "order" as t1_0 where (t1_0."id" > $1::bigint)))) and exists (select t1_0."id" as "id", t1_0."seller_age" as "sellerAge", t1_0."user_id" as "userId" from "order" as t1_0 where (t1_0."user_id" = t2_0."id"))) order by t2_0."age" nulls first`
+      parameters: [9]
+    }
+  )
+
+fn counts():
+  assertEq(
+    said(query(pick: ["id"], from: users, limit: 3).counted())
+    Said{
+      text: `select count(*) from (select t1_0."id" as "id" from "user" as t1_0 limit ?1) as t2_0`
+      parameters: [3]
+    }
+  )
+
+fn refusals():
+  _says(
+    query(pick: ["id"], from: users, limit: -1)
+    "A query's limit is -1, and no number of rows is less than 0."
+  )
+  _says(
+    query(pick: ["id"], from: users, offset: -2)
+    "A query's offset is -2, and no number of rows is less than 0."
+  )
+  _says(query(columns: expr { struct{} }, from: users), "A query chooses no column.")
+  _says(
+    query(
+      pick: ["id"]
+      from: users
+      distinct: true
+      orderBy: expr {[
+        asc(it.age)
+      ]}
+    )
+    "Distinct rows are sorted only by a column they hold."
+  )
+  _says(
+    query(pick: ["any"], from: users, distinct: true)
+    "Rows holding a column kept as JSON can't be told apart, so not made distinct."
+  )
+  _says(
+    query(
+      from: users
+      orderBy: expr {[
+        asc(it.any)
+      ]}
+    )
+    "A column kept as JSON is compared only with none, and neither ordered nor computed with."
+  )
+  _says(
+    query(from: users, where: expr { it.id in query(pick: ["id", "userId"], from: orders) })
+    "`in` takes a query of one column."
+  )

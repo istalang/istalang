@@ -2,8 +2,9 @@
 
 from '../schema/shapes' import ColumnInfo
 from '../schema/table' import column, TableInfo
-from '../sql/cells' import ResultColumn, ResultType
-from '../sql/fragments' import joined, Part, quotedName, Sql, sqlText
+from '../sql/cells' import ResultColumn
+from '../sql/fragments' import Sql, sqlName, sqlText
+from './chosen' import Chosen, crossing, heldBy
 
 struct Write<R>:
   """A statement that changes rows of a table whose rows are `R`. Nothing runs until a `Database` or a `Tx` is given it."""
@@ -14,27 +15,13 @@ struct Write<R>:
 
 fn writeOf<R>(info: TableInfo, sql: Sql) -> Write<R>:
   """The write `sql` makes to the table `info` describes, its changed rows given whole."""
-  const fields = info.columnOf.keys()
+  const all = info.columnOf.keys().map(fn field: _columnOf(info, field))
   Write{
     sql
-    returning: sqlText(" returning ") + chosenOf(info, fields)
-    columns: resultOf(info, fields)
+    returning: sqlText(" returning ") + crossing(all)
+    columns: heldBy(all)
   }
 
-fn chosenOf(info: TableInfo, fields: Array<String>) -> Sql:
-  """The columns of `fields`, as a statement chooses them for its rows."""
-  joined(fields.map(fn field: _chosen(info.column(field).column)), ", ")
-
-fn resultOf(info: TableInfo, fields: Array<String>) -> Array<ResultColumn>:
-  """What the rows choosing `fields` hold, read by the fields' names."""
-  fields.map(
-    fn field: ResultColumn{
-      name: field
-      type: ResultType.Value(info.column(field).column.type)
-    }
-  )
-
-fn _chosen(column: ColumnInfo) -> Sql:
-  Sql{
-    parts: [Part.Chosen([Part.Text(quotedName(column.name))], column.type)]
-  }
+fn _columnOf(info: TableInfo, field: String) -> Chosen:
+  const ColumnInfo{name, type, optional} = info.column(field).column
+  Chosen{field, sql: sqlName(name), type, optional}

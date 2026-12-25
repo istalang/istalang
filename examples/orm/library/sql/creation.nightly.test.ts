@@ -5,7 +5,7 @@
 
 import { expect, it } from 'vitest';
 import { postgresServer } from '../host/postgres/server.test-kit.ts';
-import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { created, gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 const server = await postgresServer();
 
@@ -13,10 +13,10 @@ const program = programOf(`
 from './schema/annotations' import PrimaryKey, References, target, Unique
 from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
-from './sql/errors' import DbError
+from './running/transactions' import Tx
 from './running/database' import db
 from './running/externs' import execute
-from './running/transactions' import Tx
+from './sql/errors' import DbError
 
 struct Node:
   @PrimaryKey
@@ -46,19 +46,17 @@ struct Person:
 const nodes = tableOf<Node>()
 const teams = tableOf<Team>()
 const people = tableOf<Person>()
-
-live async fn _created(schema: Schema) -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  for statement in createTables(schema, db.dialect):
-    _ = (await execute(tx.session, statement, []))?
+${created}
+live async fn _committed(schema: Schema) -> Result<Unit, DbError>:
+  const tx = (await _created(schema))?
   await tx.commit()
 
-live async fn ntp() -> Result<Unit, DbError>: await _created(Schema.of([nodes, teams, people]))
-live async fn npt() -> Result<Unit, DbError>: await _created(Schema.of([nodes, people, teams]))
-live async fn tnp() -> Result<Unit, DbError>: await _created(Schema.of([teams, nodes, people]))
-live async fn tpn() -> Result<Unit, DbError>: await _created(Schema.of([teams, people, nodes]))
-live async fn pnt() -> Result<Unit, DbError>: await _created(Schema.of([people, nodes, teams]))
-live async fn ptn() -> Result<Unit, DbError>: await _created(Schema.of([people, teams, nodes]))
+live async fn ntp() -> Result<Unit, DbError>: await _committed(Schema.of([nodes, teams, people]))
+live async fn npt() -> Result<Unit, DbError>: await _committed(Schema.of([nodes, people, teams]))
+live async fn tnp() -> Result<Unit, DbError>: await _committed(Schema.of([teams, nodes, people]))
+live async fn tpn() -> Result<Unit, DbError>: await _committed(Schema.of([teams, people, nodes]))
+live async fn pnt() -> Result<Unit, DbError>: await _committed(Schema.of([people, nodes, teams]))
+live async fn ptn() -> Result<Unit, DbError>: await _committed(Schema.of([people, teams, nodes]))
 `);
 
 it.each(['ntp', 'npt', 'tnp', 'tpn', 'pnt', 'ptn'])(

@@ -1,5 +1,5 @@
 ---
-description: the ORM example — tables declared as structs, typed inserts, and writes from durable code that happen once; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
+description: the ORM example — tables declared as structs, typed queries and inserts, and writes from durable code that happen once; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
 owner: tech-lead
 status: active
 applies_to: examples/orm
@@ -41,6 +41,42 @@ const schema = Schema.of([customers, products, orders, orderLines])
   no value of its field. Two tables may refer to each other as long as one of the two columns is optional.
 - **Creating them:** `createTables(schema, dialect)` gives the statements, for tests. An empty database needs those of
   `librarySchema` too.
+
+## Querying
+
+```ista fragment
+const recent = query(
+  pick: ["id", "state"]                       # or columns: expr { struct{who: it.customerId} }; neither gives the whole row
+  from: orders
+  where: expr { it.state == "paid" and it.id > 100 }
+  orderBy: expr { [desc(it.placedAt)] }
+  limit: 20
+)
+
+ista async fn paid() -> Result<Array<{ id: Int, state: OrderState }>, DbError>: await db.all(recent)
+```
+
+A query is a value, which `all`, `first` and `count` of a `Database` or a `Tx` run. It can be a constant, be read `from` by another
+query, or stand in a condition. A read is never retried: the database being away is an error at once.
+
+- **Conditions are Ista's own operators** over the columns of `it`: `==`, `<`, `and`, `or`, `not`, `in`, a chain `18 < it.age < 65`,
+  and `it.email.startsWith("a")`, `.contains("@")`. They mean what they mean in Ista: `it.age != 3` holds of no age, `it.age < 3`
+  doesn't, `==` tells upper case from lower. A column no value can be `none` in isn't compared with `none`.
+- **What meets no column runs in Ista,** so an optional filter reads as it should, and compares no column when absent:
+  `where: expr { customer == none or it.customerId == customer }`.
+- **`expr`** only lets `{ … }` stand where an argument is named. With two rows in sight, name them:
+  `exists(query(from: orders, where: expr fn o: o.customerId == it.id))`.
+- **`x in xs`** takes an array, or a query of one column.
+- **Computed:** `+`, `-` and `*` over numbers, `+` over texts. No `/`: it gives a `Float` in Ista and a whole number in a database.
+- **Sorting** by `asc` puts `none` first, `desc` last.
+
+Where a database can't follow Ista:
+
+- **A `Decimal` on SQLite** is text, so ordering or computing one is `DbError.Unsupported`; `==` and `in` work.
+- **A column kept as JSON** is compared only with `none`, and never sorted by or made distinct.
+- **An `Int` that a statement computes past 64 bits** is an error on Postgres and a rounded number on SQLite; a `Float` past the
+  largest is an error on Postgres, and on SQLite one only where a row gives it: a condition there takes it as infinite.
+- **Text is ordered by code point,** and by Ista in UTF-16, which puts an emoji before a character of U+E000 to U+FFFF.
 
 ## Writing
 

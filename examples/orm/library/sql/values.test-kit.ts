@@ -4,11 +4,10 @@
  */
 
 import fc from 'fast-check';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { decodeJson, encodeJson } from '../../../../src/definition/formats/codec.ts';
-import { whenFileDone } from '../../../../test/teardowns.ts';
 import type { Driver } from '../host/driver.ts';
-import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
+import { created, programOf, startsOn } from '../library.test-kit.ts';
 
 export const program = programOf(`
 from '/std/decimal' import Decimal
@@ -17,6 +16,7 @@ from '/std/time' import Time
 from './schema/annotations' import DefaultValue, PrimaryKey, References, target
 from './schema/table' import generated, Schema, tableOf
 from './sql/creation' import createTables
+from './running/externs' import execute
 from './sql/dialects' import Dialect
 from './sql/rendering' import rendered, Statement
 from './sql/fragments' import sqlText
@@ -24,7 +24,6 @@ from './statements/insert' import Conflict, insert
 from './statements/writes' import writeOf
 from './running/database' import db
 from './sql/errors' import DbError
-from './running/externs' import execute
 from './running/transactions' import Tx
 
 enum Mood { Fine, Off(why: String, since: Time) }
@@ -99,10 +98,9 @@ struct Team:
 
 const users = tableOf<User>()
 const teams = tableOf<Team>()
-
+${created}
 live async fn create() -> Result<Unit, DbError>:
-  const tx = (await Tx.open(db))?
-  for statement in createTables(Schema.of([rows, defaulted, users, teams]), db.dialect): _ = (await execute(tx.session, statement, []))?
+  const tx = (await _created(Schema.of([rows, defaulted, users, teams])))?
   await tx.commit()
 
 live async fn defaults() -> Result<Array<Defaulted>, DbError>:
@@ -256,17 +254,7 @@ interface ValuesOf {
 
 /** Declares the tests of the values kept by the database `made` gives. */
 export function testValues({ name, made, earliest }: ValuesOf): void {
-  let driver: Driver;
-  const start = (started: string, ...arguments_: unknown[]) =>
-    gives(runtimeOver(driver), program, started, {
-      arguments: arguments_,
-    });
-
-  beforeAll(async () => {
-    driver = await made();
-    whenFileDone(() => driver.close());
-    await start('create');
-  });
+  const start = startsOn(program, made);
 
   describe(`a row inserted on ${name}`, () => {
     it('reads back equal, whatever its values', async () => {

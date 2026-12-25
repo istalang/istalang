@@ -1,0 +1,33 @@
+# What a statement gives back: the columns of its rows, whether it chooses them or returns those it changed.
+
+from '../schema/shapes' import ColumnType
+from '../sql/cells' import ResultColumn, ResultType
+from '../sql/fragments' import joined, Part, Sql
+
+# A column of a statement's rows: the field it is read by, and the SQL giving it, null only for `none` where `optional`.
+struct Chosen:
+  field: String
+  sql: Sql
+  type: ColumnType
+  optional: Bool
+
+fn crossing(columns: Array<Chosen>) -> Sql:
+  """`columns` as a statement gives them to a program, each as its value crosses."""
+  joined(
+    columns.map(
+      fn each: Sql{
+        parts: [Part.Chosen(each.sql.parts, each.type)]
+        level: each.sql.level
+      }
+    )
+    ", "
+  )
+
+fn heldBy(columns: Array<Chosen>) -> Array<ResultColumn>:
+  """What the rows of `crossing` hold, read by the fields' names."""
+  columns.map(
+    fn each: ResultColumn{
+      name: each.field
+      type: ResultType.Value(each.type)
+    }
+  )

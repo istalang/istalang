@@ -1,0 +1,259 @@
+# What a condition or a computed column is: SQL giving a value of `T`, recorded by Ista's own operators
+# (docs/spec §10.2), which mean here what they mean in Ista, whatever the database does with a null.
+#
+# - A null is either a value, `none`, or a condition that doesn't hold: SQL gives one for `age < 3` of no age, where Ista
+#   gives `false`. Which of them is kept beside the SQL (`Nulls`), so a condition stays plain where a null does as `false`
+#   does, under `and`, `or` and `where`, and is made a `Bool` only where it is read as a value.
+# - Rejected: `coalesce(…, false)` around each comparison, which no index serves.
+"""The conditions and values of a query: `expr { it.age > 30 }`, and what else makes one, `startsWith`, `exists`, `in`."""
+
+from '/std/json' import * as json, Encodable
+from '/std/decimal' import Decimal
+from '/std/time' import Time
+from '../schema/shapes' import ColumnType
+from '../sql/fragments' import joined, parameter, Part, Sql, sqlText
+
+enum Nulls:
+  """What a null given by a piece of SQL stands for."""
+  Impossible
+  MeanNone
+  MeanFalse
+
+@MustUse{
+  "This condition or value is lost: nothing asks the database for it."
+}
+struct Expr<T>:
+  """A value of `T` that the database computes: a column, `it.age`, or what operators make of one."""
+  type Data = T
+  sql: Sql
+  type: ColumnType
+  nulls: Nulls = Nulls.Impossible
+
+fn expr<...A, B>(esc body: inert fn(...A) -> B) -> inert fn(...A) -> B:
+  """The function given it, so `{ … }` and its `it` may stand where an argument is named: `where: expr { it.id == 3 }`."""
+  body
+
+fn value<T>(self: Expr<T>) -> Sql:
+  """The SQL of `self` read as a value, a null only where it is `none`."""
+  if self.nulls == Nulls.MeanFalse:
+    sqlText("(") + self.sql + sqlText(" is true)")
+  else: self.sql
+
+fn conditionOf(given: Expr<Bool> | Bool) -> Expr<Bool>:
+  """A condition as SQL, a plain `Bool` sent as a parameter."""
+  match given:
+    case Bool as constant: _sent(constant, ColumnType.Boolean)
+    case Expr<Bool> as recorded: recorded
+
+fn _sent<T: Encodable>(value: T, type: ColumnType) -> Expr<T>:
+  Expr{sql: parameter(json.encode(value), type), type}
+
+# --- equality
+
+fn op_equal<T: Encodable>(self: Expr<T>, value: T) -> Expr<Bool>:
+  if json.encode(value) == none: _isNone(self)
+  else: equal(self, _sent(value, self.type))
+
+fn op_equal<T in Ordered | Bool>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
+  equal(self, other)
+
+fn _jsonCompared() -> Expr<Bool>:
+  _condition(weighed(ColumnType.Json), Nulls.Impossible)
+
+fn _isNone<T>(self: Expr<T>) -> Expr<Bool>:
+  _condition(self.value() + sqlText(" is null"), Nulls.Impossible)
+
+fn equal<A, B>(left: Expr<A>, right: Expr<B>) -> Expr<Bool>:
+  """Whether two values are the same, `none` with `none` too."""
+  if left.type == ColumnType.Json or right.type == ColumnType.Json:
+    return _jsonCompared()
+  # Plain `=` wherever one side is never null: an index serves it.
+  if left.nulls == Nulls.MeanNone and right.nulls == Nulls.MeanNone:
+    _condition(left.sql + sqlText(" is not distinct from ") + right.sql, Nulls.Impossible)
+  else:
+    _condition(left.value() + sqlText(" = ") + right.value(), _failing(left, right))
+
+# What a null of a comparison stands for, which holds of no `none`.
+fn _failing<A, B>(left: Expr<A>, right: Expr<B>) -> Nulls:
+  if left.nulls == Nulls.MeanNone or right.nulls == Nulls.MeanNone:
+    Nulls.MeanFalse
+  else: Nulls.Impossible
+
+fn _condition(sql: Sql, nulls: Nulls) -> Expr<Bool>:
+  Expr{
+    sql: sqlText("(") + sql + sqlText(")")
+    type: ColumnType.Boolean
+    nulls
+  }
+
+# --- ordering, which holds of no `none`
+
+# What a database orders as Ista does; literal texts are a `String`'s.
+type Ordered = Int | Float | Decimal | String | Time
+
+fn op_less<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
+  _ordered(self, "<", _sent(value, self.type))
+
+fn op_less<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
+  _ordered(self, "<", other)
+
+fn op_lessOrEqual<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
+  _ordered(self, "<=", _sent(value, self.type))
+
+fn op_lessOrEqual<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
+  _ordered(self, "<=", other)
+
+fn op_greater<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
+  _ordered(self, ">", _sent(value, self.type))
+
+fn op_greater<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
+  _ordered(self, ">", other)
+
+fn op_greaterOrEqual<T in Ordered and Encodable>(self: Expr<T?>, value: T) -> Expr<Bool>:
+  _ordered(self, ">=", _sent(value, self.type))
+
+fn op_greaterOrEqual<T in Ordered>(self: Expr<T?>, other: Expr<T?>) -> Expr<Bool>:
+  _ordered(self, ">=", other)
+
+fn _ordered<A, B>(left: Expr<A>, operator: String, right: Expr<B>) -> Expr<Bool>:
+  _condition(
+    weighed(left.type) + left.sql + sqlText(` ${operator} `) + right.sql
+    _failing(left, right)
+  )
+
+fn weighed(type: ColumnType) -> Sql:
+  """What says that values of `type` are ordered or computed with, an error where the dialect can't."""
+  Sql{parts: [Part.Computed(type)]}
+
+# --- and, or, not
+
+fn op_and(self: Expr<Bool>, other: Expr<Bool> | Bool) -> Expr<Bool>:
+  _joined(self, "and", other)
+
+fn op_or(self: Expr<Bool>, other: Expr<Bool> | Bool) -> Expr<Bool>:
+  _joined(self, "or", other)
+
+fn _joined(left: Expr<Bool>, operator: String, given: Expr<Bool> | Bool) -> Expr<Bool>:
+  # One that decides nothing gives no SQL, as an optional filter that is absent.
+  if given is Bool as constant and constant == (operator == "and"):
+    return left
+  const right = conditionOf(given)
+  const isSure = left.nulls == Nulls.Impossible and right.nulls == Nulls.Impossible
+  _condition(
+    left.sql + sqlText(` ${operator} `) + right.sql
+    if isSure: Nulls.Impossible else: Nulls.MeanFalse
+  )
+
+fn op_not(self: Expr<Bool>) -> Expr<Bool>:
+  # The databases read a plain `not` of a comparison as the opposite one, `is not null` for `is null`, so an index serves it.
+  if self.nulls == Nulls.Impossible:
+    return _condition(sqlText("not ") + self.sql, Nulls.Impossible)
+  _condition(self.sql + sqlText(" is not true"), Nulls.Impossible)
+
+# --- in
+
+fn includes<T: Encodable>(self: Array<T>, searched: Expr<T?>) -> Expr<Bool>:
+  """`it.age in [1, 2]`, false for an empty array."""
+  const sent = [for each in self if json.encode(each) != none: _sent(each, searched.type)]
+  const found = if sent.length() == 0:
+    _sent(false, ColumnType.Boolean)
+  else:
+    among(searched, sqlText("(") + joined(sent.map { it.sql }, ", ") + sqlText(")"), false)
+  if sent.length() == self.length(): found
+  elif sent.length() == 0: _isNone(searched)
+  else: found or _isNone(searched)
+
+fn among<T>(searched: Expr<T>, values: Sql, optional: Bool) -> Expr<Bool>:
+  """Whether `values`, a list or a query's rows, `optional` where one may be null, holds what isn't `none`."""
+  if searched.type == ColumnType.Json: return _jsonCompared()
+  _condition(
+    searched.value() + sqlText(" in ") + values
+    if optional or searched.nulls == Nulls.MeanNone:
+      Nulls.MeanFalse
+    else: Nulls.Impossible
+  )
+
+# --- texts
+
+fn startsWith(self: Expr<String?>, prefix: String | Expr<String?>) -> Expr<Bool>:
+  """Whether the text begins with `prefix`, letter for letter."""
+  _found(self, prefix, " = 1")
+
+fn contains(self: Expr<String?>, part: String | Expr<String?>) -> Expr<Bool>:
+  """Whether `part` stands somewhere in the text, letter for letter."""
+  _found(self, part, " > 0")
+
+# Never by `like`, whose `%` and `_` would mean something, and which takes one case for the other on SQLite.
+fn _found(self: Expr<String?>, part: String | Expr<String?>, where: String) -> Expr<Bool>:
+  const searched = match part:
+    case String as text: _sent<String?>(text, ColumnType.Text)
+    case Expr<String?> as recorded: recorded
+  const place = Sql{parts: [Part.PositionIn]}
+  _condition(
+    place + sqlText("(") + self.sql + sqlText(", ") + searched.sql + sqlText(")" + where)
+    _failing(self, searched)
+  )
+
+# --- arithmetic, and `+` over texts; no `/`, which gives a `Float` in Ista and a whole number in a database
+
+type Number = Int | Float | Decimal
+
+# A number on the left of an expression, whose type the expression alone decides: `2 * it.ratio` is a `Float`'s.
+type _Given<T> = match T:
+  case Int: Int
+  case Float: Float
+  case Decimal: Decimal
+
+fn op_add(self: Expr<String>, value: String) -> Expr<String>:
+  _arithmetic(self, "||", _sent(value, self.type))
+
+fn op_add(value: String, other: Expr<String>) -> Expr<String>:
+  _arithmetic(_sent(value, other.type), "||", other)
+
+fn op_add(self: Expr<String>, other: Expr<String>) -> Expr<String>:
+  _arithmetic(self, "||", other)
+
+fn op_add<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
+  _arithmetic(self, "+", _sent(value, self.type))
+
+fn op_add<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
+  _arithmetic(_sentNumber(value, other.type), "+", other)
+
+fn op_add<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
+  _arithmetic(self, "+", other)
+
+fn op_subtract<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
+  _arithmetic(self, "-", _sent(value, self.type))
+
+fn op_subtract<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
+  _arithmetic(_sentNumber(value, other.type), "-", other)
+
+fn op_subtract<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
+  _arithmetic(self, "-", other)
+
+fn op_multiply<T in Number and Encodable>(self: Expr<T>, value: T) -> Expr<T>:
+  _arithmetic(self, "*", _sent(value, self.type))
+
+fn op_multiply<T in Number>(value: _Given<T>, other: Expr<T>) -> Expr<T>:
+  _arithmetic(_sentNumber(value, other.type), "*", other)
+
+fn op_multiply<T in Number>(self: Expr<T>, other: Expr<T>) -> Expr<T>:
+  _arithmetic(self, "*", other)
+
+fn _sentNumber<T>(value: Number, type: ColumnType) -> Expr<T>:
+  const encoded = match value:
+    case Int as whole: json.encode(whole)
+    case Float as real: json.encode(real)
+    case Decimal as exact: json.encode(exact)
+  Expr{sql: parameter(encoded, type), type}
+
+fn _arithmetic<T>(left: Expr<T>, operator: String, right: Expr<T>) -> Expr<T>:
+  Expr{
+    sql: weighed(left.type) +
+      sqlText("(") +
+      left.sql +
+      sqlText(` ${operator} `) +
+      right.sql +
+      sqlText(")")
+    type: left.type
+  }
