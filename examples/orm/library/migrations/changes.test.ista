@@ -8,6 +8,7 @@ from './operations' import Op
 from './plan' import stateAfter
 from './source' import jsonSource, opSource, textSource
 from './state' import State
+from './tables.test' import columnOf, counted, tableOf
 from './told' import Told
 
 @Suite{"the operations a schema's changes are"}
@@ -22,36 +23,9 @@ fn changesSuite() -> Array<Test>: [
   test("a required column with no value for the rows there is refused", required)
   test("a type that would lose values is refused", narrowed)
   test("another primary key is refused", keyed)
+  test("a column of the primary key isn't dropped", keyDropped)
   test("tables that come to refer to each other", circle)
 ]
-
-fn _column(
-  name: String
-  type: ColumnType = ColumnType.Integer
-  optional: Bool = true
-  default: Json = none
-  references: Reference? = none
-) -> TableColumn:
-  TableColumn{
-    column: ColumnInfo{name, type, optional}
-    default
-    references
-  }
-
-const _id = TableColumn:
-  column: ColumnInfo:
-    name: "id"
-    type: ColumnType.Integer
-    optional: false
-  generated: true
-
-fn _table(name: String, columns: Array<TableColumn>, indexes: Array<IndexInfo> = []) -> TableShape:
-  TableShape{
-    name
-    columns: [_id, ...columns]
-    primaryKey: ["id"]
-    indexes
-  }
 
 fn _spelled(made: Result<Array<Op>, String>) -> Result<Array<String>, String>:
   Ok((made?).map(opSource))
@@ -63,15 +37,15 @@ fn _refused(has: State, wants: State, why: String, told: Told = Told{}):
   assertEq(_spelled(operations(has, wants, told)), Err(why))
 
 fn unchanged():
-  const (a, b) = (_column("a"), _column("b"))
+  const (a, b) = (columnOf("a"), columnOf("b"))
   const (one, other) = (
     IndexInfo{columns: ["a"]}
     IndexInfo{columns: ["b"]}
   )
   _gives(
-    operations([_table("t", [a, b], [one, other]), _table("u", [])], [
-      _table("u", [])
-      _table("t", [b, a], [other, one])
+    operations([tableOf("t", [a, b], [one, other]), tableOf("u", [])], [
+      tableOf("u", [])
+      tableOf("t", [b, a], [other, one])
     ])
     []
   )
@@ -87,12 +61,12 @@ fn library():
 
 fn untold():
   const has = [
-    _table("users", [_column("team_id"), _column("age"), _column("name", ColumnType.Text)])
-    _table("posts", [])
+    tableOf("users", [columnOf("team_id"), columnOf("age"), columnOf("name", ColumnType.Text)])
+    tableOf("posts", [])
   ]
   const wants = [
-    _table("users", [_column("squad_id"), _column("nick", ColumnType.Text)])
-    _table("notes", [])
+    tableOf("users", [columnOf("squad_id"), columnOf("nick", ColumnType.Text)])
+    tableOf("notes", [])
   ]
   _refused(
     has
@@ -116,7 +90,7 @@ fn untold():
     ]
   )
 
-fn _columns(...names: Array<String>) -> State: [_table("t", names.map { _column(it) })]
+fn _columns(...names: Array<String>) -> State: [tableOf("t", names.map { columnOf(it) })]
 
 fn renames():
   # A new name another column has waits for that one.
@@ -140,11 +114,11 @@ fn renames():
       Op.RenameColumn("t", "_orm_passing", "b")
     ]
   )
-  const tables = [_table("a", [_column("x")]), _table("b", [])]
+  const tables = [tableOf("a", [columnOf("x")]), tableOf("b", [])]
   _gives(
     operations(
       tables
-      [_table("b", [_column("x")]), _table("a", [])]
+      [tableOf("b", [columnOf("x")]), tableOf("a", [])]
       Told{renames: [("a", "b"), ("b", "a")]}
     )
     [
@@ -157,8 +131,8 @@ fn renames():
 fn both():
   _gives(
     operations(
-      [_table("users", [_column("team_id")])]
-      [_table("people", [_column("squad_id")])]
+      [tableOf("users", [columnOf("team_id")])]
+      [tableOf("people", [columnOf("squad_id")])]
       Told{
         renames: [("users.team_id", "squad_id"), ("users", "people")]
       }
@@ -167,8 +141,8 @@ fn both():
   )
   # What is refused of a table renamed is said by the name it is told by.
   _refused(
-    [_table("users", [_column("age")])]
-    [_table("people", [])]
+    [tableOf("users", [columnOf("age")])]
+    [tableOf("people", [])]
     "users.age is gone from the schema: say --drop users.age"
     Told{renames: [("users", "people")]}
   )
@@ -176,8 +150,8 @@ fn both():
 fn freed():
   _gives(
     operations(
-      [_table("a", [_column("x"), _column("y", ColumnType.Text)]), _table("b", [])]
-      [_table("b", [_column("y")])]
+      [tableOf("a", [columnOf("x"), columnOf("y", ColumnType.Text)]), tableOf("b", [])]
+      [tableOf("b", [columnOf("y")])]
       Told{
         renames: [("a", "b"), ("a.x", "y")]
         drops: ["b", "a.y"]
@@ -226,58 +200,79 @@ fn mistold():
   )
 
 fn required():
-  const has = _columns("a")
+  const has = [tableOf("t", [columnOf("a", optional: true)])]
   _refused(
     has
-    [_table("t", [_column("a"), _column("n", optional: false)])]
+    [tableOf("t", [columnOf("a", optional: true), columnOf("n", optional: false)])]
     "t.n is new and required: give it a @DefaultValue for the rows there, or make it optional"
   )
   _refused(
     has
-    [_table("t", [_column("a", optional: false)])]
+    [tableOf("t", [columnOf("a", optional: false)])]
     "t.a would be required: give it a @DefaultValue for the rows that hold none"
   )
-  const given = _column("a", optional: false, default: 0)
-  _gives(operations(has, [_table("t", [given])]), [Op.AlterColumn("t", given)])
+  const given = columnOf("a", optional: false, default: 0)
+  _gives(operations(has, [tableOf("t", [given])]), [Op.AlterColumn("t", given)])
 
 fn narrowed():
   _refused(
-    [_table("t", [_column("a", ColumnType.Text)])]
+    [tableOf("t", [columnOf("a", ColumnType.Text)])]
     _columns("a")
     "t.a holds String and would hold Int, which not every value of it is: add a column of another name, fill it in a Run, and drop this one after"
   )
-  const wider = _column("a", ColumnType.Text)
-  _gives(operations(_columns("a"), [_table("t", [wider])]), [Op.AlterColumn("t", wider)])
+  const wider = columnOf("a", ColumnType.Text)
+  _gives(operations(_columns("a"), [tableOf("t", [wider])]), [Op.AlterColumn("t", wider)])
 
 fn keyed():
   const twoKeys = TableShape:
     name: "t"
-    columns: [_id, _column("a", optional: false)]
+    columns: [counted, columnOf("a", optional: false)]
     primaryKey: ["id", "a"]
   _refused(
-    [_table("t", [_column("a", optional: false)])]
+    [tableOf("t", [columnOf("a", optional: false)])]
     [
       TableShape{
         ...twoKeys
         columns: [
-          TableColumn{..._id, generated: false}
-          _column("a", optional: false)
+          TableColumn{...counted, generated: false}
+          columnOf("a", optional: false)
         ]
       }
     ]
     "the primary key of t is id and would be id, a, which no migration changes: declare another table, fill it in a Run, and drop this one after"
   )
 
+fn keyDropped():
+  const has = [
+    TableShape{
+      ...tableOf("t", [columnOf("a")])
+      columns: [columnOf("id"), columnOf("a")]
+      primaryKey: ["id", "a"]
+    }
+  ]
+  _refused(
+    has
+    [
+      TableShape{
+        ...has[0]
+        columns: [columnOf("id")]
+        primaryKey: ["id"]
+      }
+    ]
+    "t.a is of the primary key of t, which no migration changes: declare another table, fill it in a Run, and drop this one after"
+    Told{drops: ["t.a"]}
+  )
+
 fn circle():
   const (a, b) = (
-    _table("a", [
-      _column(
+    tableOf("a", [
+      columnOf(
         "b_id"
         references: Reference{table: "b", column: "id"}
       )
     ])
-    _table("b", [
-      _column(
+    tableOf("b", [
+      columnOf(
         "a_id"
         references: Reference{table: "a", column: "id"}
       )

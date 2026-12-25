@@ -7,7 +7,7 @@ from '../running/connections' import Connection
 from '../running/database' import Database
 from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, indexName, Reference, TableColumn
 from '../sql/dialects' import Dialect
-from '../sql/errors' import said
+from '../sql/errors' import inWords
 from './applied' import appliedIn, appliedTable
 from './describe' import asFound, describe, looseIn
 from './differences' import Difference, differences, spelledType
@@ -16,8 +16,9 @@ from './plan' import stateAfter
 from './state' import State
 
 struct Compared:
-  """What a database is beside what it should be, each said in words."""
-  differences: Array<String>
+  """What a database is beside what it should be."""
+  differences: Array<Difference>
+  # In words, as are the tables no migration knows, by their names.
   warnings: Array<String>
   others: Array<String>
 
@@ -27,8 +28,8 @@ live async fn check(
   told: live fn(String) -> Unit
 ) -> Result<Unit, String>:
   """Tells what `db` has otherwise than those of `migrations` it was given say, and which are left; fails for a difference."""
-  const on = said(await Connection.open(db))?
-  const has = said(await appliedIn(on))? ?? []
+  const on = inWords(await Connection.open(db))?
+  const has = inWords(await appliedIn(on))? ?? []
   const given = migrations.filter { it.name in has }
   const Compared{differences, warnings, others} = (await comparedWith(on, stateAfter(given)?))?
   const names = migrations.map { it.name }
@@ -40,7 +41,7 @@ live async fn check(
     told(`No migration knows the table ${each}.`)
   for each in names.filter { it not in has }:
     told(`${each} is not applied yet.`)
-  const wrong = [...strange, ...differences]
+  const wrong = [...strange, ...differences.map(differenceSpelled)]
   if wrong.length() > 0:
     return Err(`The database isn't what its migrations say: ${wrong.join("; ")}`)
   told("The database is what the migrations it was given say.")
@@ -48,8 +49,8 @@ live async fn check(
 
 live async fn comparedWith(on: Connection, state: State) -> Result<Compared, String>:
   """The database `on` reaches, beside the tables `state`."""
-  const found = said(await describe(on))?
-  const loose = said(await looseIn(on))?
+  const found = inWords(await describe(on))?
+  const loose = inWords(await looseIn(on))?
   const wants = asFound(state, on.dialect)
   let compared = Compared:
     differences: []
@@ -64,7 +65,7 @@ live async fn comparedWith(on: Connection, state: State) -> Result<Compared, Str
         compared.warnings.push(
           `${table}.${has.column.name} is ordered as the database's language does, and not by code point: make it \`text collate "C"\``
         )
-      case _: compared.differences.push(_spelled(each))
+      case _: compared.differences.push(each)
   for table in wants:
     if table.name in loose:
       compared.warnings.push(
@@ -79,7 +80,8 @@ fn _isUncollated(has: TableColumn, wants: TableColumn) -> Bool:
       wants == TableColumn{...has, column: ColumnInfo{...has.column, type: ColumnType.Text}}
     case _: false
 
-fn _spelled(each: Difference) -> String:
+fn differenceSpelled(each: Difference) -> String:
+  """`each` of a database, `has` being what it has."""
   match each:
     case Missing(table): `it has no table ${table.name}`
     case Unknown(table):

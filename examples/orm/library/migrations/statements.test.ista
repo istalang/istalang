@@ -5,6 +5,7 @@ from '../sql/dialects' import Dialect
 from './operations' import Op
 from './state' import stepped
 from './statements' import worksOf
+from './tables.test' import columnOf, counted
 from './work' import Work
 
 @Suite{"an operation's SQL"}
@@ -54,7 +55,7 @@ fn statementsSuite() -> Array<Test>: [
   }
   test("a column added") {
     _assertWritten(
-      Op.AddColumn("users", _of("visits", ColumnType.Integer, default: 0))
+      Op.AddColumn("users", columnOf("visits", ColumnType.Integer, default: 0))
       ["alter table \"users\" add column \"visits\" integer not null default 0"]
       ["alter table \"users\" add column \"visits\" bigint not null default 0"]
     )
@@ -63,7 +64,7 @@ fn statementsSuite() -> Array<Test>: [
     _assertWritten(
       Op.AddColumn(
         "users"
-        _of(
+        columnOf(
           "boss_id"
           ColumnType.Integer
           optional: true
@@ -157,7 +158,7 @@ fn statementsSuite() -> Array<Test>: [
   }
   test("a column widened and made required") {
     _assertWritten(
-      Op.AlterColumn("users", _of("age", ColumnType.Text, default: "it's"))
+      Op.AlterColumn("users", columnOf("age", ColumnType.Text, default: "it's"))
       [
         "known users"
         "create table \"_orm_new_users\" (\"id\" integer not null primary key autoincrement, \"email\" text not null, \"age\" text not null default 'it''s', \"team_id\" integer references \"teams\" (\"id\")) strict"
@@ -179,7 +180,7 @@ fn statementsSuite() -> Array<Test>: [
   }
   test("a reference dropped") {
     _assertWritten(
-      Op.AlterColumn("users", _of("team_id", ColumnType.Integer, optional: true))
+      Op.AlterColumn("users", columnOf("team_id", ColumnType.Integer, optional: true))
       [
         "known users"
         "create table \"_orm_new_users\" (\"id\" integer not null primary key autoincrement, \"email\" text not null, \"age\" integer, \"team_id\" integer) strict"
@@ -198,7 +199,7 @@ fn statementsSuite() -> Array<Test>: [
     _assertWritten(
       Op.AlterColumn(
         "teams"
-        TableColumn{..._id, generated: false}
+        TableColumn{...counted, generated: false}
       )
       [
         "known teams"
@@ -225,35 +226,20 @@ fn statementsSuite() -> Array<Test>: [
   test("statements of one's own") { _assertWritten(Op.Sql(["one"], ["other"]), ["one"], ["other"]) }
 ]
 
-fn _of(
-  name: String
-  type: ColumnType
-  optional: Bool = false
-  default: Json = none
-  references: Reference? = none
-) -> TableColumn:
-  TableColumn{
-    column: ColumnInfo{name, type, optional}
-    default
-    references
-  }
-
-const _id = TableColumn:
-  column: ColumnInfo:
-    name: "id"
-    type: ColumnType.Integer
-    optional: false
-  generated: true
 const _email = IndexInfo{columns: ["email"], unique: true}
 const _before = [
-  TableShape{name: "teams", columns: [_id], primaryKey: ["id"]}
+  TableShape{
+    name: "teams"
+    columns: [counted]
+    primaryKey: ["id"]
+  }
   TableShape{
     name: "users"
     columns: [
-      _id
-      _of("email", ColumnType.Text)
-      _of("age", ColumnType.Integer, optional: true)
-      _of(
+      counted
+      columnOf("email", ColumnType.Text)
+      columnOf("age", ColumnType.Integer, optional: true)
+      columnOf(
         "team_id"
         ColumnType.Integer
         optional: true
@@ -268,8 +254,8 @@ const _before = [
 const _posts = TableShape:
   name: "posts"
   columns: [
-    _id
-    _of(
+    counted
+    columnOf(
       "by"
       ColumnType.Integer
       references: Reference{table: "users", column: "id"}

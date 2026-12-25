@@ -2,6 +2,7 @@ from '/std/testing' import assertEq, Suite, Test, test
 from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, TableColumn, TableShape
 from './merge' import mergeable
 from './operations' import Migration, Op
+from './tables.test' import columnOf, tableOf
 
 @Suite{"branches merged"}
 fn mergeSuite() -> Array<Test>: [
@@ -12,22 +13,11 @@ fn mergeSuite() -> Array<Test>: [
   test("what can't be applied in either order is refused", ordered)
 ]
 
-const _id = TableColumn:
-  column: ColumnInfo:
-    name: "id"
-    type: ColumnType.Integer
-    optional: false
-  generated: true
+fn _table(name: String) -> TableShape:
+  tableOf(name, [_column("a"), _column("b")])
 
 fn _column(name: String, type: ColumnType = ColumnType.Integer) -> TableColumn:
-  TableColumn{column: ColumnInfo{name, type, optional: true}}
-
-fn _table(name: String) -> TableShape:
-  TableShape{
-    name
-    columns: [_id, _column("a"), _column("b")]
-    primaryKey: ["id"]
-  }
+  columnOf(name, type, optional: true)
 
 const _first = Migration:
   name: "1"

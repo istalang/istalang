@@ -254,6 +254,21 @@ export function testCommand({ name, made, byHand, weaker }: CommandOn): void {
       await expect(applied()).rejects.toThrow();
     });
 
+    it("takes the library's own table where it is as it should be, and refuses another", async () => {
+      await command(['apply']);
+      await asked('drop table _orm_migrations');
+      await command(['apply', '--baseline', '0001_first']);
+      expect(await applied()).toEqual(['0001_first', 'orm/0001_done']);
+      await asked(
+        'drop table _orm_migrations',
+        'drop table _orm_done',
+        'create table _orm_done (id integer primary key)',
+      );
+      await expect(command(['apply', '--baseline', '0001_first'])).rejects.toThrow(
+        'it has no column _orm_done.key',
+      );
+    });
+
     it('refuses one given migrations already, and a migration that is not there', async () => {
       await expect(command(['apply', '--baseline', '0002'])).rejects.toThrow(
         'There is no migration 0002: they are 0001_first',

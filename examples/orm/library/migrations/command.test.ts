@@ -86,8 +86,8 @@ const migration = Migration:
     [['--name', 'No Name'], {}, 'named by small letters'],
     [['--rename', 'people'], {}, '`generate` takes'],
     [['--drop'], {}, '`generate` takes'],
-    [[], { names: ['all', 'm0001_first', 'm0002_own'] }, "doesn't list as 0002_own"],
-    [[], { schema: 'more', names: ['all'] }, 'is in no file migrations/m0001_first.ista'],
+    [[], { names: ['all', 'm0001_first', 'm0002_own'] }, 'm0002_own.ista holds a migration that'],
+    [[], { schema: 'more', names: ['all'] }, 'is not in a file migrations/m0001_first.ista'],
   ])('refuses %j of %j', async (args, run, why) => {
     await expect(generated(args, run)).rejects.toThrow(why);
   });

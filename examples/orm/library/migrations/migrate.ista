@@ -7,16 +7,18 @@ from '../sql/dialects' import Dialect
 from './apply' import apply
 from './baseline' import baseline
 from './check' import check
-from './files' import filesIn, print
+from './files' import print
 from './generate' import generate
+from './listed' import unlisted
 from './operations' import Migration
+from './order' import migrationNamed
 from './plan' import isUnminded, planOf, stateAfter, withLibrary
 
 const _usage = "Say what to do: `generate`, `apply [--baseline <migration>]`, `check`, or `sql <migration> --dialect sqlite|postgres`"
 
 live async fn migrate(schema: Schema, migrations: Array<Migration>, args: Array<String>):
   """What `args` ask of an app's `migrations`: `live async fn main(args: Array<String>): await migrate(schema, migrations, args)`."""
-  _requireListed(migrations)
+  if unlisted(migrations) is String as why: panic(`${why}.`)
   # Two last migrations stop all but what merges them.
   if args is ["generate", ...asked]:
     return _orStop(generate(schema, migrations, asked))
@@ -37,22 +39,10 @@ live async fn migrate(schema: Schema, migrations: Array<Migration>, args: Array<
         print(line)
     case _: panic(`${_usage}.`)
 
-# A migration whose file `all.ista` forgets would never be applied, and nothing else would say so.
-live fn _requireListed(migrations: Array<Migration>):
-  const names = migrations.map { it.name }
-  for file in filesIn("migrations"):
-    if /^m\d.*\.ista$/.test(file) and not file.endsWith(".test.ista"):
-      const name = file.replaceAll(".ista", "")[1..]
-      if name not in names:
-        panic(
-          `migrations/${file} holds a migration that migrations/all.ista doesn't list as ${name}: import it there.`
-        )
-
 fn _sqlOf(all: Array<Migration>, name: String, dialect: Dialect) -> Result<Array<String>, String>:
+  const asked = migrationNamed(all, name)?
   const place = all.map { it.name }.indexOf(name)
-  if place < 0:
-    return Err(`There is no migration ${name}: they are ${all.map { it.name }.join(", ")}`)
-  const works = planOf(all[place], stateAfter(all[0..place])?, dialect)?
+  const works = planOf(asked, stateAfter(all[0..place])?, dialect)?
   const lines = works.map {
     match it:
       case Statement(text) | Drop(text): `${text};`

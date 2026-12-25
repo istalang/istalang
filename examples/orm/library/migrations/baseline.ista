@@ -1,19 +1,20 @@
 # Takes a database made by other means as having some migrations: `migrate -- apply --baseline 0001_initial`. Nothing is
 # run, so it must already be what they give, and is refused with what differs.
 #
-# The library's own tables are no part of what the program's migrations give: where they are there as its migrations make
-# them, those are recorded too, and otherwise the next `apply` makes them.
+# The library's own tables are no part of what the program's migrations give: where they are there, they must be what its
+# migrations make, which are recorded too, and where none is, the next `apply` makes them.
 
 from '../running/connections' import Connection
 from '../running/database' import Database
 from '../running/transactions' import connection, Tx
-from '../sql/errors' import said
+from '../sql/errors' import inWords
 from './applied' import appliedIn, createApplied, recordApplied
 from './apply' import begun, waited
-from './check' import Compared, comparedWith
+from './check' import Compared, comparedWith, differenceSpelled
+from './differences' import Difference
 from './library' import libraryMigrations
 from './operations' import Migration
-from './order' import ordered, upTo
+from './order' import migrationNamed, ordered, upTo
 from './plan' import stateAfter
 
 live async fn baseline(
@@ -22,41 +23,46 @@ live async fn baseline(
   name: String
 ) -> Result<Array<String>, String>:
   """Records the migration `name` and those before it as applied to `db`, giving what to be warned of; or why it can't."""
-  const taken = upTo(ordered(migrations)?, name)
-  if taken.length() == 0:
-    return Err(`There is no migration ${name}: they are ${migrations.map { it.name }.join(", ")}`)
+  const order = ordered(migrations)?
+  const taken = upTo(order, (migrationNamed(order, name)?).name)
   while true:
-    match (await _taking(db, clone(taken)))?:
+    match (await _taking(db, name, clone(taken)))?:
       case None: await waited(db)
       case warnings: return Ok(warnings)
 
 # None where another holds the database.
-live async fn _taking(db: Database, taken: Array<Migration>) -> Result<Array<String>?, String>:
+live async fn _taking(
+  db: Database
+  name: String
+  taken: Array<Migration>
+) -> Result<Array<String>?, String>:
   const on = match await Connection.open(db):
     case Err(Busy): return Ok(none)
-    case connected: said(connected)?
+    case connected: inWords(connected)?
   const tx = match (await begun(on))?:
     case None: return Ok(none)
     case first: first
-  const known = said(await appliedIn(on))?
+  const known = inWords(await appliedIn(on))?
   const has = known ?? []
   const libraryNames = libraryMigrations.map { it.name }
   const given = has.filter { it not in libraryNames }
   if given.length() > 0:
     return Err(`The database was given migrations already: ${given.join(", ")}`)
-  const own = (await comparedWith(on, stateAfter(libraryMigrations)?))?
-  const library = if own.differences.length() == 0:
-    libraryMigrations
-  else: []
+  const libraryTables = stateAfter(libraryMigrations)?
+  const own = (await comparedWith(on, libraryTables))?
+  const areAbsent = own.differences.filter { it is Missing(...) }.length() == libraryTables.length()
+  const library = if areAbsent: [] else: libraryMigrations
   const Compared{differences, warnings, others} = (
     await comparedWith(on, stateAfter([...library, ...taken])?)
   )?
   if differences.length() > 0:
-    return Err(`The database isn't what ${taken[-1].name} gives: ${differences.join("; ")}`)
-  if known == none: said(await createApplied(tx))?
+    return Err(
+      `The database isn't what ${name} gives: ${differences.map(differenceSpelled).join("; ")}`
+    )
+  if known == none: inWords(await createApplied(tx))?
   for each in [...library, ...taken].filter { it.name not in has }:
-    said(await recordApplied(tx, each.name))?
-  said(await tx.commit())?
+    inWords(await recordApplied(tx, each.name))?
+  inWords(await tx.commit())?
   Ok([
     ...warnings.map { `Warning: ${it}.` }
     ...others.map { `No migration knows the table ${it}.` }

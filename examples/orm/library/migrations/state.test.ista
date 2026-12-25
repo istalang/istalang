@@ -8,6 +8,7 @@ from './operations' import Migration, Op
 from './order' import ordered
 from './plan' import stateAfter, withLibrary
 from './state' import State
+from './tables.test' import columnOf, counted, tableOf
 
 @Suite{"migrations replayed"}
 fn stateSuite() -> Array<Test>: [
@@ -58,35 +59,15 @@ fn disorder():
     "orm/0002_mine is named as the library's own are: orm/…"
   )
 
-const _id = TableColumn:
-  column: ColumnInfo:
-    name: "id"
-    type: ColumnType.Integer
-    optional: false
-const _teamId = TableColumn:
-  column: ColumnInfo:
-    name: "team_id"
-    type: ColumnType.Integer
-    optional: true
+const _teamId = columnOf(
+  "team_id"
+  optional: true
   references: Reference{table: "teams", column: "id"}
-const _teams = TableShape:
-  name: "teams"
-  columns: [_id]
-  primaryKey: ["id"]
-const _users = TableShape:
-  name: "users"
-  columns: [_id, _teamId]
-  primaryKey: ["id"]
-  indexes: [IndexInfo{columns: ["team_id"]}]
-
-fn _text(name: String) -> TableColumn:
-  TableColumn{
-    column: ColumnInfo{
-      name
-      type: ColumnType.Text
-      optional: false
-    }
-  }
+)
+const _teams = tableOf("teams")
+const _users = tableOf("users", [_teamId], [
+  IndexInfo{columns: ["team_id"]}
+])
 
 # Why the operations `ops` can't follow the creation of teams and users.
 fn _why(...ops: Array<Op>) -> String:
@@ -106,7 +87,7 @@ fn refused():
   _refused(Op.RenameTable("teams", "Users"), "it would leave two tables named 'users'")
   _refused(
     Op.CreateTable(
-      TableShape{name: "x", columns: [_id], primaryKey: []}
+      TableShape{name: "x", columns: [counted], primaryKey: []}
     )
     "x can't be a table: it has no primary key (@PrimaryKey)"
   )
@@ -117,7 +98,7 @@ fn refused():
     "users can't be a table: it has two columns named 'team_id'"
   )
   _refused(
-    Op.AddColumn("users", _text("name"))
+    Op.AddColumn("users", columnOf("name", ColumnType.Text))
     "the rows of users need a value for 'name': give it a default or make it optional"
   )
   _refused(Op.DropColumn("users", "name"), "users has no column 'name'")
@@ -130,7 +111,7 @@ fn refused():
     Op.RenameColumn("users", "id", "TEAM_ID")
     "users can't be a table: it has two columns named 'team_id'"
   )
-  _refused(Op.AlterColumn("users", _text("name")), "users has no column 'name'")
+  _refused(Op.AlterColumn("users", columnOf("name", ColumnType.Text)), "users has no column 'name'")
   _refused(
     Op.AlterColumn(
       "users"
@@ -148,8 +129,8 @@ fn refused():
     Op.AlterColumn(
       "users"
       TableColumn{
-        ..._id
-        column: ColumnInfo{..._id.column, optional: true}
+        ...counted
+        column: ColumnInfo{...counted.column, optional: true}
       }
     )
     "users can't be a table: 'id' is of its primary key, so it is never none"
@@ -182,13 +163,17 @@ fn waiting():
   # Both sides change their type, one after the other.
   const wide = fn(each: TableColumn): TableColumn{
     ...each
+    generated: false
     column: ColumnInfo{...each.column, type: ColumnType.Text}
   }
   assertEq(
-    _why(Op.AlterColumn("teams", wide(_id)))
+    _why(Op.AlterColumn("teams", wide(counted)))
     "2 can't end so: users.team_id refers to teams.id, which holds another type"
   )
-  assertEq(_why(Op.AlterColumn("teams", wide(_id)), Op.AlterColumn("users", wide(_teamId))), "none")
+  assertEq(
+    _why(Op.AlterColumn("teams", wide(counted)), Op.AlterColumn("users", wide(_teamId)))
+    "none"
+  )
   assertEq(
     _why(Op.RenameTable("teams", "squads"), Op.RenameColumn("squads", "id", "number"))
     "none"

@@ -20,6 +20,7 @@ enum ColumnType:
 fn widens(from: ColumnType, to: ColumnType) -> Bool:
   """Whether every value of `from` is one of `to` too, so that a column can come to hold `to` and lose nothing."""
   match (from, to):
+    case _ if from == to: true
     case (Boolean, Integer): true
     case (Integer, ColumnType.Decimal | Text): true
     case (ColumnType.Decimal, Text): true
@@ -43,6 +44,10 @@ struct TableColumn:
 fn isCounted(self: TableColumn) -> Bool:
   """Whether the database numbers its rows by it."""
   self.generated and self.column.type == ColumnType.Integer
+
+fn isUnfilled(self: TableColumn) -> Bool:
+  """Whether nothing says what the rows without a value of their own hold in it, though they must hold one."""
+  not self.column.optional and self.default == none and not self.generated
 
 struct IndexInfo { columns: Array<String>, unique: Bool = false }
 

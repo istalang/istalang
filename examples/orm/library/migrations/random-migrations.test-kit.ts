@@ -65,7 +65,7 @@ fn _operation(picks: &Picks, state: State) -> Op:
     case 6 if unused.length() > 0:
       Op.RenameColumn(table.name, if _pick(&picks, 3) == 0: "id" else: some.column.name, unused[_pick(&picks, unused.length())])
     case 7 | 8 if others.length() > 0:
-      const wider = _types.filter { widens(some.column.type, it) }
+      const wider = _types.filter { it != some.column.type and widens(some.column.type, it) }
       const type = if wider.length() == 0 or _pick(&picks, 2) == 0: some.column.type else: wider[_pick(&picks, wider.length())]
       const optional = _pick(&picks, 2) == 0
       Op.AlterColumn(table.name, TableColumn{

@@ -47,3 +47,9 @@ fn upTo(order: Array<Migration>, name: String) -> Array<Migration>:
     count = names.length()
     names = [...names, ...order.filter { it.name in names }.flatMap { it.after }].unique()
   order.filter { it.name in names }
+
+fn migrationNamed(migrations: Array<Migration>, name: String) -> Result<Migration, String>:
+  match migrations.find { it.name == name }:
+    case None:
+      Err(`There is no migration ${name}: they are ${migrations.map { it.name }.join(", ")}`)
+    case found: Ok(found)

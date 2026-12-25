@@ -46,7 +46,7 @@ fn spelled(error: DbError) -> String:
     case Uncertain(message):
       `the connection was lost while committing, which may have happened: ${message}`
 
-fn said<T>(result: Result<T, DbError>) -> Result<T, String>:
+fn inWords<T>(result: Result<T, DbError>) -> Result<T, String>:
   """`result`, its error in words."""
   match result:
     case Ok(value): Ok(value)

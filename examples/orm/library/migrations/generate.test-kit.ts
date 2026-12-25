@@ -30,7 +30,7 @@ from './running/database' import db
 from './running/transactions' import connection, Tx
 from './schema/shapes' import ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference, TableColumn, TableShape, widens
 from './schema/soundness' import clashing, unsound
-from './sql/errors' import said
+from './sql/errors' import inWords
 
 ${randomTables}
 
@@ -57,7 +57,7 @@ fn _fates(picks: &Picks, names: Array<String>, pool: Array<String>) -> Map<Strin
 fn _changedColumn(picks: &Picks, was: TableColumn, name: String) -> TableColumn:
   const same = TableColumn{...was, column: ColumnInfo{...was.column, name}}
   if was.generated or _pick(&picks, 2) == 0: return same
-  const wider = [was.column.type, ..._types.filter { widens(was.column.type, it) }]
+  const wider = _types.filter { widens(was.column.type, it) }
   const type = wider[_pick(&picks, wider.length())]
   const optional = _pick(&picks, 2) == 0
   TableColumn{
@@ -138,9 +138,9 @@ live async fn applied(numbers: Array<Int>) -> Result<Applied, String>:
   const pair = _pair(numbers)
   (await apply(db, [_first(pair)], fn _: ()))?
   (await apply(db, [_first(pair), _second(pair)?], fn _: ()))?
-  const tx = said(await Tx.open(db))?
+  const tx = inWords(await Tx.open(db))?
   Ok(Applied{
-    found: (said(await describe(tx.connection()))?).filter { it.name != "_orm_migrations" }
+    found: (inWords(await describe(tx.connection()))?).filter { it.name != "_orm_migrations" }
     wanted: asFound(pair.wants, db.dialect)
   })
 `);

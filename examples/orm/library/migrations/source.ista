@@ -2,20 +2,14 @@
 
 from '/std/json' import * as json, Json
 from '../schema/shapes' import ColumnInfo, ColumnType, IndexInfo, Reference, TableColumn, TableShape
+from './listed' import moduleOf
 from './operations' import Migration, Op
 
 fn migrationSource(migration: Migration) -> String:
   """The module declaring `migration`, whose operations are none of the program's own."""
   const ops = migration.ops.map(opSource)
   const declaring = `const migration = Migration{name: ${textSource(migration.name)}, after: ${_list(migration.after.map(textSource))}, ops: ${_list(ops)}}`
-  const shapes = [
-    "ColumnInfo"
-    "ColumnType"
-    "IndexInfo"
-    "Reference"
-    "TableColumn"
-    "TableShape"
-  ].filter(fn name: ops.some { `${name}{` in it or `${name}.` in it })
+  const shapes = migration.ops.flatMap(_shapesOf).unique()
   let imports = [
     _import(
       "migrations/operations"
@@ -27,13 +21,32 @@ fn migrationSource(migration: Migration) -> String:
     imports.push(_import("schema/shapes", shapes))
   [...imports, "", declaring, ""].join("\n")
 
+# What of schema/shapes the source of `op` names.
+fn _shapesOf(op: Op) -> Array<String>:
+  const ofColumns = fn(columns: Array<TableColumn>): [
+    "TableColumn"
+    "ColumnInfo"
+    "ColumnType"
+    ...[for each in columns if each.references != none: "Reference"]
+  ]
+  match op:
+    case CreateTable(table): [
+      "TableShape"
+      ...ofColumns(table.columns)
+      ...table.indexes.map(fn _: "IndexInfo")
+    ]
+    case AddColumn(_, column) | AlterColumn(_, column):
+      ofColumns([column])
+    case AddIndex(...) | DropIndex(...): ["IndexInfo"]
+    case _: []
+
 fn listSource(names: Array<String>) -> String:
   """The module `all.ista`, listing the migrations `names`."""
   [
     "# Every migration, in the order they are applied: `ista run migrate -- generate` writes this list."
     ""
     _import("migrations/operations", ["Migration"])
-    ...names.map { `from './m${it}' import migration as ${_alias(it)}` }
+    ...names.map { `from '${moduleOf(it)}' import migration as ${_alias(it)}` }
     ""
     `const migrations: Array<Migration> = ${_list(names.map(_alias))}`
     ""

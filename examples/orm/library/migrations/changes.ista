@@ -4,7 +4,7 @@
 # What is dropped goes first, so its name is free, then what is renamed, then the rest, which names now tell apart. Each
 # operation is replayed as it is made, so one the tables don't allow is found here and not as it is applied.
 
-from '../schema/shapes' import ColumnInfo, columnNamed, TableColumn, TableShape, widens
+from '../schema/shapes' import isUnfilled, widens
 from './differences' import Difference, differences, spelledType
 from './operations' import Op
 from './state' import State, stepped, unsettled
@@ -16,7 +16,7 @@ const _passing = "_orm_passing"
 fn operations(has: State, wants: State, told: Told = Told{}) -> Result<Array<Op>, String>:
   """What takes the tables `has` to `wants`, `told` what becomes of what is gone; or all that keeps them from it."""
   const fates = fatesOf(told, has, wants)?
-  _checkedKeys(has, wants, fates)?
+  _checkedDrops(has, fates)?
   const settling = _told(fates)
   const settled = _replayed(has, settling)?
   const left = differences(settled, wants)
@@ -45,18 +45,13 @@ fn _told(fates: Fates) -> Array<Op>:
     ].flat()
   ]
 
-# No operation changes which columns are a table's key, so it is said before a column of it can't be dropped.
-fn _checkedKeys(has: State, wants: State, fates: Fates) -> Result<Unit, String>:
-  for table in has:
-    const name = renamedBy(fates.tables, table.name)
-    const renames = fates.columns.get(table.name) ?? []
-    const key = table.primaryKey.map { renamedBy(renames, it) }
-    match wants.find { it.name == name }:
-      case TableShape as now if table.name not in fates.droppedTables and key != now.primaryKey:
-        return Err(
-          `the primary key of ${name} is ${key.join(", ")} and would be ${now.primaryKey.join(", ")}, which no migration changes: declare another table, fill it in a Run, and drop this one after`
-        )
-      case _: ()
+const _keyStays = "which no migration changes: declare another table, fill it in a Run, and drop this one after"
+
+# A table without a column of its key is none, so the drop is refused before it is replayed.
+fn _checkedDrops(has: State, fates: Fates) -> Result<Unit, String>:
+  for (table, column) in fates.droppedColumns:
+    if has.some { it.name == table and column in it.primaryKey }:
+      return Err(`${table}.${column} is of the primary key of ${table}, ${_keyStays}`)
   Ok(())
 
 # Why the difference `each`, one of `all`, can't be made up for; none where it can. What it names as the migrations do.
@@ -69,17 +64,29 @@ fn _problem(each: Difference, all: Array<Difference>, fates: Fates) -> String?:
       const others = [
         for one in all if one is MissingColumn(of, new) and
           of == table and
-          _fits(column, new): new.column.name
+          widens(column.column.type, new.column.type): new.column.name
       ]
       _untold(`${_nameBefore(fates, table)}.${column.column.name}`, others)
-    case MissingColumn(table, column) if _lacksValue(column):
-      `${table}.${column.column.name} is new and required: give it a @DefaultValue for the rows there, or make it optional`
-    case ChangedColumn(table, has, wants) if not _fits(has, wants):
-      const (was, now) = (spelledType(has.column.type), spelledType(wants.column.type))
-      `${table}.${wants.column.name} holds ${was} and would hold ${now}, which not every value of it is: add a column of another name, fill it in a Run, and drop this one after`
-    case ChangedColumn(table, has, wants) if has.column.optional and _lacksValue(wants):
-      `${table}.${wants.column.name} would be required: give it a @DefaultValue for the rows that hold none`
-    case _: none
+    case MissingColumn(table, column):
+      # One that may be another renamed has that one's values: that is asked first.
+      const mayBeOther = all.some {
+        it is UnknownColumn(of, gone) and of == table and widens(gone.column.type, column.column.type)
+      }
+      if column.isUnfilled() and not mayBeOther:
+        `${table}.${column.column.name} is new and required: give it a @DefaultValue for the rows there, or make it optional`
+      else: none
+    case ChangedColumn(table, has, wants):
+      const name = `${table}.${wants.column.name}`
+      const (was, now) = (has.column.type, wants.column.type)
+      if not widens(was, now):
+        `${name} holds ${spelledType(was)} and would hold ${spelledType(now)}, which not every value of it is: add a column of another name, fill it in a Run, and drop this one after`
+      elif has.column.optional and wants.isUnfilled():
+        `${name} would be required: give it a @DefaultValue for the rows that hold none`
+      else: none
+    case ChangedKey(table, has, wants):
+      `the primary key of ${table} is ${has.join(", ")} and would be ${wants.join(", ")}, ${_keyStays}`
+    case Missing(...) | MissingIndex(...) | UnknownIndex(...):
+      none
 
 fn _untold(name: String, others: Array<String>) -> String:
   const renames = others.map { `--rename ${name}=${it}` }
@@ -88,14 +95,7 @@ fn _untold(name: String, others: Array<String>) -> String:
 fn _nameBefore(fates: Fates, table: String) -> String:
   fates.tables.find { it.to == table }?.from ?? table
 
-fn _fits(from: TableColumn, to: TableColumn) -> Bool:
-  const (was, now) = (from.column.type, to.column.type)
-  was == now or widens(was, now)
-
-fn _lacksValue(column: TableColumn) -> Bool:
-  not column.column.optional and column.default == none and not column.generated
-
-# An index goes before a column it is over can change, and comes once its columns are there; a new table's names are free
+# In the order they can be done; a table's key is none's. An index goes before a column it is over can change, and comes once its columns are there; a new table's names are free
 # by the end.
 fn _inOrder(left: Array<Difference>) -> Array<Op>: [
   ...[for each in left if each is UnknownIndex(table, index): Op.DropIndex(table, index)]

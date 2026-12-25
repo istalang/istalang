@@ -27,7 +27,7 @@ fn stepped(state: State, esc op: Op) -> Result<State, String>:
         if it.table == from: Reference{...it, table: to} else: it
       }
     case AddColumn(table, column):
-      if not column.column.optional and column.default == none and not column.generated:
+      if column.isUnfilled():
         return Err(
           `the rows of ${table} need a value for '${column.column.name}': give it a default or make it optional`
         )
@@ -149,7 +149,7 @@ fn _renamed(table: TableShape, from: String, to: String) -> Result<TableShape, S
 fn _altered(table: TableShape, column: TableColumn) -> Result<TableShape, String>:
   const ColumnInfo{name, type} = column.column
   const had = (columnOf(table, name)?).column
-  if type != had.type and not widens(had.type, type):
+  if not widens(had.type, type):
     return Err(
       `${table.name}.${name} can't come to hold another type without losing what it holds; add a column and fill it in a Run`
     )
