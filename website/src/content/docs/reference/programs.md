@@ -42,19 +42,20 @@ Every start of the program makes that call again, and `once` starts `place` only
 
 To see a program carry on after a restart, run it with `ista run --store saved`. Without a store, everything is kept in memory and ends with the process.
 
-If the instance [panics](/reference/errors/), `runtime.run` panics too, and `main` ends with that message.
+If the instance [panics](/reference/errors/), `runtime.once` panics too, and `main` ends with that message.
 
 ## Keeping a runtime open
 
-`runtime.run` serves one call. A program that makes several opens the runtime itself:
+`runtime.once` and `runtime.run` serve one call. A program that makes several opens the runtime itself:
 
 ```ista
 from '/std/runtime' import Runtime
 
 live async fn payAndWait() -> String:
   const rt = await Runtime.open(runtime.hostStore())
+  const placing = rt.call("order-17") place(lamp)
   _ = await rt.call("order-17") paid(40)
-  match await rt.call("order-17") outcome():
+  match await placing:
     case Ok(text): text
     case Err(error): "The order froze: " + error.message
 ```

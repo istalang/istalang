@@ -87,7 +87,8 @@ Two loops would send every report twice. An instance with a fixed name and `runt
 
 ```ista
 live async fn main():
-  await runtime.once("mornings") everyMorning(time.utc())
+  const zone = time.utc()
+  await runtime.once("mornings") everyMorning(zone)
 ```
 
 The first start of the program begins the loop in the instance `mornings`. Every later start finds it there and waits for the same one.
