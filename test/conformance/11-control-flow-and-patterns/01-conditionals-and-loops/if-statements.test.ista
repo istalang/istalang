@@ -1,0 +1,68 @@
+# An `if` without `else` written as a statement runs its bodies for what they do (§11.1): a body's
+# value is dropped, as a loop's is, wherever the statement stands: between statements, last in a
+# function, in a loop, in another such `if`, and in each branch of an `elif` chain.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn betweenStatements(full: Bool) -> Array<Int>:
+  let items = [1, 2, 3]
+  if full: items.pop()
+  items
+
+fn trim(items: &Array<Int>, full: Bool):
+  if full: items.pop()
+
+fn lastInFunction() -> Array<Int>:
+  let items = [1, 2, 3]
+  trim(&items, true)
+  trim(&items, false)
+  items
+
+fn inLoop() -> Array<Int>:
+  let items = [1, 2, 3, 4, 5]
+  for n in 0..5:
+    if n % 2 == 0: items.pop()
+  items
+
+fn insideAnother(outer: Bool, inner: Bool) -> Array<Int>:
+  let items = [1, 2, 3]
+  if outer:
+    if inner: items.pop()
+  items
+
+fn chain(n: Int) -> Array<Int>:
+  let items = [1, 2, 3]
+  if n == 1: items.pop()
+  elif n == 2: items.push(4)
+  elif n == 3: items.length()
+  items
+
+fn blockBody(full: Bool) -> Array<Int>:
+  let items = [1, 2, 3]
+  if full:
+    items.push(4)
+    items.pop()
+  items
+
+@Suite{"if-statements"}
+fn suite() -> Array<Test>: [
+  test("drops its body's value between statements", fn():
+    assertEq([betweenStatements(true), betweenStatements(false)], [[1, 2], [1, 2, 3]])
+  )
+  test("drops it as a function's last statement, which then gives Unit", fn():
+    assertEq(lastInFunction(), [1, 2])
+  )
+  test("drops it in a loop's body", fn(): assertEq(inLoop(), [1, 2]))
+  test("drops it inside another if without else", fn():
+    assertEq(
+      [insideAnother(true, true), insideAnother(true, false), insideAnother(false, true)]
+      [[1, 2], [1, 2, 3], [1, 2, 3]]
+    )
+  )
+  test("drops each branch's value in an elif chain, whatever their types", fn():
+    assertEq([chain(1), chain(2), chain(3), chain(4)], [[1, 2], [1, 2, 3, 4], [1, 2, 3], [1, 2, 3]])
+  )
+  test("drops the value of a body of several statements", fn():
+    assertEq(blockBody(true), [1, 2, 3])
+  )
+]
