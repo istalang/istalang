@@ -89,3 +89,10 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Decided:** it prints nothing. A `none` still prints `null`.
 - **Alternatives:** leaving `null`, which every such program's output ends with.
 - **Where:** spec §17.3, `src/cli/commands/run.ts`.
+
+## Order of emoji and rare characters: a question for you
+
+- **Question:** Ista orders text by UTF-16 unit, a database by code point. They differ only between a character past U+FFFF (an emoji) and one of U+E000–U+FFFF: `"🙂" < "￮"` is true in Ista, false in both databases.
+- **Decided:** queries follow the database, and the README says so. No SQL gives the other order with an index.
+- **For you:** should Ista itself order by code point, as it already counts and indexes? It would be a language change, so nothing was done.
+- **Where:** `design.md` §4, P2b.
