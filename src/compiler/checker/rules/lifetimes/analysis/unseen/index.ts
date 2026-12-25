@@ -153,8 +153,6 @@ export function heldByWords(
     return new Set();
   }
   const readOnly = call?.readOnly ?? [];
-  // A plain parameter stays its caller's whatever was leaked before: a callee keeping one is the
-  // words' error where it does, and a handle a part of it holds leaks as the whole input.
   const given = (call?.given ?? []).filter((node) => !readOnly.includes(node));
   const handed = new Set([...given, ...state.reach.leaked()]);
   const handedHere = new Set(given);
@@ -176,8 +174,17 @@ export function heldByWords(
     ),
   );
   const held = new Set<NodeId>();
-  hold([...readOnly, ...captured], handed);
-  hold(parameters, handedHere);
+  hold(captured, handed);
+  // What fills a plain parameter stays its giver's, as a plain parameter stays its caller's,
+  // whatever was leaked before: its callee may leak a handle a part of it holds as the whole
+  // input, and keeping the value itself is the words' error where it does.
+  hold([...readOnly, ...parameters], handedHere);
+  // A capture by value is its closure's copy of one value: given to read as the variable holding
+  // it, the input as given is held with it.
+  const capturesGiven = analysis.nodes.inputs.flatMap(({ input, node, value }) =>
+    input.kind === 'capture' && held.has(value) && analysis.nodes.isStable(value) ? [node] : [],
+  );
+  hold(capturesGiven, handed);
   return held;
 
   function hold(roots: readonly NodeId[], away: ReadonlySet<NodeId>): void {

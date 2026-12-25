@@ -204,9 +204,16 @@ export class Nodes {
     return this.#size + value;
   }
 
-  /** Whether `value` is a parameter nothing assigns: it holds what the function was given. */
+  /**
+   * Whether `value` is a parameter, or a variable a closure captured by value, that nothing
+   * assigns: it holds what the function was given. A captured `let`'s cell is no such: whoever
+   * shares the cell may assign it.
+   */
   isStable(value: ValueId): boolean {
-    return this.flow.parameters.includes(value) && !this.#assigned.has(value);
+    const given =
+      this.flow.parameters.includes(value) ||
+      this.#inputs.some((slot) => slot.input.kind === 'capture' && slot.value === value);
+    return given && !this.#assigned.has(value);
   }
 
   /** The lexical variable using this particular cell node (a saved copy does not name a variable). */
