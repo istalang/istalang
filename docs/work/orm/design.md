@@ -149,7 +149,7 @@ delete(from: users, where: expr { it.id == 3 })
 
   | | Rule |
   | --- | --- |
-  | none | `a == none` is `is null`; `a == b` is plain `=`, null-safe only where both may be null; an ordering with a null is false; `not x` is `x is not true`; a condition chosen as a column is `x is true` |
+  | none | `a == none` is `is null`; `a == b` is plain `=`, null-safe only where both may be null; an ordering with a null is false; `not x` is `x is not true`, or `not (x)` where `x` is never null, which an index can serve; a condition chosen as a column is `x is true` |
   | text | ordered by code point: a Postgres text column is made `collate "C"`, SQLite's order as it is; `startsWith` and `contains` match exactly, by `instr`/`strpos` and the like, never by `like`; one holding U+0000 or a lone surrogate, which a database refuses or changes, is refused when sent |
   | `Int` | 64 bits in a column: one past them is an error when sent or stored (SQLite's tables are `strict`). In arithmetic inside a statement Postgres refuses it and SQLite goes on as a float: said in the README, not guarded |
   | `Float` | NaN and infinities are refused when sent |
@@ -220,7 +220,7 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
 
 - **`Database`** is plain data, its name and dialect, given by the host.
 - **One way to write:** `run`, `all` and `first` of a write are a `transaction` of that one statement, over
-  `Tx`'s own functions.
+  `Tx`'s own functions. A read needs no transaction: it runs on a `Connection`, a session and its dialect, which a `Tx` holds too.
 - **From ista code:** `all` (every row), `first`, `count` for a query; `run` (rows changed), `all`,
   `first` (the changed rows) for a write; `transaction` for several. Each is a job.
 - **In a transaction,** `Tx` has the same functions, live. `Tx.open(db)` gives live code one;
@@ -236,7 +236,7 @@ ista async fn move(from: Int, to: Int) -> Result<Unit, DbError>:
      answer and the work doesn't run. A second run at the same time waits on that insert;
      It is a table of the library's own `Schema`, written with its own `insert` and `onConflict: Skip`; where
      it is missing, the error says to run `migrate apply`. The result is saved by the same `insert` with
-     `Replace(on: ["key"])`, and read by a fragment;
+     `Replace(on: ["key"])`, and read by a query;
   3. the work runs, its result is saved beside the key, and both commit together.
 - **A write from ista code never gives up on the database.** Whatever leaves it unknown or unreachable (`Unavailable`,
   `Busy`, `Uncertain`, a serialization failure) is tried again with the same key, waiting longer each time and
