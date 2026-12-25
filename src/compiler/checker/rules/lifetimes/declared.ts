@@ -14,9 +14,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { TopConstant } from '../../../syntax/items.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';

@@ -42,14 +42,12 @@ import { programModule } from '../../../../program/modules.ts';
 import type { Program } from '../../../../program/program.ts';
 import {
   fieldsDeclarationOf,
-  functionsOf,
   isFieldsFunction,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { type AnchoredSpan, type Segment, spanIn } from '../../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { Hints } from '../../../rules/annotations/hints/index.ts';
 import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
