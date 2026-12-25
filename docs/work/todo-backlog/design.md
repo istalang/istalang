@@ -188,6 +188,11 @@ summaries; the three conformance files exist and are named in the tracker rows, 
 in `docs/work/done/inferred-contexts/research/5230-through-closures/`. After P1 and P3, which
 change the code it builds on (D5: in this task).
 
+## P13 · Debts
+
+What the task made is paid in it; what it found goes to the tracker, the one place open work
+lives after the task's folder moves to `done/`. `debts.md` ends with no open line.
+
 ## Decisions (the human's, 2026-12-25: every recommendation below taken)
 
 **D1 · `if` without `else` (G1).** Today `if c: xs.pop()` is error 5006 because `pop` gives a

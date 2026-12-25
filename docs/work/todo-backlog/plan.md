@@ -13,7 +13,7 @@ Issues, their ids and the state each phase leaves: `design.md`. Evidence: `resea
 
 ## Process
 
-Twelve phases, batched by the code they touch, each in its own worktree, forked from this lead, with no cap on how many run at once. Reason: the batches share almost no files, so they parallelize, and
+Thirteen phases, batched by the code they touch, each in its own worktree, forked from this lead, with no cap on how many run at once. Reason: the batches share almost no files, so they parallelize, and
 each is small enough for one fork to carry to its end.
 
 - **Order.** Every phase starts as soon as what it needs has merged: P1, P2, P4, P5, P6, P7, P8
@@ -118,3 +118,15 @@ K4-K8, after P1 and P3. Accepted when the seven `it.fails` of `kept-twice.test.t
 tracker rows report 5230, FormBuilder's `Form.validate` gets no false 5180, std and the examples
 check and pass their tests with the `clone`s the rule asks for, and `separation-messages.test.ts`
 holds.
+
+## P13 · Debts
+
+After every other phase and the merge review. Pays what the task made and files the rest
+(`debts.md`, all sections): a guard in lowering that reports an endless instantiation the graph
+missed instead of overflowing; P12's four structure debts; `Reading` declared once; `hosting` and
+`turn` each naming one thing; the kept-twice banner and `design.md` K4-K8 saying what B928-B930
+leave open; the `--reporter` debt fixed if a sound hook exists, else filed. Every other open
+debt, the merge review's two root-cause debts and its question on hosted-app's `host.arm`
+included, becomes a row of `docs/work/tracker.md`. Accepted when `debts.md` has no open line, each
+ticked one naming its commit or its tracker row, and a program the expansion graph is made to miss
+(a test seam) gives a diagnostic from lowering, not a stack overflow.
