@@ -7,6 +7,8 @@ import { expect, it } from 'vitest';
 import { postgresServer } from '../host/postgres/server.test-kit.ts';
 import { gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
+const server = await postgresServer();
+
 const program = programOf(`
 from './schema/annotations' import PrimaryKey, References, target, Unique
 from './schema/table' import Schema, tableOf
@@ -62,7 +64,7 @@ live async fn ptn() -> Result<Unit, DbError>: await _created(Schema.of([people, 
 it.each(['ntp', 'npt', 'tnp', 'tpn', 'pnt', 'ptn'])(
   'takes the tables in the order %s, no reference lost',
   async (order) => {
-    const driver = await (await postgresServer()).newDriver();
+    const driver = await server.newDriver();
     expect(await gives(runtimeOver(driver), program, order)).toMatchObject({ _type: 'Ok' });
     const connection = await driver.connect();
     const { rows } = await connection.execute(
