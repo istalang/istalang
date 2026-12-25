@@ -32,7 +32,7 @@ Rules for every fix:
 
 | Id | Issue | Then |
 |---|---|---|
-| K1 | a second keep of one value through another holder (`let grid = [row]`, `grid.push(row)`) checks clean and panics in `ista test` | 5232 is reported wherever one value is kept twice with no clone, whatever made each holder (literal, call, variable) |
+| K1 | a second keep of one value through another holder (`let grid = [row]`, `grid.push(row)`) checks clean and panics in `ista test` | 5232 is reported wherever a variable's whole value is kept twice with no clone, whatever made each holder (literal, call, variable, state); parts are K7 |
 | K2 | a temporary passed by `&` is copied into a new cell while its register still holds it (`lowering/flow/places`, `referenceOf`); seen as a map literal building a user type | the temporary moves into the cell: no copy in the IR, in a test build or any other |
 | K3 | false 5231 on reading an `Int` field of a shared struct through `->` | reading a field whose type never copies raises no copy event |
 
@@ -169,6 +169,10 @@ the paths that name it and the checkout's remote.
 | K4 | tracker B920: a value a function value read out of a handle's state (`read()`, `call(fn(): b->order)`) is missed by the copy demands; a test build panics | 5230 |
 | K5 | tracker B918: the same through a function that calls the function it was given inside a closure of its own (`tracked`, `untracked`) | 5230, without the 5180 on FormBuilder's `Form.validate` the prototype raised |
 | K6 | tracker B919: the same for a value read out of a handle held in a struct and held while code runs unseen | 5230; std and the examples get the `clone`s it asks for (about 60 in the prototype) |
+| K7 | found by P1's QA, the same on main: a *part* of a value kept twice is missed (`[s.xs, s.xs]`, `grid.push(s.xs)` after `[s.xs]`, `rows[0]` twice, a tuple's part, `grid.push(grid[0])`, `(s, s.xs)`) | 5232: a kept value is named by its variable and path, a whole and its part clash, elements at different keys stay apart |
+| K8 | found by P1's QA: the second keep made by a local function value taking the holder by `&` (`keep(&grid, row)`) is missed | 5232 |
+
+K7 and K8 are pinned as `it.fails` in `src/runtime/testing/kept-twice.test.ts`: the phase makes them plain.
 
 Same family as K1 (a program that checks clean and panics in a test build), deeper in the lifetime
 summaries; the three conformance files exist and are named in the tracker rows, the prototype is

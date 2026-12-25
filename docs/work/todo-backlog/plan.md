@@ -36,7 +36,7 @@ and the tracker.
 
 ## P1 · Copy rule
 
-K1, K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
+K1 (a variable's whole value; parts are P11's K7), K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
 are conformance cases under spec 7.2: K1 gives 5232, K3 checks clean, K2's program passes
 `ista test`; and a Definition test shows no `copy` for a temporary passed by `&`.
 
@@ -111,7 +111,7 @@ and `verify` passes.
 
 ## P11 · Copies through closures and handles
 
-K4, K5, K6, after P1 and P3. Accepted when the three `invalid-copies-*` conformance files of the
+K4-K8, after P1 and P3. Accepted when the seven `it.fails` of `kept-twice.test.ts` are plain `it`s, the three `invalid-copies-*` conformance files of the
 tracker rows report 5230, FormBuilder's `Form.validate` gets no false 5180, std and the examples
 check and pass their tests with the `clone`s the rule asks for, and `separation-messages.test.ts`
 holds.
