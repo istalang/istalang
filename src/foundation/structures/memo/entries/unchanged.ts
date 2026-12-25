@@ -58,7 +58,8 @@ export class UnchangedEntries<Note> {
           entry.log.every(
             (read) =>
               read.kind === 'notes' ||
-              (read.kind === 'input' ? this.answersAlike(read) : this.stands(read.entry)),
+              read.kind === 'newNotes' ||
+              (read.kind === 'entry' ? this.stands(read.entry) : this.answersAlike(read)),
           ) &&
           this.#holds(entry));
       entry.judgedBy = this.#number;

@@ -26,6 +26,7 @@
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { Command } from 'commander';
+import type { ProgramMain } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { realTime } from '../../runtime/clock.ts';
@@ -137,8 +138,8 @@ async function run(
     seed: freshSeed(),
     reports,
   });
-  const session = { runtime, store, reports, environment, externs: hosts.externs };
-  return start(session, definition, main.takesArguments ? [asked.given] : [], options);
+  const session = { runtime, store, reports, environment, main, externs: hosts.externs };
+  return start(session, definition, asked.given, options);
 }
 
 /** What the command line names to run: a program or a file, and the arguments given to it. */
@@ -155,6 +156,7 @@ interface Session {
   readonly store: InstanceStore;
   readonly reports: RunReports;
   readonly environment: CliEnvironment;
+  readonly main: ProgramMain;
 }
 
 /** What the run's contexts report, and whether an instance among them panicked unheard. */
@@ -182,14 +184,14 @@ function errorStreamReports(environment: CliEnvironment): RunReports {
   };
 }
 
-/** Starts `definition`'s `main` with `given`, its arguments as JSON; the exit code. */
+/** Starts `definition`'s `main` with `given`, the command line's arguments; the exit code. */
 function start(
   session: Session,
   definition: Definition,
-  given: readonly unknown[],
+  given: readonly string[],
   options: RunOptions,
 ): Promise<ExitCode> {
-  const { runtime, environment } = session;
+  const { runtime, environment, main } = session;
   const running = async () => {
     const deployed = runtime.deploy(encodeDefinition(definition));
     const name = randomUUID();
@@ -197,7 +199,10 @@ function start(
       environment.writeError(`ista: run ${name}\n`);
     }
     const { externs } = session;
-    const started = deployed.start(name, { externs, arguments: given });
+    const started = deployed.start(name, {
+      externs,
+      arguments: main.takesArguments ? [given] : [],
+    });
     return finish(session, deployed, await untilIdle(session, started));
   };
   return unlessRefused(running, (message) => {
@@ -222,18 +227,21 @@ const stuck: Advanced = {
 };
 
 /**
- * Prints how `main`'s live run ended: its logs, then its outcome, or why it didn't finish; a run
+ * Prints how `main`'s live run ended: its logs, then its outcome, if it gives a value, or why it
+ * didn't finish; a run
  * in which an instance panicked unheard fails all the same.
  */
 function finish(
-  { runtime, store, reports, environment }: Session,
+  { runtime, store, reports, environment, main }: Session,
   program: DeployedProgram,
   { state, logs }: Advanced,
 ): ExitCode {
   reports.logs(logs);
   switch (state.kind) {
     case 'finished':
-      environment.write(`${program.outcomeText(state)}\n`);
+      if (main.givesValue) {
+        environment.write(`${program.outcomeText(state)}\n`);
+      }
       return reports.failed() ? exitCodes.problems : exitCodes.clean;
     case 'panicked':
     case 'terminated':

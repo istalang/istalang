@@ -62,7 +62,8 @@ export interface InputRead extends Judged {
 export type Read<Note> =
   | { readonly kind: 'entry'; readonly entry: Entry<Note>; readonly answer: unknown }
   | InputRead
-  | { readonly kind: 'notes'; readonly notes: readonly Note[] };
+  | { readonly kind: 'notes'; readonly notes: readonly Note[] }
+  | { readonly kind: 'newNotes'; readonly notes: readonly Note[] };
 
 export interface Entry<Note> extends Judged {
   /** Its table's name: every later revision an entry stands in has a table of its own by it. */
@@ -78,6 +79,8 @@ export interface Entry<Note> extends Judged {
   readonly log: Read<Note>[];
   /** While it computes, the inputs it has read, so it logs each once. */
   inputsRead: Set<InputRead> | undefined;
+  /** While it computes, the entries whose notes it was given as new (`Entries.newNotesRead`). */
+  notesGiven: Set<Entry<Note>> | undefined;
   readonly notes: Note[];
   /** Tarjan's: the order the entry started in, and the lowest order it reached on the stack. */
   readonly order: number;

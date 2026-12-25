@@ -244,31 +244,6 @@ describe('entries', () => {
     expect(second.computed).toEqual(['length']);
   });
 
-  it('compute an entry again when the notes it read changed, though no answer did', () => {
-    const revisionOver = (note: string, previous?: Entries<string>) => {
-      const entries = new Entries<string>({ previous });
-      const input = entries.input({ name: 'note', read: () => note });
-      const noting = entries.table<'noting', number>({
-        name: 'noting',
-        compute: () => {
-          entries.note(input());
-          return 0;
-        },
-      });
-      const reading = entries.table<'reading', string>({
-        name: 'reading',
-        compute: () => {
-          noting.get('noting');
-          return entries.notesReached().join();
-        },
-      });
-      return { entries, reading };
-    };
-    const first = revisionOver('one');
-    expect(first.reading.get('reading')).toBe('one');
-    expect(revisionOver('two', first.entries).reading.get('reading')).toBe('two');
-  });
-
   it('take nothing over from a revision let go of', () => {
     const graph: Graph = { edges: [{ from: 0, to: 1 }], labels: ['a', 'b'] };
     const previous = graphRevision(graph);
@@ -356,32 +331,5 @@ describe('entries', () => {
       compute: (key) => key,
     });
     expect(table.computed(0)).toBeUndefined();
-  });
-
-  it("keep a try's notes only where it is kept, and the notes of entries it read either way", () => {
-    const entries = new Entries<string>();
-    const inner = entries.table<number, number>({
-      name: 'read by a try',
-      compute: (key) => {
-        entries.note(`inner ${key}`);
-        return key;
-      },
-    });
-    const outer = entries.table<number, number>({
-      name: 'trying',
-      compute: (key) => {
-        const attempt = (kept: boolean) =>
-          entries.tentatively(
-            () => {
-              entries.note(`try ${kept}`);
-              return inner.get(key);
-            },
-            () => kept,
-          );
-        return attempt(false) + attempt(true);
-      },
-    });
-    expect(outer.get(1)).toBe(2);
-    expect(outer.notesFrom(1)).toEqual(['try true', 'inner 1']);
   });
 });

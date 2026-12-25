@@ -25,6 +25,20 @@ describe('ista run', () => {
     expect(run).toEqual({ code: 0, out: '{"x":1,"y":"b"}\n', err: '' });
   });
 
+  it.each(['live async fn main(): ()', 'live async fn main() -> Unit: ()'])(
+    'prints nothing for a main giving no value: %s',
+    async (text) => {
+      const run = await ista(project({ 'main.ista': `${text}\n` }), 'run', 'main.ista');
+      expect(run).toEqual({ code: 0, out: '', err: '' });
+    },
+  );
+
+  it('prints null for a none', async () => {
+    const text = 'live async fn main() -> Int?: none\n';
+    const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
+    expect(run).toEqual({ code: 0, out: 'null\n', err: '' });
+  });
+
   it('prints a float JSON cannot hold as null, as JavaScript does', async () => {
     const text = programRunning(undefined, '1e308 * 10.0');
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');

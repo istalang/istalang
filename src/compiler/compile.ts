@@ -23,6 +23,8 @@ import type { Checker } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
 import type { ConstantEvaluatorOf } from './checker/surface/declared/constants/constant-evaluator.ts';
 import type { UsedCode } from './checker/surface/used-code.ts';
+import { outcomeOf } from './checker/types/type/functions/futures.ts';
+import { isPrimitive } from './checker/types/type/primitives.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import {
@@ -178,6 +180,8 @@ type Compilation = { readonly diagnostics: ProgramDiagnostics } & Compiled;
 export interface ProgramMain {
   /** Whether it takes the program's arguments, an `Array<String>`. */
   readonly takesArguments: boolean;
+  /** Whether its outcome is a value to show: any but `Unit`'s. */
+  readonly givesValue: boolean;
 }
 
 type Compiled =
@@ -290,13 +294,23 @@ function compiledUsing(
     refusedStarts({ unnamed, clashes }) ?? {
       kind: 'compiled',
       definition: optimize(definition),
-      main: programMain(main),
+      main: programMain(program, main),
     }
   );
 }
 
-function programMain(main: FunctionDeclaration | undefined): ProgramMain | undefined {
-  return main && { takesArguments: main.parameters.length > 0 };
+function programMain(
+  program: Program,
+  main: FunctionDeclaration | undefined,
+): ProgramMain | undefined {
+  if (main === undefined) {
+    return undefined;
+  }
+  const checker = checkerOf(program);
+  return {
+    takesArguments: main.parameters.length > 0,
+    givesValue: !isPrimitive(outcomeOf(checker, checker.resultOf(main)), 'Unit'),
+  };
 }
 
 /** Why a build's starts can't be listed: names naming none, then keys naming several. */
@@ -325,7 +339,7 @@ function compiledDescribed(program: Program, roots: DescribedRoots, used: UsedCo
   return {
     kind: 'compiled',
     definition,
-    main: programMain(roots.main),
+    main: programMain(program, roots.main),
     described: {
       leaves: leaves && {
         ...leaves,

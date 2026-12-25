@@ -53,6 +53,7 @@ import type { ContextRecords } from '../../contexts/body/pass-records.ts';
 import type {
   CheckerContext,
   CheckerNote,
+  CheckNote,
   NotedCheck,
   ProgramInputs,
 } from '../../contexts/context.ts';
@@ -361,6 +362,10 @@ export class ProgramChecker implements CheckerContext {
 
   checkNoted(module: ModuleId): void {
     this.#notedChecks.checkNoted(module);
+  }
+
+  runNotedCheck(note: CheckNote): void {
+    this.#notedChecks.runNoted(note);
   }
 
   overloadSetsIn(module: ModuleId): DeclaredOverloadSets {
