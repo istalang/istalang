@@ -298,7 +298,7 @@ describe("a loop's item or a captured value kept twice in one holder, written th
 
 /**
  * Second keeps the rule still misses: each checks clean and fails its write in a test build. The
- * first is tracker B929; the rest are todo-backlog P11's QA recheck, no row yet. `second` writes
+ * first is tracker B929; the rest tracker B930. `second` writes
  * the value the loop or the closure keeps.
  */
 const missed: readonly (readonly [string, KeepingPart])[] = [
