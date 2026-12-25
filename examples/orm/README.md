@@ -10,7 +10,7 @@ tags: [examples, orm, sql, durable]
 
 # orm
 
-A typed ORM written in Istalang, over SQLite, for durable workflows. `library/` is the package, linked as `/lib/orm`;
+A typed ORM written in Istalang, over SQLite and Postgres, for durable workflows. `library/` is the package, linked as `/lib/orm`;
 `shop/` is a small app using it. Every condition, table and statement is Istalang, and so are both dialects' SQL; `library/host/`
 is the only TypeScript, a driver passing text and cells.
 
@@ -76,11 +76,20 @@ has no key to try again with, so an error is an error: after `Uncertain`, it may
 ## What is kept
 
 A value reads back equal to what was given (`-0.0` as `0.0`). One a database would refuse or change is `DbError.Invalid` instead: an `Int` past 64 bits, a
-float that is no number, a text holding U+0000 or half of a surrogate pair. A float inside JSON that is whole reads back as an
+float that is no number, a text holding U+0000 or half of a surrogate pair; on Postgres a time before its calendar, 4714 BC, too. A float inside JSON that is whole reads back as an
 `Int`, as in all JSON.
 
 ## The host
 
 `databaseExterns({ main: sqliteDriver(path) })` (`library/host/`) gives the library's externs, `main` being its `extern db`; any
-other name is a database the program declares by an extern of its own. A program makes one driver per file: writers of one process
-take turns in it.
+other name is a database the program declares by an extern of its own.
+
+- **SQLite:** a program makes one driver per file: writers of one process take turns in it.
+- **Postgres:** `postgresDriver('postgres://…')`, a pool of 10 connections (`connections`), each held for one transaction, so one
+  opened inside another takes a second. A caller waits 10 s (`timeout`) for one, then gets `Unavailable`.
+- **`Constraint`'s `name`** is the database's own: for a repeated email, `users_email_key` on Postgres and `users.email` on SQLite.
+
+## Testing
+
+A test of what a database does is written once, over any driver (`*.test-kit.ts`), and runs on SQLite in the quick tier and on a
+real Postgres in `*.nightly.test.ts`, which only a night's run takes: `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.

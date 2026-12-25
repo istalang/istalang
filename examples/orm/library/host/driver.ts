@@ -27,34 +27,9 @@ export interface StatementResult {
 export interface Connection {
   /** Runs one statement, its first parameter `1`; outside a transaction it is one of its own. */
   readonly execute: (text: string, parameters: readonly Cell[]) => Promise<StatementResult>;
-  /** Starts a transaction no other can write beside, waiting for its turn. */
+  /** Starts a transaction, waiting for its turn where the database takes one writer at a time. */
   readonly begin: () => Promise<void>;
   readonly commit: () => Promise<void>;
   /** Lets the connection go, rolling back a transaction still open or waiting to begin. */
   readonly release: () => Promise<void>;
-}
-
-/** What went wrong, as far as a caller can act on it. */
-export type Failure =
-  | { readonly kind: 'constraint'; readonly constraint: ConstraintKind; readonly name: string }
-  /** The database refused the statement. */
-  | { readonly kind: 'invalid'; readonly message: string }
-  /** Another process held the database past the driver's timeout. */
-  | { readonly kind: 'busy' }
-  /** Two transactions the database couldn't put in an order; it undid this one. */
-  | { readonly kind: 'serialization' }
-  /** There is no connection, or it was lost before a commit began. */
-  | { readonly kind: 'unavailable'; readonly message: string }
-  /** The connection was lost while committing, which may have happened. */
-  | { readonly kind: 'uncertain'; readonly message: string };
-
-export type ConstraintKind = 'unique' | 'foreignKey' | 'notNull' | 'check' | 'other';
-
-export class DriverError extends Error {
-  readonly failure: Failure;
-
-  constructor(failure: Failure, options?: ErrorOptions) {
-    super('message' in failure ? failure.message : failure.kind, options);
-    this.failure = failure;
-  }
 }

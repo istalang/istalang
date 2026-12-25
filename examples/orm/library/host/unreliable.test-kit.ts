@@ -1,6 +1,7 @@
 /** A driver whose connection a test loses when it says so, over a real one. */
 
-import { type Connection, type Driver, DriverError } from './driver.ts';
+import type { Connection, Driver } from './driver.ts';
+import { DriverError, type Lost } from './failures.ts';
 
 export interface Unreliable extends Driver {
   /** How many connections to refuse from now on. */
@@ -16,12 +17,11 @@ export interface Unreliable extends Driver {
   dies: boolean;
   /** How many connections were asked for. */
   asked: number;
-  /** Hears of each connection asked for, before it is made. */
-  hears: ((asked: number) => void) | undefined;
+  /** Hears of each connection asked for, which is made once what it gives is settled. */
+  hears: ((asked: number) => unknown) | undefined;
 }
 
-const lost = (kind: 'unavailable' | 'uncertain') =>
-  new DriverError({ kind, message: 'The connection was lost.' });
+const lost = (kind: Lost) => new DriverError({ kind, message: 'The connection was lost.' });
 
 export function unreliable(driver: Driver): Unreliable {
   const over = (connection: Connection): Connection => ({
@@ -59,7 +59,7 @@ export function unreliable(driver: Driver): Unreliable {
     hears: undefined,
     connect: async () => {
       state.asked += 1;
-      state.hears?.(state.asked);
+      await state.hears?.(state.asked);
       if (state.refuse > 0) {
         state.refuse -= 1;
         throw lost('unavailable');

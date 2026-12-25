@@ -1,92 +1,41 @@
-/** The SQLite driver on real files: what it gives, how it fails, and how two writers of a process take turns. */
+/** The SQLite driver on real files: what every driver promises, how two writers of a process take turns, and its files. */
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { whenTestDone } from '../../../../../test/teardowns.ts';
 import { databasePath } from '../../library.test-kit.ts';
-import type { Connection } from '../driver.ts';
+import { failing, testDriver } from '../driver.test-kit.ts';
 import { sqliteDriver } from './driver.ts';
 
-const failing = (failure: object) => expect.objectContaining({ failure });
-
-async function connected(path = databasePath(), timeout = 20): Promise<Connection> {
-  const connection = await sqliteDriver(path, { timeout }).connect();
-  await connection.execute(
-    'create table if not exists item (id integer primary key, name text unique, size integer not null check (size > 0), of integer references item (id)) strict',
-    [],
-  );
-  return connection;
-}
-
-const insert = 'insert into item (id, name, size, of) values (?1, ?2, ?3, ?4)';
-const names = async (connection: Connection) =>
-  (await connection.execute('select name from item order by id', [])).rows.flat();
-
-describe('a statement', () => {
-  it('gives its rows, every integer exact, and how many it changed', async () => {
-    const connection = await connected();
-    expect(
-      await connection.execute(`${insert}, (?5, ?6, ?3, ?4)`, [
-        1n,
-        'a',
-        2n ** 63n - 1n,
-        null,
-        2n,
-        null,
-      ]),
-    ).toEqual({ rows: [], changed: 2 });
-    expect(await connection.execute('update item set of = 1 returning id, size, name', [])).toEqual(
-      {
-        rows: [
-          [1n, 2n ** 63n - 1n, 'a'],
-          [2n, 2n ** 63n - 1n, null],
-        ],
-        changed: 2,
-      },
-    );
-    expect(await connection.execute('select 1.5, 3.0', [])).toEqual({
-      rows: [[1.5, 3]],
-      changed: 1,
+testDriver({
+  name: 'SQLite',
+  database: () => {
+    const path = databasePath();
+    return Promise.resolve(() => {
+      const driver = sqliteDriver(path);
+      whenTestDone(() => driver.close());
+      return driver;
     });
-  });
+  },
+  int: 'integer',
+  mark: (position) => `?${position}`,
+  constraints: {
+    key: 'item.id',
+    unique: 'item.name',
+    notNull: 'item.size',
+    check: 'size > 0',
+    foreignKey: '',
+  },
+});
 
-  it.each([
-    { constraint: 'unique', name: 'item.id', row: [1n, 'b', 1n, null] },
-    { constraint: 'unique', name: 'item.name', row: [2n, 'a', 1n, null] },
-    { constraint: 'notNull', name: 'item.size', row: [2n, 'b', null, null] },
-    { constraint: 'check', name: 'size > 0', row: [2n, 'b', 0n, null] },
-    { constraint: 'foreignKey', name: '', row: [2n, 'b', 1n, 9n] },
-  ])('names the $constraint constraint it breaks', async ({ constraint, name, row }) => {
-    const connection = await connected();
-    await connection.execute(insert, [1n, 'a', 1n, null]);
-    await expect(connection.execute(insert, row)).rejects.toEqual(
-      failing({ kind: 'constraint', constraint, name }),
-    );
-  });
-
-  it('it cannot read is invalid', async () => {
-    const connection = await connected();
-    await expect(connection.execute('selec 1', [])).rejects.toEqual(
-      failing({ kind: 'invalid', message: expect.stringContaining('syntax error') }),
-    );
-  });
+it('gives a float as a number, a whole one too', async () => {
+  const connection = await sqliteDriver(databasePath()).connect();
+  expect((await connection.execute('select 1.5, 3.0', [])).rows).toEqual([[1.5, 3]]);
 });
 
 describe('a transaction', () => {
-  it('keeps nothing unless committed, by whatever end', async () => {
-    const path = databasePath();
-    const [dropped, kept] = [await connected(path), await connected(path)];
-    await dropped.begin();
-    await dropped.execute(insert, [2n, 'b', 1n, null]);
-    await dropped.release();
-    await kept.begin();
-    await kept.execute(insert, [3n, 'c', 1n, null]);
-    await kept.commit();
-    expect(await names(kept)).toEqual(['c']);
-  });
-
   it('waits for its turn in its process, and for another process only so long', async () => {
     const path = databasePath();
-    await connected(path);
     const driver = sqliteDriver(path, { timeout: 20 });
     const [first, second, gone, last] = await Promise.all(
       Array.from({ length: 4 }, () => driver.connect()),
@@ -109,17 +58,6 @@ describe('a transaction', () => {
     await first?.commit();
     await Promise.all(waiting);
     expect(order).toEqual(['0 began', '1 was let go of', '2 began']);
-  });
-
-  it('is rolled back as its driver closes', async () => {
-    const path = databasePath();
-    await connected(path);
-    const driver = sqliteDriver(path);
-    const connection = await driver.connect();
-    await connection.begin();
-    await connection.execute(insert, [1n, 'a', 1n, null]);
-    await driver.close();
-    expect(await names(await connected(path))).toEqual([]);
   });
 });
 

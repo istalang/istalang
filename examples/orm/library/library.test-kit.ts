@@ -19,8 +19,14 @@ import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../src/foundation/text/line-map.ts';
 import { loadProjectAfter } from '../../../src/project/project.ts';
 import type { StartOptions } from '../../../src/runtime/instance-state.ts';
-import { startToEnd, type TestRuntime } from '../../../src/runtime/runtime.test-kit.ts';
+import {
+  startToEnd,
+  type TestRuntime,
+  testRuntime,
+} from '../../../src/runtime/runtime.test-kit.ts';
 import { whenTestDone } from '../../../test/teardowns.ts';
+import { databaseExterns } from './host/database.ts';
+import type { Driver } from './host/driver.ts';
 
 /** The module a test's program is: its functions are `/pkg/program`'s, its imports the library's. */
 const program = projectModuleId('program');
@@ -68,6 +74,12 @@ function startsIn(text: string): readonly string[] {
     ({ groups }) => groups?.name ?? [],
   );
 }
+
+/** A runtime whose programs' `db` is the database of `driver`. */
+export const runtimeOver = (
+  driver: Driver,
+  options: Omit<Parameters<typeof testRuntime>[0], 'externs'> = {},
+): TestRuntime => testRuntime({ ...options, externs: databaseExterns({ main: driver }) });
 
 /** What the live function `name` of the test's program gives, read from JSON; throws unless it ends so. */
 export async function gives(

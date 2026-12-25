@@ -13,15 +13,8 @@
  */
 
 import { DatabaseSync, type StatementResultingChanges } from 'node:sqlite';
-import {
-  type Cell,
-  type Connection,
-  type ConstraintKind,
-  type Driver,
-  DriverError,
-  type Failure,
-  type StatementResult,
-} from '../driver.ts';
+import type { Cell, Connection, Driver, StatementResult } from '../driver.ts';
+import { attempted, type ConstraintKind, letGoOf, type Refusal } from '../failures.ts';
 
 export interface SqliteOptions {
   /** How long a write waits for one of another process, in milliseconds. */
@@ -44,7 +37,7 @@ export function sqliteDriver(
   return {
     dialect: 'SQLite',
     connect: () =>
-      attempted('unavailable', () => {
+      attempted('unavailable', refusalOf, () => {
         const database = new DatabaseSync(path, { timeout, enableForeignKeyConstraints: true });
         database.exec('pragma journal_mode = wal');
         const connection = connectionOver(database, turns, () => open.delete(connection));
@@ -90,16 +83,13 @@ function connectionOver(database: DatabaseSync, turns: Turns, released: () => vo
   };
   return {
     execute: (text, parameters) =>
-      attempted('unavailable', () => executed(database, text, parameters)),
+      attempted('unavailable', refusalOf, () => executed(database, text, parameters)),
     begin: async () => {
       const end = await turns.next();
       try {
-        await attempted('unavailable', () => {
+        await attempted('unavailable', refusalOf, () => {
           if (!database.isOpen) {
-            throw new DriverError({
-              kind: 'unavailable',
-              message: 'The connection was let go of.',
-            });
+            throw letGoOf();
           }
           database.exec('begin immediate');
         });
@@ -110,11 +100,11 @@ function connectionOver(database: DatabaseSync, turns: Turns, released: () => vo
       endTurn = end;
     },
     commit: async () => {
-      await attempted('uncertain', () => database.exec('commit'));
+      await attempted('uncertain', refusalOf, () => database.exec('commit'));
       ended();
     },
     release: () =>
-      attempted('unavailable', () => {
+      attempted('unavailable', refusalOf, () => {
         if (!database.isOpen) {
           return;
         }
@@ -146,22 +136,6 @@ function executed(
   return { rows, changed: rows.length };
 }
 
-/** What `work` gives; what SQLite throws as a `DriverError`, a file it can't use being `lost`. */
-async function attempted<Result>(
-  lost: 'unavailable' | 'uncertain',
-  work: () => Result,
-): Promise<Result> {
-  try {
-    // Awaited, so a throw rejects the caller's promise like every other driver's failures.
-    return await Promise.resolve(work());
-  } catch (error) {
-    if (isSqliteError(error)) {
-      throw new DriverError(failureOf(error, lost), { cause: error });
-    }
-    throw error;
-  }
-}
-
 interface SqliteError extends Error {
   /** SQLite's extended result code, whose low byte is the primary one. */
   readonly errcode: number;
@@ -175,9 +149,7 @@ const extendedCodes = 256;
 
 /**
  * What a primary result code comes to. Any other says that the file, not the statement, is the
- * trouble (it is read-only, full, locked away or damaged), and is taken as a connection lost: a
- * write that may have happened is then tried again, where calling it refused would have its caller
- * write again.
+ * trouble: it is read-only, full, locked away or damaged.
  */
 const kindOfCode: Readonly<Record<number, 'constraint' | 'busy' | 'invalid'>> = {
   1: 'invalid', // SQL it can't read, or naming what isn't there
@@ -199,20 +171,16 @@ const constraintOfCode: Readonly<Record<number, ConstraintKind>> = {
   2579: 'unique', // the row id
 };
 
-function failureOf({ errcode, message }: SqliteError, lost: 'unavailable' | 'uncertain'): Failure {
-  switch (kindOfCode[errcode % extendedCodes]) {
-    case 'constraint':
-      return {
-        kind: 'constraint',
-        constraint: constraintOfCode[errcode] ?? 'other',
-        // `UNIQUE constraint failed: users.mail`; a foreign key's names nothing.
-        name: message.split(': ').slice(1).join(': '),
-      };
-    case 'busy':
-      return { kind: 'busy' };
-    case 'invalid':
-      return { kind: 'invalid', message };
-    default:
-      return { kind: lost, message };
+function refusalOf(error: unknown): Refusal | undefined {
+  if (!isSqliteError(error)) {
+    return;
   }
+  const { errcode, message } = error;
+  return {
+    kind: kindOfCode[errcode % extendedCodes],
+    message,
+    constraint: constraintOfCode[errcode],
+    // `UNIQUE constraint failed: users.mail`; a foreign key's names nothing.
+    name: message.split(': ').slice(1).join(': '),
+  };
 }
