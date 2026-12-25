@@ -1,0 +1,86 @@
+# Joins: each a source of rows of its own, which the statement reading it takes in whole (sources.ista), so a join adds no
+# query and reads as a table does.
+
+from '../expressions/aggregates' import uncomputed
+from '../expressions/expr' import conditionOf, Expr
+from '../sql/fragments' import highest, sqlText
+from './chosen' import Chosen, chosenIn, Selected, Shape
+from './query' import query
+from './sources' import byField, numbered, Origin, origin, placed, Row, rowOf, Source
+
+fn join<L: {}, R: {}, P: { [_]: Selected }>(
+  left: any(Source<L> & Inert)
+  right: any(Source<R> & Inert)
+  esc on: inert fn(Row<L>, Row<R>) -> Expr<Bool> | Bool
+  esc columns: inert fn(Row<L>, Row<R>) -> P
+) -> Origin<Shape<P>>:
+  """
+  The pairs of rows for which `on` holds, `columns` naming what each has:
+  `join(users, teams, on: expr fn(u, t): u.teamId == t.id, columns: expr fn(u, t): struct{who: u.name, team: t.name})`.
+  """
+  _joined(
+    " join "
+    left.origin()
+    right.origin()
+    fn(l, r): conditionOf(on(rowOf(l), rowOf(r)))
+    fn(l, r): chosenIn(columns(rowOf(l), rowOf(r)))
+  )
+
+# A row of the side of a `leftJoin` that may have none.
+type Unmatched<R: {}> = { [F in keyof(R)]: R[F]? }
+
+fn leftJoin<L: {}, R: {}, P: { [_]: Selected }>(
+  left: any(Source<L> & Inert)
+  right: any(Source<R> & Inert)
+  esc on: inert fn(Row<L>, Row<R>) -> Expr<Bool> | Bool
+  esc columns: inert fn(Row<L>, Row<Unmatched<R>>) -> P
+) -> Origin<Shape<P>>:
+  """Every row of `left`, with each of `right` for which `on` holds, or with none: the columns of `right` are optional."""
+  const matched = right.origin()
+  _joined(
+    " left join "
+    left.origin()
+    # What a join computes would be there without a match, so it is made a column of a query, which isn't.
+    if matched.count == 1: matched
+    else: query(from: matched).origin()
+    fn(l, r): conditionOf(on(rowOf(l), rowOf(r)))
+    fn(l, r): chosenIn(
+      columns(
+        rowOf(l)
+        rowOf<Unmatched<R>>(
+          byField(
+            r.values().map(
+              fn each: Chosen{...each, optional: true}
+            )
+          )
+        )
+      )
+    )
+  )
+
+type _Columns = Map<String, Chosen>
+
+fn _joined<L: {}, R: {}, J: {}>(
+  kind: String
+  esc left: Origin<L>
+  esc right: Origin<R>
+  esc on: inert fn(_Columns, _Columns) -> Expr<Bool>
+  esc columns: inert fn(_Columns, _Columns) -> Array<Chosen>
+) -> Origin<J>:
+  numbered fn level: {
+    const l = left.placed(level)
+    const r = right.placed(level, left.count)
+    const condition = uncomputed(on(l.columns, r.columns).sql)
+    const chosen = columns(l.columns, r.columns).map(
+      fn each: Chosen{...each, sql: uncomputed(each.sql)}
+    )
+    const joined = if r.count == 1: r.sql
+    else: sqlText("(") + r.sql + sqlText(")")
+    const sql = l.sql + sqlText(kind) + joined + sqlText(" on ") + condition
+    Origin{
+      sql
+      columns: byField(chosen)
+      level: highest([sql, ...chosen.map { it.sql }])
+      count: l.count + r.count
+    }
+  }

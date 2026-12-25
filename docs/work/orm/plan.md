@@ -111,7 +111,7 @@ in a file of its own, `running/forget-done.ista`. Flattening a join, never proto
     `delete` without `where`;
   - `set` writes in an `if`, and `it.visits += 1` twice adds 2;
   - checking a module of 60 tables of 15 columns with a query each takes under five times a one-line module (the
-    prototype: 4.2 s to 1.1 s).
+    prototype: 4.2 s to 1.1 s), the constants' own running apart (decisions.md).
 
 ## P4a · Postgres
 

@@ -3,14 +3,14 @@
 """Declares tables: `tableOf<User>()` reads a struct's fields and annotations, and `Schema.of` holds the tables together."""
 
 from '/std/json' import Decodable, Encodable, JsonName, JsonSkip
-from './columns' import columnOf, defaultOf
+from './columns' import columnOf, defaultOf, Field, isOne, storedOf
 from './kept' import unsendable
 from './references' import unheld
 from './shapes' import columnNamed, IndexInfo, Reference, TableColumn, TableShape
 from './soundness' import clashing, repeated, unsound
 from './annotations' import (
-  columnName, Index, Indexes, PrimaryKey, References, tableName
-  Target, Unique
+  Column, columnNameOf, DefaultValue, Index, Indexes, PrimaryKey
+  References, tableName, Target, Unique
 )
 
 struct TableInfo:
@@ -34,21 +34,35 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
   The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>().generated("id")`. Kept in a
   constant, a struct that makes no table is a compile error there.
   """
-  const name = tableName<R>()
-  const columns = [for K in keyof(R): _column<R, K>(name)]
+  const fields = [
+    for K in keyof(R): Field{
+      name: K
+      columnName: columnNameOf(annotation<Column, R, K>(), K)
+      stored: storedOf<R[K]>()
+      isKey: annotation<PrimaryKey, R, K>() != none
+      isUnique: annotation<Unique, R, K>() != none
+      isRenamed: annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none
+      default: annotation<DefaultValue, R, K>()?.value
+      takes: isOne<R[K]>
+      to: annotation<References, R, K>()?.to
+    }
+  ]
+  TableOf{
+    info: _tableNamed(tableName<R>(), fields, annotation<Indexes, R>()?.indexes ?? [])
+  }
+
+fn _tableNamed(name: String, fields: Array<Field>, over: Array<Index>) -> TableInfo:
+  const columns = fields.map(fn field: _columnOf(name, field))
   let columnOf: Map<String, String> = [:]
   let primaryKey: Array<String> = []
   let indexes: Array<IndexInfo> = []
-  for K in keyof(R):
-    columnOf[K] = columnName<R, K>()
-    if annotation<PrimaryKey, R, K>() != none:
-      primaryKey.push(columnOf[K])
-    if annotation<Unique, R, K>() != none:
-      indexes.push(
-        IndexInfo{columns: [columnOf[K]], unique: true}
-      )
-  for index in annotation<Indexes, R>()?.indexes ?? []:
-    indexes.push(_indexed(name, index, columnOf))
+  for i in 0..fields.length():
+    const column = columns[i].column.name
+    columnOf[fields[i].name] = column
+    if fields[i].isKey: primaryKey.push(column)
+    if fields[i].isUnique:
+      indexes.push(IndexInfo{columns: [column], unique: true})
+  for index in over: indexes.push(_indexed(name, index, columnOf))
   _made(TableShape{name, columns, primaryKey, indexes}, columnOf)
 
 fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> TableOf<R, G>:
@@ -64,11 +78,11 @@ fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> Table
       generated: each.column.name in names
     }
   )
-  _made(TableShape{...shape, columns}, columnOf)
+  TableOf{info: _made(TableShape{...shape, columns}, columnOf)}
 
-fn _made<R: {}, G: keyof(R)>(shape: TableShape, columnOf: Map<String, String>) -> TableOf<R, G>:
+fn _made(shape: TableShape, columnOf: Map<String, String>) -> TableInfo:
   if unsound(shape) is String as why: _refuse(shape.name, why)
-  TableOf{info: TableInfo{shape, columnOf}}
+  TableInfo{shape, columnOf}
 
 trait AnyTable:
   """A table, whatever its rows."""
@@ -125,22 +139,21 @@ fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Arra
       `${spelled}, which the database fills, so no first row could go in; make it optional`
     )
 
-fn _column<R: { [_]: Encodable & Decodable }, K in keyof(R)>(table: String) -> TableColumn:
+fn _columnOf(table: String, field: Field) -> TableColumn:
   # Rows are read and written by field name, so a field JSON names otherwise, or leaves out, has no column.
-  if annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none:
+  if field.isRenamed:
     _refuse(
       table
-      `the field '${K}' has @JsonName or @JsonSkip, which a row's can't; @Column names its column`
+      `the field '${field.name}' has @JsonName or @JsonSkip, which a row's can't; @Column names its column`
     )
-  const default = match defaultOf<R, K>():
+  const default = match defaultOf(field):
     case Ok(value): value
     case Err(why):
-      _refuse(table, `the @DefaultValue of '${K}' isn't one of its values: ${why}`)
-  const column = columnOf<R, K>()
+      _refuse(table, `the @DefaultValue of '${field.name}' isn't one of its values: ${why}`)
+  const column = columnOf(field)
   if unsendable(default, column.type) is String as why:
-    _refuse(table, `the @DefaultValue of '${K}' can't be stored: ${why}`)
-  const to = annotation<References, R, K>()?.to
-  const references = match to:
+    _refuse(table, `the @DefaultValue of '${field.name}' can't be stored: ${why}`)
+  const references = match field.to:
     case None: none
     case known:
       const Target{table, column} = known()

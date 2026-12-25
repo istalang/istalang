@@ -4,6 +4,9 @@
 from '/std/json' import Json
 from '../schema/shapes' import ColumnType
 
+# A field of a nested row, and what gives it, a value of `type`.
+struct Member { field: String, of: Array<Part>, type: ColumnType }
+
 enum Part:
   Text(text: String)
   # A value, as its field's JSON, and the type of the column it meets.
@@ -12,6 +15,14 @@ enum Part:
   Alias(level: Int, index: Int)
   # What `of` computes, a value of `type`, chosen as a result: a dialect may have to say it otherwise for it to cross.
   Chosen(of: Array<Part>, type: ColumnType)
+  # `of` said to be a value of `type`, where a database would make another of it.
+  Cast(of: Array<Part>, type: ColumnType)
+  # A row as one value: each field's name, what gives it and its column's type.
+  Row(fields: Array<Member>)
+  # Every value `of` gives, as one.
+  Rows(of: Array<Part>)
+  # Nothing to read: an aggregate stands here, which only a grouped query computes.
+  Aggregate
   # What the database itself would fill a generated column of `type` with.
   Generated(type: ColumnType)
   # Nothing to read: an ordering or arithmetic over values of `type` stands here, which a dialect may not have for it.
@@ -22,6 +33,8 @@ enum Part:
   NoLimit
   # What no dialect can say, found as the statement was built, where nothing can fail yet.
   Refused(message: String)
+
+const misplacedAggregate = "An aggregate stands only in the columns, `having` and order of a query with `groupBy`."
 
 struct Sql:
   """A piece of SQL. `level` is the highest level an alias in it is declared at, 0 where it declares none."""
@@ -50,6 +63,27 @@ fn refused(message: String) -> Sql:
 fn aliased(level: Int, index: Int) -> Sql:
   """The name of a statement's source where the statement declares it."""
   Sql{parts: [Part.Alias(level, index)], level}
+
+fn replacing(self: Sql, esc replaced: inert fn(Part) -> Array<Part>) -> Sql:
+  """`self` with each part that holds no other as `replaced` gives it."""
+  Sql{...self, parts: _replacing(self.parts, replaced)}
+
+fn _replacing(parts: Array<Part>, esc replaced: inert fn(Part) -> Array<Part>) -> Array<Part>:
+  const inside = fn(of: Array<Part>): _replacing(of, replaced)
+  parts.flatMap(
+    fn part: match part:
+      case Chosen(of, type): [Part.Chosen(inside(of), type)]
+      case Cast(of, type): [Part.Cast(inside(of), type)]
+      case Rows(of): [Part.Rows(inside(of))]
+      case Row(fields): [
+        Part.Row(
+          fields.map(
+            fn each: Member{...each, of: inside(each.of)}
+          )
+        )
+      ]
+      case _: replaced(part)
+  )
 
 fn op_add(left: Sql, right: Sql) -> Sql:
   Sql{

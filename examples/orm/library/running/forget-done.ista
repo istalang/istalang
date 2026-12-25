@@ -1,0 +1,15 @@
+# The keys of the writes that happened (once.ista) are kept until a program says otherwise.
+
+from '/std/time' import Time
+from '../expressions/expr' import expr
+from '../sql/errors' import DbError
+from '../statements/update' import delete
+from './database' import Database, run
+from './done' import done
+
+ista async fn forgetDone(self: Database, before: Time) -> Result<Int, DbError>:
+  """
+  Deletes the keys and results of the writes done before `before`; how many. One whose job may still run must be kept, for
+  the job would do it again: leave as long as an instance may stay unfinished.
+  """
+  await self.run(delete(from: done, where: expr { it.at < before }))

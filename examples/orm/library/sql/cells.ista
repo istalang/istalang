@@ -14,6 +14,12 @@ enum ResultType:
 
 struct ResultColumn { name: String, type: ResultType }
 
+fn get held(self: ResultType) -> ColumnType:
+  """What a database keeps it as."""
+  match self:
+    case Value(type): type
+    case _: ColumnType.Json
+
 fn rowOf(
   columns: Array<ResultColumn>
   cells: Array<Json>

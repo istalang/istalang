@@ -1,0 +1,102 @@
+# What a query computes of a group of rows. A group's row gives each column as an `Each`, a value a row, which nothing takes
+# but an aggregate, so a column neither grouped nor aggregated doesn't compile.
+#
+# - An aggregate leaves `none` out, so what it gives is `none` only where the column may be: a group has a row
+#   (statements/query.ista keeps no empty one).
+# - Where one stands is known only once the query is built, so its SQL is marked: a grouped query takes the mark off what
+#   it computes of its groups, any other refuses it, and so does rendering for what no query took.
+"""Aggregates over the rows of a group: `count()`, `sum(each.total)`, `greatest(each.at)`."""
+
+from '/std/decimal' import Decimal
+from '/std/time' import Time
+from '../schema/shapes' import ColumnType
+from '../sql/cells' import held, ResultType
+from '../sql/fragments' import misplacedAggregate, Part, refused, replacing, Sql, sqlText
+from './expr' import Expr, value, weighed
+
+@MustUse{
+  "A column of a group's rows is no value of the group: give it to an aggregate, or group by it."
+}
+struct Each<T>:
+  """A column of every row of a group: `sum(each.total)` takes one."""
+  _of: Expr<T>
+
+fn eachOf<T>(of: Expr<T>) -> Each<T>: Each{_of: of}
+
+fn piece<T>(self: Each<T>) -> Sql:
+  """The column in SQL written by hand (raw.ista), for an aggregate this doesn't have."""
+  self._of.value()
+
+fn count() -> Expr<Int>:
+  """How many rows the group has."""
+  Expr{
+    sql: _marked(sqlText("count(*)"))
+    type: ResultType.Value(ColumnType.Integer)
+  }
+
+fn count<T>(each: Each<T>) -> Expr<Int>:
+  """How many rows of the group have a value there, which isn't `none`."""
+  Expr{
+    sql: _marked(_over("count", each))
+    type: ResultType.Value(ColumnType.Integer)
+  }
+
+fn greatest<T: Int | Float | Decimal | String | Time | None>(each: Each<T>) -> Expr<T>:
+  """The largest value of the group."""
+  _chosenBy("max", each)
+
+fn least<T: Int | Float | Decimal | String | Time | None>(each: Each<T>) -> Expr<T>:
+  """The smallest value of the group."""
+  _chosenBy("min", each)
+
+fn _chosenBy<T>(function: String, each: Each<T>) -> Expr<T>:
+  const of = each._of
+  Expr{
+    ...of
+    sql: _marked(weighed(of.type.held) + _over(function, each))
+  }
+
+fn sum<T: Int | Float | Decimal | None>(each: Each<T>) -> Expr<T>:
+  """The sum of the group's values."""
+  const of = each._of
+  Expr{...of, sql: _summed("sum", each, of.type.held)}
+
+type _Averaged<T> = match T:
+  case None: None
+  case _: Float
+
+fn average<T: Int | Float | Decimal | None>(each: Each<T>) -> Expr<_Averaged<T>>:
+  """The mean of the group's values, those `none` left out."""
+  Expr{
+    sql: _summed("avg", each, ColumnType.Real)
+    type: ResultType.Value(ColumnType.Real)
+    nulls: each._of.nulls
+  }
+
+# Postgres sums whole numbers as a decimal, and averages them as one, so either is said to be what it is here.
+fn _summed<T>(function: String, each: Each<T>, type: ColumnType) -> Sql:
+  _marked(
+    weighed(each._of.type.held) +
+      Sql{parts: [Part.Cast(_over(function, each).parts, type)]}
+  )
+
+fn _over<T>(function: String, each: Each<T>) -> Sql:
+  sqlText(`${function}(`) + each._of.value() + sqlText(")")
+
+fn _marked(sql: Sql) -> Sql: Sql{parts: [Part.Aggregate]} + sql
+
+fn computed(sql: Sql) -> Sql:
+  """`sql` of a grouped query, whose aggregates are its own."""
+  sql.replacing(
+    fn part: match part:
+      case Aggregate: []
+      case _: [part]
+  )
+
+fn uncomputed(sql: Sql) -> Sql:
+  """`sql` that no group computes: an aggregate in it is refused."""
+  sql.replacing(
+    fn part: match part:
+      case Aggregate: refused(misplacedAggregate).parts
+      case _: [part]
+  )

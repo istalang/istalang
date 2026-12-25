@@ -4,7 +4,7 @@
 
 from '/std/json' import Decodable
 from '../running/connections' import Connection, Performed
-from '../schema/columns' import columnOf
+from '../schema/columns' import storedOf
 from '../sql/cells' import ResultColumn, ResultType
 from '../sql/dialects' import Dialect, formsOf
 from '../sql/errors' import DbError
@@ -150,7 +150,7 @@ live async fn _read<R: Decodable & { [_]: Decodable }>(
   const columns = [
     for K in keyof(R): ResultColumn{
       name: K
-      type: ResultType.Value(columnOf<R, K>().type)
+      type: ResultType.Value(storedOf<R[K]>().type)
     }
   ]
   const Performed{rows} = (await on.perform<R>(sqlText(sql), columns))?

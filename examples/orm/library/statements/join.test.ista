@@ -1,0 +1,183 @@
+from '/std/testing' import assertEq, Suite, Test, test
+from '../expressions/aggregates' import count
+from '../expressions/expr' import expr
+from '../sql/said.test' import said, saidBoth
+from './join' import join, leftJoin
+from './query' import asked, exists, Query, query
+from './tables.test' import orders, users
+
+@Suite{"a join's SQL"}
+fn joinSuite() -> Array<Test>: [
+  test("reads as a table does, and adds no query", flat)
+  test("a table joined to itself", toItself)
+  test("one constant join on both sides", twice)
+  test("a left join: its right side optional, a query where it is a join", left)
+  test("a join of joins in a query reading the row outside", correlated)
+  test("a query in what a join computes and is on, whatever reads it", inside)
+  test("an aggregate in one is refused", misplaced)
+]
+
+const paid = join(
+  users
+  orders
+  on: expr fn(u, o): u.id == o.userId
+  columns: expr fn(u, o): struct{
+    who: u.email
+    user: u.id
+    total: o.total
+    large: o.total > 5
+  }
+)
+
+const _paidFrom = `"user" as t1_0 join "order" as t1_1 on (t1_0."id" = t1_1."user_id")`
+
+fn _says<R>(query: Query<R>, sqlite: String, postgres: String, parameters: Array<Int> = []):
+  saidBoth(query.asked(), sqlite, postgres, parameters)
+
+fn flat():
+  _says(
+    query(pick: ["who", "large"], from: paid, where: expr { it.large and it.total < 9 })
+    `select t1_0."mail", (t1_1."total" > ?1) from ${_paidFrom} where ((t1_1."total" > ?2) and (t1_1."total" < ?3))`
+    `select t1_0."mail", (t1_1."total" > $1::bigint) from ${_paidFrom} where ((t1_1."total" > $2::bigint) and (t1_1."total" < $3::bigint))`
+    [5, 5, 9]
+  )
+
+fn toItself():
+  const text = `select t1_0."mail", t1_1."mail" from "user" as t1_0 join "user" as t1_1 on ((t1_0."team_id" = t1_1."team_id") and (t1_0."id" < t1_1."id"))`
+  _says(
+    query(
+      from: join(
+        users
+        users
+        on: expr fn(a, b): a.teamId == b.teamId and a.id < b.id
+        columns: expr fn(a, b): struct{a: a.email, b: b.email}
+      )
+    )
+    text
+    text
+  )
+
+fn twice():
+  const text = `select t1_3."total", t1_0."mail" from "user" as t1_0 join "order" as t1_1 on (t1_0."id" = t1_1."user_id") join ("user" as t1_2 join "order" as t1_3 on (t1_2."id" = t1_3."user_id")) on (t1_0."id" = t1_2."id")`
+  _says(
+    query(
+      from: join(
+        paid
+        paid
+        on: expr fn(a, b): a.user == b.user
+        columns: expr fn(a, b): struct{who: a.who, other: b.total}
+      )
+    )
+    text
+    text
+  )
+
+fn left():
+  const chosen = `select t1_0."mail", t1_1."total"`
+  const text = `from "user" as t1_0 left join "order" as t1_1 on (t1_0."id" = t1_1."user_id")`
+  _says(
+    query(
+      from: leftJoin(
+        users
+        orders
+        on: expr fn(u, o): u.id == o.userId
+        columns: expr fn(u, o): struct{
+          email: u.email
+          total: o.total
+        }
+      )
+      where: expr { it.total == none }
+    )
+    `${chosen} ${text} where (t1_1."total" is null)`
+    `${chosen} ${text} where (t1_1."total" is null)`
+  )
+  const wrapped = fn(
+    mark: String
+  ): `select t2_0."mail", t2_1."large" from "user" as t2_0 left join (select (t1_1."total" > ${mark}) as "large", t1_1."total" as "total", t1_0."id" as "user", t1_0."mail" as "who" from ${_paidFrom}) as t2_1 on (t2_0."id" = t2_1."user")`
+  _says(
+    query(
+      from: leftJoin(
+        users
+        paid
+        on: expr fn(u, p): u.id == p.user
+        columns: expr fn(u, p): struct{
+          email: u.email
+          large: p.large
+        }
+      )
+    )
+    wrapped("?1")
+    wrapped("$1::bigint")
+    [5]
+  )
+
+fn correlated():
+  # Users with an order as large as another user's of their team.
+  const inner = `"user" as t1_0 join ("user" as t1_1 join "order" as t1_2 on (t1_1."id" = t1_2."user_id")) on (t1_0."id" = t1_1."id")`
+  const text = `select t2_0."id" from "user" as t2_0 where exists (select t1_0."id" as "id" from ${inner} where ((t1_0."team_id" = t2_0."team_id") and (t1_2."total" = t2_0."visits")))`
+  _says(
+    query(
+      pick: ["id"]
+      from: users
+      where: expr fn outside: exists(
+        query(
+          pick: ["id"]
+          from: join(
+            users
+            paid
+            on: expr fn(u, p): u.id == p.user
+            columns: expr fn(u, p): struct{
+              id: u.id
+              team: u.teamId
+              total: p.total
+            }
+          )
+          where: expr { it.team == outside.teamId and it.total == outside.visits }
+        )
+      )
+    )
+    text
+    text
+  )
+
+fn inside():
+  const some = join(
+    users
+    orders
+    on: expr fn(u, o): u.id ==
+      o.userId and
+      exists(query(pick: ["id"], from: users, where: expr { it.id == o.id }))
+    columns: expr fn(u, o): struct{
+      id: u.id
+      busy: exists(query(pick: ["id"], from: orders, where: expr { it.userId == u.id }))
+    }
+  )
+  const known = fn(
+    table: String
+    on: String
+  ): `exists (select t1_0."id" as "id" from "${table}" as t1_0 where (${on}))`
+  const text = `select ${known("order", `t1_0."user_id" = t2_1."id"`)}, t2_1."id" from "user" as t2_0 join ("user" as t2_1 join "order" as t2_2 on ((t2_1."id" = t2_2."user_id") and ${known("user", `t1_0."id" = t2_2."id"`)})) on (t2_0."id" = t2_1."id")`
+  _says(
+    query(
+      from: join(
+        users
+        some
+        on: expr fn(u, s): u.id == s.id
+        columns: expr fn(u, s): struct{busy: s.busy, id: s.id}
+      )
+    )
+    text
+    text
+  )
+
+fn misplaced():
+  const counted = join(
+    users
+    orders
+    on: expr fn(u, o): count() > 3
+    columns: expr fn(u, o): struct{id: u.id}
+  )
+  assertEq(
+    said(query(from: counted).asked()).text
+    "An aggregate stands only in the columns, `having` and order of a query with `groupBy`."
+  )
