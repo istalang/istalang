@@ -14,7 +14,7 @@ export interface MemberImport {
 }
 
 /** What a report of a missing member adds where an import would give it: what to write. */
-function importAdvice({ kind, module, name }: MemberImport): string {
+export function importAdvice({ kind, module, name }: MemberImport): string {
   const found =
     kind === 'function'
       ? `'${module}' exports one taking it`

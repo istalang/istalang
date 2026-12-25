@@ -67,11 +67,14 @@ export interface Search {
 }
 
 /**
- * The type parameters of requirements a search is choosing witnesses of, what each requirement's
- * trait is mapped by, and the key telling this mapping's goals from another's.
+ * The type parameters of the requirements a search is choosing witnesses of, each with what its
+ * requirement's trait is mapped by and the key telling that mapping's goals from another's;
+ * `apart` for one two mappings met in (own-parameters.ts).
  */
-export interface OwnParameters {
-  readonly parameters: readonly TypeBinder[];
+export type OwnParameters = ReadonlyMap<TypeBinder, MappedBounds | 'apart'>;
+
+/** What a requirement's trait is mapped by, for its own parameters' bounds, and that as a key. */
+export interface MappedBounds {
   readonly mapping: Substitution;
   readonly key: string;
 }

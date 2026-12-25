@@ -104,6 +104,7 @@ describe('the messages', () => {
     const tools = [
       "from './bags' import Bag",
       'fn weigh(self: Bag) -> Int: self.items.length',
+      'fn get weight(self: Bag) -> Int: self.items.length',
       'fn empty() -> Bag: Bag{items: []}',
     ].join('\n');
 
@@ -112,6 +113,14 @@ describe('the messages', () => {
       const others = { 'bags.ista': bags, 'tools.ista': tools };
       expect(messagesOf(main, others)).toEqual([
         "Bag has no field or method 'weigh'; '/pkg/tools' exports one taking it: from '/pkg/tools' import weigh.",
+      ]);
+    });
+
+    it('name the module exporting a getter of that name for a read', () => {
+      const main = "from './tools' import empty\nfn total() -> Int: empty().weight";
+      const others = { 'bags.ista': bags, 'tools.ista': tools };
+      expect(messagesOf(main, others)).toEqual([
+        "Bag has no field 'weight'; '/pkg/tools' exports one taking it: from '/pkg/tools' import weight.",
       ]);
     });
 

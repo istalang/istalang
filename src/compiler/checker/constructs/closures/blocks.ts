@@ -17,6 +17,7 @@
  *   part of may be anything.
  */
 
+import { declaresNothing } from '../../../binder/entities/functions.ts';
 import {
   namesImplicitParameter,
   unwrittenParameter,
@@ -128,12 +129,12 @@ export function implicitParameterMeant(context: BodyContext, name: Identifier): 
 
 /**
  * What binding found the use `name` of `it` to be (`found`), that where something declares it
- * (`declaredIt`), and the nearest function around the use that decides it instead: one `it` is
+ * (`declaredAmong`), and the nearest function around the use that decides it instead: one `it` is
  * declared in, or a block binding `it`.
  */
 function meaningOf(context: BodyContext, name: Identifier) {
   const found = context.checker.bindings.entityOf(context.module, name);
-  const declared = declaredIt(context, name);
+  const declared = declaredAmong(found);
   const nearest = nearestFrame(context.functions.frames, (frame) => {
     if (declared !== undefined && declaresWithin(declared, frame)) {
       return { declared };
@@ -144,13 +145,12 @@ function meaningOf(context: BodyContext, name: Identifier) {
 }
 
 /**
- * What declares the `it` the use `name` was bound to, if anything does: a called name no scope
- * defines is bound to a function set with no overloads, which argument-dependent lookup may fill
- * (binder link/unseen-functions.ts) and which declares no `it` a block's could hide.
+ * `found`, what a use of `it` was bound to, where something declares it: a called name no scope
+ * defines is bound to a set argument-dependent lookup may fill (`declaresNothing`), no `it` a
+ * block's could hide.
  */
-function declaredIt(context: BodyContext, name: Identifier): Entity | undefined {
-  const found = context.checker.bindings.entityOf(context.module, name);
-  return found?.kind === 'functions' && found.overloads.length === 0 ? undefined : found;
+function declaredAmong(found: Entity | undefined): Entity | undefined {
+  return found === undefined || declaresNothing(found) ? undefined : found;
 }
 
 /** Whether `entity` is declared inside `frame`'s function, nearer a use there than its block. */
@@ -170,7 +170,10 @@ function usesUnclaimedIt(context: BodyContext, block: BlockLambda): boolean {
   if (context.functions.frames.some((frame) => frame.block?.implicit !== undefined)) {
     return false;
   }
-  return itUses(block.body).some((use) => declaredIt(context, use) === undefined);
+  const { bindings } = context.checker;
+  return itUses(block.body).some(
+    (use) => declaredAmong(bindings.entityOf(context.module, use)) === undefined,
+  );
 }
 
 /**

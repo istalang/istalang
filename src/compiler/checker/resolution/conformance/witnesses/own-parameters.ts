@@ -10,6 +10,17 @@
  *   the trait asked (`ownMeeting`), as a type parameter meets its bound anywhere.
  * - A goal on a type naming one is kept apart by the mapping (`searchedGoalKey`): a search keeps
  *   each goal's answer, and another mapping answers the same goal differently.
+ * - A requirement's parameters are binders every type meeting the trait shares, so one search can
+ *   reach the same requirement mapped for two types, a witness's bound needing the trait of
+ *   another type (`Pair<Bag>`'s `join` needing `Bag`'s). A parameter is then `apart`: met as its
+ *   bounds are written, which refuses what a mapping would have met and admits nothing false
+ *   (tracker B924). Rejected: the inner search reading it by its own mapping. That checks, and the
+ *   call the witness records then names the parameter's bound as the inner type maps it, which
+ *   closing reads inside the outer type's instance, where the bound is the outer's: lowering
+ *   finds no such bound. The limit is the binder's, here and there.
+ * - Rejected: the site's own hypothesis (`UseSite.meetingEveryBound`), made per binder. A site's
+ *   is a root's, part of what root goals are kept by for the whole program; this one arises inside
+ *   a search, per requirement witnessed, so it would split every kept root answer by it.
  * - Rejected: mapping the bound where it is read, a parameter type carrying its mapped condition.
  *   A binder's requirements are found from the binder (known-requirements.ts), so every reader
  *   between the witness and the bound would have to carry the type instead.
@@ -25,7 +36,12 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { openKeyType, type Type } from '../../../types/type/index.ts';
 import { parameterBounds } from '../parameter-bounds.ts';
 import type { Meeting } from './meetings.ts';
-import { type Search, type TraitGoalAsked, traitGoalKey } from './witness-outcomes.ts';
+import {
+  type MappedBounds,
+  type Search,
+  type TraitGoalAsked,
+  traitGoalKey,
+} from './witness-outcomes.ts';
 
 /**
  * `search` choosing the witness of a requirement of those `typeParameters` of its own, its trait
@@ -39,12 +55,19 @@ export function choosingWitnessOf(
   if (typeParameters.length === 0) {
     return search;
   }
-  const merged = new Map([...(search.own?.mapping ?? []), ...mapping]);
-  const key = [...merged]
+  const key = [...mapping]
     .map(([mapped, type]) => `${byMeaning.type(openKeyType(mapped))}=${byMeaning.type(type)}`)
     .join(',');
-  const parameters = [...(search.own?.parameters ?? []), ...typeParameters];
-  return { ...search, own: { parameters, mapping: merged, key } };
+  const own = new Map(search.own);
+  for (const parameter of typeParameters) {
+    const held = own.get(parameter);
+    own.set(parameter, held === undefined || sameMapping(held, key) ? { mapping, key } : 'apart');
+  }
+  return { ...search, own };
+}
+
+function sameMapping(held: MappedBounds | 'apart', key: string): boolean {
+  return held !== 'apart' && held.key === key;
 }
 
 /**
@@ -57,24 +80,23 @@ export function ownMeeting(
   { site, type, traitBound }: Meeting,
   search: Search,
 ): TypeBinder | undefined {
-  const own = ownParameterIn(search, type);
-  if (own === undefined || search.own === undefined) {
+  const own = ownParameterOf(type);
+  const mapped = own === undefined ? undefined : search.own?.get(own);
+  if (own === undefined || mapped === undefined || mapped === 'apart') {
     return undefined;
   }
   const { checker } = site;
   const rules = checker.typeRules;
-  const { condition } = parameterBounds(checker, own, search.own.mapping);
+  const { condition } = parameterBounds(checker, own, mapped.mapping);
   const given = guaranteedBy(condition).traits.map((each) => traitBoundOn(each, type, rules));
   return mustHold(rules.traitImplies(given, traitBound), 'fails') ? own : undefined;
 }
 
-/** The type parameter of `search`'s own (`Search.own`) that `type` is; undefined for any other. */
-function ownParameterIn(search: Search, type: Type): TypeBinder | undefined {
+/** The type parameter `type` is, standing whole; undefined for any other type. */
+function ownParameterOf(type: Type): TypeBinder | undefined {
   const declaration =
     type.kind === 'parameter' && type.memberOf === undefined ? type.declaration : undefined;
-  return declaration?.kind === 'TypeBinder' && search.own?.parameters.includes(declaration) === true
-    ? declaration
-    : undefined;
+  return declaration?.kind === 'TypeBinder' ? declaration : undefined;
 }
 
 /**
@@ -83,11 +105,9 @@ function ownParameterIn(search: Search, type: Type): TypeBinder | undefined {
  */
 export function searchedGoalKey(keys: TypeKeys, search: Search, goal: TraitGoalAsked): string {
   const key = traitGoalKey(keys, goal);
-  const { own } = search;
-  const named =
-    own !== undefined &&
-    openKeysIn(goal.type).some(
-      (each) => each.kind === 'TypeBinder' && own.parameters.includes(each),
-    );
-  return named ? `${key} mapping ${own.key}` : key;
+  const mappings = openKeysIn(goal.type).flatMap((each) => {
+    const mapped = each.kind === 'TypeBinder' ? search.own?.get(each) : undefined;
+    return mapped === undefined ? [] : [mapped === 'apart' ? mapped : mapped.key];
+  });
+  return mappings.length === 0 ? key : `${key} mapping ${mappings.join(';')}`;
 }

@@ -14,7 +14,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Witness, Witnesses } from '../../../surface/calls/resolved-call.ts';
 import { type Completion, completeInference } from '../../../types/inference/complete.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { mappedWith, substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { soleTraitBound, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -73,7 +73,7 @@ function witnessesOf(
   { typeArguments, substitution }: Extract<Completion, { kind: 'complete' }>,
 ): Witnesses | Failure {
   const witnesses = new Map<TypeBinder, readonly (readonly Witness[])[]>();
-  const mapped = mapping.size === 0 ? substitution : new Map([...mapping, ...substitution]);
+  const mapped = mappedWith(mapping, substitution);
   for (const [index, parameter] of typeParameters.entries()) {
     const argument = typeArguments[index] ?? errorType;
     const bounds = parameterBounds(goals.site.checker, parameter, mapped);
