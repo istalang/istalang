@@ -62,6 +62,7 @@ import {
   type LowerEntry,
   type PendingOrder,
 } from './function-table.ts';
+import { refuseEndless } from './instances/endless-instances.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
 import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
@@ -313,7 +314,11 @@ export class DefinitionTables {
    * or, a closing entry, written once the worklist is empty and again as its `any` type grows.
    */
   index(entry: LoweredEntry): FunctionId {
-    return this.#std.index(this.#functions.keyOf(entry), entry);
+    const key = this.#functions.keyOf(entry);
+    if ('instance' in entry && this.#functions.numbered(key) === undefined) {
+      refuseEndless(entry.instance);
+    }
+    return this.#std.index(key, entry);
   }
 
   /** The index of `entry`; undefined while nothing asked for it. */
