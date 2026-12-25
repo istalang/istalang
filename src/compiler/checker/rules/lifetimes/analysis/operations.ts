@@ -25,6 +25,7 @@ import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/
 import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed/computed-types.ts';
+import { isFunctionValueInput } from '../input.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { endLends, openLentAtWait } from './calls/call-items.ts';
@@ -221,7 +222,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
         const made = { site, into, ...calledAs(known.call) };
         applySummary(at, made, summary, parameterBindings(at, operation));
       }
-    } else if (known?.kind === 'parameter' || known?.kind === 'capture') {
+    } else if (known !== undefined && isFunctionValueInput(known)) {
       invokedValue(at, operation, known);
     } else {
       unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);

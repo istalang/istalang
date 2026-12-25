@@ -11,7 +11,7 @@
 
 import type { FunctionCall } from '../../../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Place, ValueId } from '../../../../../surface/flow/flow-ir.ts';
-import type { FunctionValueInput } from '../../../input.ts';
+import { type FunctionValueInput, isFunctionValueInput } from '../../../input.ts';
 import type { Summary } from '../../../summaries/summary.ts';
 import type { ResultRelation } from '../../../summaries/summary-items.ts';
 import type { NodeId } from '../node-numbering.ts';
@@ -264,7 +264,7 @@ function sameKnown(first: KnownFunction, second: KnownFunction): boolean {
   if (first.kind === 'closure') {
     return second.kind === 'closure' && first.flow === second.flow && first.value === second.value;
   }
-  if (first.kind === 'parameter' || first.kind === 'capture') {
+  if (isFunctionValueInput(first)) {
     return second.kind === first.kind && first.index === second.index;
   }
   if (first.kind === 'function') {

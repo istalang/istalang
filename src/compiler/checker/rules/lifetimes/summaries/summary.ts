@@ -35,6 +35,7 @@ import {
   type Input,
   type InvokedInput,
   invokedKey,
+  isFunctionValueInput,
   rootInput,
   sameInput,
 } from '../input.ts';
@@ -225,7 +226,7 @@ function mappedInvoked(of: InvokedInput, mapping: SummaryMapping): InvokedInput 
     return of;
   }
   const mapped = mapping.input(of);
-  return mapped?.kind === 'parameter' || mapped?.kind === 'capture'
+  return mapped !== undefined && isFunctionValueInput(mapped)
     ? { kind: mapped.kind, index: mapped.index }
     : undefined;
 }

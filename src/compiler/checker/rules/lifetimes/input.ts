@@ -34,6 +34,16 @@ export type FunctionValueInput =
   | { readonly kind: 'parameter'; readonly index: number }
   | { readonly kind: 'capture'; readonly index: number };
 
+/**
+ * Whether `input` is a function value among a body's inputs (`FunctionValueInput`), whatever union
+ * it is read out of: an input, an invoked input, what a body knows a value runs.
+ */
+export function isFunctionValueInput<Each extends { readonly kind: string }>(
+  input: Each,
+): input is Each & FunctionValueInput {
+  return input.kind === 'parameter' || input.kind === 'capture';
+}
+
 /** A function input a body may call: a function value, or a witness its instantiation gives. */
 export type InvokedInput = FunctionValueInput | WitnessInput;
 
@@ -115,7 +125,7 @@ export function inputKey(input: Input): string {
 
 /** A key naming the function input `invoked`: a value by position, a witness by its requirement. */
 export function invokedKey(invoked: InvokedInput): string {
-  if (invoked.kind !== 'witness') {
+  if (isFunctionValueInput(invoked)) {
     return inputKey(invoked);
   }
   const { on, traitBound, member } = invoked.requirement;

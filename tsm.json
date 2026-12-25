@@ -623,6 +623,10 @@
       // values are a node at all or only their parts (`isOnlyItsParts`), and what a node is at each
       // grain (`nodesAreValues`): one fold, read every way.
       "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=12",
+      // What a call gives a body, by position: the input union, the function inputs among them a
+      // body may call (with the one test telling a function value from a witness), and the keys
+      // summaries name each by. One vocabulary every summary and analysis reads.
+      "src/compiler/checker/rules/lifetimes/input.ts=11",
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns, which registers its lends write).

@@ -9,7 +9,7 @@ import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { traitBoundText, typeText } from '../../types/text/type-text.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
-import type { Input, InvokedInput } from './input.ts';
+import { type Input, type InvokedInput, isFunctionValueInput } from './input.ts';
 import type { GivenValue } from './summaries/summary-items.ts';
 
 /** A checker of `main`, checked, which must check. */
@@ -117,7 +117,7 @@ function inputName(input: Input, names: readonly string[]): string {
 
 /** A function input by the names a test reads: a parameter's own, a witness by its function's. */
 function invokedName(of: InvokedInput, names: readonly string[]): string {
-  if (of.kind !== 'witness') {
+  if (isFunctionValueInput(of)) {
     return inputName(of, names);
   }
   const { on, traitBound, member } = of.requirement;

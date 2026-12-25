@@ -23,7 +23,7 @@ import {
 } from '../../../../types/type/functions/argument-taking.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
-import { type Input, inputKey } from '../../input.ts';
+import { type Input, inputKey, isFunctionValueInput } from '../../input.ts';
 import { typesBreak } from '../../summaries/escaping.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
@@ -85,7 +85,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   giveResult(at, made, summary, { bound, places });
   const handed = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
   const substituted = new Set(
-    summary.invocations.flatMap(({ of }) => (of.kind === 'witness' ? [] : [inputKey(of)])),
+    summary.invocations.flatMap(({ of }) => (isFunctionValueInput(of) ? [inputKey(of)] : [])),
   );
   const calledBackInputs = summary.calls.filter((input) => !substituted.has(inputKey(input)));
   for (const node of calledBackInputs.flatMap((input) => bound(input).nodes)) {

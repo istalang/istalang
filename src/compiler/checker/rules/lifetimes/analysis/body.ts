@@ -24,7 +24,7 @@ import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violated, Violation } from '../findings/finding.ts';
-import { exactInputKey, type Input } from '../input.ts';
+import { exactInputKey, type Input, isFunctionValueInput } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { Summary } from '../summaries/summary.ts';
 import {
@@ -304,7 +304,7 @@ export class BodyAnalysis {
   /** The function input `callee` is, as given: a function parameter, a capture or its own closure. */
   functionInputOf(state: FlowState, callee: NodeId): Input | undefined {
     const known = state.callees.get(callee);
-    if (known?.kind === 'parameter' || known?.kind === 'capture') {
+    if (known !== undefined && isFunctionValueInput(known)) {
       return known;
     }
     const named = this.canonOf(state, callee);
