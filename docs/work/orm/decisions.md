@@ -116,3 +116,11 @@ From 2026-12-25. Arash approved the plan and asked for autopilot to the end, wit
 - **Question:** `it.any = it.name`, a text into a `Json` column, compiles, since a text is JSON; stored raw, it would make the row unreadable.
 - **Decided:** it is refused when the statement is written. Likewise a default must be of its field's own type.
 - **Where:** `design.md` §2, §3, P3.
+
+## Two old compiler flaws: a question for you
+
+Both are on `main` too, and the ORM needs neither, so nothing was done. Repros in `debts.md`.
+
+- **A lambda returning a lambda,** passed through a generic function that gives it back (`one(1, same fn(b): fn(n: Int): b * n)`), is refused with a wrong error. Passed directly, it works.
+- **A list of many untyped lambdas checks slowly:** 50 take about a second, 100 six, 200 a minute. Writing each result type, `fn(x: Int) -> Int: …`, avoids it.
+- **For you:** a task of their own each, or let be?
