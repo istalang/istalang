@@ -4,7 +4,8 @@
  * flattened into one bundle, so code that locates a file relative to itself (the CLI reading the
  * package manifest) finds it at the same relative place in `dist`.
  *
- * Each subpath export (`istalang/runtime`, …) is an entry here, beside the `ista` executable. Its
+ * Each subpath export (`istalang/runtime`, …) is an entry here, read from package.json
+ * (scripts/package-exports.ts), beside the `ista` executable. Its
  * declarations come from TypeScript itself (tsconfig.declarations.json, run by `npm run build`):
  * tsdown's declaration plugin needs either TypeScript's JS API, which TypeScript 7 doesn't have, or
  * code whose exported types are all written out, which the definition layer's schemas aren't.
@@ -17,25 +18,11 @@
 
 import { defineConfig } from 'tsdown';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
+import { exportSources } from './scripts/package-exports.ts';
 
 export default defineConfig([
   {
-    entry: [
-      'src/cli/main.ts',
-      'src/runtime/host/index.ts',
-      'src/runtime/host/binding.ts',
-      'src/hosting/host.ts',
-      'src/stdlib/natives.ts',
-      'src/formatter/format.ts',
-      'src/documentation/index.ts',
-      'src/live/program.ts',
-      'src/runtime/store.ts',
-      'src/runtime/clock.ts',
-      'src/definition/formats/codec.ts',
-      'src/runtime/host/boundary/mounted-externs.ts',
-      'src/runtime/refusal.ts',
-      'src/foundation/language/failure-messages.ts',
-    ],
+    entry: ['src/cli/main.ts', ...exportSources().values()],
     root: 'src',
     outDir: 'dist',
     format: 'esm',

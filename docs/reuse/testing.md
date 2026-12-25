@@ -3,7 +3,7 @@ description: phase test kits, fast-check arbitraries, spec-example extractors, t
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-23
+last_verified: 2026-12-25
 last_updated: 2026-12-25
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
@@ -78,6 +78,11 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - save by day what a night's run spends (`npm run test:nightly`) → `isNightly` (`test/nightly.ts`); a property's random cases are shared already: state its whole `numRuns`, and a day's run draws one in five, a property of a fixed `seed` excepted (`test/random-runs.ts`), so never assert on how many cases ran, and go over a list with a loop, never a property of as many runs
 - give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `longTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - hold a whole vitest run to a time limit → `runLimitsPlugin`, `runLimit` (`test/run-limits.ts`, `test/timeouts.ts`); past it the run and all it started are killed, exit code 124
+- fail a run for a test file left unfinished (a worker out of heap, or killed), which vitest's summary counts nowhere → done for every run (`UnfinishedReporter`, `test/unfinished-reporter.ts`)
+- run vitest as a process over a project written for the test, for a guard that shows only in a whole run's exit code and output → `vitestRunOf`, `startedNode` (`test/vitest-runs.test-kit.ts`); what it gave is a `Run`, as the built `ista`'s (`test/built-modules.test-kit.ts`)
+- import the package by its name in a quick test, as an example does → done: the quick tier resolves each of the package's exports to its source (`packageSources`, `test/package-sources.ts`); never read `dist/` there
+- read package.json's name and `exports`, or the source each export is built from → `packageManifest`, `packageRoot`, `exportSources` (`scripts/package-exports.ts`); the build's entries derive from it too
+- know a checkout tests its own code, not the checkout around a nested worktree → `ownsInstall`, `requireOwnInstall` (`scripts/own-install.ts`); `npm run own-install` gives a worktree its install
 - check something of every compiled corpus program, example and demo, compiling each once (a conformance chapter's or a combination generation's as one batch) → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once per batch: `compiledOf`, `encodedOf`, `observedOf`, the functions its run reaches → `reachedOf`, over every entry a path of references from some starts leads to → `reachedFromStarts` (`src/definition/analysis/reached.test-kit.ts`), its run started, observed or lowered again another way → `observedWith`, a lowering again, of the program loaded anew and prepared where asked → `reloweredOf`, a program's share of its batch's Definition, by its starts → `narrowedTo` (`src/definition/analysis/narrowed.test-kit.ts`), the program's own text alone → `compiledAloneOf`; a row holding of a Definition alone → `definitionCheck`, `definitionHeld`, `oncePerDefinition`; of anything else a batch shares, a failure naming its file → `heldNamingItsFile`; a subject a row can't observe → return `Skipped` with its reason, in `test/sweep/swept.ts`)
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); what formatting must keep of a program's problems (path, severity, code, sorted) → `problemsFormattingKeeps` (`src/compiler/compile.test-kit.ts`)
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
@@ -108,7 +113,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - An in-memory module's id is a project's: its key without `.ista` (`idOf`), a test module one by its file's name.
 - Never copy spec example code into a test file; extract it by section heading with `specCode` / `specExamples` (`test/spec-examples.ts`).
 - A language-level test (only `.ista` in, only diagnostics, a run value or an outcome out) is a conformance file (`test/conformance/<chapter>/<section>/`), never a `*.test.ts` case; a test of a compiler unit's own API stays beside it. Its expectation comes from the spec, never from what the toolchain does today.
-- A kit's cleanup is queued with `whenTestDone` or `whenFileDone` (`test/teardowns.ts`), never a vitest hook at the kit's top level: files run unisolated, so such a hook binds to the first file importing the kit alone. State every file shares and something must remove belongs to the run (a global setup and its teardown), never the worker, whose exit listeners a SIGTERM skips.
+- A kit's cleanup is queued with `whenTestDone` or `whenFileDone` (`test/teardowns.ts`), never a vitest hook at the kit's top level: the quick tier's files run unisolated, so such a hook binds to the first file importing the kit alone. State every file shares and something must remove belongs to the run (a global setup and its teardown), never the worker, whose exit listeners a SIGTERM skips.
 - Recorded expectations update through vitest's `-u` alone (`test/updating.ts`), never an environment switch of their own.
 
 ## Recipes

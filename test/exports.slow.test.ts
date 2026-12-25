@@ -7,13 +7,9 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { packageManifest, packageRoot } from '../scripts/package-exports.ts';
 
-interface Manifest {
-  readonly exports: Readonly<Record<string, { readonly types: string; readonly default: string }>>;
-}
-
-const root = new URL('../', import.meta.url);
-const manifest = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')) as Manifest;
+const manifest = packageManifest();
 const declaredValue = /^export declare (?:function|class|const) (?<name>\w+)/gmu;
 const declaredType = /^export (?:interface|type) \w+/mu;
 
@@ -21,8 +17,8 @@ describe('the package exports', () => {
   it.each(Object.entries(manifest.exports))(
     '%s ships its JavaScript and declarations, with every value declared',
     async (_subpath, { types, default: javascript }) => {
-      const declarations = new URL(types, root);
-      const code = new URL(javascript, root);
+      const declarations = new URL(types, packageRoot);
+      const code = new URL(javascript, packageRoot);
       expect(existsSync(declarations)).toBe(true);
       expect(existsSync(code)).toBe(true);
       const declared = readFileSync(declarations, 'utf8');
