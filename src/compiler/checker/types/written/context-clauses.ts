@@ -13,7 +13,8 @@ import type { ShapeDeclaration } from '../../../syntax/declarations/type-declara
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { UsingClause } from '../../../syntax/types/signatures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { substitute, substitutionFor } from '../parts/substitution.ts';
+import { substitute } from '../parts/substitution.ts';
+import { substitutionFor } from '../parts/substitution-building.ts';
 import { typeText } from '../text/type-text.ts';
 import { aliasedAs, type ShapeUse } from '../type/alias-uses.ts';
 import type { Condition } from '../type/conditions/conditions.ts';

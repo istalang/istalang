@@ -14,7 +14,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { formNodeLibrary } from '../conformance.test-kit.ts';
-import { SearchGoals } from './witness-outcomes.ts';
+import { SearchGoals } from './search.ts';
 
 /** What a goal lacks, as the tests below need only some lack: a value no goal mistakes for none. */
 const someLack: Shortfall = { kind: 'unsendable' };

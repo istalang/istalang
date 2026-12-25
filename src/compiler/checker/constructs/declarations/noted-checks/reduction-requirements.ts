@@ -55,11 +55,8 @@ import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import {
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { spellingText, typeText } from '../../../types/text/type-text.ts';
 import type { UnreducedUse } from '../../../types/type/error-type.ts';
 import {

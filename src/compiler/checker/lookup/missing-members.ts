@@ -33,7 +33,7 @@ import { isFailure } from '../contexts/goals.ts';
 import { silent, type UseSite, useSite } from '../contexts/use-site.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { requirementMeeting } from '../resolution/conformance/conformance.ts';
-import { startSearch } from '../resolution/conformance/witnesses/witness-outcomes.ts';
+import { startSearch } from '../resolution/conformance/witnesses/search.ts';
 import type { LookupQueries, MissingMembers } from '../surface/denotation.ts';
 import { distributedOf } from '../types/conditions/reading/distributed.ts';
 import { asksWitnesses, holdingTypeOf } from '../types/conditions/reading/guarantees.ts';

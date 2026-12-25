@@ -50,8 +50,8 @@ import {
   noSubstitution,
   type Substitution,
   substitute,
-  substitutionFor,
 } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { isOpenStruct } from '../../../types/traits/fields/struct-keys.ts';
 import {
   anonymousStructType,

@@ -38,7 +38,8 @@ import { membersOf, type NominalType, parameterType, type Type } from '../type/i
 import { baseOf } from '../type/literals.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { substitute, substitutionFor } from './substitution.ts';
+import { substitute } from './substitution.ts';
+import { substitutionFor } from './substitution-building.ts';
 import { mapChildren } from './type-parts.ts';
 
 /** Where a widened type's value comes from, which decides how far widening reaches (the banner). */

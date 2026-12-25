@@ -21,7 +21,8 @@ import {
   type FunctionCall,
   type Witnesses,
 } from '../surface/calls/resolved-call.ts';
-import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
+import type { Substitution } from '../types/parts/substitution.ts';
+import { substitutionFor } from '../types/parts/substitution-building.ts';
 import { type Type, typeParameterOf } from '../types/type/index.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
 import type { SoughtWitness } from './goals.ts';

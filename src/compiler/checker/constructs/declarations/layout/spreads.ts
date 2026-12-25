@@ -12,7 +12,8 @@ import type { DeclaredStruct, StructDeclaration } from '../../../../syntax/decla
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { OpenSpread } from '../../../surface/declared/checked-layout.ts';
-import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { withoutKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { keyParameter, type NominalType, type Type } from '../../../types/type/index.ts';

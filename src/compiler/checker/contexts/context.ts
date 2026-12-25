@@ -146,7 +146,7 @@ export interface ProgramInputs {
   readonly mayNamePrivate: (reader: ModuleId, owner: ModuleId) => boolean;
   /** Whether `module` is a test module (§18), as the program loaded it. */
   readonly isTestModule: (module: ModuleId) => boolean;
-  /** Whether `reader` may import `imported` (program/modules.ts `importRefusal`). */
+  /** Whether `reader` may import `imported` (program/import-rules.ts `importRefusal`). */
   readonly mayImport: (reader: ModuleId, imported: ModuleId) => boolean;
   /** The package the copy holding `module` is a copy of, as the program's packages give. */
   readonly packageOf: (module: ModuleId) => PackageIdentity | undefined;

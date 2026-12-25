@@ -225,7 +225,7 @@ describe('module paths in an import', () => {
         const offered = names(text);
         const expected = nextNames.flatMap((name) => [
           // `testing` and a test module are a test module's to import alone (§18), as the binder
-          // refuses them (program/modules.ts `importRefusal`).
+          // refuses them (program/import-rules.ts `importRefusal`).
           ...(namesImportable(`${folder}${name}`) && name !== 'testing' && !name.endsWith('.test')
             ? [name]
             : []),

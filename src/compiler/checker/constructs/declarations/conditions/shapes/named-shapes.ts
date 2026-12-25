@@ -9,7 +9,7 @@ import {
   shapeOnSubject,
   substituteCondition,
 } from '../../../../types/conditions/condition/index.ts';
-import { substitutionFor } from '../../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../../types/parts/substitution-building.ts';
 import type { Shape } from '../../../../types/type/conditions/conditions.ts';
 import type { NamedShape } from '../../../../types/written/names/operand-kinds.ts';
 import { typeArgumentsFor } from '../../../../types/written/type-arguments.ts';

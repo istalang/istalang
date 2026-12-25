@@ -34,14 +34,13 @@ import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { sameTraitBound } from '../../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import {
-  mappedWith,
   type Substitution,
   substitute,
   substituteAny,
   substituteTraitBound,
-  substitutionFor,
   traitAsAny,
 } from '../../../types/parts/substitution.ts';
+import { mappedWith, substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText } from '../../../types/text/type-text.ts';
 import { membersOf, parameterType, type Type } from '../../../types/type/index.ts';

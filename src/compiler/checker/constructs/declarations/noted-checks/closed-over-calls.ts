@@ -13,7 +13,8 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { ownParametersOf, passingCallsOf } from '../../../rules/reach/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { substitute, substituteAny, substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitute, substituteAny } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
 

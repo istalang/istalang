@@ -29,7 +29,7 @@ import {
   substituteCondition,
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import type { Condition, ConditionStage } from '../../../types/type/conditions/conditions.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';

@@ -12,6 +12,7 @@ tags: [reuse, language, modules, program, binder, names]
 
 ## Units
 
+- ask whether one module may import another (internal modules, `testing` and test modules) → `importRefusal` (`src/compiler/program/import-rules.ts`), the checker's `inputs.mayImport`; never the rule restated beside a report or a listing
 - resolve access to private names → `mayNamePrivate` covers the owner and the test modules of its package with a direct import; `mayImportPrivate` grants the latter access during named import lookup. Both use the import rule in `src/compiler/program/modules.ts`. Re-exports confer no access. The checker records the result as a revision input.
 - the modules a module's own program loads, what its imports and re-exports lead to and the language's own modules, so what it reports never hangs on what else its project declares → `modulesLoadedWith` (`src/compiler/program/modules.ts`)
 - list the language's built-in primitive type names, or the one a lowercase leftover (`int`) became → `primitiveHomes`, `primitiveNames`, `PrimitiveName`, `primitiveOnceSpelled` (`src/foundation/language/primitives.ts`)

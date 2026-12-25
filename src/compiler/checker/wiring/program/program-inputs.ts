@@ -33,10 +33,10 @@ import type {
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariantEntity, VariantsEntity } from '../../../binder/entities/types.ts';
 import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
+import { importRefusal } from '../../../program/import-rules.ts';
 import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
 import {
   importedModules,
-  importRefusal,
   isStdModule,
   isTestModule,
   mayNamePrivate,

@@ -16,7 +16,8 @@
  */
 
 import type { CheckerContext } from '../../../../contexts/context.ts';
-import { substituteTraitBound, substitutionFor } from '../../../../types/parts/substitution.ts';
+import { substituteTraitBound } from '../../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../../types/parts/substitution-building.ts';
 import type { TraitBound, Type } from '../../../../types/type/index.ts';
 import type { Trait } from '../../../../types/type/traits/trait.ts';
 

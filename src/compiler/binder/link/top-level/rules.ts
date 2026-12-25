@@ -7,8 +7,8 @@
  */
 
 import { isPrimitiveName, primitiveNames } from '../../../../foundation/language/primitives.ts';
+import { importRefusal } from '../../../program/import-rules.ts';
 import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
-import { importRefusal } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Bindings } from '../../bindings.ts';
 import { binderDiagnostics } from '../../diagnostics.ts';
@@ -68,7 +68,7 @@ export function reusesPrelude(
 }
 
 /**
- * Reports each import or re-export by `id` it may not make (program/modules.ts `importRefusal`): of
+ * Reports each import or re-export by `id` it may not make (program/import-rules.ts `importRefusal`): of
  * a module internal to another package (proposal 18), where the path is what is refused, so a name
  * a module of that package re-exports stays public; of `testing` or a test module by a module that
  * is no test.

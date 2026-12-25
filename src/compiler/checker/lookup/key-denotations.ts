@@ -31,7 +31,7 @@ import { functionPlace } from '../surface/declared/annotations/checked-annotatio
 import type { Denotation } from '../surface/denotation.ts';
 import { distinctFields } from '../surface/fields/checked-keys.ts';
 import { variantOfName } from '../surface/fields/named-variants.ts';
-import { substitutionFor } from '../types/parts/substitution.ts';
+import { substitutionFor } from '../types/parts/substitution-building.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
 import { argumentKeyType, keyTypeOperands } from '../types/written/keys/key-types.ts';

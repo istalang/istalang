@@ -32,7 +32,8 @@ import { spelledSorted } from '../../../types/conditions/condition/keys.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
-import { askingWith, endlessAt, startSearch, traitGoalKey } from './witness-outcomes.ts';
+import { startSearch } from './search.ts';
+import { askingWith, endlessAt, traitGoalKey } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
 export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;

@@ -17,12 +17,12 @@
  *   part of may be anything.
  */
 
-import { declaresNothing } from '../../../binder/entities/functions.ts';
 import {
   namesImplicitParameter,
   unwrittenParameter,
 } from '../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
+import { declaresNothing } from '../../../binder/link/unseen-functions.ts';
 import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

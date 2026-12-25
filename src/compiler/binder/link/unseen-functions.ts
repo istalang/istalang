@@ -11,6 +11,15 @@ import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
 import type { FunctionsEntity } from '../entities/functions.ts';
+import type { Entity } from '../entities/index.ts';
+
+/**
+ * Whether `entity` is such a set: a function set holding no overload, where one bound to a declared
+ * name holds one at least. The one reader of that encoding, here beside what makes it.
+ */
+export function declaresNothing(entity: Entity): boolean {
+  return entity.kind === 'functions' && entity.overloads.length === 0;
+}
 
 const unseenFunctions = new SequenceMemo<Module['items'][number], Map<string, FunctionsEntity>>(
   weakly,

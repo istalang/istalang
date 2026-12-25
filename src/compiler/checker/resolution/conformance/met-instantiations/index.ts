@@ -51,8 +51,8 @@ import {
   type Substitution,
   substitute,
   substituteTraitBoundBy,
-  substitutionFor,
 } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
