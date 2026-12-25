@@ -53,6 +53,14 @@ export class Branches {
     this.#ends.push(end);
   }
 
+  /** Runs `body` from the facts `from` for what it does, its value dropped, keeping where it ends. */
+  run(body: Block, from: Facts): void {
+    const { end } = this.#context.narrowing.flow(from, () => {
+      this.#context.effectBlock(body);
+    });
+    this.#ends.push(end);
+  }
+
   /** Keeps `facts` as a route past the construct that runs no body, as an `if`'s failing conditions. */
   passBy(facts: Facts): void {
     this.#ends.push(facts);

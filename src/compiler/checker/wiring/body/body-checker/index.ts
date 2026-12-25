@@ -27,7 +27,6 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { namesImplicitParameter } from '../../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
@@ -38,11 +37,11 @@ import type { Identifier, Invalid, NodeOf } from '../../../../syntax/tree/node.t
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { freshPartOf } from '../../../constructs/agreement/placeholders.ts';
-import { implicitParameterUse } from '../../../constructs/closures/blocks.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
-import { noteCallerRead, ownProvided } from '../../../constructs/closures/provided-contexts.ts';
+import { usedEntity } from '../../../constructs/closures/name-uses.ts';
+import { ownProvided } from '../../../constructs/closures/provided-contexts.ts';
 import { ReturnScope } from '../../../constructs/closures/returns.ts';
 import { Desugarings } from '../../../constructs/desugaring/index.ts';
 import { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
@@ -64,7 +63,7 @@ import { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
-import type { BodyContext, CheckedPasses } from '../../../contexts/body/body-context.ts';
+import type { BodyContext, CheckedPasses, Standing } from '../../../contexts/body/body-context.ts';
 import type { Enclosing, Returns } from '../../../contexts/body/function-frames.ts';
 import { type ContextRecorder, contextRecorder } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -102,6 +101,13 @@ import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
 import { bodyNarrowing } from './narrowing.ts';
 import { BodyRoots } from './roots.ts';
+
+/** Where an expression is checked: what is expected of it, the member of it it takes, where it stands. */
+interface Place {
+  readonly given: Type | undefined;
+  readonly admits: Admits | undefined;
+  readonly standing: Standing;
+}
 
 export class BodyChecker implements BodyContext {
   readonly checker: CheckerContext;
@@ -213,7 +219,7 @@ export class BodyChecker implements BodyContext {
     return postponedAdmits(this, node);
   }
 
-  expression(node: Expression, given?: Type): Type {
+  expression(node: Expression, given?: Type, standing: Standing = 'operand'): Type {
     return this.sugars.checking(node, () => {
       if (isSugar(node)) {
         return this.sugars.check(this, node, given);
@@ -222,7 +228,7 @@ export class BodyChecker implements BodyContext {
       const type = this.scopes.checking(
         node,
         given,
-        (expected) => this.#checked(node, expected, admits),
+        (expected) => this.#checked(node, { given: expected, admits, standing }),
         admits !== undefined,
       );
       return this.#records.types.get(node) ?? type;
@@ -239,27 +245,28 @@ export class BodyChecker implements BodyContext {
     this.scopes.suspended(() => this.expect(node, expected));
 
   /** Checks `node` by its kind's handler, in whatever scope is current. */
-  part(node: Expression, given?: Type): Type {
-    const type = this.expression(node, given);
+  part(node: Expression, given?: Type, standing?: Standing): Type {
+    const type = this.expression(node, given, standing);
     const fresh = freshPartOf(this, node, type, given === undefined ? undefined : unfolded(given));
     return fresh === undefined ? type : this.#record(node, fresh);
   }
 
-  #checked(node: CoreExpression, given: Type | undefined, admits: Admits | undefined): Type {
+  #checked(node: CoreExpression, place: Place): Type {
+    const { given, admits } = place;
     const expected = given === undefined ? undefined : unfolded(given);
     const isSettled = expected !== undefined && !this.scopes.holds(expected);
     if (admits !== undefined && this.scopes.isOpen && !isSettled) {
-      const check = (known: Type | undefined) => this.#checkedAs(node, known, admits);
+      const check = (known: Type | undefined) => this.#checkedAs(node, { ...place, given: known });
       return this.#record(node, postponed(this, node, { admits, expected, check }));
     }
-    return this.#checkedAs(node, given, admits);
+    return this.#checkedAs(node, place);
   }
 
   /**
-   * Checks `node` by its kind's handler where `expected`, of a union the member `admits` takes,
-   * recording it.
+   * Checks `node` by its kind's handler where `place.given` is expected, of a union the member
+   * `place.admits` takes, recording it.
    */
-  #checkedAs(node: CoreExpression, expected: Type | undefined, admits: Admits | undefined): Type {
+  #checkedAs(node: CoreExpression, { given: expected, admits, standing }: Place): Type {
     if (expected !== undefined) {
       this.expectAt(node, expected);
       if (node.kind === 'StringLiteral') {
@@ -267,7 +274,7 @@ export class BodyChecker implements BodyContext {
       }
     }
     const guide = memberBuilt(this, node, expected, admits);
-    const handle = () => handlerOf(expressionHandlers, node)(this, node, guide);
+    const handle = () => handlerOf(expressionHandlers, node)(this, node, guide, standing);
     return this.#record(node, this.scopes.handling(node, guide, handle));
   }
 
@@ -393,18 +400,7 @@ export class BodyChecker implements BodyContext {
     return entityInBody({ checker: this.checker, module: this.module, body: this }, name);
   }
 
-  useEntity(name: Identifier): Entity | undefined {
-    // A use of `it` is where checking chooses what it means (§6.5).
-    const entity =
-      namesImplicitParameter(name) && this.chosenEntityOf(name) === undefined
-        ? implicitParameterUse(this, name)
-        : this.entityOf(name);
-    if (entity?.kind === 'variable') {
-      this.functions.noteUse(this, name, entity);
-      noteCallerRead(this, name, entity);
-    }
-    return entity;
-  }
+  readonly useEntity = (name: Identifier) => usedEntity(this, name);
 
   fieldPasses(
     header: FieldLoopHeader,

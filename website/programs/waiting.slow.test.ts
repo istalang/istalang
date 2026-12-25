@@ -1,7 +1,7 @@
 /**
  * A program that waits days for a person waits in both kinds of host: a run that stays open, as
- * `ista run`'s does, and the shop's, which activates an instance and lets it go. In each its
- * deadline fires, days passing on fake timers, and in the shop's what a person says reaches it.
+ * `ista run`'s does, and the package's, which activates an instance and lets it go. In each its
+ * deadline fires, days passing on fake timers, and in the package's what a person says reaches it.
  *
  * An instance a host calls into stays for more calls once its function returned, so there it has ended
  * when nothing in it waits. How each ends is said by the open run and by the program's own tests.
@@ -13,10 +13,11 @@
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Host } from 'ista/host';
 import { memoryStore } from 'ista/store';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { build, built, type HostExterns, type HostModule, module } from './shop/shop.test-kit.ts';
+import { build, built, type HostExterns, shop } from './shop/shop.test-kit.ts';
 
 const programs = import.meta.dirname;
 const day = 86_400_000;
@@ -140,18 +141,16 @@ function hearing([key, answers]: NonNullable<Waiting['heard']>): HostExterns {
 
 const builtAs = (name: string) => `test/${name}`;
 
-beforeAll(async () => {
-  await Promise.all(
-    cases.map(async ({ name, entry = 'main.ista', main }) => {
-      const directory = mkdtempSync(join(tmpdir(), 'istalang-waiting-'));
-      cpSync(join(programs, name), directory, { recursive: true });
-      if (main !== undefined) {
-        writeFileSync(join(directory, 'main.ista'), main);
-      }
-      await build(directory, entry, builtAs(name));
-      rmSync(directory, { recursive: true });
-    }),
-  );
+beforeAll(() => {
+  for (const { name, entry = 'main.ista', main } of cases) {
+    const directory = mkdtempSync(join(tmpdir(), 'istalang-waiting-'));
+    cpSync(join(programs, name), directory, { recursive: true });
+    if (main !== undefined) {
+      writeFileSync(join(directory, 'main.ista'), main);
+    }
+    build(directory, entry, join(shop, `builds/${builtAs(name)}.mjs`));
+    rmSync(directory, { recursive: true });
+  }
 }, longTestTimeout);
 
 const program = (name: string) => built(`builds/${builtAs(name)}.mjs`);
@@ -161,15 +160,14 @@ const externsOf = ({ externs, heard }: Waiting): HostExterns => ({
   ...(heard === undefined ? {} : hearing(heard)),
 });
 
-/** One in the shop's host, asked in turn for what comes before its long wait. */
+/** One in the package's host, asked in turn for what comes before its long wait. */
 async function hosted(waiting: Waiting) {
-  const { Host } = await module<HostModule>('host.mjs');
   const failed = vi.fn();
   const host = new Host({
-    programs: [await program(waiting.name)],
+    programs: [(await program(waiting.name)).compiled],
     externs: externsOf(waiting),
     store: memoryStore(),
-    report: { logs: () => undefined, frozen: failed, failed },
+    report: { frozen: failed, failed },
   });
   const call = (calls: readonly Call[]) =>
     Promise.all(calls.map((each) => host.call('one', ...each)));

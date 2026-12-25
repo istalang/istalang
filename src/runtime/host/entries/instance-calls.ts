@@ -10,7 +10,8 @@
  * - A retry runs the failed segment again from the instance as it stood before it, at the time it
  *   started (§12), the call that started it included: its spawn's, or a call into it.
  * - Terminating ends even an instance the running program can't stand for (instances/residents.ts).
- * - Inspecting reads its last commit only.
+ * - Inspecting reads its last commit only, as does asking which program committed it, which
+ *   answers for an instance no deployed program can stand for too.
  * - Each call that runs code runs on a turn of its own (host-turns.ts), so calls on one instance
  *   run one after another, and a refusal rejects.
  */
@@ -33,6 +34,8 @@ export interface InstanceCalls {
   readonly terminate: (instance: string, entry?: HostEntry) => Promise<Advanced>;
   readonly inspect: (instance: string) => Inspection;
   readonly programOf: (instance: string) => DeployedProgram;
+  /** The hash of the program that committed `instance` last, whether or not one deployed runs it. */
+  readonly committedBy: (instance: string) => string;
 }
 
 /** The calls a host makes on the instances of `hosting`'s runtime, each in a world of its own. */
@@ -66,6 +69,7 @@ export function instanceCalls(hosting: Hosting): InstanceCalls {
     },
     programOf: (instance) =>
       deployed(hosting, hosting.programs.runs(committed(instance).definition)),
+    committedBy: (instance) => committed(instance).definition,
   };
 }
 

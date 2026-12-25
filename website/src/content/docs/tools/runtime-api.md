@@ -15,6 +15,7 @@ references:
   - src/runtime/store.ts
   - src/runtime/clock.ts
   - src/live/program.ts
+  - src/hosting/host.ts
   - src/definition/formats/codec.ts
 next:
   - how-to/node-host
@@ -24,7 +25,8 @@ next:
 
 | Module | For |
 | --- | --- |
-| [`ista/runtime`](#createruntime) | running durable instances over a store |
+| [`ista/host`](#istahost) | a host that activates, takes turns and wakes, over a store |
+| [`ista/runtime`](#createruntime) | running durable instances over a store, one activation at a time |
 | [`ista/live`](#istalive) | starting a built program with nothing kept |
 | [`ista/store`](#istastore) | the shape of a store, and one in memory |
 | [`ista/clock`](#istaclock) | real time, and a clock you set |
@@ -261,6 +263,37 @@ It gives one of three outcomes, each with the `logs` too:
 If one of your functions throws when it is called directly, the promise rejects with that error.
 
 `program.starts` lists the keys it can start, and `program.compiled` is what `deploy` takes.
+
+## ista/host
+
+`new Host(options)` is a host's loop around a runtime of its own: it activates instances in turn and wakes them when they are due.
+
+| Option | Is |
+| --- | --- |
+| `programs` | what `deploy` takes, the newest last. A new instance runs the newest |
+| `store` | where instances are saved |
+| `externs` | your functions, or a function that gives them for a deployed program |
+| `report` | `logs(records)`, `frozen(name, panic)`, `failed(name, error)` for a wake that failed, and `refused(name, error)` for an instance that nothing here can read: no program stands for it, or its row is no saved instance. Each is optional |
+| `clock`, `seed`, `natives`, `budget` | as for `createRuntime`. Real time, random bytes and the standard library without them |
+| `turnOf` | gives the name of the group an instance takes turns in. Each instance alone without it |
+| `elsewhere` | says whether another host wakes an instance |
+| `retryAfter` | milliseconds as a `bigint` until a failed wake is tried again, or `'never'`. A minute without it |
+| `ran` | called with `(name, activation, program)` after each activation, before the turn passes on |
+
+| Method | Does |
+| --- | --- |
+| `begin(name, start, arguments)` | starts a function in a new instance, and does nothing if the instance is there |
+| `call(name, start, arguments)` | calls a function in an instance. It gives the call's answer, or `undefined` while the call still runs |
+| `activate(name, { call, program })` | one activation in the instance's turn, with a `call` as [`activate`](#activate) takes it. `program`, one of `host.programs`, runs an instance that is new |
+| `resume()` | activates what the store left waiting, and reports what is frozen or refused. Call it once as the process starts |
+| `where(name)` | what `inspect` gives |
+| `frozen()` | the instances that only you can move on: the frozen ones with their state, and those no program here can read, with the message as `refused` |
+| `versions()` | how many unfinished instances each program has, by hash |
+| `retry(name)`, `end(name)` | retries or ends a frozen instance, and activates it afterwards if it waits |
+| `arm(name)`, `disarm(name)` | plans the wake of an instance you wrote to the store yourself, and stops waking one before you remove it |
+| `idle()`, `busy()` | a promise for the moment no activation runs or waits, and whether one does |
+
+It keeps its turns and timers in memory, so one host runs over one store.
 
 ## ista/store
 
