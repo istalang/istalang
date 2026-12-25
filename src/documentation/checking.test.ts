@@ -36,6 +36,20 @@ function checked(words: string, code: string, setup = '') {
 
 const clean = { isRefused: false, reported: [] };
 
+describe("a constant's call", () => {
+  it('runs as a build runs it, in an example and in what it stands on', () => {
+    const twice = 'fn twice(n: Int) -> Int: n * 2\n';
+    expect(checked('', `${twice}const four = twice(2)`)).toEqual(clean);
+    expect(checked(' statements', '_ = four', `${twice}const four = twice(2)\n`)).toEqual(clean);
+  });
+
+  it('reports what the call does wrong, as a build does', () => {
+    const { constantCallPanicked } = checkerDiagnostics;
+    const code = 'fn pick(n: Int) -> Int: [1][n]\nconst lost = pick(3)';
+    expect(checkedAlone(` error ${constantCallPanicked.code}`, code).refusal).toBeUndefined();
+  });
+});
+
 describe('an example titled as a test module', () => {
   it('may import testing, which no other may', () => {
     const code = "from '/std/testing' import assert\n\nfn check(): assert(true)";

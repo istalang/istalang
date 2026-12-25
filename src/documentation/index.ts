@@ -4,7 +4,7 @@
  * describes a module by hand.
  *
  * - `examplesOf` reads a document's examples, `checkExamples` really checks them, each on what the ones
- *   before it declare and on a setup, and `checkDocument` a file's on the setup beside it. An example is
+ *   before it declare and on a setup, a constant's call run as a build runs it, and `checkDocument` a file's on the setup beside it. An example is
  *   refused unless it does what its fence says: checks without a problem, a warning included, since
  *   a reader copying it would meet that warning, or, under `error <code>`, is refused with that code
  *   and no other, so a typo can't pass for the lesson. `reportOf` shows what it reports as
@@ -31,6 +31,8 @@ import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { loadProject } from '../project/project.ts';
 import { diskFiles } from '../project/project-files.ts';
+import { sideProgramRunner } from '../runtime/host/side-program.ts';
+import { stdNatives } from '../stdlib/natives.ts';
 import { publicStdModules, stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import { exampleModule, type Ground, groundAfter, reportedOf, setupGround } from './checking.ts';
 import { type DescribedModule, describedModule } from './declarations.ts';
@@ -85,6 +87,13 @@ export function checkExamples(
   });
 }
 
+/**
+ * What runs an example's constant calls, as a build's side runner does (runtime/host/
+ * side-program.ts): this entry is the composition root of whoever checks a document, so it names
+ * the runner itself, one a process, and a caller has none to forget.
+ */
+const sideRunner = sideProgramRunner(stdNatives);
+
 /** `example` checked on `ground`, and what is left of that beside it. */
 function checkedOn(
   ground: Ground,
@@ -94,7 +103,7 @@ function checkedOn(
     const refusal = 'Nothing checks a fragment, so only the spec shows one.';
     return { checked: { example, diagnostics: [], refusal }, kept: ground };
   }
-  const { inExample, inGround, kept } = reportedOf(example, ground);
+  const { inExample, inGround, kept } = reportedOf(example, ground, sideRunner);
   const diagnostics = inExample.filter(isProblem);
   const groundProblems = inGround.filter(({ diagnostic }) => isProblem(diagnostic));
   const refusal =
