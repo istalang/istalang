@@ -62,7 +62,7 @@ query, or stand in a condition. A read is never retried: the database being away
 - **Conditions are Ista's own operators** over the columns of `it`: `==`, `<`, `and`, `or`, `not`, `in`, a chain `18 < it.age < 65`,
   and `it.email.startsWith("a")`, `.contains("@")`. They mean what they mean in Ista: `it.age != 3` holds of no age, `it.age < 3`
   doesn't, `==` tells upper case from lower. A column no value can be `none` in isn't compared with `none`.
-- **What meets no column runs in Ista,** so an optional filter reads as it should, and gives no SQL when absent:
+- **What meets no column runs in Ista,** so an optional filter reads as it should, and compares no column when absent:
   `where: expr { customer == none or it.customerId == customer }`.
 - **`expr`** only lets `{ … }` stand where an argument is named. With two rows in sight, name them:
   `exists(query(from: orders, where: expr fn o: o.customerId == it.id))`.
@@ -74,7 +74,8 @@ Where a database can't follow Ista:
 
 - **A `Decimal` on SQLite** is text, so ordering or computing one is `DbError.Unsupported`; `==` and `in` work.
 - **A column kept as JSON** is compared only with `none`, and never sorted by or made distinct.
-- **An `Int` that a statement computes past 64 bits** is an error on Postgres and a rounded number on SQLite.
+- **An `Int` that a statement computes past 64 bits** is an error on Postgres and a rounded number on SQLite; a `Float` past the
+  largest is an error on Postgres, and infinite on SQLite, as in Ista.
 - **Text is ordered by code point,** and by Ista in UTF-16, which puts an emoji before a character of U+E000 to U+FFFF.
 
 ## Writing
