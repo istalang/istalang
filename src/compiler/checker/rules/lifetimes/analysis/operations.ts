@@ -29,7 +29,12 @@ import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { endLends, openLentAtWait } from './calls/call-items.ts';
 import { invokedValue, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
-import { applySummary, unknownCall } from './calls/calls.ts';
+import {
+  applySummary,
+  unknownCall,
+  unknownRequirementCall,
+  unknownWitnessCall,
+} from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue, readGivenPart, withDefaults } from './calls/given.ts';
@@ -174,7 +179,8 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
           givenArguments(at, operation),
           anyValuesGivenBack(at.analysis, operation.arguments),
         );
-        unknownCall(at, into, { ...given, confined: call.function.isConfined });
+        const unseen = { ...given, confined: call.function.isConfined };
+        unknownRequirementCall(at, into, unseen, call.requirement);
         if (analysis.recording) {
           requiredEscaping(at, call, site);
         }
@@ -287,6 +293,7 @@ export function runOperation(analysis: BodyAnalysis, state: FlowState, operation
   // A value an operation gives is made here only where a copy or a make says so.
   if ('into' in operation) {
     state.madeHere.delete(operation.into);
+    state.stateShares.delete(operation.into);
   }
   handlerBy('op', handlers, operation)(at, operation);
   endLends(state, operation);
@@ -350,7 +357,8 @@ function requiredRead(
     nodes: nodesGiven(at, [{ kind: 'value', value: from }]),
     taking: 'unsaid' as const,
   };
-  unknownCall(at, into, unseenGiven(at, undefined, [read]));
+  const run = isComputed(on) ? unknownWitnessCall : unknownCall;
+  run(at, into, unseenGiven(at, undefined, [read]));
   if (at.analysis.recording && isComputed(on)) {
     putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
   }

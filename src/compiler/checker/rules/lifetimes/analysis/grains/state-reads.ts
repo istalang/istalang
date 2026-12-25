@@ -11,6 +11,8 @@ import type { Type } from '../../../../types/type/index.ts';
 import { isBehind, type WitnessInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { isOwnInput, type ResultSource, type ValueSource } from '../../summaries/value-sources.ts';
+import type { HandleReach } from '../../type-facts/reach.ts';
+import { mayHoldNode } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
@@ -109,4 +111,44 @@ function resultReadsState(
   // state by that, a handle being no node a write opens. A value holds it as a part.
   const type = nodes.typeOf(argument);
   return type !== undefined && isHandleType(type) ? relation === 'reachedBy' : reads(argument);
+}
+
+/**
+ * Whether `value` may share a node with state at all: all but a value whose type is known and
+ * holds no node. Wider than `holdsNodeByValue`, which asks who holds a node by value: a handle read
+ * out of state names it, a function value read holds what it captured, and a future's frame holds
+ * what its call was given (`mayHoldNode`), each a read of state its readers follow. Decided where
+ * the value is given, not where a holder is read, so what is made of an `Int` read behind a handle
+ * inherits no share from it.
+ */
+export function mayShareWithState({ analysis }: At, value: NodeId): boolean {
+  const type = analysis.nodes.typeOf(value);
+  return (
+    (type !== undefined && isHandleType(type)) || mayHoldNode(analysis, { kind: 'value', value })
+  );
+}
+
+/**
+ * Whether what code nobody sees gives, given `given`, may be a read of state: something it is
+ * given may reach a handle, whose state no summary says the code left alone, so its result may
+ * hold a node that state holds too. Asked of a requirement's call only an instantiation names the
+ * witness of, which no caller's call names either where every caller is generic.
+ *
+ * Over-asked on purpose, a `clone` answering it. Rejected: asking it of every call of code nobody
+ * sees. An unknown function value's result would join too, at each plain `f()`, though the caller
+ * knowing that function substitutes it; and of a trait bound on an `any` or a union's members,
+ * which asked for some eighty clones in the examples where this asks for fourteen.
+ */
+export function unseenReadsState({ analysis, state }: At, given: readonly NodeId[]): boolean {
+  return given.some(
+    (node) => state.reach.isLive(node) && mayReachHandle(analysis.nodes.reachOf(node)),
+  );
+}
+
+/** Whether a value of `reach` may hold or reach a handle, or a closure, which may reach any. */
+function mayReachHandle(reach: HandleReach): boolean {
+  // An unbounded node's kind is a string, a handle's its declaration (../../type-facts/reach.ts).
+  const handles = (kinds: HandleReach['top']) =>
+    kinds === 'any' || [...kinds].some((kind) => typeof kind !== 'string');
+  return reach.topClosures || reach.innerClosures || handles(reach.top) || handles(reach.inner);
 }

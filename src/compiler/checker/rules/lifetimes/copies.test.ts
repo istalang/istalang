@@ -443,4 +443,24 @@ fn throughAClosure(b: Box) -> Order: nested(fn(): b->order)`;
     expect(copiesOf(main, 'outer')).toEqual(['result reachedBy w, of its state']);
     expect(copiesOf(main, 'throughAClosure')).toEqual(['result reachedBy b, of its state']);
   });
+
+  it('is said of what a witness only an instantiation names gives, given what may reach a handle', () => {
+    // No body here names the witness, nor would a generic caller's: each field's `read` is its
+    // type's own, chosen where `S` is known.
+    const main = `${held}trait Reads { fn read(self: Self) -> Order }
+struct Group<S: { [_]: Reads }>:
+  fields: S
+  type Data = match S:
+    case _: { [F in keyof(S)]: Order }
+fn first<S: { [_]: Reads }, K in keyof(S)>(self: Group<S>, key: K) -> Order: self.fields[key].read()
+fn outer<S: { [_]: Reads }, K in keyof(S)>(self: Group<S>, key: K) -> Order: self.first(key)`;
+    expect(copiesOf(main, 'first')).toContain('result reachedBy self, of its state');
+    expect(copiesOf(main, 'outer')).toContain('result reachedBy self, of its state');
+  });
+
+  it('is not said of what a requirement on an `any` gives, whatever value is there', () => {
+    const main = `${held}trait Reads { fn read(self: Self) -> Order }
+fn ofAny(n: any Reads) -> Order: n.read()`;
+    expect(copiesOf(main, 'ofAny')).toEqual(['result reachedBy n']);
+  });
 });
