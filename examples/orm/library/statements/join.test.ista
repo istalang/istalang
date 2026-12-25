@@ -37,9 +37,9 @@ fn _says<R>(query: Query<R>, sqlite: String, postgres: String, parameters: Array
 fn flat():
   _says(
     query(pick: ["who", "large"], from: paid, where: expr { it.large and it.total < 9 })
-    `select t1_0."mail", (t1_1."total" > ?1) from ${_paidFrom} where ((t1_1."total" > ?1) and (t1_1."total" < ?2))`
-    `select t1_0."mail", (t1_1."total" > $1::bigint) from ${_paidFrom} where ((t1_1."total" > $1::bigint) and (t1_1."total" < $2::bigint))`
-    [5, 9]
+    `select t1_0."mail", (t1_1."total" > ?1) from ${_paidFrom} where ((t1_1."total" > ?2) and (t1_1."total" < ?3))`
+    `select t1_0."mail", (t1_1."total" > $1::bigint) from ${_paidFrom} where ((t1_1."total" > $2::bigint) and (t1_1."total" < $3::bigint))`
+    [5, 5, 9]
   )
 
 fn toItself():

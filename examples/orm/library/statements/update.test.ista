@@ -24,7 +24,7 @@ fn updateSuite() -> Array<Test>: [
 ]
 
 fn written():
-  const text = `update "user" as t1_0 set "age" = ?1, "visits" = ((t1_0."visits" + ?2) + ?2), "team_id" = ((t1_0."visits" + ?2) + ?2), "any" = ?3 where (t1_0."id" = ?4)`
+  const text = `update "user" as t1_0 set "age" = ?1, "visits" = ((t1_0."visits" + ?2) + ?3), "team_id" = ((t1_0."visits" + ?4) + ?5), "any" = ?6 where (t1_0."id" = ?7)`
   saidBoth(
     update(
       users
@@ -37,12 +37,9 @@ fn written():
       }
       where: expr { it.id == 4 }
     ).sql
-    text
-    text.replace("?1", "$1::bigint").replaceAll("?2", "$2::bigint").replace(
-      "?3"
-      "$3::jsonb"
-    ).replace("?4", "$4::bigint")
-    [31, 1, "\"x\"", 4]
+    text,
+    /\?(\d)/.replaceAll(text.replace("?6", "$6::jsonb"), "$$$1::bigint")
+    [31, 1, 1, 1, 1, "\"x\"", 4]
   )
 
 fn _changed(older: Bool, by: Int?) -> String:
@@ -107,7 +104,8 @@ fn byHand():
   const lowered = fn(
     sent: String
     amount: String
-  ): `update "user" as t1_0 set "mail" = (lower(t1_0."mail") || ${sent}), "age" = (coalesce(null, t1_0."age", ${amount})) where ((t1_0."id" % 2 = 0) and (t1_0."id" > ${amount}))`
+    than: String
+  ): `update "user" as t1_0 set "mail" = (lower(t1_0."mail") || ${sent}), "age" = (coalesce(null, t1_0."age", ${amount})) where ((t1_0."id" % 2 = 0) and (t1_0."id" > ${than}))`
   saidBoth(
     update(
       users
@@ -118,9 +116,9 @@ fn byHand():
       }
       where: expr fn u: sql`${u.id} % 2 = 0`.typed<Bool>() and u.id > 7
     ).sql
-    lowered("?1", "?2")
-    lowered("$1::text", "$2::bigint")
-    [text, 7]
+    lowered("?1", "?2", "?3")
+    lowered("$1::text", "$2::bigint", "$3::bigint")
+    [text, 7, 7]
   )
 
 struct Kept:

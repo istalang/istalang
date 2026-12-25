@@ -61,22 +61,23 @@ fn aggregates():
 fn keys():
   # A computed key is a column of a query that is grouped, which a query inside may read.
   const said = fn(
-    mark: String
-  ): `select t2_0."by old" from (select t1_0."at" as "at", t1_0."id" as "id", t1_0."total" as "total", t1_0."user_id" as "userId", (t1_0."total" > ${mark}) as "by old", t1_0."user_id" as "by user" from "order" as t1_0 where (t1_0."id" > ${mark})) as t2_0 group by t2_0."by old", t2_0."by user" having t2_0."by old" order by count(*) desc, t2_0."by old"`
+    after: String
+    above: String
+  ): `select t2_0."by old" from (select t1_0."at" as "at", t1_0."id" as "id", t1_0."total" as "total", t1_0."user_id" as "userId", (t1_0."total" > ${above}) as "by old", t1_0."user_id" as "by user" from "order" as t1_0 where (t1_0."id" > ${after})) as t2_0 group by t2_0."by old", t2_0."by user" having t2_0."by old" order by count(*) desc, t2_0."by old"`
   _says(
     query(
       from: orders
       where: expr { it.id > 60 }
       groupBy: expr {
-        struct{old: it.total > 60, user: it.userId}
+        struct{old: it.total > 70, user: it.userId}
       }
       having: expr fn(by, o): by.old
       columns: expr fn(by, o): struct{old: by.old}
       orderBy: expr fn(by, o): [desc(count()), asc(by.old)]
     )
-    said("?1")
-    said("$1::bigint")
-    [60]
+    said("?2", "?1")
+    said("$2::bigint", "$1::bigint")
+    [60, 70]
   )
 
 fn whole():

@@ -69,15 +69,15 @@ fn nested():
       "?1"
     ) +
       "), " +
-      last("?1")
+      last("?2")
     said(
       `cast((select jsonb_build_object('id', cast(t2_0."id" as text), 'total', cast(t2_0."total" as text))`
       `) as text), cast((select coalesce(jsonb_agg(jsonb_build_object('id', cast(t2_0."id" as text))), '[]'::jsonb)`
       "$1::bigint"
     ) +
       ") as text), " +
-      last("$1::bigint")
-    [1]
+      last("$2::bigint")
+    [1, 1]
   )
 
 fn types():

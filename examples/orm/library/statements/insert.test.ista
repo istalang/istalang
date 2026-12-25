@@ -10,7 +10,7 @@ from './insert' import Conflict, insert
 
 @Suite{"an insert's SQL"}
 fn insertSuite() -> Array<Test>: [
-  test("a row, equal parameters of a type sharing a mark", one)
+  test("a row, each value a parameter of its own", one)
   test("several rows, and none", many)
   test("each conflict", conflicts)
   test("equal values of two types, each its own mark", marks)
@@ -40,15 +40,15 @@ fn one():
   assertEq(
     said(write.sql)
     Said{
-      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?1, ?2)"
-      parameters: ["a", 5]
+      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?2, ?3)"
+      parameters: ["a", "a", 5]
     }
   )
   assertEq(
     said(write.sql, Dialect.Postgres)
     Said{
-      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values ($1::text, $1::text, (timestamptz 'epoch' + ($2::bigint / 3600000) * interval '1 hour' + ($2::bigint % 3600000) * interval '1 millisecond'))"
-      parameters: ["a", 5]
+      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values ($1::text, $2::text, (timestamptz 'epoch' + ($3::bigint / 3600000) * interval '1 hour' + ($3::bigint % 3600000) * interval '1 millisecond'))"
+      parameters: ["a", "a", 5]
     }
   )
 
@@ -60,8 +60,8 @@ fn many():
   assertEq(
     said(insert(into: users, rows: rows).sql)
     Said{
-      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?2, ?3), (?4, ?2, ?3)"
-      parameters: ["a", none, 5, "b"]
+      text: "insert into \"user\" (\"mail\", \"nick\", \"since\") values (?1, ?2, ?3), (?4, ?5, ?6)"
+      parameters: ["a", none, 5, "b", none, 5]
     }
   )
   assertEq(
