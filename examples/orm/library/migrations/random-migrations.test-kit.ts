@@ -146,7 +146,7 @@ fn _story(numbers: Array<Int>) -> Story:
     let (now, held) = (state, clone(rows))
     for _ in 0..(1 + _pick(&picks, 3)):
       const op = _operation(&picks, now)
-      if stepped(now, op) is Ok(after) and _kept(held, op, now) is Rows as kept and _isUnique(kept, after) and _isWhole(kept, after):
+      if stepped(now, clone(op)) is Ok(after) and _kept(held, op, now) is Rows as kept and _isUnique(kept, after) and _isWhole(kept, after):
         ops.push(op)
         now = after
         held = kept

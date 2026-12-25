@@ -1332,7 +1332,7 @@ M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> 
   let groups: Map<K, Array<T>> = [:]
   for item in items:
     const group = key(item)
-    groups[group] = [...(groups.get(group) ?? []), item]
+    groups[group] = [...clone(groups.get(group) ?? []), item]
   groups
 
 # A map converted part by part (§8.1): each value made what `f` makes of it, its key kept.

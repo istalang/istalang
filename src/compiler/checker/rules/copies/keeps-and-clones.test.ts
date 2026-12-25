@@ -436,3 +436,14 @@ describe('a value kept twice in one holder by a function value', () => {
     ).toEqual(none);
   });
 });
+
+describe('a second holder a requirement gave', () => {
+  it('is demanded at the requirement call, where the fix goes, not at the write as uncaused', () => {
+    const found =
+      demandsOf(`trait Wrapper { type Inner: Scoped, fn inner(self: Self) -> Self.Inner }
+trait Scoped { fn scope(self: Self) -> Int }
+fn innerScope<S: { [_]: Wrapper }, K in keyof(S)>(self: S, key: K) -> Int:
+  self[key].inner().scope()`);
+    expect(found).toEqual({ codes: [codes.extra], spanTexts: ['self[key].inner()'] });
+  });
+});

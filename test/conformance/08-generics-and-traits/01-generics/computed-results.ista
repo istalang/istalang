@@ -36,7 +36,7 @@ struct Wrap { field: Field<String>, type Inner = Field<String> }
 fn inner(self: Wrap) -> Field<String>: self.field
 
 fn innerScope<S: { [_]: Wrapper }, K in keyof(S)>(self: S, key: K) -> S[K].Inner.Scope:
-  self[key].inner().scope()
+  clone(self[key].inner()).scope()
 
 struct Place { city: String, zip: Int }
 struct Wrapped { a: Wrap }
