@@ -43,6 +43,8 @@ describe('a query', () => {
       says: 'Expr<Int>',
     },
     { of: 'none for a column never null', module: where('it.id == none'), says: 'None' },
+    { of: 'none first for a column never null', module: where('none == it.id'), says: 'None' },
+    { of: 'none as unequal to a column never null', module: where('it.id != none'), says: 'None' },
     { of: 'none ordered', module: where('it.age < none'), says: 'None' },
     { of: 'a column that is no condition', module: where('it.id'), says: 'Expr<Int>' },
     { of: 'a condition of a number', module: where('it.id and it.age > 3'), says: 'Expr<Int>' },
@@ -57,19 +59,22 @@ describe('a query', () => {
     ]);
   });
 
-  it('does not with a condition left on a line of its own', () => {
-    const module = `${header}const asked = query(
+  it.each(['u.id == 3', 'u.name.startsWith("a")', 'u.id in [1]', 'not (u.id == 3)'])(
+    'does not with %s left on a line of its own',
+    (lost) => {
+      const module = `${header}const asked = query(
   from: users
   where: expr fn u: {
-    u.id == 3
+    ${lost}
     u.age > 4
   }
 )`;
-    expect(errorsOf(module)).toEqual([
-      {
-        at: expect.stringContaining('u.id == 3'),
-        message: expect.stringContaining('This condition or value is lost'),
-      },
-    ]);
-  });
+      expect(errorsOf(module)).toEqual([
+        {
+          at: expect.stringContaining(lost),
+          message: expect.stringContaining('This condition or value is lost'),
+        },
+      ]);
+    },
+  );
 });

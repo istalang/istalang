@@ -222,6 +222,18 @@ fn refusals():
     "9223372036854775808 doesn't fit in 64 bits"
   )
 
+  # What no database keeps is refused in a condition as it is in a row.
+  for dialect in [Dialect.SQLite, Dialect.Postgres]:
+    assertEq(
+      _read(it.name.contains("\0"), dialect).text
+      "a text holds U+0000 or half of a surrogate pair"
+    )
+    assertEq(_read(it.ratio in [0.0 / 0.0], dialect).text, "NaN is no number a database keeps")
+    assertEq(
+      _read(it.ratio < 1.0 / 0.0, dialect).text
+      "Infinity is no number a database keeps"
+    )
+
 fn sorting():
   assertEq(
     [asc(it.count), asc(it.maybeCount), desc(it.count), desc(it.maybeCount)].map(

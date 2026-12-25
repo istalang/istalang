@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
 import { created, programOf, startsOn } from '../library.test-kit.ts';
 
-const program = programOf(`
+const program = programOf(
+  `
 from '/std/decimal' import Decimal
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '/std/time' import Time
@@ -61,6 +62,13 @@ enum Condition:
   AmongRows(kind: String, field: String, rows: String)
   Begins(text: String)
   Holds(text: String)
+  # one column's text sought in another's
+  Within(field: String, isStart: Bool)
+  FlagAmong(field: String, values: Array<Bool?>)
+  # arithmetic and ` +
+    ` over texts, then compared
+  Scaled(factor: Float, bound: Float)
+  Suffixed(suffix: String, text: String)
   Is(condition: Condition, value: Bool)
   Not(condition: Condition)
   And(left: Condition, right: Condition)
@@ -84,6 +92,12 @@ fn _asked(row: Row<Item>, condition: Condition) -> Expr<Bool> | Bool:
     case Constant(value): value
     case Begins(text): row.maybeName.startsWith(text)
     case Holds(text): row.name.contains(text)
+    case Within(field, isStart):
+      const part = fieldOf<Item, String?>(row, field)
+      if isStart: row.name.startsWith(part) else: row.name.contains(part)
+    case FlagAmong(field, values): fieldOf<Item, Bool?>(row, field) in values
+    case Scaled(factor, bound): factor * row.ratio - row.ratio <= bound
+    case Suffixed(suffix, text): row.name + suffix == text
     case Is(inner, value): conditionOf(_asked(row, inner)) == value
     case Not(inner): not _asked(row, inner)
     case And(left, right): _asked(row, left) and _asked(row, right)
@@ -159,6 +173,14 @@ fn _kept(item: Stored, all: Array<Stored>, condition: Condition) -> Bool:
     case Constant(value): value
     case Begins(text): item.maybeName?.startsWith(text) ?? false
     case Holds(text): text in item.name
+    case Within(field, isStart):
+      const part = _held<String>(item, field)
+      if part == none: false
+      elif isStart: item.name.startsWith(part)
+      else: part in item.name
+    case FlagAmong(field, values): _held<Bool>(item, field) in values
+    case Scaled(factor, bound): factor * item.ratio - item.ratio <= bound
+    case Suffixed(suffix, text): item.name + suffix == text
     case Is(inner, value): _kept(item, all, inner) == value
     case Not(inner): not _kept(item, all, inner)
     case And(left, right): _kept(item, all, left) and _kept(item, all, right)
@@ -223,7 +245,7 @@ fn _placedOf<T: Comparable & Decodable>(left: Stored, right: Stored, field: Stri
 # --- both, in a transaction let go of, so its rows are gone after
 
 struct Asked { condition: Condition, by: Array<By> }
-struct Found { asked: Array<Int>, computed: Array<Int>, count: Int, first: Int? }
+struct Found { asked: Array<Int>, computed: Array<Int>, count: Int, first: Int?, read: Array<Bool>, held: Array<Bool> }
 
 live async fn found(rows: Array<Stored>, asked: Array<Asked>) -> Result<Array<Found>, DbError>:
   const tx = (await Tx.open(db))?
@@ -243,6 +265,12 @@ live async fn _found(tx: Tx, rows: Array<Stored>, esc asked: Asked) -> Result<Fo
   const given = (await tx.all(kept))?
   const count = (await tx.count(kept))?
   const first = (await tx.first(kept))?
+  # The same condition chosen as a column, read of every row rather than filtering them.
+  const chosen = (await tx.all(query(
+    columns: expr fn row: struct{holds: conditionOf(_asked(row, condition))}
+    from: items
+    orderBy: expr fn row: [asc(row.id)]
+  )))?
   let computed = rows.filter { _kept(it, rows, condition) }
   computed.sort(fn(left, right): _placed(left, right, by))
   Ok(Found{
@@ -250,8 +278,11 @@ live async fn _found(tx: Tx, rows: Array<Stored>, esc asked: Asked) -> Result<Fo
     computed: computed.map { it.id }
     count
     first: first?.id
+    read: chosen.map { it.holds }
+    held: rows.map { _kept(it, rows, condition) }
   })
-`);
+`,
+);
 
 /** The kinds of columns there are, and values of each, few, so that rows meet conditions often. */
 const kinds = {
@@ -340,6 +371,29 @@ function asked(ordered: readonly Kind[]) {
       { weight: 1, arbitrary: variant('Constant', { value: fc.boolean() }) },
       { weight: 1, arbitrary: variant('Begins', { text: drawn('name') }) },
       { weight: 1, arbitrary: variant('Holds', { text: drawn('name') }) },
+      {
+        weight: 1,
+        arbitrary: variant('Within', { field: fieldOf('name'), isStart: fc.boolean() }),
+      },
+      {
+        weight: 1,
+        arbitrary: variant('FlagAmong', {
+          field: fc.constantFrom('flag', 'maybeFlag'),
+          values: fc.array(fc.option(fc.boolean()), { maxLength: 3 }),
+        }),
+      },
+      {
+        weight: 1,
+        // Small factors: a `Float` past its range is Infinity in Ista and an error in Postgres.
+        arbitrary: variant('Scaled', {
+          factor: fc.constantFrom(0, 0.5, -1.5),
+          bound: drawn('ratio'),
+        }),
+      },
+      {
+        weight: 1,
+        arbitrary: variant('Suffixed', { suffix: drawn('name'), text: drawn('name') }),
+      },
       { weight: 2, arbitrary: variant('Not', { condition: tie('condition') }) },
       { weight: 3, arbitrary: variant('Is', { condition: tie('condition'), value: fc.boolean() }) },
       { weight: 3, arbitrary: variant('And', { left: tie('condition'), right: tie('condition') }) },
@@ -372,6 +426,8 @@ interface Found {
   readonly computed: readonly unknown[];
   readonly count: unknown;
   readonly first: unknown;
+  readonly read: readonly unknown[];
+  readonly held: readonly unknown[];
 }
 
 /** Declares the tests of conditions on the database `made` gives. */
@@ -384,7 +440,8 @@ export function testMeanings({ name, made, ordersDecimals }: MeaningsOf): void {
       await fc.assert(
         fc.asyncProperty(items, asked(ordered), async (rows, all) => {
           const { value } = (await start('found', rows, all)) as { value: readonly Found[] };
-          for (const { asked: given, computed, count, first } of value) {
+          for (const { asked: given, computed, count, first, read, held } of value) {
+            expect(read).toEqual(held);
             expect(given).toEqual(computed);
             expect(count).toBe(computed.length);
             expect(first).toBe(computed[0] ?? null);

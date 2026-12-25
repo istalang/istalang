@@ -19,6 +19,7 @@ fn querySuite() -> Array<Test>: [
   test("over another query", overQuery)
   test("a value in a query's column, null-safe where both may be null", among)
   test("each row naming its own source: three deep, from a `map`, one constant twice", nested)
+  test("exists, `in` a query and ascending order, on Postgres too", onPostgres)
   test("how many rows it gives", counts)
   test("what no dialect takes", refusals)
 ]
@@ -204,6 +205,26 @@ fn nested():
 
 fn _ordered(least: String) -> String:
   `exists (select t1_0."id" as "id" from "order" as t1_0 where ((t1_0."user_id" = t2_0."id") and (t1_0."id" > ${least})))`
+
+fn onPostgres():
+  const some = query(pick: ["userId"], from: orders, where: expr { it.id > 9 })
+  const asked = query(
+    pick: ["id"]
+    from: users
+    where: expr fn u: u.id not in some and exists(
+      query(from: orders, where: expr fn o: o.userId == u.id)
+    )
+    orderBy: expr {[
+      asc(it.age)
+    ]}
+  )
+  assertEq(
+    said(asked.asked(), Dialect.Postgres)
+    Said{
+      text: `select t2_0."id" from "user" as t2_0 where ((not (t2_0."id" in (select t1_0."user_id" as "userId" from "order" as t1_0 where (t1_0."id" > $1::bigint)))) and exists (select t1_0."id" as "id", t1_0."seller_age" as "sellerAge", t1_0."user_id" as "userId" from "order" as t1_0 where (t1_0."user_id" = t2_0."id"))) order by t2_0."age" nulls first`
+      parameters: [9]
+    }
+  )
 
 fn counts():
   assertEq(
