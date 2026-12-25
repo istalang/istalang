@@ -7,8 +7,9 @@
  *   `self`, a method for a call and a getter for a read: one declared apart from its type's module, which argument-dependent lookup doesn't
  *   reach, such as `testing`'s on an `Instance`;
  * - on a union, which has no module, a trait another module exports requiring a function of that
- *   name: visible, a call on the union goes through it to its members' functions (§8.2). Whether
- *   the members meet it is judged once it is imported, as it is for a visible one.
+ *   name, which every member meets: visible, a call on the union goes through it to its members'
+ *   functions (§8.2). One the members don't meet is never offered, imported already or not: the
+ *   call's candidates are judged as a visible trait's are (`membersAmong`).
  *
  * Only what the calling module may import is offered (`inputs.mayImport`, the binder's rule), by a
  * path it can write, the module's own. A module the program
@@ -97,10 +98,10 @@ function traitCalling(
   const wanted = { kind: 'named', name } as const;
   for (const [traitName, entity] of exported) {
     const trait = traitOf(entity);
-    if (
-      trait !== undefined &&
-      traitCallsThrough(checker, [trait], wanted, receiver.type).length > 0
-    ) {
+    const calls =
+      trait === undefined ? [] : traitCallsThrough(checker, [trait], wanted, receiver.type);
+    // Only a trait the members meet: one they don't would be advised again once imported.
+    if (membersAmong(checker, calls, receiver).methods.met.length > 0) {
       return traitName;
     }
   }

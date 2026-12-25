@@ -14,6 +14,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Witness, Witnesses } from '../../../surface/calls/resolved-call.ts';
 import { type Completion, completeInference } from '../../../types/inference/complete.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
+import { unaliased } from '../../../types/parts/spellings.ts';
 import { mappedWith, substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { soleTraitBound, type Type } from '../../../types/type/index.ts';
@@ -51,7 +52,8 @@ export function instantiated(
 
 /**
  * The call through a trait on a union `application` is, where `open` is a parameter of that trait
- * the call was to find (`Requirement.inferred`), as its report names it; undefined for any other.
+ * the call was to find (`Requirement.inferred`), as its report names it, the union by its members
+ * whatever alias wrote it; undefined for any other.
  */
 function unionTraitCallOf(
   { candidate }: Application,
@@ -59,7 +61,10 @@ function unionTraitCallOf(
 ): UnionTraitCall | undefined {
   const origin = traitCallOriginOf(candidate);
   return origin?.kind === 'members' && candidate.requirement?.inferred?.includes(open) === true
-    ? { trait: traitNameOf(soleTraitBound(origin.through).trait), union: typeText(origin.on) }
+    ? {
+        trait: traitNameOf(soleTraitBound(origin.through).trait),
+        union: typeText(unaliased(origin.on)),
+      }
     : undefined;
 }
 

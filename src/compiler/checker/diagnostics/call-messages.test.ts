@@ -139,6 +139,16 @@ describe('the messages', () => {
       ]);
     });
 
+    it.each([
+      ['imported already', "from './figures' import Sq, Area"],
+      ['not imported', "from './figures' import Sq"],
+    ])('name no trait a member of the union does not meet, %s', (_name, imports) => {
+      const main = `${imports}\nfn total(s: Sq | Int) -> Int: s.area()`;
+      expect(messagesOf(main, { 'figures.ista': figures })).toEqual([
+        "Sq | Int has no field or method 'area'.",
+      ]);
+    });
+
     it('name nothing where no module exports one taking the receiver', () => {
       const main = "from './figures' import Sq\nfn total(n: Int, s: Sq) -> Int: n.area() + s.side";
       expect(messagesOf(main, { 'figures.ista': figures })).toEqual([
@@ -153,6 +163,14 @@ describe('the messages', () => {
     expect(messagesOf(loop)).toEqual([
       "Can't infer 'T' of 'Iterable' for 'iterate' on Array<Int> | Array<String>: a union's members aren't asked which 'Iterable' they agree on, so narrow it to one member first (§8.2).",
     ]);
+  });
+
+  it('name the members of a union written through an alias', () => {
+    const loop = [
+      'type Both = Array<Int> | Array<String>',
+      'fn count(u: Both) -> Int:\n  let n = 0\n  for x in u: n += 1\n  n',
+    ].join('\n');
+    expect(messagesOf(loop).join()).toContain("for 'iterate' on Array<Int> | Array<String>:");
   });
 
   describe("of a 'drop' of a plain parameter", () => {
