@@ -32,7 +32,7 @@ import type { CopyOpening } from '../../lifetimes/analysis/copy-openings/copy-re
 import type { CopyHolder } from '../../lifetimes/analysis/copy-openings/holders.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { originOf } from '../flow-values.ts';
+import { iteratedBy, originOf } from '../flow-values.ts';
 import { keepsByPosition } from '../keeps.ts';
 
 /**
@@ -134,9 +134,9 @@ function heldElsewhere(
  */
 function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
   const origin = originOf(copy, value);
-  const [iterated] = origin?.op === 'call' && origin.role === 'iterate' ? origin.arguments : [];
-  if (iterated?.kind === 'value') {
-    return copy.mayReachDisposable(iterated.value);
+  const iterated = iteratedBy(copy, value);
+  if (iterated !== undefined) {
+    return copy.mayReachDisposable(iterated);
   }
   if (origin?.op === 'make' && reachesByParts.has(origin.made.kind)) {
     return origin.parts.some((part) => copy.mayReachDisposable(part));

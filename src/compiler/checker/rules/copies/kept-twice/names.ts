@@ -38,14 +38,16 @@ import type { Type } from '../../../types/type/index.ts';
 import { type ResultSource, sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { originOf } from '../flow-values.ts';
+import { iteratedBy } from '../flow-values.ts';
 
 /** A step from a value to a part of it (the banner). */
 export type NameStep =
   | { readonly kind: 'part'; readonly key: string }
   | { readonly kind: 'element'; readonly constant: string | undefined; readonly key: ValueId }
-  /** `key`: the key a type's own `op_index` was called with, which its write back names again. */
-  /** `item`: the cursor's call that gave it, one loop's items being apart from each other. */
+  /**
+   * `key`: the key a type's own `op_index` was called with, which its write back names again;
+   * `item`: the cursor's call that gave it, one loop's items being apart from each other.
+   */
   | { readonly kind: 'some'; readonly key?: ValueId; readonly item?: ValueId };
 
 /** A variable's value as the write `written` gave it, or the part of it `path` leads to. */
@@ -268,14 +270,13 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
  */
 function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly Named[] {
   const { copy } = naming;
-  const cursor = originOf(copy, call.callee);
-  const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
+  const iterated = iteratedBy(copy, call.callee);
   const type = copy.flow.values[call.into]?.type;
-  return iterated?.kind === 'value'
-    ? naming
-        .namesOf(iterated.value)
-        .map((named) => stepped(named, { kind: 'some', item: call.into }, type))
-    : [];
+  return iterated === undefined
+    ? []
+    : naming
+        .namesOf(iterated)
+        .map((named) => stepped(named, { kind: 'some', item: call.into }, type));
 }
 
 /**

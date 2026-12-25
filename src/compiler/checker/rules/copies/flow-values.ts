@@ -64,6 +64,13 @@ export function readOutOf(
   return found;
 }
 
+/** The collection the cursor `callee` iterates, where the flow made the cursor with `iterate`. */
+export function iteratedBy(copy: CopyFlow, callee: ValueId): ValueId | undefined {
+  const cursor = originOf(copy, callee);
+  const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
+  return iterated?.kind === 'value' ? iterated.value : undefined;
+}
+
 /** What `value` was read or copied out of, one step back (`readOutOf`). */
 function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
   const writes = copy.writersOf(value);
