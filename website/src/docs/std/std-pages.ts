@@ -4,8 +4,8 @@
  * (`/std/json`).
  *
  * - Each declaration is shown once: on its type's page if that has one, else on the page of the
- *   module declaring it, or, for one an internal module declares, of the module offering it. A
- *   module's page links to what it adds to types shown elsewhere.
+ *   module owning it (`describeModule`'s `owner`). A module's page links to what it adds to types
+ *   shown elsewhere.
  * - Overloads share a heading. Operators share one, since a reader looks for `+`, not `op_add`.
  * - All text is the source's own docstrings and comments. An example there is checked as a page's is.
  */
@@ -32,7 +32,6 @@ interface Placed extends Declaration {
 }
 
 const { modules: modulesFolder, types: typesFolder } = stdFolders;
-const operatorPrefix = 'op_';
 
 /** Every page of the std, whose order is the page list's. It checks the std whole, so it takes seconds. */
 export function stdPages(): readonly GeneratedPage[] {
@@ -51,16 +50,15 @@ export function stdPages(): readonly GeneratedPage[] {
 
 /** Every declaration the std offers, once, with its page (banner). */
 function placedDeclarations(modules: readonly DescribedModule[]): readonly Placed[] {
-  const publicPaths = new Set(modules.map(({ path }) => path));
   const byIdentity = new Map(
-    modules.flatMap(({ path, declarations }) =>
-      declarations.map((each) => {
-        const home = publicPaths.has(each.declaredIn) ? each.declaredIn : path;
-        return [
-          `${each.declaredIn} ${each.name} ${each.head}`,
-          { ...each, page: pageOf(each, home) },
-        ] as const;
-      }),
+    modules.flatMap(({ declarations }) =>
+      declarations.map(
+        (each) =>
+          [
+            `${each.declaredIn} ${each.name} ${each.head}`,
+            { ...each, page: pageOf(each, each.owner) },
+          ] as const,
+      ),
     ),
   );
   return [...byIdentity.values()];
@@ -129,12 +127,11 @@ const headings = { h2: '##', h3: '###' } as const;
 function functionsText(functions: readonly Placed[], level: keyof typeof headings): string {
   const heading = headings[level];
   const named = functions.filter(({ aliasFor }) => aliasFor === undefined);
-  const isOperator = ({ name }: Placed) => name.startsWith(operatorPrefix);
   const byName = Map.groupBy(
-    named.filter((each) => !isOperator(each)),
+    named.filter(({ isOperator }) => !isOperator),
     ({ name }) => name,
   );
-  const operators = named.filter(isOperator);
+  const operators = named.filter(({ isOperator }) => isOperator);
   const aliases = new Map(
     functions.flatMap(({ name, aliasFor }) => (aliasFor === undefined ? [] : [[name, aliasFor]])),
   );
@@ -192,7 +189,7 @@ function elsewhereText({ path, declarations }: DescribedModule, placed: readonly
   const lines = [...byType].map(([type, each]) => {
     const names = new Set(
       each
-        .filter(({ kind, name }) => kind === 'function' && !name.startsWith(operatorPrefix))
+        .filter(({ kind, isOperator }) => kind === 'function' && !isOperator)
         .map(({ name }) => `\`${name}\``),
     );
     const listed = names.size === 0 ? '' : `: ${[...names].join(', ')}`;

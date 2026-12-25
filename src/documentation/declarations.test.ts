@@ -41,6 +41,25 @@ describe('the std', () => {
     );
   });
 
+  it('says which public module owns each declaration, and which an operator calls', () => {
+    const prelude = describeModule('/std/prelude').declarations;
+    const named = (name: string) => prelude.filter((each) => each.name === name);
+    // Declared in the prelude; declared in a public module it re-exports from; and declared in an
+    // internal one, which no page shows, so the module offering it owns it.
+    expect(named('push').map(({ owner }) => owner)).toContain('/std/prelude');
+    const ofString = named('includes').filter(({ belongsTo }) => belongsTo === 'String');
+    expect(ofString.map(({ owner }) => owner)).toEqual(ofString.map(() => '/std/strings'));
+    expect(ofString.length).toBeGreaterThan(0);
+    expect(named('try').map(({ declaredIn, owner }) => [declaredIn.includes('/_'), owner])).toEqual(
+      named('try').map(() => [true, '/std/prelude']),
+    );
+    expect(named('op_index').every(({ isOperator }) => isOperator)).toBe(true);
+    expect(prelude.filter(({ isOperator }) => isOperator).map(({ name }) => name)).not.toContain(
+      'push',
+    );
+    expect(prelude.filter(({ kind, isOperator }) => kind !== 'function' && isOperator)).toEqual([]);
+  });
+
   it("lists what the prelude takes from other modules, an internal one's too", () => {
     const names = describeModule('/std/prelude').declarations.map(({ name }) => name);
     expect(names).toEqual(expect.arrayContaining(['Int', 'String', 'try', 'catch', 'onExit']));
@@ -97,6 +116,8 @@ describe('a module of a package', () => {
     expect(doc?.trim()).toBe('Prices orders.');
     const plain = {
       declaredIn: '/pkg/orders',
+      owner: '/pkg/orders',
+      isOperator: false,
       doc: undefined,
       summary: undefined,
       details: '',
@@ -116,15 +137,13 @@ describe('a module of a package', () => {
       { ...plain, kind: 'type', name: 'Orders', head: 'type Orders = Array<Order>' },
       { ...plain, kind: 'constant', name: 'limit', head: 'const limit: 5' },
       {
+        ...plain,
         kind: 'function',
         name: 'total',
-        declaredIn: '/pkg/orders',
         head: 'fn total(self: Order, tax: Float = …) -> Float',
         doc: 'Rounded down.',
         summary: 'Rounded down.',
-        details: '',
         belongsTo: 'Order',
-        aliasFor: undefined,
       },
     ]);
   });
