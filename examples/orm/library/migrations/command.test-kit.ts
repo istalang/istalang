@@ -65,6 +65,14 @@ live async fn renamed(renames: Array<(String, String)>, now: Array<String>) -> R
   const texts = [renamedColumn(_columns[0], 0), renamedColumn(_columns[1], 1), ..._columns[2..]]
   const ops = operations(stateAfter([_first])?, [_teams, _people(texts, [IndexInfo{columns: [now[0]], unique: true}])], Told{renames})?
   await apply(db, [_first, Migration{name: "0002_renamed", after: ["0001_first"], ops}], fn _: ())
+
+# \`people\` and \`teams\` take each other's names, the reference following its table.
+live async fn swapped() -> Result<Unit, String>:
+  const to = Reference{table: "people", column: "id"}
+  const referring = _columns.map(fn each: TableColumn{...each, references: if each.references == none: none else: to})
+  const wants = [TableShape{..._people(referring, [_named]), name: "teams"}, TableShape{..._teams, name: "people"}]
+  const ops = operations(stateAfter([_first])?, wants, Told{renames: [("people", "teams"), ("teams", "people")]})?
+  await apply(db, [_first, Migration{name: "0002_swapped", after: ["0001_first"], ops}], fn _: ())
 `);
 
 /** What is replaced in the statement making `people` by hand, for each way to make it otherwise. */
@@ -168,6 +176,25 @@ export function testCommand({ name, made, byHand, weaker }: CommandOn): void {
         ['ada', 'ada@x'],
         ['bo', 'bo@x'],
       ]);
+    });
+  });
+
+  describe(`tables that swap names on ${name}`, () => {
+    it('keep every row and what each refers to', async () => {
+      await command(['apply']);
+      await asked(
+        "insert into teams (motto) values ('go'), ('on')",
+        "insert into people (name, mail, team_id) values ('ada', 'ada@x', 2)",
+      );
+      expect(
+        await gives(runtimeOver(driver, { externs: filesExterns({}) }), program, 'swapped'),
+      ).toEqual({ _type: 'Ok', value: null });
+      expect(await asked('select t.name, p.motto from teams t join people p on p.id = t.team_id'))
+        .toEqual([['ada', 'on']]);
+      // The reference holds against the table that took the name.
+      await expect(
+        asked("insert into teams (name, mail, team_id) values ('bo', 'bo@x', 9)"),
+      ).rejects.toThrow();
     });
   });
 

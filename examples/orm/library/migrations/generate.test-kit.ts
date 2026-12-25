@@ -97,7 +97,7 @@ fn _pair(numbers: Array<Int>) -> Pair:
         wants.push(TableShape{name: now, columns: made, primaryKey: [id], indexes: _indexes(&picks, made)})
   for name in _tables.filter { it not in names and not wants.some(fn each: each.name == it) }:
     if _pick(&picks, 3) == 0:
-      wants.push(_table(&picks, name, [name], false))
+      wants.push(_table(&picks, name, _tables.filter { it not in names }, false))
       ids[name] = "id"
   # What a column referred to it refers to still, if it is there.
   const settled = wants.map(fn table: TableShape{...table, columns: table.columns.map(fn each: TableColumn{
