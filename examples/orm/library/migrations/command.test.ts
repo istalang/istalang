@@ -22,6 +22,7 @@ testCommand({
 
 /** A database `generate` never asks. */
 const none: Driver = {
+  dialect: 'SQLite',
   connect: () => {
     throw new Error('generate asked the database.');
   },
