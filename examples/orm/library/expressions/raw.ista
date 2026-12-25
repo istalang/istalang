@@ -5,10 +5,10 @@ The escape hatch: `` sql`lower(${u.name}) = ${text}`.typed<Bool>() `` is an expr
 nothing checks.
 """
 
-from '/std/json' import * as json, Decodable, Encodable
+from '/std/json' import * as json, Encodable
 from '/std/decimal' import Decimal
 from '/std/time' import Time
-from '../schema/columns' import typeOf
+from '../schema/columns' import kindsOf, mayBeNull, typeOf
 from '../schema/shapes' import ColumnType
 from '../sql/cells' import ResultType
 from '../sql/fragments' import parameter, Sql, sqlText
@@ -50,14 +50,14 @@ fn sql(texts: Array<String>, ...values: Array<any(Piece)>) -> Raw:
     written = written + values[i].piece() + sqlText(texts[i + 1])
   Raw{sql: written}
 
-fn typed<T: Decodable>(self: Raw) -> Expr<T>:
+fn typed<T>(self: Raw) -> Expr<T>:
   """The piece as an expression whose value is a `T`; one that isn't is a `DbError.Shape`, or a wrong answer in a condition."""
-  const type = typeOf<T>()
-  const optional = json.decode<T>(none) is Ok(...)
+  const kinds = kindsOf<T>()
+  const type = typeOf(kinds)
   Expr{
     sql: sqlText("(") + self.sql + sqlText(")")
     type: ResultType.Value(type)
-    nulls: if optional: Nulls.MeanNone
+    nulls: if mayBeNull(kinds): Nulls.MeanNone
     elif type == ColumnType.Boolean: Nulls.MeanFalse
     else: Nulls.Impossible
   }
