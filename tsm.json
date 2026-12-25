@@ -152,6 +152,9 @@
       "src/compiler/binder/entities/index.ts",
       // Variable entities.
       "src/compiler/binder/entities/variables.ts",
+      // The set a called name no scope defines is bound to, and the one reader of that encoding
+      // (`declaresNothing`): the binder owns what its entity means, whoever asks.
+      "src/compiler/binder/link/unseen-functions.ts",
       // Type, Self and variant entities.
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.

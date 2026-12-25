@@ -27,6 +27,7 @@ import { type Identifier, isWrittenName } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';
 import type { Entity } from './entities/index.ts';
+import { declaresNothing } from './link/unseen-functions.ts';
 
 /**
  * The program rooted at the first of `files`, with the prelude. Without a `previous`, the prelude
@@ -235,6 +236,6 @@ export function isLookedUp(program: Program, { module, name, entity }: ResolvedN
     parent?.kind === 'TypeBinder' ||
     (entity.kind === 'functions' && entity.overloads.some((overload) => overload.name === name)) ||
     (entity.kind === 'variable' && bindingPatterns.has(parent?.kind ?? ''));
-  const findsNoOverload = entity.kind === 'functions' && entity.overloads.length === 0;
+  const findsNoOverload = declaresNothing(entity);
   return !(isTail || isDeclaring || findsNoOverload || !isWrittenName(name));
 }
