@@ -22,8 +22,8 @@ examples/orm/
   library/        the Istalang package `/lib/orm`
     schema/       annotations, column types, tableOf, Schema
     sql/          SQL fragments, dialects, rendering, `DbError`
-    expressions/  Expr, expr, its operators, aggregates, Patch, the escape hatch
-    statements/   sources (table, query, join), query, insert, update, delete
+    expressions/  Expr, expr, its operators, aggregates, the escape hatch
+    statements/   sources (table, query, join), query, insert, update (and its Patch), delete
     running/      Database, Tx, once-only writes
     migrations/   operations, state, their SQL, `migrate` and its commands
     host/         TypeScript, all of it: `database.ts` (the seam's externs), `environment.ts` (them over `DATABASE_URL`), sqlite/, postgres/, `files.ts` (read, write, list, print)
@@ -60,7 +60,8 @@ const schema = Schema.of([users, teams])
   words see the column's. What is stored as JSON keeps its fields' names.
 - **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
   the struct, and `@DefaultValue{fn(): 0}`, for the rows a new column finds (§7): a function giving an Ista value, as
-  `@References` holds one, so a value of any type is found and one the field doesn't take refused; written per dialect as any
+  `@References` holds one, so a value of any type is found, and one not of the field's own type refused: `[1]` for an `Array<Float>`, where
+  `[1.0]` is taken; a `Json` field takes any; written per dialect as any
   value is (§4).
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
@@ -119,6 +120,7 @@ delete(from: users, where: expr { it.id == 3 })
 - **`query`:** only `from` is required. With neither `pick` nor `columns` it gives `R`. Also `offset`
   and `distinct`. With `groupBy`, `columns` is required and its second parameter gives `Each<T>`,
   which only an aggregate takes, so a column neither grouped nor aggregated doesn't compile.
+  A `groupBy` of no column makes one group of every row, and none of no row.
 - **`join`, `leftJoin`:** their `columns` name the result's, so a join reads as a table does. In
   `leftJoin`'s `columns` the right side's are optional. A join adds no subquery, but for the right
   side of a `leftJoin` that is itself a join, wrapped so that what it computes is null when unmatched.
