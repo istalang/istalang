@@ -122,19 +122,17 @@ describe('folding instances', () => {
     ).toBe(true);
   });
 
-  it('makes instances whose code differs in nothing one instance, with no dictionary', async () => {
+  it('gives each instance its dictionary, though their code differs in nothing', async () => {
     const declarations = lines(
       boxes,
       'fn depth<T>(value: T, n: Int) -> Int: if n == 0: 0 else: 1 + depth(value, n - 1)',
     );
     const body = '`${depth(Foo{a: 1}, 3)}${depth(Bar{b: 1}, 2)}`';
     expect(await mainGives('String', body, declarations)).toBe('32');
-    const { functions, dictionaries } = definitionOf(programRunning('String', body, declarations));
-    const depths = functions.flatMap((entry, at) =>
-      entry.name.startsWith('/pkg/main.depth<') ? [at] : [],
-    );
-    expect(depths).toHaveLength(1);
-    expect(dictionaries.filter((each) => depths.includes(each.function))).toEqual([]);
+    const definition = definitionOf(programRunning('String', body, declarations));
+    // An instance is an entry alone or a dictionary, so a key of its own finds each.
+    expect(entriesNamed(definition, '/pkg/main.depth<')).toEqual(['/pkg/main.depth<_>']);
+    expect(sharedEntries(definition).get('/pkg/main.depth<_>')).toBe(2);
   });
 
   it('keeps a transient per instance of a shared entry', async () => {

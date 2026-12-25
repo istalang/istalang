@@ -1,8 +1,7 @@
 /**
  * The instances of a folded program: each member of a class carrying dictionaries (index.ts) is its
  * shared entry and a dictionary of its own, keyed by the member's key, by which the program is
- * numbered (../keys/key-order.ts). A member of any other class is an instance of its class's entry
- * with no dictionary.
+ * numbered (../keys/key-order.ts). Any other class is of one member, its entry with no dictionary.
  */
 
 import type { ClosureTarget } from '../../../../definition/references.ts';

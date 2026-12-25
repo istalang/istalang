@@ -31,3 +31,15 @@ tags: [todo-backlog, debts]
   `-> Unit`. §6.4 calls that body an expression, §11.1's list of value positions doesn't name it:
   the spec should say which it is.
   Paid in P9: it is the lambda's one statement, as a declared function's one-line body is; §11.1 says so.
+
+## Found in P6 (review)
+
+- [x] **A function value loses its instance when translated into a build that makes none of its
+  function.** P6 gives a dictionary to each instance code makes a function value of
+  (`lowering/tables/folding/function-values.ts`). A snapshot's closure of instance K, read by a build
+  where K's class is shared and nothing makes a value of it, becomes a closure of the shared entry
+  with no dictionary, and is saved so; a third build that dropped another member of that class then
+  refuses it (`translation/plan.ts`, "An instance by its key"), which is S2 again, two upgrades
+  apart. Not reproduced. A dictionary for every class of several members closes it and deletes
+  `sharing`, `membersOf`'s several members, `valuedEntries` and the all-or-nothing rule, at 1.07%
+  more of the release module and one Definition format move: the human's call.
