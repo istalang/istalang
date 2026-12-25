@@ -60,6 +60,7 @@ The words after `ista` say what the code is:
 
 - **An example must check without errors or warnings,** since a reader who copies it would meet them.
 - **One marked `error` must be refused with that code and no other,** so a typo can't pass for the lesson.
+- **A constant whose value calls a function is computed,** as a build computes it, so what that call does wrong is reported too.
 - **An example sees what the earlier ones declare and import,** except `error` examples and test files. One that declares a name again must not break those before it.
 - **What the page uses without showing** goes in a file beside it: `orders.setup.ista` for `orders.md`.
 - **An unknown word after `ista`, or a fence that is never closed,** throws an error, so no example is skipped in silence.
@@ -119,5 +120,8 @@ A module has its `path`, its docstring as `doc`, and `declarations`: its public 
 | `head` | the declaration as code, without its body: a function's parameters and result, a type with its public fields, a constant's type |
 | `doc` | its docstring |
 | `belongsTo` | the type a function belongs to, if any |
+| `declaredIn` | the path of the module that declares it, which differs from the module's own for a name it re-exports |
+| `owner` | the path of the module whose page shows it: `declaredIn`, unless that module is internal, in which case it is the module described |
+| `isOperator` | whether an operator calls it, as `+` calls `op_add` |
 
 A module and a declaration also have the docstring in two parts: its first sentence as `summary`, and the rest as `details`.

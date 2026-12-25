@@ -3,7 +3,8 @@
  * `{}`, changes nothing the formatter prints (formatter.md, Acceptance 5).
  *
  * Some gaps there are left alone, each for a reason of its own:
- * - a gap holding a comment: a line break before it would make an end-of-line comment own-line;
+ * - a gap holding a comment: a line break before it would make an end-of-line comment own-line
+ *   (a gap elsewhere on a commented line is free, which the second property is about);
  * - a gap on the line a multi-line literal starts on: its copy moves with that line's indentation;
  * - inside `${}`, line breaks: they would make a single-line template a multi-line one, which is
  *   copied as written;
@@ -20,9 +21,8 @@ import { scan } from '../compiler/parser/parse.ts';
 import type { Token } from '../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
-import { dump } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { encloses, type Span } from '../foundation/text/span.ts';
-import { commentTexts, formattableInputs } from './format.test-kit.ts';
+import { commentedInputs, formattableInputs, saysTheSame, withComment } from './format.test-kit.ts';
 import { formatTree } from './format.ts';
 import { opensBody } from './layout/bodies.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
@@ -95,9 +95,7 @@ function freeGaps(text: string): readonly Gap[] {
   );
 }
 
-const inputs = formattableInputs
-  .map(({ name, text }) => ({ name, text, gaps: freeGaps(text) }))
-  .filter(({ gaps }) => gaps.length > 0);
+const inputs = formattableInputs.filter(({ text }) => freeGaps(text).length > 0);
 
 const whitespace = (spacesOnly: boolean): fc.Arbitrary<string> =>
   spacesOnly
@@ -107,14 +105,18 @@ const whitespace = (spacesOnly: boolean): fc.Arbitrary<string> =>
         fc.integer({ min: 0, max: 8 }).map((count) => `\n${' '.repeat(count)}`),
       );
 
-const variants = fc.constantFrom(...inputs).chain(({ name, text, gaps }) =>
-  fc
+/** `text` with whitespace added in some of its free gaps; `text` itself where it has none. */
+const variantsOf = (text: string): fc.Arbitrary<{ text: string; variant: string }> => {
+  const gaps = freeGaps(text);
+  if (gaps.length === 0) {
+    return fc.constant({ text, variant: text });
+  }
+  return fc
     .uniqueArray(fc.constantFrom(...gaps), { minLength: 1, maxLength: 6 })
     .chain((chosen) =>
       fc.tuple(...chosen.map((gap) => whitespace(gap.spacesOnly).map((added) => ({ gap, added })))),
     )
     .map((insertions) => ({
-      name,
       text,
       variant: insertions
         .toSorted((first, second) => second.gap.offset - first.gap.offset)
@@ -123,8 +125,18 @@ const variants = fc.constantFrom(...inputs).chain(({ name, text, gaps }) =>
             current.slice(0, gap.offset) + added + current.slice(gap.offset),
           text,
         ),
-    })),
-);
+    }));
+};
+
+const variants = fc.constantFrom(...inputs).chain(({ text }) => variantsOf(text));
+
+/**
+ * The same over a text with one more comment at the end of a line: where a comment prints, and
+ * the form of what it follows, can't depend on a line break that means nothing either.
+ */
+const commentedVariants = commentedInputs
+  .filter(({ addition }) => addition.indent === undefined)
+  .chain(({ text, addition }) => variantsOf(withComment(text, addition)));
 
 describe('whitespace where line breaks mean nothing', () => {
   it('has no free gap in a template copied as written', () => {
@@ -138,17 +150,29 @@ describe('whitespace where line breaks mean nothing', () => {
   it('changes nothing the formatter prints', () => {
     fc.assert(
       fc.property(variants, ({ text, variant }) => {
-        const original = parseText(text);
-        const changed = parseText(variant);
-        fc.pre(
-          changed.diagnostics.length === 0 &&
-            dump(changed, changed.root) === dump(original, original.root) &&
-            commentTexts(changed).join('\n') === commentTexts(original).join('\n'),
-        );
+        fc.pre(saysTheSame(text, variant));
         // The formatter itself, which formats a module its banner keeps as written too.
         expect(formatTree(parseText(variant))).toBe(formatTree(parseText(text)));
       }),
       { numRuns: 300 },
+    );
+  });
+
+  it('changes nothing the formatter prints around a comment ending a line', () => {
+    const struct = 'struct Cell { pair: (Int, Cell) }  # c\nfn f(): 0\n';
+    const body = 'fn main():\n  f(a, b) # c\n';
+    fc.assert(
+      fc.property(commentedVariants, ({ text, variant }) => {
+        fc.pre(saysTheSame(text, variant));
+        expect(formatTree(parseText(variant))).toBe(formatTree(parseText(text)));
+      }),
+      {
+        numRuns: 300,
+        examples: [
+          [{ text: struct, variant: struct.replace('(Int, ', '(Int,\n  ') }],
+          [{ text: body, variant: body.replace('(a, ', '(a,\n      ') }],
+        ],
+      },
     );
   });
 });

@@ -41,7 +41,7 @@ export function reportedWithDependency(
 ): { readonly checked: string[]; readonly built: string[] } {
   const load = loading(api, main);
   const { program, named } = load();
-  const [entry] = named;
+  const entry = named[0]?.id;
   const built = compileProgram(program, entry ?? unreachable('main.ista loads.'), { starts });
   return { checked: errorsIn(diagnose(load().program)), built: errorsIn(built.diagnostics) };
 }

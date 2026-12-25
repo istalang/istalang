@@ -106,9 +106,12 @@ fn fanoutSuite() -> Array<Test>: [
     await subscription
     assertEq(seen.pending(), [1, 2])
   })
-  test("doesn't keep its bus alive: the bus goes with its last holder, ending the subscription", async fn(): {
-    const seen = Inbox.create<Int>()
-    await subscribedToALocalBus(seen)
-    assertEq(seen.pending(), [1])
-  })
+  test(
+    "doesn't keep its bus alive: the bus goes with its last holder, ending the subscription"
+    async fn(): {
+      const seen = Inbox.create<Int>()
+      await subscribedToALocalBus(seen)
+      assertEq(seen.pending(), [1])
+    }
+  )
 ]

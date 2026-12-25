@@ -8,9 +8,9 @@ from '/std/runtime' import * as runtime
 from '/std/time' import * as time, Duration, Time
 from '/std/testing' import (
   * as testing
-  Marks, assert, assertEq, expectPanic, failing, FakeClock, FakeQueue
-  FakeReceipts, group, handle, idle, mock, only, Setup, setups
-  skip, state, Suite, Test, test, withClock
+  assert, assertEq, expectPanic, failing, FakeClock, FakeQueue
+  FakeReceipts, group, handle, idle, Marks, mock, only, Setup
+  setups, skip, state, Suite, Test, test, withClock
 )
 
 extern sendable struct Queue<T: Sendable>
@@ -38,14 +38,16 @@ ista async fn withFortyOne(body: ista async fn(Int) -> Unit):
 # The title and marks of `entry`, as the runner reads them.
 fn described(entry: Test) -> String:
   match entry:
-    case Case(title, _, marks):
-      marked(title, marks)
-    case Group(title, _, marks):
-      marked(title, marks)
+    case Case(title, _, marks): marked(title, marks)
+    case Group(title, _, marks): marked(title, marks)
 
 fn marked(title: String, marks: Marks) -> String:
-  const failing = if marks.failing is String as reason: " failing (" + reason + ")" else: ""
-  title + (if marks.skipping: " skipped" else: "") + (if marks.focusing: " only" else: "") + failing
+  const failing = if marks.failing is String as reason:
+    " failing (" + reason + ")"
+  else: ""
+  title + (if marks.skipping: " skipped" else: "") + (
+    if marks.focusing: " only" else: ""
+  ) + failing
 
 ista async fn panicsLater() -> Unit:
   await time.delay(Duration{value: 0})

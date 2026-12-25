@@ -2,8 +2,9 @@
  * The skill's `references/std.md`: what every std module offers, from the std's own sources, for an agent to
  * look a name up in. `npm run skill-std` writes it, and skill-std.test.ts holds it to the sources.
  *
- * - A declaration is shown once, where it is declared: the prelude re-exports from other modules, whose
- *   methods are then in scope without an import, which their module's heading can't say, so the prelude names them.
+ * - A declaration is shown once, under the module owning it (`describeModule`'s `owner`): the prelude
+ *   re-exports from other modules, whose methods are then in scope without an import, which their
+ *   module's heading can't say, so the prelude names them.
  * - Operators, second names (`@AliasFor`) and the functions the language calls for a program (`dispose`, the JSON
  *   and text conversions) are left out: nobody looks them up to call them.
  * - Each comes with its documentation's first sentence; the rest is the site's.
@@ -30,29 +31,22 @@ A default is written \`…\`.`;
 
 /** The reference's text, as the sources stand. */
 export function stdReference(): string {
-  const modules = describeStd();
-  const paths = new Set(modules.map(({ path }) => path));
-  const shown = modules.map((module) => moduleText(module, paths));
-  return `${[heading, ...shown].join('\n\n')}\n`;
+  return `${[heading, ...describeStd().map(moduleText)].join('\n\n')}\n`;
 }
 
-function moduleText(
-  { path, doc, declarations }: DescribedModule,
-  paths: ReadonlySet<string>,
-): string {
-  const own = declarations.filter(
-    (each) => isCalled(each) && (each.declaredIn === path || !paths.has(each.declaredIn)),
-  );
+function moduleText({ path, doc, declarations }: DescribedModule): string {
+  const own = declarations.filter((each) => isCalled(each) && each.owner === path);
   return [`## ${path}`, doc?.trim() ?? '', code(own.map(declarationText).join('\n'))]
     .filter((part) => part !== '')
     .join('\n\n');
 }
 
-const calledByLanguage = /^(?:op_\w+|dispose|onAwait|toString|toJson|(?:\w+\.)?fromJson)$/u;
+/** The functions the language calls for a program besides its operators' (banner). */
+const calledByLanguage = /^(?:dispose|onAwait|toString|toJson|(?:\w+\.)?fromJson)$/u;
 
 /** Whether a program's author calls or names it (banner). */
-const isCalled = ({ name, aliasFor }: Declaration) =>
-  aliasFor === undefined && !calledByLanguage.test(name);
+const isCalled = ({ name, aliasFor, isOperator }: Declaration) =>
+  aliasFor === undefined && !isOperator && !calledByLanguage.test(name);
 
 /** Not an example to check: a head alone is no program. */
 const code = (text: string) => `\`\`\`text\n${text}\n\`\`\``;

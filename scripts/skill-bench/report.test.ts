@@ -47,6 +47,11 @@ describe('reportOf', () => {
     expect(report).not.toContain('why fan-out failed');
   });
 
+  it('gives the rate of each set of tasks apart, as a result quoted says them', () => {
+    expect(report).toContain('| Model and setup | tuning | held out |');
+    expect(report).toContain('| maker/model · none | 1/2 (50 %) | 0/1 (0 %) |');
+  });
+
   it('counts held-out tasks in the rates, and a repaired pass not as a first try', () => {
     expect(report).toContain('| maker/model · none | 3 | 0 % | 33 % |');
     expect(report).toContain('| fan-out | held out | 0/1 |');

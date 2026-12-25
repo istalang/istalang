@@ -121,7 +121,8 @@ describe('loadProject', () => {
       const { program, named } = loadProject(toolchainFile(''), [time], {
         sideRunner: testSideRunner,
       });
-      expect(named).toEqual([stdModuleId('time')]);
+      // Its module, and the file it was read from, which the module's own source doesn't name.
+      expect(named).toEqual([{ id: stdModuleId('time'), file: toolchainFile(time) }]);
       expect([...program.modules.keys()].filter((id) => !program.modules.get(id)?.isStd)).toEqual(
         [],
       );
@@ -132,13 +133,15 @@ describe('loadProject', () => {
       const root = tempProject({});
       symlinkSync(toolchainFile(time), join(root, 'time-link.ista'));
       const linked = loadProject(root, ['time-link.ista'], { sideRunner: testSideRunner });
-      expect(linked.named).toEqual([stdModuleId('time')]);
+      expect(linked.named).toEqual([
+        { id: stdModuleId('time'), file: join(root, 'time-link.ista') },
+      ]);
       const draft = join(root, 'time.ista');
       const unsaved = loadProject(root, ['time.ista'], {
         sideRunner: testSideRunner,
         files: overlaidFiles(new Map([[draft, 'fn d(): 3']])),
       });
-      expect(unsaved.named).toEqual([projectModuleId('time')]);
+      expect(unsaved.named).toEqual([{ id: projectModuleId('time'), file: draft }]);
     });
 
     it('is read from the disk, and checked whole though nothing uses it', () => {

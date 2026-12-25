@@ -145,22 +145,14 @@ fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>) -> Computed<T>:
   """A new computed in this graph. `eval` runs when the computed is read, not now."""
   self._computed(eval, none)
 
-fn computed<T: Inert>(
-  self: Graph
-  esc eval: Thunk<T>
-  initial: T
-) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>, initial: T) -> Computed<T>:
   """
   A new computed in this graph that may read itself: its first evaluation reads `initial`, a later
   one the value before.
   """
   self._computed(eval, _Evaluated{value: initial})
 
-fn _computed<T: Inert>(
-  self: Graph
-  esc eval: Thunk<T>
-  before: _Evaluated<T>?
-) -> Computed<T>:
+fn _computed<T: Inert>(self: Graph, esc eval: Thunk<T>, before: _Evaluated<T>?) -> Computed<T>:
   const cell = new Shared<_Evaluated<T>?>{value: before}
   fn refresh() using ReactiveRunner -> Bool:
     const next = _Evaluated{value: eval()}
@@ -317,8 +309,7 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) using ReactiveSetup a
       case Ok(next): { source.set(next); true }
       case Err(...): false
 
-  fn read() -> json.Json:
-    json.encode(source.read())
+  fn read() -> json.Json: json.encode(source.read())
 
   const held = match kept:
     case None: new _Held{set, value: read}
@@ -403,9 +394,7 @@ fn edit(self: ReactiveScope, key: String, target: EditTarget, value: json.Json) 
 
 # ---- computeds
 
-fn computed<T: Inert>(
-  esc eval: Thunk<T>
-) using ReactiveSetup as setup -> Computed<T>:
+fn computed<T: Inert>(esc eval: Thunk<T>) using ReactiveSetup as setup -> Computed<T>:
   """
   Makes a value computed from states: `computed { count() * 2 }`. It is worked out when read, and
   again only when something it read has changed. Call it only in a setup.

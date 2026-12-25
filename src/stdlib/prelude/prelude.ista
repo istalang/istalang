@@ -35,11 +35,14 @@ from '/std/strings' import String
 from '/std/_attempts' export Cancelled, catch, try
 from '/std/_contexts' export Using
 from '/std/lifetimes' export Deferred, Holder, holder, onExit, start
-from '/std/strings' export at, includes, iterate, length, op_add, op_compare, op_index, String, toString
 from '/std/math' export (
   Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
   op_compare, op_divide, op_multiply, op_negate, op_power
   op_remainder, op_shiftLeft, op_shiftRight, op_subtract, toString
+)
+from '/std/strings' export (
+  at, includes, iterate, length, op_add, op_compare, op_index
+  String, toString
 )
 
 extern struct Bool
@@ -138,8 +141,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   const resolution = done->resolution
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, self)
-  if _settled(self):
-    _ = _decides(done, _valueOf(self))
+  if _settled(self): _ = _decides(done, _valueOf(self))
   else:
     const waiters = _registeredOn(self, done)
     _cameToWait(self, _taken)
@@ -180,7 +182,8 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
     const resolvers = clone(waiters->resolvers)
     _emptied(waiters)
     # Each resolver decides a wait of its own: each holds the value beside the others.
-    for resolver in resolvers: _ = _decides(resolver, clone(value))
+    for resolver in resolvers:
+      _ = _decides(resolver, clone(value))
 
   K fn disposed():
     const resolvers = waiters->resolvers
@@ -258,7 +261,10 @@ K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>
 # a slot serves where it stands (`_awaitedNow`); what runs it keeps `future` until the follower
 # settles, as an unwidened caller holds its call's future, and lets go of it at once as the
 # follower is disposed first, so the call stops as an unwidened one does (§16).
-K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T) -> U) -> Future<U, K>:
+K fn _converted<T, U, K in Persistence>(
+  future: Future<T, K>
+  esc convert: fn(T) -> U
+) -> Future<U, K>:
   const follower = _pendingFuture<U, K>()
   if _settled(future):
     # The future keeps holding its value, which `convert` may run code changing meanwhile.
@@ -474,10 +480,10 @@ K fn dispose<K in Persistence>(self: _Resolution<K>): ()
 # stands where the resolver was let go, which names who dropped it (§16).
 K fn _released<K in Persistence>(resolution: _Resolution<K>):
   if (
-    resolution->state is Pending
-    and not resolution->registered
-    and resolution->decides is Case(weak, _)
-    and _stillWaiting(_waitOf(weak))
+    resolution->state is Pending and
+      not resolution->registered and
+      resolution->decides is Case(weak, _) and
+      _stillWaiting(_waitOf(weak))
   ):
     panic(
       "An awaitable dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
@@ -547,10 +553,7 @@ K fn _caseResolver<T, K in Persistence>(
         return true
     false
 
-  new Resolver<T, K>{
-    decide
-    resolution: _caseResolution(wait)
-  }
+  new Resolver<T, K>{decide, resolution: _caseResolution(wait)}
 
 # Where a case's resolver puts its value (`_caseResolver`), empty until then: an array, never an
 # optional, so a case's code is one instance for every type of value of one representation (§8.1).
@@ -635,7 +638,10 @@ extern K fn _followed<T, K in Persistence>(future: Future<T, K>) -> Bool
 # whether that still takes what `future` gives (`_taken`): a future following, across instances,
 # what a function another instance holds answers tells that holder whenever it changes, which a
 # take it gave decides by.
-extern K fn _cameToWait<T, K in Persistence>(future: Future<T, K>, taken: Fn<(Future<T, K>,), Bool, K>)
+extern K fn _cameToWait<T, K in Persistence>(
+  future: Future<T, K>
+  taken: Fn<(Future<T, K>,), Bool, K>
+)
 
 # Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
@@ -696,7 +702,7 @@ extern struct Fn<
   # what tethers its values, a type within `Captures`
   gives Send: Captures = Captures
   # what its `using` clause takes
-  Context: {} = struct {}
+  Context: {} = {}
 >
   """
   The type of every function value. Write `fn(Int) -> String`, `ista async fn(Order) -> Unit` or
@@ -721,11 +727,7 @@ ista async fn result<T: Sendable>(self: Instance<T>) -> Result<T>:
 
 # How an instance ended, as the run tells it: its outcome alone, finished, or none with its panic's
 # message and trace.
-extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
-  Array<T>
-  String
-  String
-), Ista>
+extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(Array<T>, String, String), Ista>
 
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
@@ -1050,7 +1052,8 @@ extern fn panic(message: String) -> Never
 # value of any other type comes into the optional overload, which the sugar warns of as redundant;
 # a `Result` whose error can't be written as text comes there too, which the sugar refuses. An
 # operand of no value, a `Never`, decides no type argument, each of which is then `Never` too (§4.1).
-fn _unwrap<T = Never>(value: T?) -> T: value ?? panic("Force-unwrapped none.")
+fn _unwrap<T = Never>(value: T?) -> T:
+  value ?? panic("Force-unwrapped none.")
 
 fn _unwrap<T = Never, E: Stringable = Never>(value: Result<T, E>) -> T:
   match value:
@@ -1061,7 +1064,8 @@ fn toString(self: Error) -> String:
   """The error's message, which is also what `!` panics with on an `Err`."""
   self.message
 
-@Warn{"not implemented yet"} @BlocksRelease
+@Warn{"not implemented yet"}
+@BlocksRelease
 fn todo() -> Never:
   """
   Stands for code you haven't written yet, in a function of any type. It panics when reached, each
@@ -1223,8 +1227,10 @@ fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
 
 @AliasFor{"has"}
 fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
+
 @AliasFor{"has"}
 fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
+
 @AliasFor{"has"}
 fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
 
@@ -1251,15 +1257,11 @@ M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
   A new array of what `f` gives for each item, in order. `f` can't wait: to call an async function
   for each, map to futures and give those to `futures.all`.
   """
-  [
-    for item in self: f(item)
-  ]
+  [for item in self: f(item)]
 
 M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>:
   """A new array of the items that `keep` gives `true` for."""
-  [
-    for item in self if keep(item): item
-  ]
+  [for item in self if keep(item): item]
 
 M fn flatMap<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
   """As `map`, for an `f` that gives an array each time, all joined into one."""
@@ -1287,6 +1289,7 @@ M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -
 
 @AliasFor{"some"}
 M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+
 @AliasFor{"every"}
 M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
 
@@ -1348,7 +1351,11 @@ M fn _sorted<T, M: Persistence>(items: Array<T>, order: Fn<(T, T), Int, M>) -> A
   _merged(_sorted(items[..middle], order), _sorted(items[middle..], order), order)
 
 # `left` and `right`, each sorted, merged into one sorted array; `left`'s items go first on a tie.
-M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
+M fn _merged<T, M: Persistence>(
+  left: Array<T>
+  right: Array<T>
+  order: Fn<(T, T), Int, M>
+) -> Array<T>:
   let merged: Array<T> = []
   let fromLeft = 0
   let fromRight = 0

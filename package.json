@@ -97,6 +97,7 @@
     "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion",
     "citations": "stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
+    "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
     "examples": "node scripts/own-install.ts --check && npm run dev --workspace examples",

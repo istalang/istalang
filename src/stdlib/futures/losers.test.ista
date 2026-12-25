@@ -26,9 +26,12 @@ ista async fn heldLoserLivesOn() -> Int:
 
 @Suite{"futures › losers"}
 ista fn suite() -> Array<Test>: [
-  test("a loser made in the call's statement is disposed once the combinator returned", async fn(): {
-    assertEq(await unheldLoserWithdrawn(), 19)
-  })
+  test(
+    "a loser made in the call's statement is disposed once the combinator returned"
+    async fn(): {
+      assertEq(await unheldLoserWithdrawn(), 19)
+    }
+  )
   test("a loser held in a variable lives on and resolves later", async fn(): {
     assertEq(await heldLoserLivesOn(), 12)
   })

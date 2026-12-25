@@ -5,6 +5,7 @@
  * - What is ready runs first; then whatever else the driver makes progress with (`progressed`, a
  *   test's waits on its instances); then, while the host can still answer, whichever comes first of
  *   its answer and the next timer, else the clock moves to the next timer, and what is due fires.
+ *   A timer the host's answer beat is called off, so it holds no process open.
  * - It stops once nothing is left that could wake the world, or once its next timer falls past the
  *   driver's `deadline`. A driver that `waitsForHost` waits for the host's answers past its deadline
  *   until none is pending: an activation's, whose jobs await the host (entries/activation.ts). A
@@ -72,11 +73,18 @@ async function waited(
   }
   const due = past ? undefined : timer;
   if (world.awaitsHost) {
-    await Promise.race([
-      world.arrival(),
-      ...(due === undefined ? [] : [clock.until(due)]),
-      ...(signal === undefined ? [] : [aborting(signal)]),
-    ]);
+    // Whichever wins, or fails, the wait on the clock is over: left standing, a far timer would keep its
+    // process alive until it fires, long after the answer ended the run (clock.ts).
+    const raced = new AbortController();
+    try {
+      await Promise.race([
+        world.arrival(),
+        ...(due === undefined ? [] : [clock.until(due, raced.signal)]),
+        ...(signal === undefined ? [] : [aborting(signal)]),
+      ]);
+    } finally {
+      raced.abort();
+    }
   } else if (due === undefined) {
     return 'idle';
   } else {

@@ -8,7 +8,9 @@ from '/std/testing' import assert, assertEq, expectPanic, group, Suite, Test, te
 
 fn optionalText(number: Int?) -> String: `value=${number}`
 
-fn boxedText(value: any(Stringable) | None) -> String?: (value?).toString()
+fn boxedText(value: any(Stringable) | None) -> String?:
+  (value?).toString()
+
 fn showBox(value: any(Stringable)) -> String: `${value}`
 
 @Suite{"prelude › optional text"}
@@ -27,7 +29,6 @@ fn optionalTexts() -> Array<Test>: [
     assertEq(boxedText(4), "4")
   })
 ]
-
 
 # A string doubled until it outgrows what the runtime can hold.
 fn doubledForever() -> String:
@@ -61,7 +62,7 @@ fn numbers() -> Array<Test>: [
     assertEq([1 + 0.5, 0.5 + 1, 3 - 0.5, 0.5 - 3, 2 * 0.25, 0.25 * 2], [
       1.5
       1.5
-      2.5
+      2.5,
       -2.5
       0.5
       0.5
@@ -169,7 +170,8 @@ fn bump(counter: Shared<Int>): counter->value += 1
 
 ista async fn twice(n: Int) -> Int: n * 2
 
-fn parsedBack<T: Parsable & Stringable>(value: T) -> Result<T>: T.parse(value.toString())
+fn parsedBack<T: Parsable & Stringable>(value: T) -> Result<T>:
+  T.parse(value.toString())
 
 fn optionalDefault<T: Default>() -> T: T.default()
 
@@ -220,14 +222,20 @@ fn declarations() -> Array<Test>: [
     assertEq(op_add("a", "b"), "a" + "b")
     assertEq(op_multiply(2.5, 2.0), 2.5 * 2.0)
   })
-  test("bracket reads and writes on strings, arrays and maps are their op_index and op_setIndex", fn(): {
-    let xs = [1, 2, 3]
-    let m = ["a": 1]
-    assertEq((op_index(xs, -1), op_index(xs, 0..2), op_index(m, "a"), op_index("abc", 1)), (xs[-1], xs[0..2], m["a"], "abc"[1]))
-    op_setIndex(&xs, 0, 9)
-    op_setIndex(&m, "b", 2)
-    assertEq((xs, m), ([9, 2, 3], ["a": 1, "b": 2]))
-  })
+  test(
+    "bracket reads and writes on strings, arrays and maps are their op_index and op_setIndex"
+    fn(): {
+      let xs = [1, 2, 3]
+      let m = ["a": 1]
+      assertEq(
+        (op_index(xs, -1), op_index(xs, 0..2), op_index(m, "a"), op_index("abc", 1))
+        (xs[-1], xs[0..2], m["a"], "abc"[1])
+      )
+      op_setIndex(&xs, 0, 9)
+      op_setIndex(&m, "b", 2)
+      assertEq((xs, m), ([9, 2, 3], ["a": 1, "b": 2]))
+    }
+  )
 ]
 
 fn keyed() -> Caller?: __caller
