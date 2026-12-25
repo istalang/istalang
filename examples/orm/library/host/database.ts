@@ -53,21 +53,12 @@ export function databaseExterns(databases: Databases): Externs {
         throw new Error(`The host has no database named '${name}'.`);
       }
       const { tryResolve, onCancel } = call.resolver();
-      let made: string | undefined;
-      // A connection made for a caller gone meanwhile has nobody to let it go, one it was told of but never got too.
-      const unused = () => {
-        if (made !== undefined) {
-          sessions.release(made);
-        }
-      };
-      onCancel(unused);
-      const outcome = await outcomeOf(async () => {
-        made = sessions.opened(await driver.connect());
-        return made;
-      });
-      if (!tryResolve(outcome)) {
-        unused();
+      const outcome = await outcomeOf(async () => sessions.opened(await driver.connect()));
+      if (outcome._type === 'Ok') {
+        // Told at once where its caller is gone already, or later where it goes before it got the session.
+        onCancel(() => sessions.release(outcome.value as string));
       }
+      tryResolve(outcome);
     },
     [`${module}.begin(${module}.Session)`]: (handle: string) =>
       sessions.over(handle, ({ connection }) => connection.begin()),
