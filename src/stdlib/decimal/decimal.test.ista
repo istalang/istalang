@@ -310,7 +310,8 @@ fn suite() -> Array<Test>: [
 
 fn cubed<T: Powerable<Int>>(x: T) -> T: x ** 3
 
-fn negativeDivided() -> Decimal: decimal.divide(Decimal(1), Decimal(3), -1)
+fn negativeDivided() -> Decimal:
+  decimal.divide(Decimal(1), Decimal(3), -1)
 
 @Suite{"decimal › generic powers and places"}
 fn generic() -> Array<Test>: [

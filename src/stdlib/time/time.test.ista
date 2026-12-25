@@ -31,18 +31,43 @@ fn suite() -> Array<Test>: [
     )
   })
   test("an int scales a duration on either side", fn(): {
-    assertEq(2 * Duration{value: 1500}, Duration{value: 3000})
+    assertEq(
+      2 * Duration{value: 1500}
+      Duration{value: 3000}
+    )
   })
   test("times and durations subtract, and a duration negates", fn(): {
-    assertEq(noon - Time{value: noon.value - 90_000}, Duration{value: 90_000})
-    assertEq(noon - Duration{value: 1000}, Time{value: noon.value - 1000})
-    assertEq(Duration{value: 5} - Duration{value: 7}, Duration{value: -2})
-    assertEq(-Duration{value: 5}, Duration{value: -5})
+    assertEq(
+      noon - Time{value: noon.value - 90_000}
+      Duration{value: 90_000}
+    )
+    assertEq(
+      noon - Duration{value: 1000}
+      Time{value: noon.value - 1000}
+    )
+    assertEq(
+      Duration{value: 5} -
+        Duration{value: 7}
+      Duration{value: -2}
+    )
+    assertEq(
+      -Duration{value: 5}
+      Duration{value: -5}
+    )
   })
   test("a duration divided by an int truncates toward zero, and panics on 0", async fn(): {
-    assertEq(Duration{value: 7} / 2, Duration{value: 3})
-    assertEq(Duration{value: -7} / 2, Duration{value: -3})
-    assertEq(await expectPanic(fn(): Duration{value: 1} / 0), "Division by zero.")
+    assertEq(
+      Duration{value: 7} / 2
+      Duration{value: 3}
+    )
+    assertEq(
+      Duration{value: -7} / 2
+      Duration{value: -3}
+    )
+    assertEq(
+      await expectPanic(fn(): Duration{value: 1} / 0)
+      "Division by zero."
+    )
   })
   test("times and durations are ordered as their milliseconds", fn(): {
     assert(
@@ -168,13 +193,21 @@ fn suite() -> Array<Test>: [
 fn zone(id: String) -> Zone: parsed<Zone>(id)
 
 # A time read in `z` and written back reads as the same instant.
-fn formatsBack(t: Time, z: Zone) -> Bool: instant(t.format(z)) == t
+fn formatsBack(t: Time, z: Zone) -> Bool:
+  instant(t.format(z)) == t
 
 @Suite{"time › arithmetic and text"}
 fn arithmetic() -> Array<Test>: [
   test("adds a duration to a time and to a duration", fn(): {
-    assertEq(noon + Duration{value: 90_000}, Time{value: noon.value + 90_000})
-    assertEq(Duration{value: 1500} + Duration{value: 500}, Duration{value: 2000})
+    assertEq(
+      noon + Duration{value: 90_000}
+      Time{value: noon.value + 90_000}
+    )
+    assertEq(
+      Duration{value: 1500} +
+        Duration{value: 500}
+      Duration{value: 2000}
+    )
     assertEq(1s + 500ms, Duration{value: 1500})
   })
   test("writes a time as Date.toJSON does and a duration as Temporal.Duration does", fn(): {
@@ -196,8 +229,19 @@ fn arithmetic() -> Array<Test>: [
     assertEq(noon.format(zone("Asia/Kolkata")), "2026-10-25T17:30:00.000+05:30")
     assertEq(noon.format(zone("America/New_York")), "2026-10-25T08:00:00.000-04:00")
     assertEq(noon.format(time.utc()), "2026-10-25T12:00:00.000+00:00")
-    const zones = [zone("Asia/Kolkata"), zone("America/New_York"), berlin(), zone("Pacific/Chatham"), time.utc()]
-    const times = [noon, Time{value: 0}, Time{value: -1_000_000_000_000}, Time{value: 4_102_444_800_123}]
+    const zones = [
+      zone("Asia/Kolkata")
+      zone("America/New_York")
+      berlin()
+      zone("Pacific/Chatham")
+      time.utc()
+    ]
+    const times = [
+      noon
+      Time{value: 0}
+      Time{value: -1_000_000_000_000}
+      Time{value: 4_102_444_800_123}
+    ]
     assert(zones.every(fn z: times.every(fn t: formatsBack(t, z))))
   })
 ]

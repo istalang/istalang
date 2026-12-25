@@ -59,15 +59,15 @@ fn suite() -> Array<Test>: [
       assertEq([math.round(0.5), math.round(1.5), math.round(2.5), math.round(-2.5)], [
         1.0
         2.0
-        3.0
+        3.0,
         -3.0
       ])
     })
     test("floor and ceil are its Floor and Ceiling", fn(): {
       assertEq([math.floor(2.7), math.floor(-2.2), math.ceil(2.2), math.ceil(-2.7)], [
-        2.0
+        2.0,
         -3.0
-        3.0
+        3.0,
         -2.0
       ])
     })
@@ -82,7 +82,10 @@ fn suite() -> Array<Test>: [
     })
   ])
   test("the quotient and modulo functions take parameters named a and b", fn(): {
-    assertEq((math.div(a: -7, b: 2), math.floorDiv(a: -7, b: 2), math.mod(a: -7, b: 2)), (-3, -4, 1))
+    assertEq(
+      (math.div(a: -7, b: 2), math.floorDiv(a: -7, b: 2), math.mod(a: -7, b: 2))
+      (-3, -4, 1)
+    )
     assertEq(math.floorDiv(b: 2, a: 7), 3)
   })
   test("each function is also a method once imported by name", fn(): {

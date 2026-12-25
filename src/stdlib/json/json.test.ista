@@ -1,7 +1,7 @@
 # Missing nullable fields bypass the codec; supplied JSON null remains observable by it (§17.4).
 from '/std/json' import * as json, decodeText, Json, JsonName
-from '/std/decimal' import Decimal
 from '/std/time' import * as time
+from '/std/decimal' import Decimal
 from '/std/testing' import assert, assertEq, mock, Suite, Test, test
 
 struct Row { n: Json }
@@ -74,36 +74,63 @@ fn back(asJson: Json) -> Payload?:
 @Suite{"json › the Json union"}
 fn union() -> Array<Test>: [
   test("builds nested values from plain literals and indented values, with no wrapping", fn(): {
-    const inline: Json = ["name": "api", "tags": ["web", 1, 2.5, true, none], "emptyArr": [], "emptyMap": [:]]
+    const inline: Json = [
+      "name": "api"
+      "tags": ["web", 1, 2.5, true, none]
+      "emptyArr": []
+      "emptyMap": [:]
+    ]
     assertEq(inline, indented)
     assertEq(json.stringify(inline), json.stringify(indented))
   })
   test("reads [] as an Array<Json> and [:] as a Map<String, Json>", fn(): {
     const arr: Json = []
     const obj: Json = [:]
-    assertEq((arr is Array<Json>, obj is Map<String, Json>, json.stringify(arr), json.stringify(obj)), (true, true, "[]", "{}"))
+    assertEq(
+      (arr is Array<Json>, obj is Map<String, Json>, json.stringify(arr), json.stringify(obj))
+      (true, true, "[]", "{}")
+    )
   })
   test("matches its seven members exhaustively by type patterns", fn(): {
     const samples: Array<Json> = [none, true, 42, 3.5, "hi", [1, 2], ["a": 1]]
-    assertEq([for each in samples: describe(each)], ["null", "bool:true", "int:42", "float:3.5", "str:hi", "arr:2", "map:1"])
+    assertEq([for each in samples: describe(each)], [
+      "null"
+      "bool:true"
+      "int:42"
+      "float:3.5"
+      "str:hi"
+      "arr:2"
+      "map:1"
+    ])
   })
   test("Json? is Json, while has tells a missing key from a stored none", fn(): {
     const obj: Map<String, Json> = ["presentNull": none, "num": 1]
     const gotMissing: Json? = obj.get("missing")
     const gotNull: Json? = obj.get("presentNull")
-    assertEq((gotMissing == none, gotNull == none, obj.has("missing"), obj.has("presentNull")), (true, true, false, true))
+    assertEq(
+      (gotMissing == none, gotNull == none, obj.has("missing"), obj.has("presentNull"))
+      (true, true, false, true)
+    )
     match parsed("{\"k\":null}"):
-      case Map<String, Json> as fields: assertEq((fields.has("k"), fields.has("x")), (true, false))
+      case Map<String, Json> as fields:
+        assertEq((fields.has("k"), fields.has("x")), (true, false))
       case _: assert(false)
   })
-  test("encodes and decodes as the identity, reading a whole number as an Int and a fraction as a Float", fn(): {
-    const read = parsed("{\"i\":42,\"f\":42.5,\"a\":[true,null,\"x\"]}")
-    const decoded = identity(json.encode(read))
-    assertEq(read, decoded)
-    match decoded:
-      case Map<String, Json> as m: assertEq((m["i"] is Int, m["f"] is Float, m["i"] == 42, m["f"] == 42.5), (true, true, true, true))
-      case _: panic("not an object")
-  })
+  test(
+    "encodes and decodes as the identity, reading a whole number as an Int and a fraction as a Float"
+    fn(): {
+      const read = parsed("{\"i\":42,\"f\":42.5,\"a\":[true,null,\"x\"]}")
+      const decoded = identity(json.encode(read))
+      assertEq(read, decoded)
+      match decoded:
+        case Map<String, Json> as m:
+          assertEq(
+            (m["i"] is Int, m["f"] is Float, m["i"] == 42, m["f"] == 42.5)
+            (true, true, true, true)
+          )
+        case _: panic("not an object")
+    }
+  )
   test("holds a member it merges, Json | Int | String being Json", fn(): {
     assertEq(widened(narrowed(1)), 1)
   })
@@ -113,11 +140,21 @@ fn union() -> Array<Test>: [
       cost: Decimal.from(42)
       raw: ["ok": true, "count": 3]
     const asJson = json.encode(p)
-    assertEq((asJson is Map<String, Json>, back(asJson) == p, p.cost.toJson() == "42", p.wait.toJson() is String), (true, true, true, true))
+    assertEq(
+      (
+        asJson is Map<String, Json>
+        back(asJson) == p
+        p.cost.toJson() == "42"
+        p.wait.toJson() is String
+      )
+      (true, true, true, true)
+    )
   })
 ]
 
-struct Renamed { @JsonName{"order_id"} id: String }
+struct Renamed:
+  @JsonName{"order_id"}
+  id: String
 
 struct Waited { due: time.Duration }
 
@@ -136,15 +173,19 @@ fn reading() -> Array<Test>: [
     assertEq(json.parse<Unit>("null"), Ok(()))
     assert(refused(json.parse<Unit>("0")))
   })
-  test("a JSON number is an Int where it is whole, however it is written, and a Float otherwise", fn(): {
-    const read = [for text in ["1.0", "1e2", "-0", "0e1", "2.5", "-1e-1"]: parsed(text)]
-    assertEq([for j in read: j is Int], [true, true, true, true, false, false])
-    assertEq(read[0..4], [1, 100, 0, 0])
-    assertEq(json.parse<Int>("3.0"), Ok(3))
-  })
+  test(
+    "a JSON number is an Int where it is whole, however it is written, and a Float otherwise"
+    fn(): {
+      const read = [for text in ["1.0", "1e2", "-0", "0e1", "2.5", "-1e-1"]: parsed(text)]
+      assertEq([for j in read: j is Int], [true, true, true, true, false, false])
+      assertEq(read[0..4], [1, 100, 0, 0])
+      assertEq(json.parse<Int>("3.0"), Ok(3))
+    }
+  )
   test("an anonymous struct's JSON is a Json map", fn(): {
     match json.encode(struct{a: 1, b: "x"}):
-      case Map<String, Json> as fields: assertEq((fields["a"], fields["b"]), (1, "x"))
+      case Map<String, Json> as fields:
+        assertEq((fields["a"], fields["b"]), (1, "x"))
       case _: assert(false)
   })
   test("decode refuses JSON of another type, naming the path", fn(): {
@@ -152,11 +193,17 @@ fn reading() -> Array<Test>: [
     assert(refused(json.decode<Waited>(["due": 5])))
   })
   test("decodeText reads text a type's parse accepts, and refuses anything else", fn(): {
-    assertEq(decodeText<time.Duration>("PT1M", "$"), Ok(time.Duration{value: 60_000}))
+    assertEq(
+      decodeText<time.Duration>("PT1M", "$")
+      Ok(time.Duration{value: 60_000})
+    )
     assert(refused(decodeText<time.Duration>(5, "$")))
   })
   test("a field named by JsonName is read under that name, its own name then missing", fn(): {
-    assertEq(json.parse<Renamed>("{\"order_id\":\"o1\"}"), Ok(Renamed{id: "o1"}))
+    assertEq(
+      json.parse<Renamed>("{\"order_id\":\"o1\"}")
+      Ok(Renamed{id: "o1"})
+    )
     assert(refused(json.parse<Renamed>("{\"id\":\"o1\"}")))
   })
   test("no value reads as Never", fn(): {

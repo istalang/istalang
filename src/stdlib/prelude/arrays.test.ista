@@ -67,11 +67,11 @@ fn arrays() -> Array<Test>: [
     })
     test("some and every", fn(): {
       assert([1, 2].some(isEven))
-      assert([1, 2].any(predicate: isEven))
+      assert([1, 2].some(test: isEven))
       assert(not [1, 3].some(isEven))
       assert([2, 4].every(isEven))
       assert(not [2, 3].every(isEven))
-      assert(not [2, 3].all(predicate: isEven))
+      assert(not [2, 3].every(test: isEven))
       const empty: Array<Int> = []
       assert(not empty.some(isEven))
       assert(empty.every(isEven))
@@ -89,7 +89,10 @@ fn arrays() -> Array<Test>: [
     })
     test("indexOf and lastIndexOf search from `from`, a negative one counting from the end", fn(): {
       const xs = [3, 1, 3, 1]
-      assertEq((xs.indexOf(3, 1), xs.indexOf(3, -2), xs.indexOf(3, -9), xs.indexOf(1, 9)), (2, 2, 0, -1))
+      assertEq(
+        (xs.indexOf(3, 1), xs.indexOf(3, -2), xs.indexOf(3, -9), xs.indexOf(1, 9))
+        (2, 2, 0, -1)
+      )
       assertEq((xs.lastIndexOf(1, 2), xs.lastIndexOf(1, -2), xs.lastIndexOf(3, 9)), (1, 1, 2))
       assertEq(xs.lastIndexOf(3, -9), -1)
     })
@@ -140,7 +143,12 @@ fn inOrder(left: Keyed, right: Keyed) -> Bool:
 # stability-513-elements.js): many items under few keys, so a merge sort's split points cut runs
 # of equal items.
 fn sortsStably(count: Int) -> Bool:
-  let items = [for position in 0..count: Keyed{key: (position * 7) % 3, position}]
+  let items = [
+    for position in 0..count: Keyed{
+      key: (position * 7) % 3
+      position
+    }
+  ]
   items.sort(fn(left, right): left.key - right.key)
   [for i in 1..count: i].every(fn i: inOrder(items[i - 1], items[i]))
 
@@ -219,7 +227,7 @@ fn ends() -> Array<Test>: [
   })
   test("contains is includes, any is some and all is every", fn(): {
     assert([1, 2].contains(2) and not [1, 2].contains(3))
-    assert([1, 2].any(isEven) and not [1, 3].any(isEven))
-    assert([2, 4].all(isEven) and not [2, 3].all(isEven))
+    assert([1, 2].some(isEven) and not [1, 3].some(isEven))
+    assert([2, 4].every(isEven) and not [2, 3].every(isEven))
   })
 ]
