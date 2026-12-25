@@ -27,6 +27,9 @@ fn runKeep(keep: fn(&Array<Array<Int>>, esc Array<Int>) -> Unit, g: &Array<Array
 const keptTwice = /error 5232/u;
 const anyDemand = /error 523[012]/u;
 
+/** A test's outcome where its write copied with no `clone` written. */
+const copied = /^kept › twice: failed: A write copied an array another holder shares/u;
+
 /** A test module whose one test runs `body`, each line of it a statement. */
 function running(body: string): string {
   const indented = body.replaceAll(/^/gmu, '  ');
@@ -236,6 +239,70 @@ describe('a value kept twice in one holder by a function value, written through 
     'runs in a test build once the second keep is a clone: %s',
     async (_, keeping) => {
       const built = testDefinitionOf(running(`const row = [0]\n${keeping('clone(row)')}`));
+      expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
+    },
+  );
+});
+
+/**
+ * Second keeps the rule still misses (todo-backlog P11's QA report): each checks clean and fails
+ * its write in a test build. `second` writes the value the loop or the closure keeps.
+ */
+const missed: readonly (readonly [string, KeepingPart])[] = [
+  [
+    "a loop's element beside the element by its key",
+    (second) =>
+      `const rows = [[0]]\nlet grid = [rows[0]]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a loop's element, in two loops over one collection",
+    (second) =>
+      `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor r in rows: grid.push(r)\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a loop's element beside the collection spread",
+    (second) =>
+      `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a map's value in a loop beside the value by its key",
+    (second) =>
+      `const m = ["k": [0]]\nlet grid = [m["k"]]\nfor (_, v) in m: grid.push(${second('v')})\ngrid[0].push(1)`,
+  ],
+  [
+    'a closure keeping a value it captured in a holder it captured',
+    (second) =>
+      `const row = [0]\nlet grid = [row]\nconst keep = fn(): grid.push(${second('row')})\nkeep()\ngrid[0].push(1)`,
+  ],
+  [
+    'a closure keeping a value it captured, taking the holder by &',
+    (second) =>
+      `const row = [0]\nlet grid = [row]\nconst keep = fn(g: &Array<Array<Int>>): g.push(${second('row')})\nkeep(&grid)\ngrid[0].push(1)`,
+  ],
+  [
+    'a local function keeping a value it captured, taking the holder by &',
+    (second) =>
+      `const row = [0]\nlet grid = [row]\nfn keep(g: &Array<Array<Int>>): g.push(${second('row')})\nkeep(&grid)\ngrid[0].push(1)`,
+  ],
+];
+
+describe('a second keep the rule misses, written through after', () => {
+  const kept = (text: string) => text;
+  const cloned = (text: string) => `clone(${text})`;
+
+  it.fails.each(missed)('is refused at the second keep: %s', (_, keeping) => {
+    expect(() => testDefinitionOf(running(keeping(kept)))).toThrow(anyDemand);
+  });
+
+  it.each(missed)('fails its write in a test build, no clone written: %s', async (_, keeping) => {
+    const built = testDefinitionOf(running(keeping(kept)));
+    expect(outcomesOf(await reportsOfDefinition(built))).toEqual([expect.stringMatching(copied)]);
+  });
+
+  it.each(missed)(
+    'runs in a test build once the second keep is a clone: %s',
+    async (_, keeping) => {
+      const built = testDefinitionOf(running(keeping(cloned)));
       expect(outcomesOf(await reportsOfDefinition(built))).toEqual(['kept › twice: passed']);
     },
   );
