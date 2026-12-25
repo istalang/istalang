@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { stdModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
+import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { navigable } from './navigation.test-kit.ts';
 import { operatorAt } from './operators.ts';
 
@@ -61,6 +62,39 @@ describe('the function an operator calls', () => {
   it('is none for a built-in operator', () => {
     expect(reachedFrom('m == m', '==')).toEqual([[], []]);
     expect(reachedFrom('flag and flag', 'and')).toEqual([[], []]);
+  });
+
+  describe('of an assignment', () => {
+    const one =
+      'fn op_setIndex<K in "a" | "b">(self: &Row, key: K, value: Int): self.last = value\n';
+    const other = 'fn op_setIndex<K in "a" | "b">(self: &Row, key: K, value: String): ()\n';
+    /** The parameter list of each function the `=` of `statement` reaches, as written. */
+    const writers = (declared: string, statement: string) => {
+      const text = `struct Row { last: Int }\n${declared}fn f(d: &Row, n: &Int): ${statement}\n`;
+      const { program } = navigable({ main: text });
+      const at = text.indexOf(' = ', text.indexOf('fn f(')) + 1;
+      return (operatorAt(program, idOf('main'), at)?.declarations ?? []).map(({ module, name }) => {
+        const { tree } = programModule(program, module);
+        const { start } = extentIn(tree, name);
+        const source = tree.source.text;
+        return source.slice(start, source.indexOf(')', start) + 1);
+      });
+    };
+    const written = (value: string) =>
+      `op_setIndex<K in "a" | "b">(self: &Row, key: K, value: ${value})`;
+
+    it.each([
+      ['one takes', one, 'd.a = 2', ['Int']],
+      ['its value chooses', one + other, 'd.a = 2', ['Int']],
+      ['its value chooses', one + other, 'd["a"] = "x"', ['String']],
+      ['each part chooses', one + other, '(d.a, d.b) = (1, "x")', ['Int', 'String']],
+    ])('is the `op_setIndex` %s', (_, declared, statement, values) => {
+      expect(writers(declared, statement)).toEqual(values.map(written));
+    });
+
+    it('is none where it writes a variable', () => {
+      expect(writers(one, 'n = 2')).toEqual([]);
+    });
   });
 
   it('is the one std declares, on primitives', () => {

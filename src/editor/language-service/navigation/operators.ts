@@ -1,7 +1,7 @@
 /**
  * What an operator calls (§10.2), for going to its definition: `op_add` from a `+`, `op_compare` or
- * what a recording type declares from a `<`, `includes` from an `in`. A built-in operator, a `==`
- * comparing or an `and` deciding, calls nothing.
+ * what a recording type declares from a `<`, `includes` from an `in`, `op_setIndex` from the `=` of an
+ * assignment to an element. A built-in operator, a `==` comparing or an `and` deciding, calls nothing.
  *
  * - The operator is the token, not the expression: `a + b` is asked on its `+`.
  * - A `!=` or `not in` of recorded values calls a second function to negate what the first gave,
@@ -15,6 +15,7 @@ import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
+import { takesApartInto } from '../../../compiler/syntax/statements/targets.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { sameSpan } from '../../../compiler/syntax/tree/span-order.ts';
 import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
@@ -87,8 +88,9 @@ function callsOf(
 ): Operation['isItsCall'] | undefined {
   switch (node.kind) {
     case 'Unary':
-    case 'Assignment':
       return ({ site }) => site === node;
+    case 'Assignment':
+      return node.operator === '=' ? writing(node.targets) : ({ site }) => site === node;
     case 'Binary':
       return between(node.left, node.right);
     case 'ChainedComparison': {
@@ -101,6 +103,14 @@ function callsOf(
     default:
       return undefined;
   }
+}
+
+/** The calls writing the elements `targets` name, each of them or a target it takes apart into. */
+function writing(targets: readonly Expression[]): Operation['isItsCall'] {
+  return (made) =>
+    made.kind === 'call' &&
+    made.role === 'write' &&
+    targets.some((target) => takesApartInto(target, made.site as Expression));
 }
 
 /** The calls of an operator between `left` and `right`: its own, or made at its right operand. */
