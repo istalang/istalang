@@ -60,6 +60,16 @@ describe('endless instantiation through an any', () => {
       '  run(s, x)',
       stepping,
     ],
+    'an assignment through a key naming several fields': [
+      ...quiet,
+      'struct Two { a: any(Loop), b: any(Loop) }',
+      'fn put<K: keyof Two>(t: &Two, k: K, c: Counter): t[k] = c',
+      'fn step<X>(self: Counter, x: X) -> Int:',
+      '  let t = Two{a: Quiet{n: 1}, b: Quiet{n: 1}}',
+      '  put(&t, "a", self)',
+      '  run(t.a, x)',
+      stepping,
+    ],
     "an assignment, reached by a constant's call": [
       ...quiet,
       'fn step<X>(self: Counter, x: X) -> Int:',
