@@ -21,3 +21,4 @@ status: active
     f(2)
   fn fine() -> Int: one(1, fn(b): fn(n: Int): b * n)(2)
   ```
+- [ ] Older than P1's reopening (its reviewer found it; not tried on main): an array literal of many lambdas checks slowly, 50 in about 2 s and 200 in about 60 s. Repro: `const xs = [`, 200 lines `fn(x: Int): x + <i>`, `]`, then `xs.length()`.
