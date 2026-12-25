@@ -180,6 +180,29 @@ export function testEveryStep({ name, drivers }: TestedDatabase): void {
   });
 
   describe(`a transaction of ista code on ${name}`, () => {
+    it('waited for no more while it waits for another, writes nothing and gives up its place', async () => {
+      const held = holding();
+      driver.interrupt = once((step) => step.call === 'commit', { when: 'before', by: held.by });
+      const first = gives(testOver(driver), program, 'keyed', { arguments: ['ada@x'] });
+      await held.reached;
+      // The second is behind the first: for its turn to write, or for the email the first one took.
+      const begun = Promise.withResolvers<void>();
+      driver.interrupt = ({ call }) => {
+        if (call === 'begin') {
+          begun.resolve();
+        }
+        return;
+      };
+      const waiting = testOver(driver, new ClockFrom(begun.promise));
+      expect(await gives(waiting, program, 'raced', { arguments: ['ada@x'] })).toBe(true);
+      held.goOn();
+      const [ada] = await stored();
+      expect(await first).toEqual(ok(ada));
+      await expect.poll(() => driver.held).toBe(0);
+      await gives(testOver(driver), program, 'signUp', { arguments: ['bo@x'] });
+      expect((await stored()).map(({ email }) => email)).toEqual(['ada@x', 'bo@x']);
+    });
+
     it.each([
       { how: 'Fails', kind: 'finished' },
       { how: 'Panics', kind: 'panicked' },

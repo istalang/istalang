@@ -24,6 +24,15 @@ ista async fn _signedUp() -> Result<User?, DbError>: await _signingUp
 live async fn signedUp() -> Result<User?, DbError>:
   await runtime.run("sign-up") _signedUp()
 
+ista async fn _steps() -> Result<Int, DbError>:
+  (await db.transaction {
+    (await it.run(insert(into: users, row: struct{email: "ada@x"})))?
+    await it.run(insert(into: users, row: struct{email: "bo@x"}))
+  })?
+  (await db.run(insert(into: users, row: struct{email: "cy@x"})))?
+  await db.run(insert(into: users, row: struct{email: "di@x"}))
+live async fn steps() -> Result<Int, DbError>: await runtime.run("steps") _steps()
+
 ista async fn _both(second: String, bySession: Bool) -> Result<String, DbError>:
   await db.transaction {
     (await it.run(insert(into: users, row: struct{email: "ada@x"})))?
@@ -137,6 +146,12 @@ export function testWrites({ name, made, outage, uniqueEmail }: TestDatabases): 
     it('happens once and gives its result, crashing at every await', async () => {
       const result = await signUp({ crashEveryAwait: true });
       expect(result).toEqual(await adaOnce());
+    });
+
+    it('after another of its workflow, each happens once, crashing at every await', async () => {
+      const result = await gives(test, program, 'steps', { crashEveryAwait: true });
+      expect(result).toEqual(ok(1));
+      expect(await storedEmails()).toEqual(['ada@x', 'bo@x', 'cy@x', 'di@x']);
     });
 
     it('committed as its process died, goes on at the next start while the database is down', async () => {
