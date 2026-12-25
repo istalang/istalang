@@ -10,10 +10,12 @@
  *   handle in its state, and so does a call giving a handle that keeps its arguments there, or a
  *   future settling with one, read out of it.
  * - A value from `clone` is a holder of its own, so keeping one keeps no second holder.
+ * - **A call's result holding an argument** (`[r]` of `wrap(r)`, `x` of `id(x)`) is no keep of
+ *   these: blame and the grain read it off `sourcesOf` themselves. A value kept twice reads it here
+ *   (`heldInResult`), the result being one more holder a value is put in.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
@@ -38,33 +40,34 @@ export type KeptIn =
   | { readonly kind: 'kept'; readonly root: ValueId | undefined }
   | { readonly kind: 'made'; readonly into: ValueId };
 
-/** A keep: what it keeps in, the variable whose value it keeps, and the use it keeps. */
-export interface Keep {
-  readonly into: KeptIn;
-  readonly variable: ValueId;
-  readonly value: ValueId;
-  readonly site: NodeOf<string>;
-}
-
 /** A value an operation puts into a holder, read out of a variable or not. */
-interface KeptValue {
+export interface KeptValue {
   readonly into: KeptIn;
   readonly value: ValueId;
 }
 
-/** The keeps `operation` makes (the banner). */
-export function keepsOf(
+/**
+ * The arguments the value `operation` gives holds inside, as its own value or its items: each the
+ * argument's own value, not a part read out of it (`xs.filter(…)` holds items of `xs`, values of
+ * their own); none a `clone`'s, which only shares.
+ */
+export function heldInResult(
   copy: CopyFlow,
   summaryAt: SummaryAt,
   operation: Operation,
-): readonly Keep[] {
-  return keptValuesOf(copy, summaryAt, operation).flatMap(({ value, into }) => {
-    const variable = copy.sourceOf(value);
-    const site = copy.siteOf(value);
-    return variable === undefined || site === undefined || copy.fromClone(value)
-      ? []
-      : [{ into, variable, value, site }];
-  });
+): readonly KeptValue[] {
+  if (operation.op !== 'call') {
+    return [];
+  }
+  const into: KeptIn = { kind: 'value', value: operation.into };
+  return sourcesOf(operation, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) =>
+    source.kind === 'result' &&
+    source.argument !== undefined &&
+    source.input.kind === 'parameter' &&
+    (source.relation === 'reaches' || source.relation === 'aliases')
+      ? [{ value: source.argument, into }]
+      : [],
+  );
 }
 
 /** Every value `operation` puts into a holder (the banner's "into what"). */

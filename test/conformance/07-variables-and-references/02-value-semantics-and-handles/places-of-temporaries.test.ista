@@ -1,0 +1,29 @@
+# A temporary passed by `&` is written in place (§7.2, §7.3): no holder but the call's reference
+# holds it, so the callee's write copies nothing, and a test build, which fails a write copying what
+# no `clone` asked for, runs it. A map literal building a type of the program's own passes the value
+# its `default` gave to `op_setIndex` by `&`, once per entry (§8.3).
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Stock { counts: Map<String, Int> }
+
+fn op_index(self: Stock, product: String) -> Int: self.counts.get(product) ?? 0
+
+fn op_setIndex(self: &Stock, product: String, count: Int): self.counts[product] = count
+
+fn Stock.default() -> Stock: Stock{counts: [:]}
+
+fn built() -> Int:
+  const stock: Stock = ["lamp": 4, "desk": 2]
+  stock["lamp"] + stock["desk"]
+
+fn afterSale() -> Int:
+  let stock: Stock = ["lamp": 4]
+  stock["lamp"] -= 1
+  stock["lamp"]
+
+@Suite{"places of temporaries"}
+fn suite() -> Array<Test>: [
+  test("a map literal builds a type of the program's own", fn(): assertEq(built(), 6))
+  test("and the value built is written after", fn(): assertEq(afterSale(), 3))
+]
