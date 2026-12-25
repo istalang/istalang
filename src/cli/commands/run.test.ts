@@ -114,9 +114,10 @@ describe('ista run', () => {
   });
 
   it('reports a spawned instance that panics on the error stream and exits 1 (§17.1)', async () => {
+    // The spawned one starts and panics well before `main` ends, however busy the machine.
     const text = programRunning(
       'Int',
-      ['spawn bad()', 'await time.delay(20ms)', '42'].join('\n'),
+      ['spawn bad()', 'await time.delay(500ms)', '42'].join('\n'),
       "from '/std/time' import * as time",
       'ista async fn bad(): panic("spawned boom")',
     );
@@ -126,9 +127,10 @@ describe('ista run', () => {
   });
 
   it('reports a spawned instance that panics while the runtime serves its jobs (§17.1)', async () => {
+    // The spawned one starts and panics well before `main` ends, however busy the machine.
     const text = programRunning(
       'Int',
-      ['spawn bad()', 'await time.delay(20ms)', '41 + (await runtime.delegate one())'].join('\n'),
+      ['spawn bad()', 'await time.delay(500ms)', '41 + (await runtime.delegate one())'].join('\n'),
       "from '/std/time' import * as time",
       'live async fn one() -> Int: 1',
       'ista async fn bad():',
