@@ -17,7 +17,6 @@ import type { JsonValue, ProgramInterface } from '../../../../../definition/form
 import { keyedTablesOf } from '../../../../../definition/run/program-identity.ts';
 import type { Definition } from '../../../../../definition/tables/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { PackageIdentity } from '../../../../program/program.ts';
 import type { ConstantLeaf, ExportedJson } from './constant-export.ts';
 import { mappedDeclaration } from './declaration-annotations.ts';
 import type { DescribedValue } from './described-annotations.ts';
@@ -33,7 +32,7 @@ export type InterfaceOutcome =
 interface BuiltProgram {
   /** The optimized Definition, the module described. */
   readonly definition: Definition;
-  readonly packages: ReadonlyMap<string, PackageIdentity>;
+  readonly packages: ProgramInterface['packages'];
   /** The leaves the side program wrote, in order. */
   readonly leaves: readonly ConstantLeaf[];
   /** Each leaf's JSON text, as that program's run wrote it, in order; none without leaves. */
@@ -60,7 +59,7 @@ export function assembledInterface(
     kind: 'written',
     value: {
       program: keyedTablesOf({ definition }).hash,
-      packages: Object.fromEntries(packages),
+      packages,
       types: described.types,
       starts: [...described.starts],
       externs: described.externs.map((extern) => ({

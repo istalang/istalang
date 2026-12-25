@@ -78,7 +78,7 @@ seam, the SQLite driver, `Tx` and `transaction` with the once-only path and a fa
   - every column type, inserted and returned, reads back equal: the ints at both ends of 64 bits, decimals, times, optionals,
     enums, structs, hostile strings; an `Int` past 64 bits, a NaN, U+0000 and a lone surrogate are the errors of §4;
   - default names are §2's snake case, acronyms and digits included, and `@Table` and `@Column` win over them;
-  - a circle of required references is refused; tables referring to each other otherwise, and to themselves, are created in both dialects' order (run on SQLite here, on Postgres in P4a);
+  - a circle of required references is refused; tables referring to each other otherwise, and to themselves, are created in any order in both dialects (run on SQLite here, on Postgres in P4a);
   - a `@DefaultValue` of every column type is written for both dialects, and one of another type is refused;
   - each refusal of §2, two fields coming to one column's name included, is an error at the constant; an insert missing a field or giving a generated one doesn't compile;
   - no parameter's value ever appears in a statement's text (property, hostile strings).

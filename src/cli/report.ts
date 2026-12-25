@@ -6,9 +6,12 @@
  * with why, so every command words it alike.
  */
 
+import { FormatError } from '../definition/formats/format.ts';
 import { isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { type Diagnosed, renderDiagnostics } from '../foundation/diagnostics/render.ts';
 import type { Unloadable } from '../project/project.ts';
+import { Refusal } from '../runtime/refusal.ts';
+
 /** Writes every problem of `results`, each module's by its id, through `write`; how many of them are errors. */
 export function reportDiagnostics(
   results: ReadonlyMap<string, Diagnosed>,
@@ -31,6 +34,25 @@ export function reportUnloadable(
   writeError(
     paths.map(({ path, reason }) => `ista: ${unloadableMessages[reason](path)}\n`).join(''),
   );
+}
+
+/**
+ * What `action` gives, or what `refused` makes of the message of a refusal it raised
+ * (runtime/refusal.ts), such as a Definition the runtime can't run or an outcome without a JSON
+ * form. Anything else the runtime throws is a bug in the toolchain and propagates with its stack.
+ */
+export async function unlessRefused<Result, Refused>(
+  action: () => Result | Promise<Result>,
+  refused: (message: string) => Refused,
+): Promise<Result | Refused> {
+  try {
+    return await action();
+  } catch (error) {
+    if (!(error instanceof Refusal || error instanceof FormatError)) {
+      throw error;
+    }
+    return refused(error.message);
+  }
 }
 
 const unloadableMessages = {

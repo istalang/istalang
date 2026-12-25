@@ -52,6 +52,11 @@ interface CommandContext {
   readonly environment: CliEnvironment;
   /** Records the process exit code. */
   readonly exitWith: (code: ExitCode) => void;
+  /**
+   * What the command line holds after its first `--`, as written, which commander gives a command
+   * among its other arguments: what `ista run` hands to the program.
+   */
+  readonly afterDashes: readonly string[];
 }
 
 /** Adds one subcommand to the CLI. */

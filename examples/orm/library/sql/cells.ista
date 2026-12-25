@@ -1,0 +1,64 @@
+# What a database gives and is given of a value, between a field's own JSON (`Json`) and a cell: a scalar `Json` a driver
+# passes on as it is. How a dialect holds each type is dialects.ista's; here a result's cells are read as the JSON of a row.
+
+from '/std/json' import * as json, Json
+from '/std/time' import Time
+from '../schema/shapes' import ColumnType
+from './dialects' import Dialect, formsOf, ofJsonText, timeOf
+
+# What one column of a statement's rows holds: a value, or, as JSON in one cell, a nested row or rows.
+enum ResultType:
+  Value(type: ColumnType)
+  Row(columns: Array<ResultColumn>)
+  Rows(columns: Array<ResultColumn>)
+
+struct ResultColumn { name: String, type: ResultType }
+
+fn rowOf(
+  columns: Array<ResultColumn>
+  cells: Array<Json>
+  dialect: Dialect
+) -> Result<Json, String>:
+  """The JSON of a row, an object by its columns' names, from the cells a driver gave."""
+  let row: Map<String, Json> = [:]
+  for i in 0..columns.length():
+    const ResultColumn{name, type} = columns[i]
+    row[name] = if cells[i] == none: none
+    else: _readOf(type, cells[i], dialect)?
+  Ok(row)
+
+fn _readOf(type: ResultType, cell: Json, dialect: Dialect) -> Result<Json, String>:
+  match type:
+    case Value(type): formsOf(dialect).column(type).ofCell(cell)
+    case _: _nested(type, ofJsonText(cell)?)
+
+# A nested row's part, written by its column types: digits as text, so none is lost.
+fn _nested(type: ResultType, value: Json) -> Result<Json, String>:
+  if value == none: return Ok(none)
+  match type:
+    case Value(ColumnType.Integer): _whole(value)
+    case Value(ColumnType.Time): Ok(timeOf(_whole(value)?))
+    case Value(...): Ok(value)
+    case Row(columns):
+      match value:
+        case Map<String, Json> as fields:
+          let row: Map<String, Json> = [:]
+          for column in columns:
+            row[column.name] = _nested(column.type, fields.get(column.name))?
+          Ok(row)
+        case _:
+          Err(`${json.stringify(value as Json)} is no nested row`)
+    case Rows(columns):
+      match value:
+        case Array<Json> as items:
+          let rows: Array<Json> = []
+          for item in items:
+            rows.push(_nested(ResultType.Row(columns), item)?)
+          Ok(rows)
+        case _:
+          Err(`${json.stringify(value as Json)} is no nested rows`)
+
+fn _whole(value: Json) -> Result<Int, String>:
+  match json.decodeText<Int>(value, "$"):
+    case Ok(whole): Ok(whole)
+    case Err(error): Err(error.message)

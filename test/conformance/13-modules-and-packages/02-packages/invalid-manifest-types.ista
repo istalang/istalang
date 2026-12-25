@@ -1,7 +1,7 @@
 # A type error in a manifest is a compile error at its span (§13.2), as in any module: a `Package`
-# needs its four required fields, and a link's source its own.
+# needs its four required fields, and a link's source and a program their own.
 
-from '/std/package' import Package, Source
+from '/std/package' import Package, Program, Source
 
 const missingLicense = Package:
 #~^ 5014 `Package`
@@ -11,3 +11,6 @@ const missingLicense = Package:
 
 const missingRef = Source.Git(url: "github.com/owner/router")
 #~^ 5120 `Source.Git(url: "github.com/owner/router")`
+
+const barePath: Map<String, Program> = ["main": "/pkg/main"]
+#~^ 5001 `"/pkg/main"`

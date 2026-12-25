@@ -1,6 +1,7 @@
 /**
  * Whether this run is a night's (`npm run test:nightly`), which spends what a day's saves: every
- * random case of a property (test/random-runs.ts), in a run of a longer limit (test/timeouts.ts).
+ * random case of a property (test/random-runs.ts), and the tests needing a server of their own
+ * (`*.nightly.test.ts`, vitest.config.ts), in a run of a longer limit (test/timeouts.ts).
  */
 
 import process from 'node:process';

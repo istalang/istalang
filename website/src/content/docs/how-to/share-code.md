@@ -69,6 +69,8 @@ The repository is the package, so there is nothing else to publish.
 
 A package can declare `extern` functions, and the host of every program that uses it must provide them. Their keys begin with the path under which you linked the package, as in `/shared/prices/prices.rateOf(String)`. `ista add` lists them, so you see what a package asks for before you use it.
 
+A package that you link by its folder can bring the JavaScript for them. A program uses it by naming the file in its [`hosts`](/reference/programs/#several-programs-in-one-package), as in `hosts: ["/lib/prices/host/rates.js"]`.
+
 It is often better to take a function as a parameter. Then the package asks nothing of the host, and its tests need no [mock](/how-to/mock/).
 
 ## Before others use it

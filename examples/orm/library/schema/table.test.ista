@@ -1,0 +1,427 @@
+from '/std/decimal' import Decimal
+from '/std/json' import Json, JsonName, JsonSkip
+from '/std/testing' import assert, assertEq, expectPanic, Suite, Test, test
+from '/std/time' import Time
+from './shapes' import ColumnType, IndexInfo, Reference
+from './table' import column, generated, Schema, TableOf, tableOf
+from './annotations' import (
+  Column, DefaultValue, Index, Indexes, PrimaryKey, References
+  snakeCase, Table, target, Unique
+)
+
+@Suite{"a table read off its struct"}
+fn tableSuite() -> Array<Test>: [
+  test("names are snake case, @Table and @Column winning", names)
+  test("a word starts at each capital, a run of them being one", words)
+  test("each field's type makes its column", columnTypes)
+  test("annotations make keys, indexes, references and defaults", annotated)
+  test("a default fits its field, of a base type or its own", defaults)
+  test("a struct that makes no table is refused, saying why", refusals)
+  test("a schema refuses references that can't hold", schemaRefusals)
+]
+
+@Table{"App Users"}
+struct User:
+  @PrimaryKey
+  id: Int
+
+  @Unique
+  @Column{"e-Mail"}
+  email: String
+
+  teamID: Int
+  address2: String?
+
+struct OrderLine:
+  @PrimaryKey
+  id: Int
+
+fn names():
+  const info = tableOf<User>().info
+  assertEq(info.shape.name, "App Users")
+  assertEq(info.columnOf, [
+    "id": "id"
+    "email": "e-Mail"
+    "teamID": "team_id"
+    "address2": "address2"
+  ])
+  assertEq(tableOf<OrderLine>().info.shape.name, "order_line")
+
+fn words():
+  const spelled = [
+    "teamId"
+    "userID"
+    "HTTPServer"
+    "address2"
+    "line2Text"
+    "isX"
+    "a"
+    "snake_case"
+    "Already_Split"
+    "émigréÉtat"
+  ]
+  const wanted = [
+    "team_id"
+    "user_id"
+    "http_server"
+    "address2"
+    "line2_text"
+    "is_x"
+    "a"
+    "snake_case"
+    "already_split"
+    "émigré_état"
+  ]
+  assertEq(spelled.map(snakeCase), wanted)
+
+enum Mood { Fine, Off(why: String) }
+struct Home { city: String }
+
+struct Every:
+  @PrimaryKey
+  id: Int
+
+  flag: Bool
+  ratio: Float?
+  price: Decimal
+  name: String
+  state: ("draft" | "live")?
+  at: Time
+  mood: Mood
+  home: Home?
+  tags: Array<String>
+  any: Json
+
+fn columnTypes():
+  const info = tableOf<Every>().info
+  const typed = fn(field: String): (
+    info.column(field).column.type
+    info.column(field).column.optional
+  )
+  assertEq(typed("id"), (ColumnType.Integer, false))
+  assertEq(typed("flag"), (ColumnType.Boolean, false))
+  assertEq(typed("ratio"), (ColumnType.Real, true))
+  assertEq(typed("price"), (ColumnType.Decimal, false))
+  assertEq(typed("name"), (ColumnType.Text, false))
+  assertEq(typed("state"), (ColumnType.Text, true))
+  assertEq(typed("at"), (ColumnType.Time, false))
+  assertEq(typed("mood"), (ColumnType.Json, false))
+  assertEq(typed("home"), (ColumnType.Json, true))
+  assertEq(typed("tags"), (ColumnType.Json, false))
+  assertEq(typed("any"), (ColumnType.Json, true))
+
+@Indexes{
+  [
+    Index{fields: ["teamId", "seat"], unique: true}
+    Index{fields: ["teamId"]}
+  ]
+}
+struct Seat:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<OrderLine, "id">()}
+  teamId: Int?
+
+  @Unique
+  @DefaultValue{fn(): 7}
+  seat: Int
+
+fn annotated():
+  const info = tableOf<Seat>().generated("id").info
+  assertEq(info.shape.primaryKey, ["id"])
+  assertEq(info.shape.indexes, [
+    IndexInfo{columns: ["seat"], unique: true}
+    IndexInfo{columns: ["team_id", "seat"], unique: true}
+    IndexInfo{columns: ["team_id"]}
+  ])
+  assertEq(
+    info.column("teamId").references
+    Reference{table: "order_line", column: "id"}
+  )
+  assertEq(info.column("seat").default, 7)
+  assertEq(info.shape.columns.filter { it.generated }.map { it.column.name }, ["id"])
+
+struct Defaulted:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): true}
+  flag: Bool
+
+  @DefaultValue{fn(): 3.0}
+  ratio: Float?
+
+  @DefaultValue{fn(): 1.50 as Decimal}
+  price: Decimal
+
+  @DefaultValue{fn(): "draft"}
+  state: "draft" | "live"
+
+  @DefaultValue{fn(): Time{value: 0}}
+  at: Time
+
+  @DefaultValue{fn(): Mood.Off("tired")}
+  mood: Mood
+
+  @DefaultValue{fn(): [1]}
+  ratios: Array<Float>
+
+  @DefaultValue{fn(): ["a"]}
+  any: Json
+
+  @DefaultValue{fn(): Home{city: "Bonn"}}
+  home: Home?
+
+fn defaults():
+  const info = tableOf<Defaulted>().info
+  const given = fn(field: String): info.column(field).default
+  assertEq(given("id"), none)
+  assertEq(given("flag"), true)
+  assertEq(given("ratio"), 3.0)
+  assertEq(given("price"), "1.5")
+  assertEq(given("state"), "draft")
+  assertEq(given("at"), "1970-01-01T00:00:00.000Z")
+  assertEq(given("mood"), ["_type": "Off", "why": "tired"])
+  assertEq(given("ratios"), [1])
+  assertEq(given("any"), ["a"])
+  assertEq(given("home"), ["city": "Bonn"])
+
+struct Keyless { id: Int }
+struct TwoKeys:
+  @PrimaryKey
+  id: Int
+
+  @PrimaryKey
+  other: Int
+
+struct Clash:
+  @PrimaryKey
+  id: Int
+  teamId: Int
+
+  @Column{"TEAM_ID"}
+  other: Int
+
+@Indexes{[Index{fields: ["nme"]}]}
+struct WrongIndex:
+  @PrimaryKey
+  id: Int
+
+@Indexes{[Index{fields: []}]}
+struct EmptyIndex:
+  @PrimaryKey
+  id: Int
+
+struct Renamed:
+  @PrimaryKey
+  id: Int
+
+  @JsonName{"n"}
+  name: String
+
+struct Skipped:
+  @PrimaryKey
+  id: Int
+
+  @JsonSkip
+  name: String = ""
+
+struct WrongDefault:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): "x"}
+  count: Int
+
+struct WrongState:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): "gone"}
+  state: "draft" | "live"
+
+struct WrongTime:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): "1970-01-01T00:00:00.000Z"}
+  at: Time
+
+struct WrongText:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): Time{value: 0}}
+  name: String
+
+struct WrongKept:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): [1]}
+  count: Int
+
+struct WrongShape:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): "x"}
+  home: Home
+
+struct HugeDefault:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{fn(): 9_223_372_036_854_775_808}
+  count: Int
+
+struct Texts:
+  @PrimaryKey
+  id: String
+  at: Time?
+
+  @DefaultValue{fn(): Time{value: 0}}
+  since: Time
+
+ista async fn refusals():
+  assertRefused(await expectPanic(fn(): tableOf<Keyless>()), "it has no @PrimaryKey")
+  assertRefused(
+    await expectPanic(fn(): tableOf<TwoKeys>().generated("id"))
+    "only as the whole primary key"
+  )
+  assertRefused(await expectPanic(fn(): tableOf<Clash>()), "it has two columns named 'team_id'")
+  assertRefused(
+    await expectPanic(fn(): tableOf<WrongIndex>())
+    "an index names 'nme', which is no field"
+  )
+  assertRefused(await expectPanic(fn(): tableOf<EmptyIndex>()), "an index names no field")
+  assertRefused(await expectPanic(fn(): tableOf<Renamed>()), "@JsonName or @JsonSkip")
+  assertRefused(await expectPanic(fn(): tableOf<Skipped>()), "@JsonName or @JsonSkip")
+  assertRefused(
+    await expectPanic(fn(): tableOf<WrongDefault>())
+    "the @DefaultValue of 'count' isn't one of its values"
+  )
+  assertRefused(
+    await expectPanic(fn(): tableOf<WrongState>())
+    "the @DefaultValue of 'state' isn't one of its values: $: expected"
+  )
+  assertRefused(
+    await expectPanic(fn(): tableOf<WrongDefault>())
+    "it takes an Int, and is given \"x\", a String; write"
+  )
+  assertRefused(await expectPanic(fn(): tableOf<WrongTime>()), "it takes a Time")
+  assertRefused(await expectPanic(fn(): tableOf<WrongText>()), "it takes a String")
+  assertRefused(await expectPanic(fn(): tableOf<WrongKept>()), "it takes an Int, and is given [1]")
+  assertRefused(
+    await expectPanic(fn(): tableOf<WrongShape>())
+    "the @DefaultValue of 'home' isn't one of its values: $: expected an object"
+  )
+  assertRefused(await expectPanic(fn(): tableOf<HugeDefault>()), "doesn't fit in 64 bits")
+  assertRefused(
+    await expectPanic(fn(): tableOf<Texts>().generated("id"))
+    "only an Int or a Time can"
+  )
+  assertRefused(await expectPanic(fn(): tableOf<Texts>().generated("at")), "so it is never none")
+  assertRefused(
+    await expectPanic(fn(): tableOf<Texts>().generated("since"))
+    "so it can't have a @DefaultValue"
+  )
+
+struct Team:
+  @PrimaryKey
+  id: Int
+  name: String
+
+  @Unique
+  code: String
+
+struct ToTeam:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Team, "id">()}
+  teamId: Int
+
+struct ToText:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Team, "code">()}
+  teamId: Int
+
+struct ToName:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Team, "name">()}
+  team: String
+
+struct ToCode:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Team, "code">()}
+  team: String
+
+@Indexes{[Index{fields: ["name"], unique: true}]}
+struct Twice:
+  @PrimaryKey
+  id: Int
+
+  @Unique
+  name: String
+
+struct Boss:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Boss, "id">()}
+  bossId: Int
+
+struct Left:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Right, "id">()}
+  right: Int
+
+struct Right:
+  @PrimaryKey
+  id: Int
+
+  @References{fn(): target<Left, "id">()}
+  left: Int
+
+ista async fn schemaRefusals():
+  const team = tableOf<Team>()
+  assertEq(Schema.of([tableOf<ToTeam>(), team, tableOf<ToCode>()]).tables.length(), 3)
+  assertRefused(
+    await expectPanic(fn(): Schema.of([tableOf<ToTeam>()]))
+    "refers to team.id, a table not in the schema"
+  )
+  assertRefused(
+    await expectPanic(fn(): Schema.of([team, tableOf<ToText>()]))
+    "which holds another type"
+  )
+  assertRefused(
+    await expectPanic(fn(): Schema.of([team, tableOf<ToName>()]))
+    "neither a primary key nor @Unique"
+  )
+  assertRefused(await expectPanic(fn(): Schema.of([team, team])), "two tables named 'team'")
+  assertRefused(
+    await expectPanic(fn(): Schema.of([tableOf<Twice>()]))
+    "two indexes named 'twice_name_key'"
+  )
+  assertRefused(
+    await expectPanic(fn(): Schema.of([tableOf<Left>(), tableOf<Right>()]))
+    "No first row could go in any of left, right"
+  )
+  assertEq(Schema.of([tableOf<Boss>()]).tables.length(), 1)
+  assertRefused(
+    await expectPanic(fn(): Schema.of([tableOf<Boss>().generated("id")]))
+    "so no first row could go in"
+  )
+
+fn assertRefused(message: String, why: String):
+  assert(why in message, message)

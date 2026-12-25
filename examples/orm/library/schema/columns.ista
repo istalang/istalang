@@ -1,0 +1,90 @@
+# Which column a field's type makes, decided by the type alone, so nothing is declared for one. A union is read member by
+# member: literals of one base are its base, and members of several kinds are kept as JSON, as every type not named here is.
+
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/decimal' import Decimal
+from '/std/time' import Time
+from './annotations' import columnName, DefaultValue
+from './shapes' import ColumnInfo, ColumnType
+
+type _KindOf<T> = match T:
+  case None: "none"
+  case Bool: "boolean"
+  case Int: "integer"
+  case Float: "real"
+  case Decimal: "decimal"
+  case String: "text"
+  case Time: "time"
+  case _: "json"
+
+fn columnOf<R: { [_]: Decodable }, K in keyof(R)>() -> ColumnInfo:
+  """The column of `R`'s field `K`. It is optional where the field's JSON may be null, as `none`'s, `Unit`'s and a `Json`'s is."""
+  const kinds = [for Kind in keyof({ [F in _KindOf<R[K]>]: Unit }): Kind as String]
+  const present = kinds.filter { it != "none" }
+  ColumnInfo{
+    name: columnName<R, K>()
+    type: if present.length() == 1: _typeNamed(present[0])
+    else: ColumnType.Json
+    optional: json.decode<R[K]>(none) is Ok(...)
+  }
+
+fn _typeNamed(kind: String) -> ColumnType:
+  match kind:
+    case "boolean": ColumnType.Boolean
+    case "integer": ColumnType.Integer
+    case "real": ColumnType.Real
+    case "decimal": ColumnType.Decimal
+    case "text": ColumnType.Text
+    case "time": ColumnType.Time
+    case _: ColumnType.Json
+
+fn defaultOf<R: { [_]: Encodable & Decodable }, K in keyof(R)>() -> Result<Json, String>:
+  """What `@DefaultValue` gives `R`'s field `K`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
+  const column = columnOf<R, K>()
+  match annotation<DefaultValue, R, K>()?.value:
+    case None: Ok(none)
+    case given:
+      const value = given()
+      const written = json.encode(value)
+      # A text would pass for a time, or a time for a text, by their JSON alone. What a column keeps as JSON is its JSON.
+      match json.decode<R[K]>(written):
+        case Ok(...) if column.type == ColumnType.Json or _isOf<R[K]>(value):
+          Ok(written)
+        case Err(error) if column.type == ColumnType.Json or _typeOf(value) == column.type:
+          Err(error.message)
+        case _:
+          const takes = _spelled(column.type)
+          Err(
+            `it takes ${takes}, and is given ${json.stringify(written)}, ${_spelled(_typeOf(value))}; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(column.type)}`
+          )
+
+fn _isOf<T>(value: any(Encodable)) -> Bool:
+  match value:
+    case T: true
+    case _: false
+
+fn _typeOf(value: any(Encodable)) -> ColumnType:
+  match value:
+    case Bool: ColumnType.Boolean
+    case Int: ColumnType.Integer
+    case Float: ColumnType.Real
+    case Decimal: ColumnType.Decimal
+    case String: ColumnType.Text
+    case Time: ColumnType.Time
+    case _: ColumnType.Json
+
+fn _spelled(type: ColumnType) -> String:
+  match type:
+    case Boolean: "a Bool"
+    case Integer: "an Int"
+    case Real: "a Float"
+    case ColumnType.Decimal: "a Decimal"
+    case Text: "a String"
+    case ColumnType.Time: "a Time"
+    case ColumnType.Json: "a value of its own type"
+
+fn _hint(type: ColumnType) -> String:
+  match type:
+    case Real: ", as in `1.0`"
+    case ColumnType.Decimal: ", as in `1.5 as Decimal`"
+    case _: ""

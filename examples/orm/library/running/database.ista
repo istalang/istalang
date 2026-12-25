@@ -1,0 +1,72 @@
+# A program's database, and what ista code asks of it. Each write is a job tried until its transaction is settled
+# (once.ista), under one key drawn from `random` here, so a step run again draws the same one.
+#
+# It waits here, in the workflow, not in the job, so a host that keeps nothing in memory while a workflow waits still can.
+#
+# This module and those of a transaction and a write's job import each other: a method comes with its type only from the
+# type's own module, `db.transaction` is given a `Tx`, and `Tx.open` a `Database`.
+
+from '/std/log' import * as log
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/std/json' import Decodable, Encodable
+from '../sql/dialects' import Dialect
+from '../sql/errors' import DbError
+from '../statements/writes' import Write
+from './once' import attempt
+from './transactions' import Tx
+
+struct Database:
+  """A database the host gives, by the name it knows it by: `extern db: Database`."""
+  name: String
+  dialect: Dialect
+
+# The app's database. A program reaching others declares each as an extern of its own.
+extern db: Database
+
+ista async fn run<R: Encodable & Decodable>(
+  self: Database
+  esc write: Write<R>
+) -> Result<Int, DbError>:
+  """Runs `write` once; how many rows it changed: `await db.run(insert(into: users, row: …))`."""
+  await self.transaction { await it.run(write) }
+
+ista async fn all<R: Encodable & Decodable>(
+  self: Database
+  esc write: Write<R>
+) -> Result<Array<R>, DbError>:
+  """Runs `write` once; the rows it changed, as they now are."""
+  await self.transaction { await it.all(write) }
+
+ista async fn first<R: Encodable & Decodable>(
+  self: Database
+  esc write: Write<R>
+) -> Result<R?, DbError>:
+  """Runs `write` once; the first of the rows it changed, `none` where it changed none."""
+  await self.transaction { await it.first(write) }
+
+const _longestWait = 1m
+
+ista async fn transaction<R: Encodable & Decodable>(
+  self: Database
+  esc work: sendable live async fn(Tx) -> Result<R, DbError>
+) -> Result<R, DbError>:
+  """
+  Runs `work` once, in one transaction: all it did happens as it gives `Ok`, and nothing as it gives an `Err` or a
+  statement in it failed. While the database can't be reached it goes on trying; race it in a `select` to stop waiting,
+  though the write may then have happened.
+  """
+  const key = random.uuid()
+  let wait = 1s
+  while true:
+    match await runtime.delegate attempt(self, key, work):
+      case Settled(result): return result
+      case Unsettled(error):
+        log.warn(
+          "A write waits for its database"
+          struct{database: self.name, error, key, retryIn: wait}
+        )
+        await time.delay(wait)
+        wait = if wait * 2 < _longestWait: wait * 2
+        else: _longestWait

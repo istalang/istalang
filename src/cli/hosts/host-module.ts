@@ -1,5 +1,5 @@
 /**
- * `ista run --host <module>` (§17.3): a JavaScript module standing in for a real host. Its default
+ * A host module (§17.3): a JavaScript module `ista run` binds externs from (program-hosts.ts). Its default
  * export implements the program's externs by key, against JSON, as every host does
  * (runtime/host/boundary/host-natives.ts `HostExterns`), so it is taken as it is: each function
  * takes the extern's arguments, in order, as JSON values, and gives its result. One for an extern
@@ -9,7 +9,7 @@
 
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
+import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 
 /** A host module loaded, its externs, or why it can't implement them: the user's to fix. */
 type LoadedHostModule =

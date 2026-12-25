@@ -107,7 +107,17 @@
     {
       // biome's resolver doesn't know Node's `node:sqlite`, and a program's build isn't there before
       // its test builds it.
-      "includes": ["website/programs/shop/store.mjs", "website/programs/timer/page.mjs"],
+      "includes": [
+        "website/programs/shop/store.mjs",
+        "website/programs/timer/page.mjs",
+        "examples/orm/library/host/sqlite/driver.ts"
+      ],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
+      // pg re-exports what its CommonJS build assigns, which biome's resolver doesn't follow;
+      // TypeScript and Node do.
+      "includes": ["examples/orm/library/host/postgres/**"],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
     {

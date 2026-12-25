@@ -3,7 +3,7 @@
 # constant is an ordinary compile-time value (§5.1). The checks the toolchain runs on a package's
 # own `/pkg/package` are tooling's, tested over projects on disk (src/packages/).
 
-from '/std/package' import Lock, Locked, Package, Pinned, Source
+from '/std/package' import Lock, Locked, Package, Pinned, Program, Source
 from '/std/testing' import assertEq, Suite, Test, test
 
 const package = Package:
@@ -12,7 +12,8 @@ const package = Package:
   ista: "^0.1"
   license: "MIT"
   programs:
-    "main": "/pkg/main"
+    "main": Program{main: "/pkg/main"}
+    "migrate": Program{main: "/pkg/migrate", hosts: ["/mono/shared/host.ts"]}
   links:
     "/lib/http-router": Source.Git(url: "github.com/owner/router", ref: "v1.4.2")
     "/mono/shared": Source.Path(dir: "../shared")
@@ -64,6 +65,11 @@ fn suite() -> Array<Test>: [
     "hold the links as written, a Git link's dir defaulting to the root"
     fn(): assertEq(gitDir(), "")
   )
-  test("hold a manifest's programs", fn(): assertEq(package.programs["main"], "/pkg/main"))
+  test("hold a manifest's programs", fn(): assertEq(package.programs["main"].main, "/pkg/main"))
+  test("give a program no hosts by default", fn(): assertEq(package.programs["main"].hosts, []))
+  test(
+    "hold a program's hosts"
+    fn(): assertEq(package.programs["migrate"].hosts, ["/mono/shared/host.ts"])
+  )
   test("type a lockfile's entries", fn(): assertEq(locked(), "1.4.2"))
 ]

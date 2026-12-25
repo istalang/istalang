@@ -163,6 +163,8 @@ export interface ProgramInputs {
   readonly isDataModule: (module: ModuleId) => boolean;
   /** `module`'s tree, which tools walk up from a node; checking reads `itemsOf`. */
   readonly treeOf: (module: ModuleId) => SyntaxTree;
+  /** Where each path `module` imports by that names no one module starts. */
+  readonly unloadedImportsIn: (module: ModuleId) => readonly number[];
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
   readonly bodyOf: (module: ModuleId, declaration: FunctionDeclaration) => Block | undefined;
   /**
@@ -364,6 +366,8 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * that module's check reads.
    */
   readonly noteCheck: (module: ModuleId, check: NotedCheck) => void;
+  /** Runs the checks noted for `module` by the entry computing now and by everything it read. */
+  readonly checkNoted: (module: ModuleId) => void;
 }
 
 /** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */

@@ -21,12 +21,12 @@ examples/orm/
   README.md
   library/        the Istalang package `/lib/orm`
     schema/       annotations, column types, tableOf, Schema
-    sql/          SQL fragments, dialects, rendering
+    sql/          SQL fragments, dialects, rendering, `DbError`
     expressions/  Expr, expr, its operators, aggregates, Patch, the escape hatch
     statements/   sources (table, query, join), query, insert, update, delete
-    running/      Database, Tx, once-only writes, errors
+    running/      Database, Tx, once-only writes
     migrations/   operations, state, their SQL, `migrate` and its commands
-    host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts`
+    host/         TypeScript, all of it: `database.ts` (the seam's externs), sqlite/, postgres/, `files.ts` (read, write, list, print)
   shop/           a small app using it: its schema, `migrate.ista`, `migrations/` and one durable workflow
 ```
 
@@ -51,7 +51,7 @@ struct User:
   teamId: Int                                  # the column team_id
 
 const users = tableOf<User>().generated("id")
-const schema = Schema.of([users.info, teams.info])
+const schema = Schema.of([users, teams])
 ```
 
 - **Names:** `@Table{"…"}` names a table and `@Column{"…"}` a column, as written. Without one it is the type's or
@@ -59,9 +59,9 @@ const schema = Schema.of([users.info, teams.info])
   says the field's name, `u.teamId`, in `pick`, `Index` and `@References` too; only SQL text and the escape hatch's own
   words see the column's. What is stored as JSON keeps its fields' names.
 - **Annotations:** `@PrimaryKey`, `@Unique`, `@References`, `@Indexes{[Index{fields: ["a", "b"], unique: false}]}` on
-  the struct, and `@DefaultValue{0}`, for the rows a new column finds (§7): an Ista value, `Time{value: 0}` too, written per dialect
-  as any value is (§4). An annotation of another type reads as none, so `tableOf` looks for one of each type a column has, and
-  refuses one that doesn't decode as the field's.
+  the struct, and `@DefaultValue{fn(): 0}`, for the rows a new column finds (§7): a function giving an Ista value, as
+  `@References` holds one, so a value of any type is found and one the field doesn't take refused; written per dialect as any
+  value is (§4).
 - **`TableOf<R, G>`,** what `tableOf` gives: `R` the row, `G: keyof(R)` the columns the database fills. `.generated(…)` gives
   `G`; an `Int` is an identity column, a `Time` the time of insertion, any other type is refused.
 - **`info`** is a table without its type parameters, plain data: its `TableShape` (§7), what the database has by its own names,
@@ -69,7 +69,8 @@ const schema = Schema.of([users.info, teams.info])
 - **Column types** come from field types by a type `match`: `Bool`, `Int`, `Float`, `Decimal`,
   `String` (literal unions too), `Time`, and everything else encodable as JSON. No trait to declare.
 - **Refused when computed:** no primary key, a generated `Int` that isn't the whole of it, which SQLite can't have, two columns of one name, an index naming no field, a
-  reference whose type differs from its target's or whose table isn't in the `Schema`, and
+  reference whose type differs from its target's or whose table isn't in the `Schema`, a required one to its own table's
+  generated key, as no first row could go in (to a key the program gives, a row refers to itself), and
   `@JsonName`/`@JsonSkip` on a row's field, since rows are read by field name.
 
 ## 3. Statements are values
@@ -182,9 +183,9 @@ delete(from: users, where: expr { it.id == 3 })
 - **What crosses to the host,** converted by Ista both ways, so a driver only passes cells:
 
   ```ista
-  struct Statement { text: String, parameters: Array<Json>, columns: Array<ResultColumn> }
-  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json }
-  struct ResultColumn { name: String, type: ResultType, optional: Bool }
+  struct Statement { text: String, parameters: Array<Json> }
+  enum ColumnType { Boolean, Integer, Real, Decimal, Text, Time, Json, Other(name: String) }  # Other: one no field makes, read off a database
+  struct ResultColumn { name: String, type: ResultType }  # Ista's own, for reading the rows back: never crosses
   enum ResultType { Value(type: ColumnType), Row(columns: Array<ResultColumn>), Rows(columns: Array<ResultColumn>) }
   ```
 
@@ -273,20 +274,20 @@ interface Connection {
   execute(text: string, parameters: readonly Cell[]): Promise<{ rows: readonly Cell[][]; changed: number }>;
   begin(): Promise<void>;
   commit(): Promise<void>;
-  rollback(): Promise<void>;
+  /** Rolls back what isn't committed, then gives the connection back. */
   release(): Promise<void>;
 }
 ```
 
 - **A `Cell`** is null, a boolean, a bigint, a number or a string: a scalar `Json` (§4). A driver converts nothing.
 - **A driver throws a `DriverError`** of one kind: `constraint`, `invalid`, `busy`, `unavailable` (no connection,
-  or one lost before `commit`), `uncertain` (lost during `commit`) or `serialization`. The externs make a
+  or one lost before `commit`; any error of the database's library the driver doesn't know), `uncertain` (lost during `commit`, or unknown there) or `serialization`. An error of the driver's own code is none: it fails loudly. The externs make a
   `DbError` of it, or try again (§5).
 - **SQLite** (`node:sqlite`) is synchronous, so two transactions of one process would block each other and
   fail. Its driver queues them per file: `begin` waits its turn, and the busy timeout is for other
-  processes. Reads outside a transaction use a second connection, in WAL mode.
+  processes. Each caller has a connection of its own, in WAL mode, so a read never waits for a write.
 - **In Ista** these are externs over a `Session`: `connect(db)`, `begin(session)`, `execute`, `commit`, and `dispose`, which rolls
-  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session goes back to the
+  back what isn't committed. `begin` takes SQLite's write lock at once (`begin immediate`). A session begins once. It goes back to the
   driver as it came, foreign keys on.
 - **Postgres** is `pg`, a pool of connections. Its driver takes a `COMMIT` answered `ROLLBACK` as an error.
 
@@ -315,13 +316,15 @@ const migration = Migration:
   indexes. `stepped(state, op)` is one operation's effect on it, a function per operation. `Sql` and `Run` have none, so what they
   change of the tables' shape `check` reports. A program's `Schema` holds the same shapes, beside each field's column.
 - **`sqlOf(op, before, dialect)`** writes one operation's SQL when it is applied. SQLite rebuilds a table for what `alter table`
-  can't do, `before` saying what it has.
+  can't do, `before` saying what it has: the state after the migrations this database has, so of two merged branches a rebuilt table keeps
+  the other's column.
 - **Order** is by `after`, then by name between two that don't follow one another. A migration after no one known, a cycle, and two
   of one name are errors; so are two last ones, until merged.
-- **Order of tables:** a table is created after those it refers to, and dropped before them. Where they refer to each other
-  (`users.team_id`, `teams.owner_id`), one is created without the optional column closing the circle, which an `AddColumn` adds after; a circle of
-  required columns is refused at the `Schema`, since no first row could go in. One
-  function orders them, for `createTables`, which tests use, and for `generate`. A column's place in its table means nothing.
+- **Tables are created whole, in any order,** though they refer to each other (`users.team_id`, `teams.owner_id`). SQLite takes a
+  reference to a table not there yet. Postgres gets each by `alter table … add constraint "users_team_id_fkey"`, as soon as its
+  target is there, unique and of its type, and loses it when that ends: one rule for a table created or dropped, a type or an index changed.
+  One still waiting when a list of creations or a migration ends is an error naming both tables. A circle of required columns is refused at the `Schema`, since
+  no first row could go in. `createTables`, which tests use, and `generate` share this. A column's place in its table means nothing.
 - **`migrations/all.ista`** imports every migration and lists them, since Ista reads no folder of modules. `generate` keeps it. A
   file in the folder it doesn't list is an error in every command naming it. Two branches adding a line each conflict there in git:
   both lines stay.

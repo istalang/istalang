@@ -1,0 +1,57 @@
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../schema/shapes' import ColumnType
+from './cells' import ResultColumn, ResultType, rowOf
+from './dialects' import Dialect
+
+@Suite{"a row read from its cells"}
+fn cellsSuite() -> Array<Test>: [
+  test("each column type, as each dialect gives it", values)
+  test("nested rows, their digits as text", nested)
+  test("a cell that isn't its type's is an error", misfits)
+]
+
+fn _value(name: String, type: ColumnType) -> ResultColumn:
+  ResultColumn{name, type: ResultType.Value(type)}
+
+fn values():
+  const columns = [
+    _value("flag", ColumnType.Boolean)
+    _value("at", ColumnType.Time)
+    _value("any", ColumnType.Json)
+    _value("price", ColumnType.Decimal)
+    _value("gone", ColumnType.Json)
+  ]
+  const row: Json = [
+    "flag": true
+    "at": "1970-01-01T00:00:00.005Z"
+    "any": [1, none]
+    "price": "1.5"
+    "gone": none
+  ]
+  assertEq(rowOf(columns, [1, 5, "[1,null]", "1.5", none], Dialect.SQLite), Ok(row))
+  assertEq(rowOf(columns, [true, 5, "[1,null]", "1.5", none], Dialect.Postgres), Ok(row))
+
+fn nested():
+  const inner = [
+    _value("id", ColumnType.Integer)
+    _value("at", ColumnType.Time)
+    _value("ok", ColumnType.Boolean)
+  ]
+  const columns = [
+    ResultColumn{name: "one", type: ResultType.Row(inner)}
+    ResultColumn{name: "many", type: ResultType.Rows(inner)}
+    ResultColumn{name: "missing", type: ResultType.Row(inner)}
+  ]
+  const written = "{\"id\":\"9223372036854775807\",\"at\":\"5\",\"ok\":true}"
+  const read: Json = ["id": 9_223_372_036_854_775_807, "at": "1970-01-01T00:00:00.005Z", "ok": true]
+  assertEq(
+    rowOf(columns, [written, `[${written}]`, none], Dialect.SQLite)
+    Ok(["one": read, "many": [read], "missing": none])
+  )
+
+fn misfits():
+  assertEq(rowOf([_value("at", ColumnType.Time)], ["soon"], Dialect.SQLite) is Err(...), true)
+  assertEq(rowOf([_value("any", ColumnType.Json)], [3], Dialect.SQLite) is Err(...), true)
+  const row = ResultColumn{name: "row", type: ResultType.Row([])}
+  assertEq(rowOf([row], ["[]"], Dialect.SQLite) is Err(...), true)
