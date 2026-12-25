@@ -14,7 +14,7 @@
  * - **What a value holds** is its variable's value, where it is one, and what was kept in it. So a
  *   holder kept in another brings its keeps: `let grid = [row]` then `grid.push(row)`, and
  *   `grid.push(inner)` of an `inner` made of `row`, keep `row` twice in `grid`.
- * - **A part kept** is named by its variable and the steps into it (kept-names.ts): a holder keeping
+ * - **A part kept** is named by its variable and the steps into it (names.ts): a holder keeping
  *   a whole and a part of it, or one part twice, keeps the part twice, and so does one keeping a
  *   part of itself beside where it lies (`grid.push(grid[0])`, `s.a = s.b`). A write into a part
  *   ends what was read out of it before.
@@ -33,13 +33,13 @@
  *   keep `before` each time.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { Operation, ValueId } from '../../surface/flow/flow-ir.ts';
-import { type ForwardRule, runForward } from '../flow/solve.ts';
-import type { SummaryAt } from './blame.ts';
-import type { CopyFlow } from './flow-facts.ts';
-import { heldInResult, type KeptIn, type KeptValue, keptValuesOf } from './keeps.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
+import { type ForwardRule, runForward } from '../../flow/solve.ts';
+import type { SummaryAt } from '../blame.ts';
+import type { CopyFlow } from '../flow-facts.ts';
+import { heldInResult, type KeptIn, type KeptValue, keptValuesOf } from '../keeps.ts';
 import {
   isPlaceOf,
   type Named,
@@ -50,7 +50,7 @@ import {
   startsWith,
   type WrittenPart,
   writtenPartOf,
-} from './kept-names.ts';
+} from './names.ts';
 
 /** The uses of a value kept a second time in one holder (the banner). */
 export function keptTwiceSites(

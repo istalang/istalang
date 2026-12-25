@@ -3,18 +3,23 @@
  * Only an exact copy preserves an origin, a future's settlement, or a result's parts known apart
  * (S1). A possible write keeps prior
  * may-reach edges and forgets facts that require the old value to have survived.
+ *
+ * A struct or a tuple made has its parts at the paths reads of them name (design.md §5.7), so
+ * reading one gives that part apart from the others; and what a function value put into one runs
+ * is known where it is read back, as what a closure captured is.
  */
 
 import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fit.ts';
-import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
+import type { OperationOf, Part } from '../../../../surface/flow/flow-ir.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
 import type { FlowState, Settled } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { InputSlot, Nodes } from './nodes.ts';
-import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
+import { carryCallee, carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
 
 type Change =
   | { readonly kind: 'copy'; readonly from: NodeId; readonly fit?: WrittenFit | undefined }
@@ -226,4 +231,84 @@ export function cellMayChange(at: At, cell: NodeId): void {
       recordWrite(analysis, slot);
     }
   }
+}
+
+/**
+ * What the function values a struct or a tuple made here holds run, noted at the paths reads of
+ * its parts name, with what each captured: a value holding nothing tracked is no node, yet what it
+ * runs is carried (`FlowState.callees`), as a closure's captured function is.
+ */
+export function calleesMade(
+  { analysis, state }: At,
+  { into, made, parts }: OperationOf<'make'>,
+): void {
+  const type = analysis.nodes.typeOf(into);
+  if (type === undefined || (made.kind !== 'struct' && made.kind !== 'tuple')) {
+    return;
+  }
+  const fields = made.kind === 'struct' ? made.fields : undefined;
+  for (const [part, node] of partsMade(type, parts, fields)) {
+    if (state.callees.has(node)) {
+      const path = analysis.nodes.path(into, part, analysis.nodes.typeOf(node));
+      carryCallee(state, path, node);
+      carryPaths(analysis.nodes, state, path, node);
+    }
+  }
+}
+
+/** What a function value read out of a part runs, where the value it was put into noted it. */
+export function calleeRead(
+  { analysis, state }: At,
+  { into, from, part }: OperationOf<'read'>,
+): void {
+  const root = analysis.canonOf(state, from) ?? from;
+  const path = analysis.nodes.knownPath(root, part);
+  if (path !== undefined && state.callees.has(path)) {
+    carryCallee(state, into, path);
+    carryPaths(analysis.nodes, state, into, path);
+  }
+}
+
+/**
+ * The parts of a value made here, each the path a read of it names, so reading one gives that
+ * part, apart from the others (design.md §5.7), with the paths named in it, as a copy of it has.
+ */
+export function madeParts(
+  { analysis, state }: At,
+  { into, made, parts }: OperationOf<'make'>,
+): void {
+  const type = analysis.nodes.typeOf(into);
+  if (type === undefined || (made.kind !== 'struct' && made.kind !== 'tuple')) {
+    return;
+  }
+  const fields = made.kind === 'struct' ? made.fields : undefined;
+  for (const [part, node] of partsMade(type, parts, fields)) {
+    const partType = analysis.nodes.typeOf(node);
+    if (partType !== undefined && state.reach.isLive(node) && analysis.nodes.isTracked(node)) {
+      const path = analysis.nodes.path(into, part, partType);
+      state.reach.copy(path, node);
+      carryPaths(analysis.nodes, state, path, node);
+      state.reach.addAlias(path, into);
+    }
+  }
+}
+
+/**
+ * The parts a value made of `parts` (a struct of `type`, each the field `fields` names, or a tuple)
+ * has, each as a read names it: a field by its name.
+ */
+function partsMade(
+  type: Type,
+  parts: readonly NodeId[],
+  fields: readonly (string | undefined)[] | undefined,
+): readonly (readonly [Part, NodeId])[] {
+  return parts.flatMap((part, index): (readonly [Part, NodeId])[] => {
+    if (fields === undefined) {
+      return [[{ kind: 'step', step: index }, part]];
+    }
+    const name = fields[index];
+    return name === undefined
+      ? []
+      : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
+  });
 }

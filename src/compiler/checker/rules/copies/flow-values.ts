@@ -9,14 +9,10 @@ import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reach
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import {
-  type BackSteps,
-  isReadOutOfArgument,
-  sourcesOf,
-  stepBack,
-} from '../lifetimes/summaries/value-sources.ts';
+import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
+import { isReadOutOfArgument } from './result-arguments.ts';
 
 /** The variable or computed value `value` is read out of at its base, through copies and reads. */
 export function rootOf(copy: CopyFlow, value: ValueId): ValueId | undefined {

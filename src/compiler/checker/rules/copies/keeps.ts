@@ -1,7 +1,7 @@
 /**
  * The keeps of a flow (proposal 25B, rule 2): an operation putting a value read out of a variable
  * at its name into a holder, which then holds it beside the variable while the variable lives on.
- * The demands read them for a value kept twice in one holder (kept-twice.ts) and for the holders a
+ * The demands read them for a value kept twice in one holder (kept-twice/index.ts) and for the holders a
  * value was handed to (events.ts).
  *
  * - **Into what:** a call whose summary keeps the argument in another argument's value keeps it in
@@ -17,7 +17,7 @@
  * - **A call's result holding an argument** (`[r]` of `wrap(r)`) is no keep of these: blame and
  *   the grain read it off `sourcesOf` themselves. A value kept twice reads it here
  *   (`heldInResult`), the result being one more holder a value is put in; a result that is its
- *   argument or a part of it (`x` of `id(x)`) is named as one (kept-names.ts).
+ *   argument or a part of it (`x` of `id(x)`) is named as one (kept-twice/names.ts).
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -29,7 +29,6 @@ import { parameterFilledBy } from '../flow/passed-places.ts';
 import { type Input, isBehind, rootInput } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import {
-  holdsArgument,
   keptInResultState,
   ownParameterOf,
   rootParameterOf,
@@ -39,6 +38,7 @@ import { keepsParameter } from '../words/kept.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { argumentRoot, rootOf } from './flow-values.ts';
+import { holdsArgument } from './result-arguments.ts';
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =

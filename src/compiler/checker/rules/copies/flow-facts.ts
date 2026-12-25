@@ -13,13 +13,15 @@
  *   holder keeps, so it counts as no `clone` (rule 2): the value is the source's, handed on.
  */
 
+import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { isCloneFunction, isElementRead } from '../../surface/declared/language-functions.ts';
+import { isCloneFunction, isLanguageFunction } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
@@ -263,6 +265,17 @@ function closureMadeFor(
   return summary === undefined ? undefined : { summary, captured: made.parts };
 }
 
+/**
+ * Whether `declaration` is one of the prelude's extern `op_index`, an `Array`'s or a `Map`'s, which
+ * give a value the container holds, where a type's own `op_index` computes what it gives.
+ */
+function isPreludeIndex(checker: CheckerContext, declaration: FunctionDeclaration): boolean {
+  return (
+    declaration.isExtern &&
+    isLanguageFunction(checker, { role: 'prelude', name: operatorFunctions.index }, declaration)
+  );
+}
+
 /** The element `call` reads (`CopyFlow.elementReadBy`). */
 function elementRead(
   checker: CheckerContext,
@@ -272,7 +285,7 @@ function elementRead(
   const [container, key] = call.arguments;
   if (
     call.call.kind !== 'function' ||
-    !isElementRead(checker, call.call.function) ||
+    !isPreludeIndex(checker, call.call.function) ||
     container?.kind !== 'value' ||
     key?.kind !== 'value'
   ) {

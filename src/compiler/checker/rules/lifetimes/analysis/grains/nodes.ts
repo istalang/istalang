@@ -37,7 +37,6 @@ import {
   isOwnInput,
   keptInResultState,
   type ResultSource,
-  sharesArgumentNode,
   sourcesOf,
   stepBack,
   type ValueSource,
@@ -248,6 +247,16 @@ function cameFrom(at: At, value: NodeId): ReadonlySet<NodeId> {
       ? [...sources, ...operation.parts]
       : sources;
   });
+}
+
+/** Whether a call's result and the own value of the argument `source` passes hold one node. */
+function sharesArgumentNode(source: ResultSource): boolean {
+  return (
+    !(source.items || source.behind) &&
+    source.relation !== 'movedFrom' &&
+    source.relation !== 'shares' &&
+    isOwnInput(source)
+  );
 }
 
 /** What shares a node with a value one step back (`cameFrom`): a call's result holding it inside. */

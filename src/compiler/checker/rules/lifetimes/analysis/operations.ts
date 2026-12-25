@@ -38,7 +38,6 @@ import { givenArguments, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { noteDisposalOpening, noteReplacedOpening } from './copy-openings/state-openings.ts';
-import { calleeRead, calleesMade, madeParts } from './made-parts.ts';
 import {
   type At,
   closureBindings,
@@ -51,7 +50,13 @@ import { materialize, readByKind } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import { partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
-import { changeValue, madeOfParts } from './state/value-change.ts';
+import {
+  calleeRead,
+  calleesMade,
+  changeValue,
+  madeOfParts,
+  madeParts,
+} from './state/value-change.ts';
 import { anyValuesGivenBack, givenBackOf } from './unseen/given-back.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {

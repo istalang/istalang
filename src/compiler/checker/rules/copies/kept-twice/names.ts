@@ -1,5 +1,5 @@
 /**
- * What a value kept is a value of (kept-twice.ts): a variable's value as one write gave it, or a
+ * What a value kept is a value of (index.ts): a variable's value as one write gave it, or a
  * part of it, named by the steps from the whole. A holder keeping a whole and a part of it, or one
  * part twice, holds the part's node twice, as it does a whole kept twice.
  *
@@ -27,12 +27,19 @@
  * is `some` part, the whole it may be among them.
  */
 
-import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
-import type { Operation, OperationOf, Part, Place, ValueId } from '../../surface/flow/flow-ir.ts';
-import type { Type } from '../../types/type/index.ts';
-import { isPartOfArgument, sourcesOf } from '../lifetimes/summaries/value-sources.ts';
-import type { SummaryAt } from './blame.ts';
-import type { CopyFlow } from './flow-facts.ts';
+import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
+import type {
+  Operation,
+  OperationOf,
+  Part,
+  Place,
+  ValueId,
+} from '../../../surface/flow/flow-ir.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
+import type { SummaryAt } from '../blame.ts';
+import type { CopyFlow } from '../flow-facts.ts';
+import { isPartOfArgument } from '../result-arguments.ts';
 
 /** A step from a value to a part of it (the banner). */
 export type NameStep =

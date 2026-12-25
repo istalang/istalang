@@ -6,7 +6,7 @@
  *
  * - **A copy event with no cause** is an error where its extra holder appeared (blame.ts), whose
  *   fix wraps that expression in `clone`; where none is found, at the write itself.
- * - **A value kept twice** in one holder is two holders of it there (kept-twice.ts).
+ * - **A value kept twice** in one holder is two holders of it there (kept-twice/index.ts).
  * - **A caused copy** is marked: a hint at the write paying it and at each `clone` causing it.
  * - **A `clone` counting for nothing** is a warning (clone-uses.ts).
  * - **Reported per function,** after the module's words, whose errors come first.
@@ -30,7 +30,7 @@ import { type ExtraHolder, extraHoldersOf, keptInHolders, type SummaryAt } from 
 import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
 import { type CopyEvent, copyEventsOf, holderValues } from './events.ts';
 import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
-import { keptTwiceSites } from './kept-twice.ts';
+import { keptTwiceSites } from './kept-twice/index.ts';
 
 type CopiesLifetimes = Pick<Lifetimes, 'summaryAt' | 'closureSummaryOf' | 'copyOpeningsOf'>;
 

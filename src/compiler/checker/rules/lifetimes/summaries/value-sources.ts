@@ -200,41 +200,6 @@ export function stepBack(source: ValueSource, steps: BackSteps): readonly ValueI
 }
 
 /**
- * How a call's result stands to the argument `source` passes, each meaning named once for the
- * readers asking it (the banner's "each reader only asks its own question"):
- *
- * - `holdsArgument`: the result holds the argument's own value inside (`[r]` of `wrap(r)`).
- * - `isPartOfArgument`: the result is the argument, a part of it, or something it reaches
- *   (`x` of `id(x)`, `s.xs` of a getter, `rows[0]`): never said which.
- * - `isReadOutOfArgument`: the argument still holds the result, as its own value or a part.
- * - `sharesArgumentNode`: the result and the argument's own value hold one node between them.
- */
-export function holdsArgument(source: ResultSource): boolean {
-  return source.input.kind === 'parameter' && source.relation === 'reaches';
-}
-
-export function isPartOfArgument(source: ResultSource): boolean {
-  return (
-    source.input.kind === 'parameter' &&
-    !source.items &&
-    (source.relation === 'reachedBy' || source.relation === 'aliases')
-  );
-}
-
-export function isReadOutOfArgument(source: ResultSource): boolean {
-  return !source.items && source.relation !== 'movedFrom';
-}
-
-export function sharesArgumentNode(source: ResultSource): boolean {
-  return (
-    !(source.items || source.behind) &&
-    source.relation !== 'movedFrom' &&
-    source.relation !== 'shares' &&
-    isOwnInput(source)
-  );
-}
-
-/**
  * Whether a call's result, a handle when `handleResult` says so, keeps the argument `source` passes
  * in its state: it reaches that argument's own value, not only sharing with it as a `clone`'s does.
  */
