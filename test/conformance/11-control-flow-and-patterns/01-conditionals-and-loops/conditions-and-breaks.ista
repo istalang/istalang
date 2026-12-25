@@ -10,13 +10,6 @@ fn subjectInCondition(c: Bool, n: Int, s: String):
 
 fn conditionNotBool() -> Int: 1
 
-# a value in an if without else
-fn subjectInValue(c: Bool, n: Int, s: String):
-  if c: 1
-  #~^ 5006 `1`
-
-fn valueIfWithoutElse() -> Int: 1
-
 # break outside a loop
 fn subjectInBreak(c: Bool, n: Int, s: String):
   break

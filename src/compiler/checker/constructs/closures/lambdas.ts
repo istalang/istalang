@@ -303,8 +303,9 @@ function lambdaTail(context: BodyContext, node: Lambda, expected: Type | undefin
   if (isBlockLambda(node)) {
     return blockTail(context, node.body, context.block(node.body, expected));
   }
-  // A literal it gives while its result is open stays fresh, as a block's value does.
-  const type = context.part(node.body, expected);
+  // A literal it gives while its result is open stays fresh, as a block's value does. The body is
+  // the lambda's one statement, as a declared function's one-line body is (§11.1).
+  const type = context.part(node.body, expected, 'statement');
   // A body of several statements is a block expression, whose tail produces as a `fn`'s does.
   const body = unparenthesized(node.body);
   return body.kind === 'BlockExpression'

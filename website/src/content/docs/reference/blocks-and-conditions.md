@@ -35,16 +35,22 @@ fn label(euros: Int) -> String:
 - **`else` is needed when the value is used,** since there would be nothing to give without it.
 - **The condition is a `Bool`,** never a number, a text or a list. Write `if names.length() > 0:`.
 
-Without an `else`, the last line of the branch must give nothing. `pop` gives the item it removes, so this is refused:
+Without an `else`, an `if` has nothing to give. Used for its value, it is refused:
 
 ```ista error 5006
+fn label(euros: Int):
+  const size = if euros > 500: "large"
+  _ = size
+```
+
+On a line of its own, it runs its branch for what the branch does and drops what the last line gives, as the body of a loop does. `pop` gives the item it removes, and nobody has to take it:
+
+```ista
 fn trimmed(names: Array<String>, full: Bool) -> Array<String>:
   let kept = clone(names)
   if full: kept.pop()
   kept
 ```
-
-`if full: _ = kept.pop()` says that the value isn't wanted. The body of a loop has no such rule: its value is dropped.
 
 ## A block's last line is its value
 

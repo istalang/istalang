@@ -8,7 +8,6 @@ import type { Handlers } from '../../../../../foundation/structures/kind-table.t
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type {
   Assignment,
-  Block,
   Statement,
   VariableDeclaration,
 } from '../../../../syntax/statements/index.ts';
@@ -18,7 +17,7 @@ import { type AssignedPart, isKeyedFit } from '../../../surface/body/checked-fit
 
 import type { BlockId, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
-import { guarded } from './expressions/control.ts';
+import { effectBlock, guarded } from './expressions/control.ts';
 import { closureOf, unitAt } from './expressions/index.ts';
 import { resolvedCall } from './implicit-calls.ts';
 import { fieldLoop, targetsLoop } from './loops.ts';
@@ -127,15 +126,6 @@ function whileLoop(builder: FlowBuilder, node: While): void {
     builder.end({ kind: 'goto', to: exit });
   });
   builder.resumeIn(exit);
-}
-
-/** A body run for what it does, a loop's: every statement, in its scope. */
-function effectBlock(builder: FlowBuilder, node: Block): void {
-  builder.scopes.inScope(node, () => {
-    for (const statement of node.statements) {
-      builder.statement(statement);
-    }
-  });
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.

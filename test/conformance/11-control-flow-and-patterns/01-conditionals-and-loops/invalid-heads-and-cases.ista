@@ -1,14 +1,4 @@
-# What conditionals refuse (§11.1): an `if` without `else` giving a value, as an initializer or a
-# function's result; and cases of a `match` sharing a line, separated by `;` or `,`.
-
-fn initializer(n: Int):
-  const v = if n > 0: 1
-  #~^ 5006 `1`
-  _ = v
-
-fn result(n: Int) -> Int:
-  if n > 0: 1
-  #~^ 5001 `if n > 0: 1` #~^ 5006 `1`
+# What a `match`'s cases refuse (§11.1): sharing a line, separated by `;` or `,`.
 
 fn semicolonBetweenCases(n: Int) -> String:
   match n:

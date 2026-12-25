@@ -51,12 +51,16 @@ export const cloneKept: Fix<readonly [string, readonly AnchoredSpan[]]> = (
   return [{ kind: 'edits', title: `Keep a clone of '${name}'`, edits }];
 };
 
-/** Both fixes of a plain parameter a function keeps: `esc` on it, or a `clone` where it is kept. */
-export const escOrClone: Fix<readonly [string, readonly AnchoredSpan[]]> = (
-  args,
+/**
+ * Both fixes of a plain parameter a function keeps: `esc` on it, or a `clone` where it is kept. The
+ * field the diagnostic offers to read first is the writer's to take: which fields, and under what
+ * names, no edit can choose.
+ */
+export const escOrClone: Fix<readonly [string, readonly AnchoredSpan[], string | undefined]> = (
+  [name, sites],
   diagnostic,
   site,
-) => [...writeEsc(args, diagnostic, site), ...cloneKept(args, diagnostic, site)];
+) => [...writeEsc([name], diagnostic, site), ...cloneKept([name, sites], diagnostic, site)];
 
 /** Drops `word` from the words of the parameter, or the words, the diagnostic spans. */
 export function dropWord(word: keyof WordsWritten): Fix<readonly unknown[]> {

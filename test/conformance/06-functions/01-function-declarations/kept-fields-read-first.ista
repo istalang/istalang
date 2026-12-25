@@ -1,0 +1,26 @@
+# A plain parameter a closure captures whole is kept (§6.1, §6.4), though the closure reads only
+# its fields: `runtime.delegate`'s call is such a closure (5180). Reading the fields into constants
+# first captures those instead, so nothing of the parameter is kept; a field a keep follows, a
+# list, is kept in its turn.
+
+from '/std/runtime' import * as runtime
+
+struct Order { id: String, total: Int, lines: Array<String> }
+
+live fn charge(id: String, total: Int) -> Bool: total > 0
+
+live fn count(lines: Array<String>) -> Int: lines.length()
+
+ista async fn capturedWhole(order: Order) -> Bool:
+#~^ 5180 `order: Order`
+  await runtime.delegate charge(order.id, order.total)
+
+ista async fn fieldsReadFirst(order: Order) -> Bool:
+  const id = order.id
+  const total = order.total
+  await runtime.delegate charge(id, total)
+
+ista async fn listReadFirst(order: Order) -> Int:
+#~^ 5180 `order: Order`
+  const lines = order.lines
+  await runtime.delegate count(lines)
