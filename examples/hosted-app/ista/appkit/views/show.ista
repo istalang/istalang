@@ -191,7 +191,7 @@ ista async fn _run(
 # and its title the one it is `listed` under; then it lives for as long as a view it showed does,
 # which a view's messages need.
 ista async fn process(
-  esc run: sendable ista async fn(Viewer)
+  run: sendable ista async fn(Viewer)
   viewer: Viewer
   here: Place
   listed: String

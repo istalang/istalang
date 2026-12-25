@@ -62,8 +62,8 @@ type _Columns = Map<String, Chosen>
 
 fn _joined<L: {}, R: {}, J: {}>(
   kind: String
-  esc left: Origin<L>
-  esc right: Origin<R>
+  left: Origin<L>
+  right: Origin<R>
   on: inert fn(_Columns, _Columns) -> Expr<Bool>
   columns: inert fn(_Columns, _Columns) -> Array<Chosen>
 ) -> Origin<J>:

@@ -250,7 +250,7 @@ fn _grouped(
   }
 
 fn _queried<R: {}, S: {}>(
-  esc source: Origin<S>
+  source: Origin<S>
   say: inert fn(Row<S>) -> _Said
   page: _Page
 ) -> Query<R>:
@@ -258,7 +258,7 @@ fn _queried<R: {}, S: {}>(
 
 # The query, its sources declared at `level`.
 fn _declared<R: {}, S: {}>(
-  esc source: Origin<S>
+  source: Origin<S>
   say: inert fn(Row<S>) -> _Said
   page: _Page
   level: Int
