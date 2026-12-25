@@ -82,7 +82,7 @@ The host is a JavaScript module with the functions the program declared `extern`
 
 ::program{file="agent/main.ista" part="main"}
 
-`runtime.run("acme")` calls `outcome` in the instance named `acme`, and makes that instance if there is none. An `ista const` is made once in each instance, so a second run of the program waits for the same report and doesn't begin another.
+`runtime.once("acme")` calls `research` in the instance named `acme`, and makes that instance if there is none. It starts the function only the first time, so a second run of the program waits for the same report and doesn't begin another.
 
 Beside it, `passOn` listens to the terminal. Add it below:
 

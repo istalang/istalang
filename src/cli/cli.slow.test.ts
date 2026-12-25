@@ -8,8 +8,8 @@ import { existsSync, realpathSync } from 'node:fs';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { builtCli, istaProcess } from '../../test/built-modules.test-kit.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
-import { builtCli, istaProcess } from './cli.test-kit.ts';
 
 /** What checking never loads, in the build, so the CLI imports it only in an action (cli.ts). */
 const commandSubsystems =

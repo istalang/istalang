@@ -3,7 +3,7 @@ title: Deploy a new version
 description: How to put a new version of a program into production while older work still runs, and how to tell when the old build can go.
 references:
   - docs/spec/14-persistence/00-persistence.md
-  - website/programs/shop/host.mjs
+  - src/hosting/host.ts
   - website/programs/shop/server.mjs
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
@@ -41,11 +41,7 @@ While old instances run, the host works for them too:
 
 ## Remove an old build
 
-A build can go when no instance needs it. The host counts them:
-
-::program{file="shop/host.mjs" part="versions"}
-
-The server gives the numbers under `/versions`:
+A build can go when no instance needs it. `host.versions()` counts the unfinished instances of each build, and the server gives the numbers under `/versions`:
 
 ```json
 {"3b59f0e2…":2,"a81c44d0…":15}
@@ -53,7 +49,7 @@ The server gives the numbers under `/versions`:
 
 Each key is a build's hash, which its module has as `program.compiled.hash`. Once the old hash is gone from the list, delete the file. Frozen orders count too, because a retry needs their build.
 
-If you delete it too early, the newest build takes over the orders that it can. One that it can't stops the server from starting, and the error names what is missing:
+If you delete it too early, the newest build takes over the orders that it can. One that it can't is left as it is, and the others run on. The host tells of it at each start through `report.refused`, lists it under `/frozen`, and counts it under its old build's hash. The message names what is missing:
 
 ```text
 The instance 'order-7' was committed by another program, which the one running can't stand for. It has no:

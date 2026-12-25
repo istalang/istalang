@@ -16,7 +16,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ista, type Run } from '../src/cli/cli.test-kit.ts';
+import { ista } from '../src/cli/cli.test-kit.ts';
 import { problemsFormattingKeeps } from '../src/compiler/compile.test-kit.ts';
 import { checkerOf, diagnose } from '../src/compiler/compile.ts';
 import { parseText } from '../src/compiler/parser/parse.test-kit.ts';
@@ -27,6 +27,7 @@ import { tempProject } from '../src/project/project.test-kit.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
 import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
+import type { Run } from './built-modules.test-kit.ts';
 import { sampledWithImports } from './conformance/harness/sample.ts';
 import { runPrograms } from './conformance/harness/tree.ts';
 import { longTestTimeout } from './timeouts.ts';

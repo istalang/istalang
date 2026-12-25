@@ -5,8 +5,8 @@ import { readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import process from 'node:process';
 import { json } from 'node:stream/consumers';
+import { Host } from 'ista/host';
 import { encodeJson } from 'ista/json';
-import { Host } from './host.mjs';
 import { shopExterns } from './shop.mjs';
 import { openDatabase, sqliteStore } from './store.mjs';
 
@@ -14,7 +14,7 @@ const builds = readdirSync(new URL('builds/', import.meta.url)).filter((file) =>
   file.endsWith('.mjs'),
 );
 const programs = await Promise.all(
-  builds.sort().map(async (file) => (await import(`./builds/${file}`)).default),
+  builds.sort().map(async (file) => (await import(`./builds/${file}`)).default.compiled),
 );
 
 const database = openDatabase(process.env.DATABASE ?? 'shop.db');
@@ -26,6 +26,7 @@ const host = new Host({
     logs: (records) => records.map(encodeJson).map((line) => console.error(line)),
     frozen: (name, { message, trace }) => console.error(`${name} froze: ${message}\n${trace}`),
     failed: (name, error) => console.error(`${name} will run again in a minute:`, error),
+    refused: (name, { message }) => console.error(`${name} can't go on: ${message}`),
   },
 });
 host.resume();
@@ -42,7 +43,10 @@ const routes = {
   'POST /payments': async (_, { order, id, euros }) => {
     const answer = await host.call(`order-${order}`, '/pkg/orders.paid(String, Int)', [id, euros]);
     if (answer?.kind === 'panicked') {
-      throw new Error(`Order ${order} is frozen. Send this again later.`);
+      const ended = host.where(`order-${order}`).state.kind === 'terminated';
+      throw new Error(
+        ended ? `Order ${order} has ended.` : `Order ${order} is frozen. Send this again later.`,
+      );
     }
     return statusOf.get(order);
   },
