@@ -5,7 +5,7 @@ from '../expressions/expr' import expr
 from '../running/connections' import Connection
 from '../running/database' import Database
 from '../running/queries' import all
-from '../running/transactions' import connection, Tx
+from '../running/transactions' import Tx
 from '../schema/annotations' import PrimaryKey, Table
 from '../schema/table' import generated, Schema, tableOf
 from '../sql/creation' import createTables

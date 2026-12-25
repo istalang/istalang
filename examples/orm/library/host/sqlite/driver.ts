@@ -119,7 +119,7 @@ function connectionOver(database: DatabaseSync, turns: Turns, released: () => vo
 }
 
 /** What may follow a statement: white space, comments and `;`. */
-const nothing = /^(?:[\s;]|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*$/u;
+const nothing = /^(?:[\s;]|--[^\n]*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*$/u;
 
 function executed(
   database: DatabaseSync,
