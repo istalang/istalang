@@ -97,6 +97,10 @@ function stepInto(
     };
   }
   const index = step;
+  // Before the key, whose expression may assign what the container is read from.
+  const holder = takesByValue(builder, builder.body.implicitCallOf(index, 'write'))
+    ? valuePlace(valueAt(builder, place), index.target)
+    : entered;
   const key = builder.expression(index.index);
   const element = (container: Place) => ({
     root: indexed(builder, index, container, key),
@@ -104,9 +108,6 @@ function stepInto(
     site: index,
     name: undefined,
   });
-  const holder = takesByValue(builder, builder.body.implicitCallOf(index, 'write'))
-    ? valuePlace(valueAt(builder, place), index.target)
-    : entered;
   return {
     place: element(holder.place),
     changing: (change) =>
