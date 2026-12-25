@@ -71,11 +71,12 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
  * `op_call`, it is settled first (`Scopes.choosing`).
  */
 function calledValue(context: BodyContext, callee: Expression, site: Call): Type {
-  return context.scopes.choosing(
-    context.expression(callee),
-    site,
-    (open) => open.kind === 'nominal',
-  );
+  return callable(context, context.expression(callee), site);
+}
+
+/** `type`, a value's `site` calls, settled first where its open type can't be called as it is. */
+function callable(context: BodyContext, type: Type, site: Call): Type {
+  return context.scopes.choosing(type, site, (open) => open.kind === 'nominal');
 }
 
 /** What a call reads first of `callee`, a name bound to `entity`: a variable's value, else nothing. */
@@ -94,10 +95,11 @@ function memberRead(context: BodyContext, node: Call, access: MemberAccess): Cal
   const clash = callClash(access.member, receiver.type, members);
   const reading = { link: node, access, receiver: receiver.type, expected: undefined };
   const reads = stops(receiver.type) || clash !== undefined ? undefined : valuedMember(members);
+  const type = calledMemberType(context, reading, members, reads);
   return {
     kind: 'member',
     access,
-    type: calledMemberType(context, reading, members, reads),
+    type: type === undefined ? undefined : callable(context, type, node),
     receiver,
     argument,
     members,

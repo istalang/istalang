@@ -1,0 +1,124 @@
+#@ spec: §8.1
+# A call whose lambdas pass on what they take from one to the next infers read as a receiver, or by
+# a field, an index or a call, as it does as an argument (§6.2, §8.1): though what is read is
+# settled now, a lambda is checked only after the one that decides its parameters. A function a
+# result's field or getter gives is called at once too, as in parentheses.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Box<T> { v: T }
+type Boxes<S: {}> = { [F in keyof(S)]: Box<S[F]> }
+
+fn same<...A, B>(esc body: fn(...A) -> B) -> fn(...A) -> B: body
+fn piped<A, B, C>(value: A, first: fn(A) -> B, last: fn(B) -> C) -> C:
+  last(first(value))
+
+fn threeWays<A, B, C, D>(value: A, last: fn(C) -> D, middle: fn(B) -> C, first: fn(A) -> B) -> D:
+  last(middle(first(value)))
+
+fn listed<A, S: {}, P>(
+  value: A
+  first: inert fn(A) -> S
+  last: inert fn(Boxes<S>?) -> P
+) -> Array<Boxes<{ p: P }>>:
+  const _ = last(none)
+  const _ = first(value)
+  []
+
+fn pure<...A, B>(esc body: inert fn(...A) -> B) -> inert fn(...A) -> B:
+  body
+
+fn applied<A, B>(value: A, last: fn(A) -> B) -> B: last(value)
+fn got<T>(self: Box<T>) -> T: self.v
+fn get inside<T>(self: Box<T>) -> T: self.v
+fn sizeOf<T>(xs: Array<T>) -> Int: xs.length()
+
+fn asArgument() -> Int:
+  got(
+    piped(
+      1
+      same { Box{v: it + 1} }
+      same { Box{v: it.v * 2} }
+    )
+  )
+
+fn received() -> Int:
+  piped(
+    1
+    same { Box{v: it + 1} }
+    same { Box{v: it.v * 2} }
+  ).got()
+
+fn field() -> Int:
+  piped(
+    1
+    same { Box{v: it + 1} }
+    same { Box{v: it.v * 2} }
+  ).v
+
+fn gotten() -> Int:
+  piped(
+    1
+    same { Box{v: it + 1} }
+    same { Box{v: it.v * 2} }
+  ).inside
+
+fn indexed() -> Int?:
+  piped(
+    1
+    same { Box{v: it + 1} }
+    same {[
+      it.v * 2
+    ]}
+  )[0]
+
+fn called() -> Int:
+  piped(1, same { Box{v: it + 1} }, fn b: fn(n: Int): b.v * n)(2)
+
+fn fieldCalled() -> Int:
+  applied(2, fn b: Box{v: fn(n: Int): b * n}).v(2)
+
+fn getterCalled() -> Int:
+  applied(2, fn b: Box{v: fn(n: Int): b * n}).inside(2)
+
+fn valueCalled() -> Int:
+  (applied(2, fn b: Box{v: fn(n: Int): b * n}).v)(2)
+
+fn trailing() -> Int:
+  piped(1, same { Box{v: it + 1} }) {
+    Box{v: it.v * 2}
+  }.got()
+
+fn chained() -> Int:
+  threeWays(
+    1
+    last: same { Box{v: it.v * 2} }
+    middle: same { Box{v: it + 1} }
+    first: same { it + 1 }
+  ).got()
+
+fn computed() -> Int:
+  listed(1, pure { struct{n: it} }, pure { it?.n.v }).length()
+
+fn computedAsArgument() -> Int:
+  sizeOf(listed(1, pure { struct{n: it} }, pure { it?.n.v }))
+
+@Suite{
+  "a call read at once, whose lambdas decide each other's parameters"
+}
+fn suite() -> Array<Test>: [
+  test("as an argument", fn(): assertEq(asArgument(), 4))
+  test("a method's receiver", fn(): assertEq(received(), 4))
+  test("a field's and a getter's", fn(): assertEq((field(), gotten()), (4, 4)))
+  test("an index's and a call's", fn(): assertEq((indexed(), called()), (4, 4)))
+  test(
+    "a function its field or getter gives, called"
+    fn(): assertEq((fieldCalled(), getterCalled(), valueCalled()), (4, 4, 4))
+  )
+  test("given a trailing block", fn(): assertEq(trailing(), 4))
+  test("three lambdas written last to first", fn(): assertEq(chained(), 6))
+  test(
+    "of a type computed from what they give"
+    fn(): assertEq((computed(), computedAsArgument()), (0, 0))
+  )
+]
