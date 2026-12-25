@@ -27,18 +27,12 @@ export type Trace = ReadonlySet<TraceSource>;
 /** How a pair is related: through what a `Trace` says, or plainly (undefined). */
 export type Via = Trace | undefined;
 
-const cloneSources = new Map<NodeId, TraceSource>();
-const cellSources = new Map<NodeId, TraceSource>();
 const typesSource: TraceSource = { kind: 'types' };
+const nodeSources = { clone: new Map<NodeId, TraceSource>(), cell: new Map<NodeId, TraceSource>() };
 
-/** Related through the value `clone` a `clone` gave. */
-export function throughClone(clone: NodeId): Trace {
-  return new Set([memo(cloneSources, clone, () => ({ kind: 'clone', node: clone }))]);
-}
-
-/** Related through the cell `cell` of a captured variable. */
-export function throughCell(cell: NodeId): Trace {
-  return new Set([memo(cellSources, cell, () => ({ kind: 'cell', node: cell }))]);
+/** Related through `node`: the value a `clone` gave, or the cell of a captured variable. */
+export function tracedThrough(kind: 'clone' | 'cell', node: NodeId): Trace {
+  return new Set([memo(nodeSources[kind], node, () => ({ kind, node }))]);
 }
 
 /** Related by types alone (the banner). */
@@ -54,16 +48,6 @@ export const unrelated: Trace = new Set();
 export function through(...premises: readonly Via[]): Via {
   const traced = premises.filter((premise) => premise !== undefined);
   return traced.length === 0 ? undefined : new Set(traced.flatMap((trace) => [...trace]));
-}
-
-/** The values the `clone`s `trace` is through gave. */
-export function clonesOn(trace: Trace): ReadonlySet<NodeId> {
-  return new Set([...trace].flatMap((source) => (source.kind === 'clone' ? [source.node] : [])));
-}
-
-/** The cells of captured variables `trace` is through. */
-export function cellsOn(trace: Trace): readonly NodeId[] {
-  return [...trace].flatMap((source) => (source.kind === 'cell' ? [source.node] : []));
 }
 
 /** Whether `trace` is through a relation by types alone (the banner). */

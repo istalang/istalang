@@ -5,9 +5,9 @@
 
 import { describe, expect, it } from 'vitest';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { groupOf } from './groups.ts';
+import { declaredBefore } from './groups.ts';
 
-/** A declaration standing for itself: `groupOf` reads none of it, only `position`'s answer. */
+/** A declaration standing for itself: the order reads none of it, only `position`'s answer. */
 const declared = (): FunctionDeclaration => ({}) as FunctionDeclaration;
 
 describe('a recursive group', () => {
@@ -18,13 +18,8 @@ describe('a recursive group', () => {
       [lower, '/pkg/b'],
       [upper, '/pkg/B'],
     ]);
-    const group = groupOf(
-      [
-        { from: lower, to: upper },
-        { from: upper, to: lower },
-      ],
-      lower,
-      (declaration) => [modules.get(declaration) ?? '', 0],
+    const group = [lower, upper].sort(
+      declaredBefore((declaration) => [modules.get(declaration) ?? '', 0]),
     );
     expect(group.map((declaration) => modules.get(declaration))).toEqual(['/pkg/B', '/pkg/b']);
   });

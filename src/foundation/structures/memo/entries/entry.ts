@@ -27,11 +27,27 @@ export interface TableOptions<Key, Value, Context> {
   /** Whether an answer computed again equals the one before; identity unless given. */
   readonly equal?: Equality<Value>;
   readonly cyclic?: Cyclic<Key, Value, Context>;
+  /**
+   * The entries of this table `key`'s is sure to ask for while it computes, which a revision then
+   * produces before it, deepest first (index.ts), so a chain of them as long as a program writes it
+   * is no deeper on the host's stack than one of them. Only those it is sure to ask for: one
+   * produced for nothing may reach a running entry nothing else would have, which then answers
+   * its stand-in.
+   */
+  readonly askedFirst?: (key: Key, context: Context) => readonly Asked<Key, Context>[];
+}
+
+/** An entry asked for: its key, with the context the key is asked in. */
+export interface Asked<Key, Context> {
+  readonly key: Key;
+  readonly context: Context;
 }
 
 export interface Table<Note> {
   readonly options: TableOptions<unknown, unknown, unknown>;
   readonly entries: Map<unknown, Entry<Note>>;
+  /** The keys whose entries are having what they ask for first produced now (`askedFirst`). */
+  readonly askingFirst: Set<unknown>;
 }
 
 /**
@@ -97,11 +113,6 @@ export interface NotesGiven<Note> {
   readonly walked: Set<Entry<Note>>;
   /** Those it reached still open when last looked at, which may make notes yet. */
   open: readonly Entry<Note>[];
-}
-
-/** The value `registry`, a revision's tables or inputs, holds by `name`. */
-export function named<Value>(registry: ReadonlyMap<string, Value>, name: string): Value {
-  return registry.get(name) ?? unreachable(`No table or input is named ${name}.`);
 }
 
 /** Whether `entry`, done computing, lies on a cycle. */

@@ -105,9 +105,9 @@ export class GrainRun {
       // Reached again only where a default types its own function, an error of its own (§6.1).
       cyclic: { standIn: () => new Map() },
     });
-    this.#summaries = checker.entries.table({
+    this.#summaries = checker.entries.table<FunctionDeclaration, Summary>({
       name: `lifetime ${grain} summaries`,
-      compute: (declaration: FunctionDeclaration) => this.#summaryOf(declaration),
+      compute: (declaration) => this.#summaryOf(declaration),
       equal: sameSummary,
       // A fields function's defaults reaching it again build its value as it stands.
       cyclic: {
@@ -116,6 +116,11 @@ export class GrainRun {
             ? bodilessSummary(checker, declaration, grain)
             : emptySummary,
       },
+      // Bottom up by the table's own order too, so a chain of callers is no chain of host calls.
+      askedFirst: (declaration) =>
+        this.#readsAnalysis(declaration)
+          ? deps.calleesOf(declaration).map((callee) => ({ key: callee, context: undefined }))
+          : [],
     });
     this.#defaultResults = checker.entries.table({
       name: `lifetime ${grain} default results`,
@@ -281,13 +286,21 @@ export class GrainRun {
    */
   #summaryOf(declaration: FunctionDeclaration): Summary {
     const { checker } = this.#deps;
-    const cloned = clonedSummary(checker, declaration, this.grain);
-    if (cloned !== undefined) {
-      return cloned;
-    }
-    return analyzedForCallers(checker, declaration)
-      ? this.analysisOf(declaration).summary
-      : bodilessSummary(checker, declaration, this.grain);
+    return (
+      clonedSummary(checker, declaration, this.grain) ??
+      (this.#readsAnalysis(declaration)
+        ? this.analysisOf(declaration).summary
+        : bodilessSummary(checker, declaration, this.grain))
+    );
+  }
+
+  /** Whether `declaration`'s summary is its analysis's, which reads its callees' summaries. */
+  #readsAnalysis(declaration: FunctionDeclaration): boolean {
+    const { checker } = this.#deps;
+    return (
+      analyzedForCallers(checker, declaration) &&
+      clonedSummary(checker, declaration, this.grain) === undefined
+    );
   }
 }
 

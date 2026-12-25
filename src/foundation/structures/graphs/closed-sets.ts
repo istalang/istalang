@@ -11,6 +11,9 @@
  *   entry reads its own while it computes: what a member reads of a node outside its component is
  *   that component's entry. An entry reading itself instead would answer its table's stand-in for
  *   good (memo/entries/), losing every item of the cycle.
+ * - **A component is closed after those its members lead to** (`askedFirst`, memo/entries/), so a
+ *   chain of them is closed from its end, each reading the next one's entry done, and never one
+ *   inside another as deep as the chain is long.
  * - **The rounds stop at the component's size,** or once one adds nothing: every item reaches every
  *   member along a path no longer than that. An edge inside the component that grows what it reads
  *   through would make items without end; the rule judging such growth reports that edge itself, so
@@ -20,10 +23,9 @@
  */
 
 import { distinctItems, type Equality, sameEntries, sameItems } from '../equality.ts';
-import type { TableOptions } from '../memo/entries/entry.ts';
+import type { Asked, TableOptions } from '../memo/entries/entry.ts';
 import type { Entries, EntryTable } from '../memo/entries/index.ts';
-import { nodesReachedFrom } from './reachable.ts';
-import { stronglyConnected } from './strongly-connected.ts';
+import { componentsIn } from './components.ts';
 
 /** What a set closed over edges is made of, for one table. */
 export interface ClosedSetOptions<Node extends object, Edge, Item> {
@@ -61,15 +63,16 @@ export function closedSets<Note, Node extends object, Edge, Item>(
     ...(cyclicEdges === undefined ? {} : { cyclic: cyclicEdges }),
   });
   const edges = (node: Node) => edgesTable.get(node);
-  const componentOf = entries.table({
+  const targetsOf = (node: Node) => edges(node).map(targetOf);
+  const membersWith = componentsIn(entries, {
     name: `${name}: component`,
-    compute: (node: Node): Component<Node> => {
-      const members = componentIn(node, (from) => edges(from).map(targetOf)).toSorted(
-        (first, second) => identityOf(first) - identityOf(second),
-      );
-      return { key: members.map(identityOf).join(' '), members };
-    },
+    targetsOf,
+    before: (first, second) => identityOf(first) - identityOf(second),
   });
+  const componentOf = (node: Node): Asked<string, readonly Node[]> => {
+    const members = membersWith(node);
+    return { key: members.map(identityOf).join(' '), context: members };
+  };
   const components: EntryTable<
     Note,
     string,
@@ -80,18 +83,18 @@ export function closedSets<Note, Node extends object, Edge, Item>(
     compute: (_key: string, members: readonly Node[]) =>
       closedTogether(members, { ...options, edges, closed }),
     equal: sameEntries(sameItems(options.equal)),
+    // The sets of what a component's members lead to outside it, which closing it reads.
+    askedFirst: (_key: string, members: readonly Node[]) =>
+      members
+        .flatMap(targetsOf)
+        .filter((target) => !members.includes(target))
+        .map(componentOf),
   });
   function closed(node: Node): readonly Item[] {
-    const { key, members } = componentOf.get(node);
-    return components.get(key, members).get(node) ?? [];
+    const { key, context } = componentOf(node);
+    return components.get(key, context).get(node) ?? [];
   }
   return closed;
-}
-
-/** A strongly connected component: its members, in one order, and the key they make. */
-interface Component<Node> {
-  readonly key: string;
-  readonly members: readonly Node[];
 }
 
 /** Each member's set of one component. */
@@ -138,14 +141,4 @@ function closedTogether<Node extends object, Edge, Item>(
     }
   }
   return sets;
-}
-
-/** The nodes `node` reaches and is reached back by, through `targets`, itself among them. */
-function componentIn<Node>(node: Node, targets: (from: Node) => readonly Node[]): readonly Node[] {
-  const reached = nodesReachedFrom([node], targets);
-  const componentOfNode = stronglyConnected(
-    [...reached].flatMap((from) => targets(from).map((to) => ({ from, to }))),
-  );
-  const own = componentOfNode(node);
-  return own === undefined ? [node] : [...reached].filter((each) => componentOfNode(each) === own);
 }

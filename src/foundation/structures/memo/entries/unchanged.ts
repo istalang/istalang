@@ -14,7 +14,8 @@
  *   log.
  */
 
-import { type Entry, type InputRead, isTakeable, named, type Table } from './entry.ts';
+import { type Entry, type InputRead, isTakeable, type Table } from './entry.ts';
+import { named } from './registry.ts';
 
 /** How many revisions were made from another, each one's number stamped on what it judges. */
 let revisions = 0;
@@ -50,19 +51,46 @@ export class UnchangedEntries<Note> {
    * under it stands is held too, though it doesn't itself: replaying it takes those over first.
    */
   stands(entry: Entry<Note>): boolean {
-    if (entry.judgedBy !== this.#number) {
-      // Notes are those of the entries read, which stand where the reads before them do.
-      entry.isAlike =
-        this.#entriesOf(entry).get(entry.key) === entry ||
-        (isTakeable(entry) &&
-          entry.log.every(
-            (read) =>
-              read.kind === 'notes' ||
-              read.kind === 'newNotes' ||
-              (read.kind === 'entry' ? this.stands(read.entry) : this.answersAlike(read)),
-          ) &&
-          this.#holds(entry));
-      entry.judgedBy = this.#number;
+    // Each entry is judged after those it read, on a stack of the walk's own: entries each reading
+    // the next make a chain as long as a program writes it.
+    const path: { readonly entry: Entry<Note>; read: number }[] = [];
+    const judge = (judged: Entry<Note>, isAlike: boolean) => {
+      judged.isAlike = isAlike;
+      judged.judgedBy = this.#number;
+    };
+    /** Judges `met` where its reads needn't be looked at, or leaves it on the path to be. */
+    const meet = (met: Entry<Note>) => {
+      if (met.judgedBy === this.#number) {
+        return;
+      }
+      if (this.#entriesOf(met).get(met.key) === met) {
+        judge(met, true);
+      } else if (isTakeable(met)) {
+        path.push({ entry: met, read: 0 });
+      } else {
+        judge(met, false);
+      }
+    };
+    meet(entry);
+    for (let top = path.at(-1); top !== undefined; top = path.at(-1)) {
+      const read = top.entry.log[top.read];
+      if (read?.kind === 'entry') {
+        meet(read.entry);
+      }
+      if (path.at(-1) === top) {
+        // Notes are those of the entries read, which stand where the reads before them do.
+        const alike =
+          read === undefined ||
+          read.kind === 'notes' ||
+          read.kind === 'newNotes' ||
+          (read.kind === 'entry' ? read.entry.isAlike : this.answersAlike(read));
+        if (read !== undefined && alike) {
+          top.read += 1;
+        } else {
+          path.pop();
+          judge(top.entry, alike && this.#holds(top.entry));
+        }
+      }
     }
     return entry.isAlike;
   }

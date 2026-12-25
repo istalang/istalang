@@ -3,7 +3,13 @@
  * found by walking what each read, each entry once.
  */
 
-import type { Entry, NotesGiven } from './entry.ts';
+import { unreachable } from '../../unreachable.ts';
+import type { Entry, NotesGiven, Table } from './entry.ts';
+
+/** The entry of `key` in `table`, which some entry or caller asked for before. */
+export function askedFor<Note>(table: Table<Note>, key: unknown): Entry<Note> {
+  return table.entries.get(key) ?? unreachable('Notes were read from an entry never asked for.');
+}
 
 /** The notes of `entry` and of every entry it read, transitively, each entry once. */
 export function notesFrom<Note>(entry: Entry<Note>): readonly Note[] {

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { ReachState } from './index.ts';
 import { link } from './link.ts';
-import { cellsOn, throughCell, throughClone } from './via.ts';
+import { tracedThrough } from './via.ts';
 
 const [whole, part, held, copy, read] = [0, 1, 2, 3, 4] as const;
 
@@ -67,7 +67,7 @@ describe('a captured variable held through its cell', () => {
       reach.fresh(node);
     }
     reach.hold(cell, value);
-    reach.hold(closure, cell, throughCell(cell));
+    reach.hold(closure, cell, tracedThrough('cell', cell));
     reach.hold(handle, closure);
     return reach;
   }
@@ -76,7 +76,9 @@ describe('a captured variable held through its cell', () => {
     const reach = captured();
     const cellsOf = (holder: number) => {
       const holding = reach.heldBy(holder, 1);
-      return holding === 'plain' || holding === false ? holding : cellsOn(holding);
+      return holding === 'plain' || holding === false
+        ? holding
+        : [...holding].flatMap((source) => (source.kind === 'cell' ? [source.node] : []));
     };
     expect([cellsOf(2), cellsOf(3)]).toEqual([[0], [0]]);
   });
@@ -95,9 +97,9 @@ describe('a pair held plainly after a trace', () => {
     for (const node of [holder, middle, value, cell]) {
       reach.fresh(node);
     }
-    reach.addReach(middle, value, throughCell(cell));
+    reach.addReach(middle, value, tracedThrough('cell', cell));
     reach.addReach(middle, value);
-    const clone = throughClone(cell);
+    const clone = tracedThrough('clone', cell);
     reach.hold(holder, middle, clone);
     expect(reach.heldBy(holder, value)).toEqual(clone);
   });

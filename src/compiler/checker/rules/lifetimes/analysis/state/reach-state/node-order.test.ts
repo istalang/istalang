@@ -8,7 +8,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { NodeId } from '../node-numbering.ts';
 import { ReachState } from './index.ts';
-import { cellsOn, clonesOn, isByTypes } from './via.ts';
 
 const nodes: readonly NodeId[] = [0, 1, 2, 3, 4, 5];
 const anyNode = fc.constantFrom(...nodes);
@@ -63,10 +62,7 @@ function factsOf(reach: ReachState) {
         readOutOf: reach.isReadOutOf(first, second),
         carriedBy: reach.carriedBy(first, second),
         movedOutOf: reach.movedOutOf(first).includes(second),
-        held:
-          held === 'plain' || held === false
-            ? held
-            : [[...clonesOn(held)].sort(), [...cellsOn(held)].sort(), isByTypes(held)],
+        held: held === 'plain' || held === false ? held : new Set(held),
       };
     }),
   );

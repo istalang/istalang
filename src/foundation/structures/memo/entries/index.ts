@@ -39,6 +39,8 @@
  *   layout typing a field by its default (`typingDefaultOf`) and the defaults cycle's report
  *   (`#typedOnCycle`); `computed(key)` as "checked already", by the cut's edges (`#checkedEdges`).
  *   The checker's revisions and editor sweeps guard what these answers leave cached.
+ * - A chain of entries each asking for the next is not computed one inside another: what a table
+ *   says an entry is sure to ask for is produced before it (asked-first.ts).
  * - A note belongs to the entry computing when it is made, and is read back by walking what an
  *   entry read; a note made outside every entry is a broken invariant.
  */
@@ -47,25 +49,33 @@ import type { Equality } from '../../equality.ts';
 import { sameItems } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
 import { SequenceMemo, strongly } from '../index.ts';
+import { AskingFirst } from './asked-first.ts';
 import {
   type Entry,
-  type InputRead,
   isMember,
   isTakeable,
-  named,
   type Read,
   standInOf,
   type Table,
   type TableOptions,
 } from './entry.ts';
-import { GoneRead, type Input, type InputOptions, logInput } from './input.ts';
 import {
+  GoneRead,
+  type Input,
+  type InputOptions,
+  type InputReads,
+  logInput,
+  readOnce,
+} from './input.ts';
+import {
+  askedFor,
   newNotesOfReads,
   notesFrom,
   notesOfReads,
   unwalkedNotes,
   type WalkedEntries,
 } from './notes.ts';
+import { named, register } from './registry.ts';
 import { startedEntry } from './started-entry.ts';
 import { UnchangedEntries } from './unchanged.ts';
 
@@ -116,7 +126,7 @@ export class Entries<Note> {
   readonly #tables = new Map<string, Table<Note>>();
   readonly #inputs = new Map<string, Input>();
   /** Each input read, by its name and arguments: read again, it answers alike. */
-  readonly #inputReads = new SequenceMemo<unknown, InputRead>(strongly);
+  readonly #inputReads: InputReads = new SequenceMemo(strongly);
   /** The entries computing now, innermost last. */
   readonly #running: Entry<Note>[] = [];
   /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
@@ -129,6 +139,7 @@ export class Entries<Note> {
    * reads itself it logs in none (`#answerOf`); an entry it computes logs its own as any does.
    */
   readonly #makingStandIns: (Entry<Note> | undefined)[] = [];
+  readonly #askingFirst = new AskingFirst<Note>();
 
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
     this.#previous = previous && {
@@ -150,6 +161,7 @@ export class Entries<Note> {
     const table: Table<Note> = {
       options: options as TableOptions<unknown, unknown, unknown>,
       entries: new Map(),
+      askingFirst: new Set(),
     };
     register(this.#tables, options.name, table);
     return {
@@ -243,7 +255,7 @@ export class Entries<Note> {
   }
 
   #get(table: Table<Note>, key: unknown, context: unknown): unknown {
-    const found = table.entries.get(key) ?? this.#standing(table, key);
+    const found = this.#held(table, key) ?? this.#heldOnceAskedFirst(table, key, context);
     if (found !== undefined) {
       return this.#read(found);
     }
@@ -257,34 +269,38 @@ export class Entries<Note> {
     }
   }
 
+  /** The entry of `key` this revision holds: its own, or an earlier one's standing as it is. */
+  #held(table: Table<Note>, key: unknown): Entry<Note> | undefined {
+    return table.entries.get(key) ?? this.#standing(table, key);
+  }
+
+  /** The entry of `key`, where producing what it asks for first (asked-first.ts) made it too. */
+  #heldOnceAskedFirst(table: Table<Note>, key: unknown, context: unknown): Entry<Note> | undefined {
+    this.#askingFirst.produce(
+      table,
+      { key, context },
+      {
+        running: this.#running.at(-1),
+        holds: (each) => this.#held(table, each) !== undefined,
+        produce: (each) => this.#get(table, each.key, each.context),
+      },
+    );
+    return table.entries.get(key);
+  }
+
+  /** The entry computing now, where it logs what it reads. */
+  #reader(): Entry<Note> | undefined {
+    return this.#askingFirst.readerAmong(this.#running.at(-1));
+  }
+
   #readInput(name: string, input: Input, args: readonly unknown[]): unknown {
-    const read = this.#inputRead(name, input, args);
-    const reader = this.#running.at(-1);
+    const read = readOnce(this.#inputReads, { name, input, args }, this.#replaying > 0);
+    const reader = this.#reader();
     const makesStandIn = this.#makingStandIns.length > 0 && this.#makingStandIns.at(-1) === reader;
     if (reader !== undefined && !makesStandIn) {
       logInput(reader, read);
     }
     return read.answer;
-  }
-
-  /** What `input`, named `name`, answers to `args` in this revision, read once. */
-  #inputRead(name: string, input: Input, args: readonly unknown[]): InputRead {
-    return this.#inputReads.get([name, ...args], () => ({
-      kind: 'input',
-      input: name,
-      args,
-      answer: this.#asked(input, args),
-      judgedBy: 0,
-      isAlike: false,
-    }));
-  }
-
-  /** What `input` answers to `args`; a replay reading what this revision lacks is stopped there. */
-  #asked(input: Input, args: readonly unknown[]): unknown {
-    if (this.#replaying > 0 && !input.isThere(...args)) {
-      throw new GoneRead();
-    }
-    return input.read(...args);
   }
 
   /**
@@ -308,7 +324,7 @@ export class Entries<Note> {
 
   /** Records that the entry computing now, if any, read `target`, and answers what it reads. */
   #read(target: Entry<Note>): unknown {
-    const reader = this.#running.at(-1);
+    const reader = this.#reader();
     const first = reader !== undefined && !reader.reads.has(target);
     if (reader !== undefined) {
       reader.reads.add(target);
@@ -330,7 +346,7 @@ export class Entries<Note> {
   #start(table: Table<Note>, key: unknown, context: unknown): Entry<Note> {
     const entry = startedEntry<Note>(table.options.name, { key, context, order: this.#started });
     this.#started += 1;
-    this.#running.at(-1)?.reads.add(entry);
+    this.#reader()?.reads.add(entry);
     return entry;
   }
 
@@ -339,7 +355,7 @@ export class Entries<Note> {
    * asked; a member of a cycle is reported by its table, inside itself.
    */
   #produce(entry: Entry<Note>, options: Table<Note>['options']): unknown {
-    const reader = this.#running.at(-1);
+    const reader = this.#reader();
     const depth = this.#open.length;
     this.#running.push(entry);
     this.#open.push(entry);
@@ -462,16 +478,4 @@ export class Entries<Note> {
       each.open = false;
     }
   }
-}
-
-/** The entry of `key` in `table`, which some entry or caller asked for before. */
-function askedFor<Note>(table: Table<Note>, key: unknown): Entry<Note> {
-  return table.entries.get(key) ?? unreachable('Notes were read from an entry never asked for.');
-}
-
-function register<Value>(registry: Map<string, Value>, name: string, value: Value): void {
-  if (registry.has(name)) {
-    unreachable(`Two tables or inputs of one revision are named ${name}.`);
-  }
-  registry.set(name, value);
 }
