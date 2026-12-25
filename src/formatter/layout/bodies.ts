@@ -147,6 +147,12 @@ export function body(
     return [header, indent([hardline, contents])];
   }
   const braced = bracedItem(printer, block, only);
+  // A comment ending the header's line and braces that stay would share that line, `: { # c`,
+  // and a comment after the `}` would wait for a line the first already took: the block stands
+  // below then, as any item does.
+  if (braced !== undefined && printer.hasDangling(block) && keepsBraces(printer, only, braced)) {
+    return [header, indent([hardline, contents])];
+  }
   if (braced !== undefined) {
     return [header, bracedBody(printer, only, braced, contents)];
   }

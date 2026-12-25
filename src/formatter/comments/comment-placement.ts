@@ -37,7 +37,7 @@ import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf, extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { typeListOf } from '../../compiler/syntax/types/readings.ts';
-import { startsLine } from '../../foundation/text/line-map.ts';
+import { lineEndAt, startsLine } from '../../foundation/text/line-map.ts';
 import { encloses } from '../../foundation/text/span.ts';
 import { bracedBlockOf } from '../layout/bodies.ts';
 import {
@@ -166,7 +166,17 @@ function ownLinePlace(context: Source, around: Surroundings, comment: PlacedComm
     return [firstItemOf(tree, following), 'leading'];
   }
   const closed = preceding === undefined ? undefined : closedItem(tree, preceding, column);
-  if (closed !== undefined) {
+  // A list standing no deeper than the following child, as an `if`'s clauses do beside the next
+  // statement, is closed by no comment that could lead that child: printed at the list's depth,
+  // it would be read as leading it.
+  const closes =
+    closed !== undefined &&
+    !(
+      leads &&
+      columnOf(source, extentIn(tree, closed).start) <=
+        columnOf(source, extentIn(tree, following).start)
+    );
+  if (closes) {
     return [lastOfBracedBody(tree, closed) ?? closed, 'trailing'];
   }
   if (leads) {
@@ -338,7 +348,14 @@ function closedItem(tree: SyntaxTree, node: SyntaxNode, column: number): SyntaxN
  */
 function lastOfBracedBody(tree: SyntaxTree, item: SyntaxNode): SyntaxNode | undefined {
   const body = parentOf(tree, item);
-  return body?.kind === 'Block' && body.statements.length === 1
+  const { text } = tree.source;
+  const { end } = extentIn(tree, item);
+  // A comment ending the line of its `}` keeps the braces (layout/bodies.ts `keepsBraces`), and
+  // then a comment after the block stands after it.
+  const keepsBraces = tree.comments.some(
+    ({ span }) => span.start >= end && span.start <= lineEndAt(text, end),
+  );
+  return body?.kind === 'Block' && body.statements.length === 1 && !keepsBraces
     ? bracedBlockOf(item)?.block.statements.at(-1)
     : undefined;
 }
