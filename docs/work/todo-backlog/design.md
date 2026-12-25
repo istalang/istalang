@@ -44,10 +44,20 @@ the holder identity, they do not each derive one.
 | Id | Issue | Then |
 |---|---|---|
 | E1 | a constant's call into an endless instantiation overflows the stack in the side lowering | 5111, from the same rule `UsedCode` asks for a build, asked before a side program is lowered |
-| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program |
+| E2 | `check` accepts a cycle whose growing edge and closing edge are in different modules; a build refuses it | `check` reports 5111 on the module that closes the cycle; `check` and build agree on every program the build uses (a cycle in code no start reaches is `check`'s alone) |
 
 One expansion rule with one question ("does this set of functions grow endlessly"), asked by the
 module check, the constant evaluator and the build. No second cycle finder.
+
+## P12 · Endless instantiation through `any`
+
+| Id | Issue | Then |
+|---|---|---|
+| E3 | found by P2's QA, the same on main: a generic requirement called through `any(Trait)` has no edge to the witnesses it dispatches to, so no asker sees the cycle: `check` is clean and lowering overflows (as a constant, `check` overflows). Program in the tracker row P2 files | 5111 under `check` and build alike |
+
+The reach rule records no conversion into `any`. The edge is made where a value is converted into
+`any(Trait)`, as a constraint's witness edge is made at the call choosing it, so a module's check
+stays lazy; the phase confirms that choice against the code first and comes back if it doesn't hold.
 
 ## P3 · Lifetimes analysis
 
