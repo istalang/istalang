@@ -159,6 +159,15 @@ writing new ones.
 | N1 | the tools and the repository's docs say "Istalang" | they say "Ista": tool output, `package.json`, docs, comments (250 lines, 122 files) |
 | N2 | the npm package is `istalang` | it is `ista`: `package.json`, the import `built-module.ts` writes, `examples/`, the skill bench, `docs/arch/`; `website/package.json` drops `"istalang": "file:.."` |
 
+Left as they are, and nothing else: the domain `istalang.com`; the organisation in
+`github.com/istalang/`; the checkout's folder path where old research briefs quote it;
+`website/WRITING.md`'s two sentences stating the rule; `wrangler.jsonc`'s project name (renaming it
+deploys a new Cloudflare project: the human's act); `docs/work/done/` and this task's own folder.
+
+N2 moves the persisted format names with the package (`ista-definition`, `-snapshot`, `-legend`,
+`-run-tables`, `-program-keys`, `-interface`, the avro logical types): nothing written under the
+old names is read, and no reader of the old names is kept.
+
 Last and alone: it touches every folder. The GitHub repository is already `istalang/ista` (the old path redirects): the phase changes
 the paths that name it and the checkout's remote.
 
