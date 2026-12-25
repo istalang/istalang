@@ -7,6 +7,7 @@
  * before it allow, so nearly every case is migrations that can be applied, and a failing one shrinks as numbers do.
  */
 
+import { setImmediate } from 'node:timers/promises';
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import type { Driver } from '../host/driver.ts';
@@ -22,6 +23,7 @@ from './migrations/operations' import Migration, Op
 from './migrations/state' import State, stepped, unsettled
 from './running/database' import db
 from './running/transactions' import Performed, Tx
+from './schema/references' import unheld
 from './schema/shapes' import ColumnInfo, columnNamed, ColumnType, IndexInfo, Reference, TableColumn, TableShape, widens
 from './sql/cells' import ResultColumn, ResultType
 from './sql/errors' import DbError, spelled
@@ -161,6 +163,14 @@ fn _isUnique(rows: Rows, state: State) -> Bool:
   state.every(fn table: table.indexes.every(fn index:
     not index.unique or _areDistinct(index.columns.map { rows[table.name][it] })))
 
+# Whether every reference that holds finds its row: a table dropped and made again has lost those others refer to.
+fn _isWhole(rows: Rows, state: State) -> Bool:
+  state.every(fn table: table.columns.every(fn each:
+    match each.references:
+      case None: true
+      case to:
+        unheld(each, to, state) != none or rows[table.name][each.column.name].every { it == none or it in rows[to.table][to.column] }))
+
 fn _areDistinct(columns: Array<Array<Json>>) -> Bool:
   const keys = [for i in 0..columns[0].length() if columns.every { it[i] != none }: json.stringify(columns.map { it[i] })]
   [for i in 0..keys.length() if keys[i] in keys[0..i]: i].length() == 0
@@ -183,7 +193,7 @@ fn _story(numbers: Array<Int>) -> Story:
     let (now, held) = (state, clone(rows))
     for _ in 0..(1 + _pick(&picks, 3)):
       const op = _operation(&picks, now)
-      if stepped(now, op) is Ok(after) and _kept(held, op, now) is Rows as kept and _isUnique(kept, after):
+      if stepped(now, op) is Ok(after) and _kept(held, op, now) is Rows as kept and _isUnique(kept, after) and _isWhole(kept, after):
         ops.push(op)
         now = after
         held = kept
@@ -306,6 +316,8 @@ export function testRandomMigrations({ name, made }: RandomMigrationsOf): void {
           size: 'max',
         }),
         async (numbers) => {
+          // A SQLite file answers at once, so nothing else would let the watch of a test that hangs hear of it.
+          await setImmediate();
           const start = async (started: string) =>
             gives(runtimeOver(await made()), program, started, { arguments: [numbers] });
           const migrated = (await start('migrated')) as {
@@ -316,7 +328,7 @@ export function testRandomMigrations({ name, made }: RandomMigrationsOf): void {
               readonly stored: unknown;
             };
           };
-          expect(migrated).toMatchObject({ _type: 'Ok' });
+          expect(migrated).toEqual({ _type: 'Ok', value: expect.anything() });
           const { wanted, found, rows, stored } = migrated.value;
           expect(found).toEqual(wanted);
           expect(stored).toEqual(rows);
