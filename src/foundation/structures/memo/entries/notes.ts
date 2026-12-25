@@ -3,7 +3,7 @@
  * found by walking what each read, each entry once.
  */
 
-import type { Entry } from './entry.ts';
+import type { Entry, NotesGiven } from './entry.ts';
 
 /** The notes of `entry` and of every entry it read, transitively, each entry once. */
 export function notesFrom<Note>(entry: Entry<Note>): readonly Note[] {
@@ -31,23 +31,32 @@ export function unwalkedNotes<Note>(entry: Entry<Note>, walked: WalkedEntries): 
 export type WalkedEntries = Set<object>;
 
 /**
- * The notes of every entry `entry` read, transitively, but for those `given` holds, which it adds
- * each entry it reaches to; one still open may make notes yet, so it is given each time.
+ * The notes of every entry `entry` read, transitively, but for those an earlier call gave: `given`
+ * says how far that went, and is moved on. One still open may make notes yet, so it is given each
+ * time.
  */
 export function newNotesOfReads<Note>(
   entry: Entry<Note>,
-  given: Set<Entry<Note>>,
+  given: NotesGiven<Note>,
 ): readonly Note[] {
+  const { walked } = given;
   const reached = new Set<Entry<Note>>([entry]);
-  const pending = [...entry.reads];
+  const pending = [...given.open];
+  for (const read of entry.log.slice(given.read)) {
+    if (read.kind === 'entry') {
+      pending.push(read.entry);
+    }
+  }
+  given.read = entry.log.length;
   const notes: Note[] = [];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    if (!(given.has(next) || reached.has(next))) {
-      (next.open ? reached : given).add(next);
+    if (!(walked.has(next) || reached.has(next))) {
+      (next.open ? reached : walked).add(next);
       notes.push(...next.notes);
       pending.push(...next.reads);
     }
   }
+  given.open = [...reached].filter((each) => each !== entry);
   return notes;
 }
 

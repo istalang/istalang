@@ -237,7 +237,7 @@ export class Entries<Note> {
    */
   newNotesRead(): readonly Note[] {
     const running = this.#current();
-    running.notesGiven ??= new Set();
+    running.notesGiven ??= { read: 0, walked: new Set(), open: [] };
     const notes = newNotesOfReads(running, running.notesGiven);
     running.log.push({ kind: 'newNotes', notes });
     return notes;
