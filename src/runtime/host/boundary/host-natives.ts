@@ -245,6 +245,10 @@ function failWhenDropped(filled: HostFilling, name: string): () => void {
  * took the value.
  */
 function fillWith(filled: HostFilling, plain: unknown, read: (plain: unknown) => Value): boolean {
+  // Read only where it is taken: reading a host value has the run hold it.
+  if (filled.state() !== 'pending') {
+    return false;
+  }
   let value: Value;
   try {
     value = fitting(plain, read);

@@ -12,7 +12,7 @@ import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { ManualClock } from '../../clock.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
-import type { HostExterns } from './host-natives.ts';
+import type { HostCall, HostExterns } from './host-natives.ts';
 
 /** The declarations of a lease the host gives and releases. */
 const leases = [
@@ -54,6 +54,9 @@ const terminated = compiledEncoded(
     ...leases,
   ),
 );
+
+/** A host's failure told with the panic it follows, and where that was. */
+const bothFailures = /refused[\s\S]*live[\s\S]*_panicking/u;
 
 /** A live `main` panicking while calls of its own hold leases, by itself or in the job of a context's. */
 const panickingLive = (panicking: string) =>
@@ -231,7 +234,11 @@ describe('a disposable host type', () => {
       failing: () => 'refused',
       ends: expect.objectContaining({ kind: 'panicked', message: 'live' }),
     },
-    { fails: 'throws', failing: () => unreachable('refused'), ends: 'refused' },
+    {
+      fails: 'throws',
+      failing: () => unreachable('refused'),
+      ends: expect.stringMatching(bothFailures),
+    },
   ])(
     'is released as a live run holding it panics, though releasing another $fails',
     async ({ failing, ends }) => {
@@ -256,4 +263,42 @@ describe('a disposable host type', () => {
       expect(released).toEqual([{ id: 'first' }]);
     },
   );
+
+  it('still being made as the live run asking for it panics is refused, so its host lets it go', async () => {
+    const took: boolean[] = [];
+    let cancelled = 0;
+    let answer = (): void => undefined;
+    const program = compiledEncoded(
+      [
+        ...leases,
+        'extern live async fn leased(name: String) -> Lease',
+        'live async fn _held():',
+        '  const lease = await leased("late")',
+        '  _ = describe(lease)',
+        'live async fn main() -> Int:',
+        '  const held = _held()',
+        '  if not ready(): panic("live")',
+        '  await held',
+        '  1',
+        '',
+      ].join('\n'),
+    );
+    const { host, released } = leasingHost();
+    const externs: HostExterns = {
+      ...host,
+      '/pkg/main.leased(String)': (id: string, { resolver }: HostCall) => {
+        const { tryResolve, onCancel } = resolver();
+        onCancel(() => {
+          cancelled += 1;
+        });
+        answer = () => {
+          took.push(tryResolve({ id }));
+        };
+      },
+    };
+    const ended = await startToEnd(testRuntime({ externs }), program);
+    expect(ended).toMatchObject({ kind: 'panicked', message: 'live' });
+    answer();
+    expect({ took, cancelled, released }).toEqual({ took: [false], cancelled: 1, released: [] });
+  });
 });

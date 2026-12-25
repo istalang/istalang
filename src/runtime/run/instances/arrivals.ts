@@ -12,7 +12,7 @@
  * - **In order.** Every run's arrivals are numbered as they come, so a world runs its runs in the
  *   order their turns arrived.
  * - **Host fillings.** A host filling is pending until filled, failed or cancelled (its future
- *   disposed first), and the run waits on the host only while one is pending. A host misusing one
+ *   disposed first, or its run ended for good), and the run waits on the host only while one is pending. A host misusing one
  *   (filling it twice, an `onCancel` of its throwing) panics the run however it stands, even in the
  *   step that finishes it: the first misuse is thrown before any turn is taken.
  */
@@ -40,6 +40,8 @@ export class Arrivals {
   #wake: (() => void) | undefined;
   /** How many host fillings are still pending. */
   #hostWork = 0;
+  /** What cancels each of them. */
+  readonly #fillings = new Set<() => void>();
   /** The arrivals of the run its instance goes on in, once a segment run again replaced this one. */
   #successor: Arrivals | undefined;
   /** The objects a snapshot read back made, by id, which a turn handed on acts on. */
@@ -142,6 +144,13 @@ export class Arrivals {
     return this.#hostWork > 0;
   }
 
+  /** Cancels every host filling still pending, the run taking nothing more of its host. */
+  cancelFillings(): void {
+    for (const cancel of [...this.#fillings]) {
+      cancel();
+    }
+  }
+
   /**
    * How a host fills `future`, an extern's pending future of the run `owner` arriving there, the
    * extern called where `site` was made: each fill a turn settling it, in whichever run of the
@@ -169,17 +178,21 @@ export class Arrivals {
         misused(new Panic(`A host's onCancel threw: ${why}`, { cause: error }));
       }
     };
-    future.cancels.push(() => {
+    const cancel = () => {
       if (state === 'pending') {
         state = 'cancelled';
+        this.#fillings.delete(cancel);
         this.#hostWork -= 1;
         for (const callback of cancels.splice(0)) {
           cancelling(callback);
         }
       }
-    });
+    };
+    this.#fillings.add(cancel);
+    future.cancels.push(cancel);
     const settle = (turn: (run: Run, filled: Future) => void) => {
       state = 'resolved';
+      this.#fillings.delete(cancel);
       this.arrive(future, (run, filled) => {
         done(run);
         turn(run, filled);
