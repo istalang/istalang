@@ -6,7 +6,7 @@
  * - **Per entry.** Each host call that runs code (a start, an activation, a retry, a termination)
  *   gives what it binds of its own in one shape, `HostEntry`: its externs, which the binding never
  *   holds, so a host binds each program's where it runs it (§17.2), and its budget, over the
- *   runtime's field by field (entries/hosting.ts).
+ *   runtime's field by field (entries/entry-worlds.ts).
  * - **A budget is checked where it is given**, the runtime's and each entry's: a field that isn't a
  *   non-negative safe integer is refused before anything runs, rather than read as unlimited.
  */

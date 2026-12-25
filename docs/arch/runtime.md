@@ -35,7 +35,7 @@ interpreter; a live run is a run that never commits.
 - The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding.ts`:
   natives, clock, seed, store, reports, budget). The host runtime makes one per host call that runs
   code, bound to what that call gives (`HostEntry`: its externs, its budget laid over the runtime's
-  field by field, each field checked), over the host's store (`host/entries/hosting.ts`); an
+  field by field, each field checked), over the host's store (`host/entries/entry-worlds.ts`); an
   activation's is scoped to one instance and what it spawns there. `startLive`
   (`runtime/program.ts`) runs over a memory store that ends with the start, a test's world
   (`testing/test-world.ts`) over its own, answering what the test asks. Every driver drives it with
@@ -330,10 +330,10 @@ snapshot another program runs is `translated` into its terms.
   alike (definition.md, "Legend"); a Definition is read, validated and compiled in process
   once per identity and written to the store under it, and a built module (`ista/live`'s
   `compiled`) is taken as it is, known until the runtime ends. Either's legend is written too.
-- **A world per host call** (`hosting.ts`): each call that runs code runs in a world of its own over
+- **A world per host call** (`entry-worlds.ts`): each call that runs code runs in a world of its own over
   the shared store, bound to the externs it gives, so nothing of it outlives the call but what it
   committed. Which call runs an instance when is the host's to serialize.
-- **Host turns** (`entries/host-turns.ts`): a world's work runs synchronously to its end once begun, and a
+- **Host calls apart** (`entries/apart-calls.ts`): a world's work runs synchronously to its end once begun, and a
   host's extern runs inside it. So every host call that runs code starts on a turn of its own, one
   an extern makes included.
 - `activation.ts`: `DeployedProgram.activate(context, {call?, now?, signal?, externs?, budget?})` runs one

@@ -1,9 +1,9 @@
 /**
  * Deployed programs (§17.1): what a host starts of a program by key, with its arguments as JSON, and
  * the contexts of it a host activates (activation.ts). Each runs in a world of its own, bound to the
- * externs the host gives with it (hosting.ts).
+ * externs the host gives with it (entry-worlds.ts).
  *
- * - A start runs on a turn of its own, as every host call does (host-turns.ts).
+ * - A start runs on a turn of its own, as every host call does (apart-calls.ts).
  * - A host starts live or simple code only, as a live run: in memory, never written to the store,
  *   its promise settling with how it ended, at once when its root call returns (§18). Ista code
  *   runs in the contexts live code calls (§17.1), each an instance of the world, which a start's
@@ -45,8 +45,8 @@ import { keptOutcome } from '../instances/answering.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
-import { hostTurn } from './host-turns.ts';
-import type { Hosting } from './hosting.ts';
+import { calledApart } from './apart-calls.ts';
+import type { EntryWorlds } from './entry-worlds.ts';
 import { functionNamed, jsonIn, jsonOut, startOf } from './starts.ts';
 
 /**
@@ -79,12 +79,12 @@ export interface DeployedProgram {
   readonly outcomeText: (finished: Finished) => string;
 }
 
-/** `program`, deployed to `hosting`'s runtime: what a host starts, activates and reads of it. */
-export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgram {
+/** `program`, deployed to `entryWorlds`'s runtime: what a host starts, activates and reads of it. */
+export function deployed(entryWorlds: EntryWorlds, program: WorldProgram): DeployedProgram {
   const { tables, hash } = program;
-  const worldOf = (request: StartRequest) => hosting.world(request, { running: program });
+  const worldOf = (request: StartRequest) => entryWorlds.world(request, { running: program });
   const startRun = (name: string, request: StartRequest = {}) =>
-    hostTurn(() => started(worldOf(request), program, name, request));
+    calledApart(() => started(worldOf(request), program, name, request));
   return {
     hash,
     tables,
@@ -95,7 +95,7 @@ export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgr
       return { state: stateOf(end), spawned: [], logs };
     },
     activate: (context, options = {}) =>
-      hostTurn(() => activate(hosting, program, context, options)),
+      calledApart(() => activate(entryWorlds, program, context, options)),
     outcomeText: (finished) =>
       finished.encoded === undefined ? plainText(finished.outcome) : encodeJson(finished.encoded),
   };
