@@ -1,0 +1,59 @@
+# an endless instantiation through a requirement called on an `any` is reported where the type
+# argument grows: the value put into the `any` carries the witness the call runs (§8.3)
+
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+fn run<X>(s: any(Loop), x: X) -> Int: s.step([x])
+#~^ 5111 `s.step([x])`
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(self, x)
+fn started() -> Int: run(Counter{n: 1}, 1)
+
+# the growth on the witness's side
+trait Walk { fn pace<X>(self: Self, x: X) -> Int }
+fn walk<X>(w: any(Walk), x: X) -> Int: w.pace(x)
+struct Walker { n: Int }
+fn pace<X>(self: Walker, x: X) -> Int: walk(self, [x])
+#~^ 5111 `walk(self, [x])`
+
+# reached by a constant's call: reported, never followed
+trait Spin { fn turn<X>(self: Self, x: X) -> Int }
+fn spin<X>(s: any(Spin), x: X) -> Int: s.turn((x,))
+#~^ 5111 `s.turn((x,))`
+struct Top { n: Int }
+fn turn<X>(self: Top, x: X) -> Int: spin(self, x)
+const held = spin(Top{n: 1}, 1)
+
+# only a constant puts the value in: its initializer chooses the witness, though nothing calls it
+trait Hop { fn hop<X>(self: Self, x: X) -> Int }
+fn hops<X>(h: any(Hop), x: X) -> Int: h.hop([x])
+#~^ 5111 `h.hop([x])`
+struct Frog { n: Int }
+const kept: any(Hop) = Frog{n: 1}
+fn hop<X>(self: Frog, x: X) -> Int: hops(kept, x)
+
+# a type parameter's value put in: the call instantiating the function chooses the witness
+trait Roll { fn roll<X>(self: Self, x: X) -> Int }
+fn rolls<X>(r: any(Roll), x: X) -> Int: r.roll([x])
+#~^ 5111 `r.roll([x])`
+fn rolled<T: Roll, X>(t: T, x: X) -> Int: rolls(t, x)
+struct Ball { n: Int }
+fn roll<X>(self: Ball, x: X) -> Int: rolled(self, x)
+
+# a value of a type only an instantiation decides, put in by a function a constant calls
+trait Drip { fn drip<X>(self: Self, x: X) -> Int }
+fn drips<X>(d: any(Drip), x: X) -> Int: d.drip([x])
+#~^ 5111 `d.drip([x])`
+fn tapOf<S: { tap: Drip }>(s: S) -> any(Drip): s.tap
+struct Tap { n: Int }
+struct Sink { tap: Tap }
+const open = tapOf(Sink{tap: Tap{n: 1}})
+fn drip<X>(self: Tap, x: X) -> Int: drips(open, x)
+
+# held in an array, and put in from a lambda
+trait Tick { fn tick<X>(self: Self, x: X) -> Int }
+fn ticks<X>(all: Array<any(Tick)>, x: X) -> Int: all[0].tick([x])
+#~^ 5111 `all[0].tick([x])`
+struct Clock { n: Int }
+fn tick<X>(self: Clock, x: X) -> Int:
+  const again = fn() -> Int: ticks([self], x)
+  again()

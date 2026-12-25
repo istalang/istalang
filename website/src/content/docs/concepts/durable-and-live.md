@@ -90,18 +90,15 @@ Every durable `await` saves, even when its result is already there. A loop with 
 
 ## Starting durable work from live code
 
-A program begins in `main`, which is live because a process starts it and it ends with that process. `runtime.run` takes it into durable code:
+A program begins in `main`, which is live because a process starts it and it ends with that process. `runtime.once` takes it into durable code:
 
 ```ista
 const lamp = Order{id: "17", items: [Item{name: "Lamp", price: 40}], total: 40}
 
-ista const placing = place(lamp)
-ista async fn outcome() -> String: await placing
-
 live async fn main() -> String:
-  await runtime.run("order-17") outcome()
+  await runtime.once("order-17") place(lamp)
 ```
 
-This runs `outcome` in the instance named `order-17`, and makes that instance if there is none. The `ista const` is made once in the instance and saved with it. So a second start of the program finds the same order still going, and doesn't place another.
+This runs `place` in the instance named `order-17`, and makes that instance if there is none. It starts `place` only the first time. So a second start of the program finds the same order still going, and doesn't place another.
 
 A host of your own does the same from JavaScript, without a `main`.

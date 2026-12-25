@@ -28,8 +28,16 @@ export const testTimeout = 20_000 * nightly;
  */
 export const longTestTimeout = 120_000 * nightly;
 
-/** A whole run's limit, its build included, past which it is killed (test/run-limits.ts). */
-export const runLimit = 600_000;
+/**
+ * A whole run's limit, its build included, past which it is killed (test/run-limits.ts). It is a
+ * backstop for a run stuck outside any test, where no test's limit nor the hang watch
+ * (test/hang-watch.ts) reaches: nothing else should end a run. So it is sized for the slow tier
+ * under the heaviest load measured, eight agents building and testing beside it (a load of 23 to
+ * 80 on 12 cores, 2026-12-25): 1,612 s, where the quick tier took 246 s and a quiet machine needs
+ * about a third of either. A limit near the tier's own time kills good runs on a busy machine, and
+ * each one costs the whole run again.
+ */
+export const runLimit = 2_400_000;
 
-/** `runLimit` of a night's run (test/nightly.ts), which spends all that a day's saves. */
-export const nightlyRunLimit = 3_600_000;
+/** `runLimit` of a night's run (test/nightly.ts), which draws every random case a day's draws a share of. */
+export const nightlyRunLimit = dailyOneIn * runLimit;

@@ -1,0 +1,88 @@
+---
+owner: tech-lead
+description: bugs found while examining the todo-backlog phases that sit outside the phase that found them — read before closing the task or planning its follow-up
+status: active
+applies_to: todo-backlog
+last_verified: 2026-12-25
+last_updated: 2026-12-25
+tags: [todo-backlog, debts]
+---
+
+# todo-backlog: debts
+
+| Id | Debt | Size | From |
+|---|---|---|---|
+| D-P1-1 | 5232 and 5233 can contradict at a third keep: in `examples/orm/library/sql/cells.test.ista` (`columns`, before f0a0beaf62), `inner` kept in three `ResultColumn`s with `clone` on the last two gave 5232 at the last keep without `clone` and 5233 (unneeded clone) with it; the phase moved the `clone`s to the first two keeps. Not reproduced smaller: `[inner, clone(inner), clone(inner)]` of a local list is clean. Reproduced small by p1's QA: `fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]`, then `const row = [0]`, `let grid = wrap(row)`, `grid.push(row)`, `grid[0].push(1)` gives 5232 at the second `row`; written `grid.push(clone(row))` as it asks, it gives 5230 at `wrap(row)` and 5233 on the `clone`; only `wrap(clone(row))` settles it (`src/runtime/testing/kept-twice.test.ts`, "a call's result"). Find which rule is wrong (kept-twice counting a keep at the variable's last use, or `clone-uses` calling a needed clone unneeded) and make them agree; a conformance case under 7.2. | small | p1 review, seen by the implementer, 2026-12-25 |
+| D-P1-2 | "A call's result holds its argument" is spelled three times: `heldInResult` (copies/keeps.ts), `BackSteps.result` of `temporarySteps` (copies/flow-values.ts) and of `sharing` (lifetimes/analysis/grains/nodes.ts), each its own test of `relation` and `input`. One named predicate per meaning in `value-sources.ts`. P3 rewrites that file: fold it there. | small | p1 review 2026-12-25 |
+## Found in P9 (QA)
+
+- [ ] **A kept closure reading a parameter inside a string template raises no 5180.** `fn(): order.id`
+  pushed into a `&` parameter's array reports 5180 on `order`; `fn(): "id ${order.id}"` kept the
+  same way checks clean, and so does `"n ${order.lines.length()}"`. Not re-run on the phase's base;
+  the phase changed only 5180's message.
+
+  ```
+  struct Order { id: String, total: Int, lines: Array<String> }
+  struct Box { fns: Array<fn() -> String> }
+  fn kept(order: Order, box: &Box):
+    box.fns.push(fn(): "id ${order.id}")   # clean; `fn(): order.id` is 5180
+  ```
+
+- [ ] **5180's offer can name a constant that already exists.** With a parameter `id` beside `order`,
+  the message offers `const id = order.id`, which redeclares `id`.
+
+- [x] **A lambda's one-line body is not a statement for §11.1.** `fn trim(…): if full: items.pop()` and
+  `{ if it: items.pop() }` compile; `fn(c: Bool): if c: items.pop()` is 5006, with or without
+  `-> Unit`. §6.4 calls that body an expression, §11.1's list of value positions doesn't name it:
+  the spec should say which it is.
+  Paid in P9: it is the lambda's one statement, as a declared function's one-line body is; §11.1 says so.
+
+## Found in P12
+
+- [ ] **Lowering has no guard against an endless instantiation.** The expansion graph is the only
+  thing stopping one, so any way a witness is chosen that the graph has no edge for is a stack
+  overflow after 12-16 s, in a build and, through a constant's call, in `check` (P2's and P12's QA,
+  both). P12 kept the fix in the graph (expansion/functions.ts, "Rejected"): a check lowers nothing.
+  A limit in lowering reporting an internal error instead of overflowing is a separate net; the
+  lead decides whether this task builds it.
+- [ ] **A keyed write's conversions are derived twice.** `KeyedFieldFit.fields` (read by `madeFits`)
+  and the `isKeyedFit` branch of `conversionsOf` (types/fitting/any-conversions.ts, read by the
+  lifetimes' copies), which relates the value to each member of the place again. `conversionsOf`
+  could read `fit.fields` and drop the branch, once the two are shown to agree (P12 review, nit).
+- [ ] **`writtenFits` repeats one filter** (`step === 'misfit' || isExact(step.fit) ? [] : [step]`)
+  on its two branches (constructs/statements/assignments.ts): one local helper (P12 review, nit).
+- [ ] **`expansion/` and `used-code/` import each other's folder** (`run-code.ts` reads
+  `used-code/names-read.ts`, `used-code/index.ts` reads `expansion/run-code.ts`): no file cycle;
+  `names-read.ts` would sit better beneath both (P12 review, nit).
+- [ ] **`isTopConstant` sits in `rules/flow/function-code.ts`, its type in `syntax/items.ts`.** The
+  cohesion check refuses the guard in `syntax/` while every user is in the checker; a user outside
+  it (lowering's `globalOf`, the editor's `entity-items.ts`) would let it move (P12 review, nit).
+## Found in P6 (review)
+
+- [x] **A function value loses its instance when translated into a build that makes none of its
+  function.** P6 gives a dictionary to each instance code makes a function value of
+  (`lowering/tables/folding/function-values.ts`). A snapshot's closure of instance K, read by a build
+  where K's class is shared and nothing makes a value of it, becomes a closure of the shared entry
+  with no dictionary, and is saved so; a third build that dropped another member of that class then
+  refuses it (`translation/plan.ts`, "An instance by its key"), which is S2 again, two upgrades
+  apart. Not reproduced. A dictionary for every class of several members closes it and deletes
+  `sharing`, `membersOf`'s several members, `valuedEntries` and the all-or-nothing rule, at 1.07%
+  more of the release module and one Definition format move: the human's call.
+
+## Found in P8 (review)
+
+Each is known to P8 (`research/test-tiers.md`) or made reachable by it, and has no tracker row yet.
+
+- [ ] **A reporter given on the command line silences the run's guards.** `vitest run --reporter=json`
+  replaces the config's reporters, `LimitReporter` and `UnfinishedReporter` with them (finding 7),
+  so a dead worker's files go unnamed again. Hold the guards where a flag can't drop them (a plugin,
+  as `runLimitsPlugin` is), or add them to whatever reporters the run was given.
+  Probed in P8: at `configureVitest` the run's reporters aren't set yet, and vitest 5.0.5 offers a
+  plugin no later hook; pushing onto `vitest.reporters` from a timer works but races the run's start.
+- [ ] **`test/documents.test.ts` is 110 s of the quick tier's 246 s wall.** Slicing it (`test/slices.ts`)
+  cuts the tier by about a third.
+- [ ] **The quick tier's workers still grow with the files they run** (2.9 GB of a 6 GB limit): the
+  cause that killed slow workers is bounded there, not removed.
+- [x] **The package's exports are stated twice by hand.** `tsdown.config.ts`'s `entry` lists the source
+  of every module package.json's `exports` names; `packageSources` (`test/package-sources.ts`) now
+  derives those sources. The entries should be that derivation plus the executable.

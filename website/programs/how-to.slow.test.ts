@@ -3,18 +3,13 @@
  * that asks for the outcome the prose promises. The site's build only compiles these examples.
  */
 
-import { execFile } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import process from 'node:process';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { examplesOf } from 'ista/documentation';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { istaProcess } from '../../test/built-modules.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
-
-const ista = fileURLToPath(new URL('../../dist/cli/main.js', import.meta.url));
 
 /** The example of the how-to `page` that declares `name`. */
 function exampleOf(page: string, name: string): string {
@@ -27,22 +22,21 @@ function exampleOf(page: string, name: string): string {
 }
 
 /** `ista test` over a package of `files`, beside the shop's manifest; its report, pass or fail. */
-async function tested(files: Readonly<Record<string, string>>): Promise<string> {
+function tested(files: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), 'istalang-how-to-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   cpSync(join(import.meta.dirname, 'shop/package.ista'), join(directory, 'package.ista'));
   for (const [file, text] of Object.entries(files)) {
     writeFileSync(join(directory, file), text);
   }
-  const ran = promisify(execFile)(process.execPath, [ista, 'test'], { cwd: directory });
-  const { stdout, stderr } = await ran.catch((error: { stdout: string; stderr: string }) => error);
-  return stdout + stderr;
+  const { out, err } = istaProcess(directory, 'test');
+  return out + err;
 }
 
 describe('how-to/deliver-events', () => {
-  it('paymentsSeen() answers 1 after one payment', { timeout: longTestTimeout }, async () => {
+  it('paymentsSeen() answers 1 after one payment', { timeout: longTestTimeout }, () => {
     const shop = readFileSync(join(import.meta.dirname, 'shop/orders.ista'), 'utf8');
-    const report = await tested({
+    const report = tested({
       'orders.ista': `${shop}\n${exampleOf('deliver-events', 'paymentsSeen')}\n`,
       'paid.test.ista': `from '/std/testing' import *
 from '/std/runtime' import * as runtime
@@ -68,8 +62,8 @@ ista fn seen() -> Array<Test>: [
 describe('how-to/schedule', () => {
   it('after a long stop sends only the newest report', {
     timeout: longTestTimeout,
-  }, async () => {
-    const report = await tested({
+  }, () => {
+    const report = tested({
       'daily.ista': `from '/std/time' import * as time
 
 extern fn mail(date: String)

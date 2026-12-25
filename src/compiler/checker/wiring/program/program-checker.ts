@@ -42,6 +42,7 @@ import { resolveAnyType } from '../../constructs/declarations/conditions/any-typ
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
+import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
@@ -146,6 +147,7 @@ export class ProgramChecker implements CheckerContext {
   readonly #resolvedTypes: ResolvedTypes;
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
   readonly reachedCalls: CheckerContext['reachedCalls'];
+  readonly expansionRun: CheckerContext['expansionRun'];
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
@@ -250,9 +252,11 @@ export class ProgramChecker implements CheckerContext {
     this.#notedChecks = new NotedChecks(this);
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
+    const expansion = new Expansion(this);
+    this.expansionRun = () => expansion.run();
     this.#moduleChecks = new ModuleChecks(
       this,
-      moduleRulesOf(this, { notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
+      moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     this.annotations = new Annotations({ checker: this, bodies: this.#annotationBodies });

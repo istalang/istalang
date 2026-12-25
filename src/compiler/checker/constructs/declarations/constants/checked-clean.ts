@@ -11,6 +11,9 @@
  *   nothing.
  * - What the code instantiates must hold there too (../noted-checks/index.ts), the constant's own
  *   call included: a body is written as one instantiation makes it.
+ * - Instantiating what a function runs must end (§8.1), judged before its body is written, over
+ *   every function the call has run so far: lowering follows an endless instantiation until the
+ *   stack ends. The module check or the build reports the call that grows (expansion/functions.ts).
  * - Only what lowering or a run would break on is asked. The rules over a function's flow (its
  *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
@@ -33,6 +36,9 @@ export function checkedCleanOf(
   constant: VariableDeclaration,
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
+  const instantiated = checker.expansionRun();
+  // The constant's own initializer runs too: what it puts into an `any`, a call through it runs.
+  instantiated.add([constant]);
   const reached = new ReachedMistakes(checker);
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     const item = itemHolding(checker, declaring, node);
@@ -48,8 +54,13 @@ export function checkedCleanOf(
       checker.checkItem(declaring, item);
       // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
       reached.checkNoted([declaring, module]);
+      instantiated.add([node]);
     }
-    return !(isMistakenText(textMistakesIn(checker, declaring), item) || reached.any());
+    return !(
+      instantiated.isEndless() ||
+      isMistakenText(textMistakesIn(checker, declaring), item) ||
+      reached.any()
+    );
   };
   return {
     named: (declaring, node) => isClean(declaring, node, false),

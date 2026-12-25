@@ -83,17 +83,15 @@ After the stop, the loop wakes once. `lastMorning` then gives today's date, and 
 
 ## Start it only once
 
-Two loops would send every report twice. An instance with a fixed name and an `ista const`, made once in that instance, keep it to one:
+Two loops would send every report twice. An instance with a fixed name and `runtime.once` keep it to one:
 
 ```ista
-ista const mornings = everyMorning(time.utc())
-ista async fn watched(): await mornings
-
 live async fn main():
-  await runtime.run("mornings") watched()
+  const zone = time.utc()
+  await runtime.once("mornings") everyMorning(zone)
 ```
 
-The first start of the program makes `mornings`, which begins the loop. Every later start finds it there and waits for the same one.
+The first start of the program begins the loop in the instance `mornings`. Every later start finds it there and waits for the same one.
 
 ## Or let your host start each run
 

@@ -70,11 +70,16 @@ export function growingEdgesFrom<Node, Edge extends ArgumentEdge>(
   edgesOf: (node: Node) => readonly Edge[],
   targetOf: (edge: Edge) => Node | undefined,
 ): readonly Edge[] {
-  const { cyclic, componentOf } = cyclicEdgesFrom(roots, edgesOf, targetOf);
+  return growingAmong(edgesReachedFrom(roots, edgesOf, targetOf)).growing;
+}
+
+/** The edges of `edges` on a cycle that grows (`growingEdgesFrom`), and each node's component. */
+export function growingAmong<Edge extends ArgumentEdge>(edges: readonly Edge[]) {
+  const { cyclic, componentOf } = cyclicEdges(edges);
   const growing = new Set(
     cyclic.filter((edge) => edge.expanding).map(({ from }) => componentOf(from)),
   );
-  return cyclic.filter(({ from }) => growing.has(componentOf(from)));
+  return { growing: cyclic.filter(({ from }) => growing.has(componentOf(from))), componentOf };
 }
 
 /** The edges on a cycle among those reached from `roots`, and each node's component. */
@@ -84,6 +89,11 @@ function cyclicEdgesFrom<Node, Edge extends ArgumentEdge>(
   targetOf: (edge: Edge) => Node | undefined,
 ) {
   return cyclicEdges(edgesReachedFrom(roots, edgesOf, targetOf));
+}
+
+/** Whether `declaration` has type parameters of its own, so each use of it is an instantiation. */
+export function isGeneric(declaration: { readonly typeParameters: TypeParameters }): boolean {
+  return declaration.typeParameters.length > 0;
 }
 
 /** Whether `argument` is the parameter `from` itself, rather than a type built around it. */

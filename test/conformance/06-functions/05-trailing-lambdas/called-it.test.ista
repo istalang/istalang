@@ -1,0 +1,14 @@
+# A block's `it` (§6.5) is a variable as any other, so one holding a function is called as a
+# variable holding one is (§6.4): `it()`, with its arguments.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn calls(makers: Array<fn() -> Int>) -> Array<Int>: makers.map { it() }
+
+fn applies(steps: Array<fn(Int) -> Int>, to: Int) -> Array<Int>: steps.map { it(to) }
+
+@Suite{"calling a block's it"}
+fn suite() -> Array<Test>: [
+  test("it holding a function is called", fn(): assertEq(calls([fn(): 1, fn(): 2]), [1, 2]))
+  test("it is called with arguments", fn(): assertEq(applies([fn(n): n + 1, fn(n): n * 3], 2), [3, 6]))
+]

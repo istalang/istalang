@@ -1,0 +1,10 @@
+# a requirement called on an `any` whose witnesses grow nothing, or never come back, is no cycle
+
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+fn run<X>(s: any(Loop), x: X) -> Int: s.step([x])
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: self.n
+struct Echo { n: Int }
+fn step<X>(self: Echo, x: X) -> Int: again(self, self.n)
+fn again(s: any(Loop), n: Int) -> Int: if n > 0: run(s, n - 1) else: 0
+fn started() -> Int: run(Counter{n: 1}, 1) + run(Echo{n: 1}, 1)

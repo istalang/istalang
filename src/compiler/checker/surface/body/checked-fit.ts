@@ -22,6 +22,8 @@ import type { TargetStep } from '../patterns/checked-steps.ts';
 export interface KeyedFieldFit {
   readonly kind: 'intoKeyedField';
   readonly numeric: NumericSource | undefined;
+  /** How the value fits each field the key may name, those it fits with no conversion left out. */
+  readonly fields: readonly FitStep[];
 }
 
 export type WrittenFit = Fit | KeyedFieldFit;

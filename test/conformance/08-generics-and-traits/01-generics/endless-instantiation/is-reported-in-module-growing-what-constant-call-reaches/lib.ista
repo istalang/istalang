@@ -1,0 +1,2 @@
+fn endless<T>(x: T) -> Int: endless([x])
+#~^ 5111 `endless([x])`

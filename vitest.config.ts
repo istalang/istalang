@@ -13,13 +13,24 @@
  *
  * A run of every project (`npm run test:full`, `verify`) runs both.
  *
- * Both projects run their files unisolated: the files a worker runs share one module graph, so they
- * import the toolchain and parse the std modules once (`stdProgramOf`) and the compiler stays
- * JIT-warm, which roughly halves quick's CPU time. Module state is therefore shared across files: a
- * test keeps nothing but what it derives from its inputs, nothing that hangs on which files ran
- * before, and a kit's cleanup goes through test/teardowns.ts, since a hook at its top level would
- * bind to the first file alone. A sweep too long for one file runs in slices side by side
- * (test/slices.ts).
+ * `quick` runs its files unisolated: the files a worker runs share one module graph, so they import
+ * the toolchain and parse the std modules once (`stdProgramOf`) and the compiler stays JIT-warm,
+ * which roughly halves its CPU time. Module state is therefore shared across files: a test keeps
+ * nothing but what it derives from its inputs, nothing that hangs on which files ran before, and a
+ * kit's cleanup goes through test/teardowns.ts, since a hook at its top level would bind to the
+ * first file alone.
+ *
+ * `slow` gives each file a process of its own. A worker keeps what the kits of every file it ran
+ * derived (a checked corpus, an editor's server, swept subjects), and a slow file's are large:
+ * sharing workers, their heaps grew file after file past V8's limit, and the tier lost two workers
+ * in one run (2026-12-25). Alone, the largest file ends at 2.4 GB, and seven of the largest took
+ * 408 s where they took 551 s sharing one worker, which died on the seventh: what sharing saves an
+ * import, it loses to collecting a heap that only grows. A sweep too long for one file runs in
+ * slices side by side (test/slices.ts).
+ *
+ * A worker's heap has a stated limit, the same on every machine (`heapLimit`): a file or a tier
+ * that outgrows it fails there, and test/unfinished-reporter.ts fails the run naming what the dead
+ * worker left, which vitest's summary counts nowhere.
  *
  * A test's limit, longer than vitest's 5 s since suites of several worktrees run side by side,
  * and the long one, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
@@ -33,10 +44,14 @@
  * tests needing a server of their own (`*.nightly.test.ts`): the ORM example's, on a real Postgres. By hand:
  * `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.
  *
+ * A run needs its checkout's own install, or it would test another checkout's build of the package
+ * (scripts/own-install.ts): the config refuses a checkout without one, whichever way vitest started.
+ *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
- * the current code; `quick` builds nothing, and a quick test asking for the build fails, naming the
- * tier it belongs to (test/built-modules.test-kit.ts).
+ * the current code; `quick` builds nothing: a quick test asking for the build fails, naming the
+ * tier it belongs to (test/built-modules.test-kit.ts), and the package imported by its name, as an
+ * example imports it, is its sources (test/package-sources.ts).
  *
  * What a test or a benchmark imports from the build (`dist/`) Node loads itself, as an app does,
  * not the module runner, whose export getters cost a call across modules more than the call:
@@ -46,11 +61,14 @@
 
 import { configDefaults, defineConfig } from 'vitest/config';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
+import { requireOwnInstall, thisCheckout } from './scripts/own-install.ts';
 import { LimitReporter } from './test/limit-reporter.ts';
 import { isNightly } from './test/nightly.ts';
+import { packageSources } from './test/package-sources.ts';
 import { randomRunsPlugin } from './test/random-runs.ts';
 import { runLimitsPlugin } from './test/run-limits.ts';
 import { nightlyRunLimit, runLimit, testTimeout } from './test/timeouts.ts';
+import { UnfinishedReporter } from './test/unfinished-reporter.ts';
 
 const tests = [
   'src/**/*.test.ts',
@@ -82,6 +100,19 @@ const nightlyTests = tests.map((pattern) =>
 /** What a day's run leaves out of both projects. */
 const leftToNight = isNightly ? [] : nightlyTests;
 
+requireOwnInstall(thisCheckout);
+
+/**
+ * A worker's old-space limit, in megabytes. `quick`: its workers peaked at 2.9 GB resident over the
+ * 160 files each ran (2026-12-25). `slow`: the largest file alone ends at 2.4 GB.
+ */
+const heapLimit = { quick: 6144, slow: 4096 };
+
+/** The arguments giving a worker the heap limit `megabytes`. */
+function heapOf(megabytes: number): string[] {
+  return [`--max-old-space-size=${megabytes}`];
+}
+
 export default defineConfig({
   plugins: [
     istaTextPlugin(),
@@ -91,17 +122,20 @@ export default defineConfig({
   test: {
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
-    isolate: false,
     maxWorkers: 4,
     setupFiles: ['test/teardowns-setup.ts'],
     // A sweep's test titled by a file names it whole, as `-t` must match it.
     taskTitleValueFormatTruncate: 0,
-    reporters: ['default', new LimitReporter()],
+    reporters: ['default', new LimitReporter(), new UnfinishedReporter()],
     projects: [
       {
         extends: true,
         test: {
           name: 'quick',
+          isolate: false,
+          execArgv: heapOf(heapLimit.quick),
+          // No build to import: the package's name is its sources (test/package-sources.ts).
+          alias: [...packageSources()],
           // Each project hands its workers whether the run updates what tests record (-u).
           globalSetup: ['test/updating-setup.ts'],
           include: tests,
@@ -113,6 +147,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'slow',
+          isolate: true,
+          execArgv: heapOf(heapLimit.slow),
           globalSetup: [
             'scripts/build-before-tests.ts',
             'test/updating-setup.ts',

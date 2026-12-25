@@ -11,6 +11,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections.ts';
 import type { Pass } from '../../../contexts/passes/passes.ts';
 import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.ts';
+import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
@@ -127,11 +128,18 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
   },
   madeFits: {
     at:
-      ({ records }) =>
-      () =>
-        records.fits
+      ({ records, units }) =>
+      () => [
+        ...records.fits
           .entries()
           .flatMap(([site, step]) => (step === 'misfit' ? [] : [{ site, step }])),
+        // A value assigned converts where it is written into its place, recorded with the place.
+        ...units.variables
+          .assignedParts()
+          .flatMap(({ target, fits }) =>
+            (isKeyedFit(fits) ? fits.fields : fits).map((step) => ({ site: target, step })),
+          ),
+      ],
     instantiated: asChecked,
   },
   implicitCallOf: {

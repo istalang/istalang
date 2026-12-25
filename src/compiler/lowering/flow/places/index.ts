@@ -13,8 +13,10 @@
  *   (`intoKeyedField`), as it is where an instantiation left the key one name.
  * - A place passed by `&` is a reference to it. One reaching through an element is lent (`lend`),
  *   its containers held until the call returns (`endLend`), since its container may move the slot
- *   (proposal 25B, rule 7). One no cell or reference roots, or that a switch reaches, is copied
- *   into a cell of its own and written back once the call returns.
+ *   (proposal 25B, rule 7). One a register roots, a temporary's, has its root moved into a cell of
+ *   its own for the call and moved back once it returns: the cell is then its one holder, so the
+ *   callee writes it in place (§7.2). One a switch reaches, or whose register only borrows its
+ *   value, is copied into a cell of its own and written back once the call returns.
  * - A narrowed variable's place steps into the member its union holds; a member with one value, a
  *   literal or `none`, holds nothing there, so its place is a temporary of that value, which is all
  *   a write through it can write. Where several `any` members may hold it, the union's variant
@@ -36,6 +38,7 @@ import type {
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone, keyName } from '../../../checker/types/type/literals.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
@@ -116,9 +119,10 @@ function appended(writer: FlowWriter, root: ValueId, item: Register, span: Ancho
 /**
  * The arguments `given` passes at `site`: a value as it is, and a place by `&` as a reference to it,
  * lent where it reaches through an element (proposal 25B, rule 7), the lend ended once the call
- * returns; and what ends those lends, the last first. A place no cell or reference roots, or one
- * a switch reaches (a narrowed `any` member, a key of several names), is copied into a cell of its
- * own and written back once the call returns.
+ * returns; and what ends those lends, the last first. A place a register roots has its root moved
+ * into a cell for the call; one a switch reaches (a narrowed `any` member, a key of several names),
+ * or whose register only borrows its value, is copied into a cell of its own and written back once
+ * the call returns.
  */
 export function passedArguments(
   writer: FlowWriter,
@@ -131,7 +135,7 @@ export function passedArguments(
     }
     // A lend panics, for a key no element stands at or a place moved under it, where it is written.
     const at = argument.place.site.span;
-    const { register, leave } = referenceOf(writer, locate(writer, argument.place, at), at);
+    const { register, leave } = referenceOf(writer, argument.place, at);
     leaves.push(leave);
     return { kind: 'value', register };
   });
@@ -143,35 +147,69 @@ export function passedArguments(
   return { arguments: passed, leave };
 }
 
-/** A reference to the place `located`, and what ends it once the call returns (`passedArguments`). */
-function referenceOf(
-  writer: FlowWriter,
-  { location, type }: Located,
-  span: AnchoredSpan,
-): { readonly register: Register; readonly leave: () => void } {
-  const { code, tables } = writer.context;
-  const reference = tables.types.reference(type);
-  if (location.kind === 'place' && location.place.root.kind !== 'register') {
-    const { place } = location;
-    const dst = code.borrow({ kind: 'reference', to: reference });
-    if (place.path.some((step) => step.kind === 'element')) {
-      code.emit({ kind: 'lend', span, into: dst, place });
-      return { register: dst, leave: () => code.emit({ kind: 'endLend', span, reference: dst }) };
-    }
-    code.emit({ kind: 'reference', span, dst, place });
-    return { register: dst, leave: () => undefined };
+/** A reference to `place`, and what ends it once the call returns (`passedArguments`). */
+function referenceOf(writer: FlowWriter, place: Place, span: AnchoredSpan): Reference {
+  const { code, tables, checker } = writer.context;
+  const { location, type } = locate(writer, place, span);
+  const cellOf = (of: Type) => code.allocate(tables.types.reference(checker.cellOf(of)));
+  const rooted = location.kind === 'place' ? location.place : undefined;
+  if (rooted !== undefined && rooted.root.kind !== 'register') {
+    return referenceInto(writer, rooted, type, span);
   }
-  const cellType = tables.types.reference(writer.context.checker.cellOf(type));
-  const cell = code.allocate(cellType);
+  if (rooted !== undefined && !code.isBorrowed(rooted.root.register)) {
+    // Moved, not copied: a copy would leave the register a second holder, which the callee's write
+    // would copy the value for with no `clone` written (a map literal building a type of the
+    // program's own). `newCell` moves its value in, and the load gives the register it back.
+    const { register } = rooted.root;
+    const cell = cellOf(writer.typeOf(place.root));
+    code.emit({ kind: 'newCell', span, dst: cell, value: register });
+    const root = { kind: 'cell', register: cell } as const;
+    const inner = referenceInto(writer, { root, path: rooted.path }, type, span);
+    return {
+      register: inner.register,
+      leave: () => {
+        inner.leave();
+        code.emit({ kind: 'load', span, dst: register, place: { root, path: [] } });
+        code.letGo([cell], span);
+      },
+    };
+  }
+  // A place a switch reaches has no one root to move. Nor has a register borrowing its value one
+  // to move out of (the ownership verifier refuses it); no place the flow writes is rooted at one
+  // today, since a root is a variable's or a computed value's own register.
+  const cell = cellOf(type);
   code.emit({ kind: 'newCell', span, dst: cell, value: loadAt(writer, location, type, span) });
   return {
-    register: referenceTo(writer.context, cell, reference, span),
+    register: referenceTo(writer.context, cell, tables.types.reference(type), span),
     leave: () => {
       const copied = { register: loadAt(writer, cellPlace(cell), type, span), type };
       writeAt(writer, { location, type }, copied, span);
       code.letGo([cell], span);
     },
   };
+}
+
+/** A reference a call is passed, and what ends it once the call returns. */
+interface Reference {
+  readonly register: Register;
+  readonly leave: () => void;
+}
+
+/** A reference to `place`, of a `type` value a cell or a reference roots: lent through an element. */
+function referenceInto(
+  writer: FlowWriter,
+  place: DefinitionPlace,
+  type: Type,
+  span: AnchoredSpan,
+): Reference {
+  const { code, tables } = writer.context;
+  const dst = code.borrow({ kind: 'reference', to: tables.types.reference(type) });
+  if (place.path.some((step) => step.kind === 'element')) {
+    code.emit({ kind: 'lend', span, into: dst, place });
+    return { register: dst, leave: () => code.emit({ kind: 'endLend', span, reference: dst }) };
+  }
+  code.emit({ kind: 'reference', span, dst, place });
+  return { register: dst, leave: () => undefined };
 }
 
 /**

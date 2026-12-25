@@ -86,7 +86,9 @@ describe('a value kept in state while its variable lives on', () => {
   });
 
   it('is demanded of a generic value written into two handles, at its first write', () => {
-    // Cloning it there leaves the second write its last use, which moves it.
+    // Cloning it there leaves the second write its last use, which moves it; the second write is
+    // also the second keep in state, through the optional it is converted into, as it is where the
+    // field holds a plain \`T\`.
     expect(
       demandsOf(`shared struct Lease { n: Int }
 fn dispose(self: Lease): ()
@@ -94,6 +96,77 @@ shared struct Box<T> { value: T? = none }
 fn link<T>(x: Box<T>, y: Box<T>, esc v: T):
   y->value = v
   x->value = v`),
-    ).toEqual({ codes: [codes.extra], spanTexts: ['v'] });
+    ).toEqual({ codes: [codes.extra, codes.twice], spanTexts: ['v', 'v'] });
+    expect(
+      demandsOf(`shared struct Box { value: Array<Int>? = none }
+fn link(x: Box, y: Box, esc v: Array<Int>):
+  y->value = v
+  x->value = v`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['v'] });
+  });
+});
+
+describe('a value holding no node, read out of state', () => {
+  const reading = (at: string) => `shared struct Bought { best: Array<Int> = [], at: Int = -1 }
+struct Ran { best: Array<Int>, at: Int }
+ista async fn buy(bought: Bought): bought->at = 3
+ista async fn ran() -> Ran:
+  const bought = new Bought{}
+  const buying = buy(bought)
+  Ran{best: clone(bought->best), at: ${at}}
+`;
+
+  it('shares nothing with it, nor does a value made with it inside', () => {
+    expect(demandsOf(reading('bought->at'))).toEqual(none);
+    expect(demandsOf(reading('1'))).toEqual(none);
+  });
+
+  // What is read is typed \`type\`, \`from\` a field of state or a part of one, into a value made
+  // beside a clone of a list of that state.
+  const typed = (type: string, initial: string, from = 'bought->at') =>
+    demandsOf(`enum Mode { On, Off }
+struct Point { x: Int, y: Int }
+struct Mixed { n: Int, xs: Array<Int> }
+shared struct Bought { at: ${type} = ${initial}, mixed: Mixed = Mixed{n: 0, xs: []}, nums: Array<Int> = [1] }
+struct Ran { nums: Array<Int>, at: ${type} }
+ista async fn buy(bought: Bought): bought->nums = [3]
+ista async fn ran() -> Ran:
+  const bought = new Bought{}
+  const buying = buy(bought)
+  Ran{nums: clone(bought->nums), at: ${from}}
+`);
+
+  it.each([
+    ['Bool', 'false'],
+    ['String', '""'],
+    ['Float', '0.0'],
+    ['Mode', 'Mode.On'],
+    ['Point', 'Point{x: 0, y: 0}'],
+    ['(Int, Bool)', '(0, true)'],
+    ['Int?', 'none'],
+  ])('shares nothing with it whatever its type, one that never copies: %s', (type, initial) => {
+    expect(typed(type, initial)).toEqual(none);
+  });
+
+  it.each(['bought->mixed.n', 'bought->nums[0]', 'bought->nums.length()'])(
+    'shares nothing with it read out of a part that holds one: %s',
+    (from) => {
+      expect(typed('Int', '0', from)).toEqual(none);
+    },
+  );
+
+  it.each([
+    ['Array<Int>', '[]'],
+    ['Mixed', 'Mixed{n: 0, xs: []}'],
+    ['Int | Array<Int>', '0'],
+    ['(Int, Array<Int>)', '(0, [])'],
+  ])('is a holder beside state where its type may hold one: %s', (type, initial) => {
+    expect(typed(type, initial).codes).toEqual([codes.extra]);
+  });
+
+  it('leaves a value holding one a holder beside state', () => {
+    expect(
+      demandsOf(reading('bought->at').replace('clone(bought->best)', 'bought->best')).codes,
+    ).toEqual([codes.extra]);
   });
 });

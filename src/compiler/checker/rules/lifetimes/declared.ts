@@ -15,11 +15,13 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TopConstant } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
+import { constantCodeOf } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
@@ -166,11 +168,7 @@ export class Declared {
 /** The flow of a constant's initializer, a context constant's or a top-level one's. */
 export function constantFlow(
   checker: CheckerContext,
-  declaration: ContextConstantDeclaration | VariableDeclaration,
+  declaration: TopConstant,
 ): FlowFunction | undefined {
-  const body =
-    declaration.kind === 'ContextConstantDeclaration'
-      ? checker.contextConstants.bodyOf(declaration)
-      : checker.constantBodyOf(declaration);
-  return body?.flowOf(declaration.initializer, checker);
+  return constantCodeOf(checker, declaration)?.flowOf(declaration.initializer, checker);
 }

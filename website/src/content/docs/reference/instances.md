@@ -39,7 +39,7 @@ Both calls run in `order-17`, so `paid` puts the 40 into the same inbox that `wa
 In durable code `runtime.id()` gives the name of the instance it runs in. Send it to a service that must report back, so that the report finds its way.
 
 :::caution[Watch out]
-Every `rt.call` starts the function it is given, also after a restart. To carry on what is saved, opening the store is enough. Call a function such as `place` only once for each order, or begin it in an `ista const`.
+Every `rt.call` starts the function it is given, also after a restart. To carry on what is saved, opening the store is enough. Call a function such as `place` only once for each order, or begin it with [`runtime.once`](/reference/programs/).
 :::
 
 Durable code of one instance reaches another by its name too. `rt.call` is live, so the call goes into a live function that is handed over as a [job](/reference/jobs/):

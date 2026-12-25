@@ -22,10 +22,10 @@ import { ok, storedIn, usersProgram } from './users.test-kit.ts';
 import type { WriterRequest } from './writer-process.test-kit.ts';
 
 const program = usersProgram(`
+ista async fn _signUp() -> Result<User?, DbError>:
+  await db.first(insert(into: users, row: struct{email: "ada@x"}))
 # Begun once, so whichever process runs the program waits for the one write.
-ista const _signingUp = db.first(insert(into: users, row: struct{email: "ada@x"}))
-ista async fn _signedUp() -> Result<User?, DbError>: await _signingUp
-live async fn signedUp() -> Result<User?, DbError>: await runtime.run("sign-up") _signedUp()
+live async fn signedUp() -> Result<User?, DbError>: await runtime.once("sign-up") _signUp()
 `);
 
 /** What a process came to. */

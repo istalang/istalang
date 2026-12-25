@@ -5,19 +5,13 @@
  * and tells the project's tests it did (test/built-modules.test-kit.ts).
  *
  * The build ends by linking `ista` into `node_modules/.bin`: an install before the first build finds
- * nothing to link, and npm scripts in a nested worktree would then run the outer checkout's `ista`.
+ * nothing to link. The link is the checkout's own, since a build refuses a checkout without an
+ * install of its own (scripts/own-install.ts).
  */
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { TestProject } from 'vitest/node';
-
-declare module 'vitest' {
-  export interface ProvidedContext {
-    /** Whether the package was built before this project's tests run. */
-    readonly built: boolean;
-  }
-}
 
 export async function setup(project: TestProject): Promise<void> {
   await promisify(execFile)('npm', ['run', '--silent', 'build']);

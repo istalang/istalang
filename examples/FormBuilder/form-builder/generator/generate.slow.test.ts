@@ -4,7 +4,6 @@
  * field type, and the module it gives checks; the library is imported by module path.
  */
 
-import { spawnSync } from 'node:child_process';
 import { realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
@@ -16,6 +15,7 @@ import {
   pathLockedOf,
 } from '../../../../src/project/packages/packages.test-kit.ts';
 import { tempProject } from '../../../../src/project/project.test-kit.ts';
+import { istaProcess } from '../../../../test/built-modules.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { ValidatedForm } from './document.ts';
 import { libraryFor } from './generate.ts';
@@ -26,7 +26,6 @@ import { schemaErrors } from './validate.ts';
 const formBuilder = fileURLToPath(new URL('../..', import.meta.url));
 /** FormBuilder's package name, as its manifest gives it; the loader refuses a lock that disagrees. */
 const formBuilderName = 'github.com/istalang/istalang/examples/form-builder';
-const ista = fileURLToPath(new URL('../../../../dist/cli/main.js', import.meta.url));
 
 /** Each field type with a widget that edits it. */
 const editedBy = {
@@ -95,11 +94,7 @@ function checkedMounting(module: string) {
     join(root, 'package-lock.ista'),
     lockTextOf([['/lib/forms', pathLockedOf(formBuilderName, '0.1.0', library)]]),
   );
-  const run = spawnSync(process.execPath, [ista, 'check', 'probe.gen.ista'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
-  return { code: run.status, out: run.stdout };
+  return istaProcess(root, 'check', 'probe.gen.ista');
 }
 
 describe('the generator', () => {
@@ -144,6 +139,6 @@ describe('the generator', () => {
     const doc = formRequiring(requirements);
     const module = generate(doc, 'probe.form.json', '/lib/forms/form-builder');
     expect(module).not.toContain('/pkg/');
-    expect(checkedMounting(module)).toEqual({ code: 0, out: '' });
+    expect(checkedMounting(module)).toMatchObject({ code: 0, out: '' });
   });
 });

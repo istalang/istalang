@@ -235,6 +235,10 @@
       // The runner of a build's side programs, for every app that compiles one: documentation, and the
       // CLI through the import its actions make (compile-entry.ts), which the scan doesn't count.
       "src/runtime/host/side-program.ts",
+      // The host runtime's entry, the package's `istalang/runtime`: for whichever host runs programs,
+      // the package's own loop (hosting/) and `ista run`, whose import its action makes (cli.ts),
+      // which the scan doesn't count.
+      "src/runtime/host/index.ts",
       // The language service's entry (architecture, workspace contract).
       "src/editor/language-service/workspace.ts"
     ],
@@ -572,8 +576,10 @@
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
       // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18);
-      // documentation/ stands above the editor's features, which it reads as the server does.
-      "src=13",
+      // documentation/ stands above the editor's features, which it reads as the server does;
+      // hosting/ is a host's loop over the runtime, which it can't fold into for the std's natives
+      // either, and no part of a built program's runtime library (live/).
+      "src=14",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=23",
       // A body's analysis: its record, its context's contract, its operation table, its captures and

@@ -41,6 +41,12 @@ export interface Printer {
    * keeps none, printing each the one way it would without them.
    */
   readonly keepsWrittenLines: boolean;
+  /**
+   * Whether the text printed holds what a head asserts of its type, its `implements` clause
+   * (§8.2): a condition only the clause's own check reads. The canonical text does; normalized
+   * code, which says what code is across builds, leaves it out.
+   */
+  readonly printsAssertions: boolean;
   readonly facts: FormattingFacts;
   /** `node` printed by its kind's printer, with the comments placed before and after it. */
   readonly print: (node: SyntaxNode) => builders.Doc;

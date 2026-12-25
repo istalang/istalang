@@ -62,6 +62,23 @@ export function mayImportPrivate(program: Program, reader: ModuleId, owner: Modu
   );
 }
 
+/**
+ * Why `reader` may not import `imported` (§13.1, §18), the one rule the binder reports, an editor
+ * offers paths by and a report advising an import asks: a module internal to another package; or
+ * `testing` or a test module, to a module that is no test. Undefined where it may.
+ */
+export function importRefusal(
+  program: Program,
+  reader: ModuleId,
+  imported: ModuleId,
+): 'internal' | 'forTests' | undefined {
+  if (isInternalModule(imported) && !inOnePackage(reader, imported)) {
+    return 'internal';
+  }
+  const forTests = imported === program.roles.testing || isTestModule(program, imported);
+  return forTests && !isTestModule(program, reader) ? 'forTests' : undefined;
+}
+
 /** Whether two modules belong to one copy of a package. */
 export function inOnePackage(first: ModuleId, second: ModuleId): boolean {
   return packageOfModule(first) === packageOfModule(second);

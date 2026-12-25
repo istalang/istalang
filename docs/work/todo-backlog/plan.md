@@ -13,11 +13,11 @@ Issues, their ids and the state each phase leaves: `design.md`. Evidence: `resea
 
 ## Process
 
-Eleven phases, batched by the code they touch, each in its own worktree, forked from this lead, with no cap on how many run at once. Reason: the batches share almost no files, so they parallelize, and
+Twelve phases, batched by the code they touch, each in its own worktree, forked from this lead, with no cap on how many run at once. Reason: the batches share almost no files, so they parallelize, and
 each is small enough for one fork to carry to its end.
 
 - **Order.** Every phase starts as soon as what it needs has merged: P1, P2, P4, P5, P6, P7, P8
-  and P9 at once; P3 after P1; P11 after P1 and P3; P10 last and alone.
+  and P9 at once; P3 after P1; P12 after P2; P11 after P1 and P3; P10 last and alone.
 - **Examiners.** A reviewer on every phase. QA on every phase but P3 (L1 structural; L2 and L3
   held by its own property and depth tests), P8 (no spec behaviour; its proof is `verify` passing)
   and P10 (a rename; its proof is `verify` and `npm run site`).
@@ -36,7 +36,7 @@ and the tracker.
 
 ## P1 · Copy rule
 
-K1, K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
+K1 (a variable's whole value; parts are P11's K7), K2, K3. Accepted when the three research programs (`checker-bugs` 95 and 92, `other-bugs` 102)
 are conformance cases under spec 7.2: K1 gives 5232, K3 checks clean, K2's program passes
 `ista test`; and a Definition test shows no `copy` for a temporary passed by `&`.
 
@@ -46,11 +46,18 @@ E1, E2. Accepted when `const x = endless(1)` gives 5111 with no overflow, the tw
 gives 5111 under `check`, and a test holds `check` and build to the same verdict over the
 expansion cases.
 
+## P12 · Endless instantiation through any
+
+E3, after P2. Accepted when the tracker row's program gives 5111 under `check` and under a build,
+as a constant too, with no overflow; P2's check-and-build agreement test covers calls through
+`any`; and the row is deleted.
+
 ## P3 · Lifetimes analysis
 
 L1, L2, L3 with L4, in that order, L2 as its own commit. Accepted when `sourcesOf` and `traceOf` no longer
 exist, a property test gives the same reach state under shuffled node numbering, chains of 5,000
-functions (plain and `&` parameters) check without overflow and in time linear in the chain, and the phase's line count falls.
+functions (plain and `&` parameters) check without overflow and in time linear in the chain, and the lifetimes rule's line count falls (the
+iterative walks are new units of `foundation/structures`, which grows).
 
 ## P4 · Resolution and messages
 
@@ -60,8 +67,10 @@ say what to write, or the program compiles; C6's names the disagreeing members.
 
 ## P5 · Tools at their edges
 
-T1-T9. Accepted when: a formatter property covers comments at every position and formats to a
-fixed point (T1, T9); `fmt --check`
+T1-T9. Accepted when: T1's and T9's programs format, two sampled properties (a comment printed wherever it stands;
+formatting twice gives the same text) are green with every case found pinned as an example, and
+`fmt` is idempotent on every corpus file as written (T1, T9; an exhaustive sweep of comment
+positions keeps finding old layout families, filed as a tracker row for a task of its own); `fmt --check`
 on every `src/stdlib/**/*.ista` is clean and names real paths (T2); a slow test shows `ista run`
 exiting within a second of its result while a longer timer is pending (T3); `start` with
 `function: undefined` is refused as unknown (T4); `unmockedDispose` asserts `Ok` (T5); a
@@ -72,8 +81,10 @@ owner or operator logic of their own (T7); the report prints both rates (T8).
 
 S1-S4. Accepted when the `it.fails` in `fingerprints.test.ts` is a plain `it`,
 `withoutFingerprints` is gone, a two-build test takes a snapshot holding a `_keeping<Int>` closure
-after the new build drops `_keeping<String>`, the format moved once, B923's program runs, and no
-instance reference is recognised by schema identity.
+after the new build drops `_keeping<String>`, the Definition format moved once (S2 by a dictionary for every class of several members, with
+`sharing` and the several-members rule deleted; the release-size limits move with the
+measurement), and B923's program runs. S4 was stale (fixed by 362169ba16): its tracker row is
+deleted.
 
 ## P7 · Hosting
 
@@ -103,7 +114,7 @@ and `verify` passes.
 
 ## P11 · Copies through closures and handles
 
-K4, K5, K6, after P1 and P3. Accepted when the three `invalid-copies-*` conformance files of the
+K4-K8, after P1 and P3. Accepted when the seven `it.fails` of `kept-twice.test.ts` are plain `it`s, the three `invalid-copies-*` conformance files of the
 tracker rows report 5230, FormBuilder's `Form.validate` gets no false 5180, std and the examples
 check and pass their tests with the `clone`s the rule asks for, and `separation-messages.test.ts`
 holds.

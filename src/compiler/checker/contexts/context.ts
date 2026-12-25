@@ -44,6 +44,7 @@ import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { ValueSite } from '../surface/body/checked-fit.ts';
 import type { ReachedCall } from '../surface/calls/call-walks.ts';
+import type { ExpansionRun } from '../surface/calls/expansion-run.ts';
 import type {
   AnnotationQueries,
   CheckedAnnotation,
@@ -145,6 +146,8 @@ export interface ProgramInputs {
   readonly mayNamePrivate: (reader: ModuleId, owner: ModuleId) => boolean;
   /** Whether `module` is a test module (§18), as the program loaded it. */
   readonly isTestModule: (module: ModuleId) => boolean;
+  /** Whether `reader` may import `imported` (program/modules.ts `importRefusal`). */
+  readonly mayImport: (reader: ModuleId, imported: ModuleId) => boolean;
   /** The package the copy holding `module` is a copy of, as the program's packages give. */
   readonly packageOf: (module: ModuleId) => PackageIdentity | undefined;
   readonly stdLiterals: () => StdLiterals;
@@ -222,6 +225,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * parameters it uses opaquely.
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
+  /**
+   * A run of functions nothing was added to yet (expansion/functions.ts `Expansion.run`): what
+   * whatever instantiates code asks, before it makes an instance, whether instantiating ends (§8.1).
+   */
+  readonly expansionRun: () => ExpansionRun;
   /**
    * What computes a top-level constant's calls at build time, as the app making the checker gave
    * it (surface/declared/constants/constant-evaluator.ts); none where it gave none.

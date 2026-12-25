@@ -34,7 +34,8 @@ export const statementHandlers: Handlers<
   [Type | undefined],
   Type
 > = {
-  ExpressionStatement: (context, node, expected) => context.expression(node.expression, expected),
+  ExpressionStatement: (context, node, expected) =>
+    context.expression(node.expression, expected, 'statement'),
   VariableDeclaration: (context, node) => {
     checkVariableDeclaration(context, node);
     return unitType;
@@ -106,5 +107,5 @@ function checkTail(
     return context.statement(node, expected);
   }
   context.checker.annotations.of(context.module, node, statementPlace(node));
-  return context.part(node.expression, expected);
+  return context.part(node.expression, expected, 'statement');
 }
