@@ -28,7 +28,7 @@ from './running/externs' import execute
 from './running/transactions' import Tx
 
 enum Mood { Fine, Off(why: String, since: Time) }
-struct Home { city: String, floors: Array<Int>, note: String? }
+struct Home { city: String, floors: Array<Int>, spans: Array<Float>, note: String? }
 struct Row:
   @PrimaryKey
   id: Int
@@ -75,7 +75,7 @@ struct Defaulted:
   @DefaultValue{fn(): Time{value: -1}}
   at: Time
 
-  @DefaultValue{fn(): Home{city: "'", floors: [1], note: none}}
+  @DefaultValue{fn(): Home{city: "'", floors: [1], spans: [0.5, 1e300], note: none}}
   home: Home
 
 const defaulted = tableOf<Defaulted>()
@@ -175,6 +175,8 @@ const timesSince = (earliest: number) =>
 const homes = fc.record({
   city: strings,
   floors: fc.array(ints, { maxLength: 3 }),
+  // A database that keeps JSON as its own type rewrites each number's text; a typed float reads back all the same.
+  spans: fc.array(floats, { maxLength: 3 }),
   note: fc.option(strings),
 });
 /** Rows whose times are no earlier than `earliest`. */
@@ -233,7 +235,7 @@ export const plain: Row = {
   state: 'draft',
   at: '2026-01-01T00:00:00.000Z',
   mood: { _type: 'Fine' },
-  home: { city: 'b', floors: [], note: null },
+  home: { city: 'b', floors: [], spans: [], note: null },
   any: null,
   maybeFlag: null,
   maybeCount: null,
@@ -309,7 +311,7 @@ export function testValues({ name, made, earliest }: ValuesOf): void {
             price: '-0.1',
             name: 'it\'s \\n "quoted" ?1',
             at: '1969-12-31T23:59:59.999Z',
-            home: { city: "'", floors: [1], note: null },
+            home: { city: "'", floors: [1], spans: decodeJson('[0.5,1e300]'), note: null },
           },
         ],
       });

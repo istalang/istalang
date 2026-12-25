@@ -35,6 +35,13 @@ live async fn reordered() -> Result<Array<User>, DbError>:
   ]
   await tx.all(insert(into: users, rows: rows))
 
+live async fn noRows() -> Result<Array<User>, DbError>:
+  const tx = (await _created())?
+  const rows: Array<Omit<User, "id">> = []
+  _ = (await tx.all(insert(into: users, rows: rows, onConflict: Conflict.Skip)))?
+  _ = (await tx.all(insert(into: users, rows: rows, onConflict: Conflict.Replace(["id"]))))?
+  await tx.all(insert(into: users, rows: rows))
+
 live async fn onlyGenerated() -> Result<Int, DbError>:
   const tx = (await _created())?
   await tx.run(insert(into: tickets, row: struct{}, onConflict: Conflict.Skip))
@@ -53,6 +60,10 @@ export function testInserts(name: string, made: () => Driver | Promise<Driver>):
           { id: 2, email: 'f', nick: 'm', age: 2 },
         ],
       });
+    });
+
+    it('of no rows is taken, whatever it does on a conflict, and gives none', async () => {
+      expect(await run('noRows')).toEqual({ _type: 'Ok', value: [] });
     });
 
     it('skips on a conflict in a table that fills every column itself', async () => {

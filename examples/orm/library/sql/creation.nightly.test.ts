@@ -41,22 +41,34 @@ struct Person:
   @References{fn(): target<Team, "ownerId">()}
   boss: Int?
 
-const schema = Schema.of([tableOf<Node>(), tableOf<Team>(), tableOf<Person>()])
+const nodes = tableOf<Node>()
+const teams = tableOf<Team>()
+const people = tableOf<Person>()
 
-live async fn created() -> Result<Unit, DbError>:
+live async fn _created(schema: Schema) -> Result<Unit, DbError>:
   const tx = (await Tx.open(db))?
   for statement in createTables(schema, db.dialect):
     _ = (await execute(tx.session, statement, []))?
   await tx.commit()
+
+live async fn ntp() -> Result<Unit, DbError>: await _created(Schema.of([nodes, teams, people]))
+live async fn npt() -> Result<Unit, DbError>: await _created(Schema.of([nodes, people, teams]))
+live async fn tnp() -> Result<Unit, DbError>: await _created(Schema.of([teams, nodes, people]))
+live async fn tpn() -> Result<Unit, DbError>: await _created(Schema.of([teams, people, nodes]))
+live async fn pnt() -> Result<Unit, DbError>: await _created(Schema.of([people, nodes, teams]))
+live async fn ptn() -> Result<Unit, DbError>: await _created(Schema.of([people, teams, nodes]))
 `);
 
-it('takes the tables as createTables orders their statements, no reference lost', async () => {
-  const driver = await (await postgresServer()).newDriver();
-  expect(await gives(runtimeOver(driver), program, 'created')).toMatchObject({ _type: 'Ok' });
-  const connection = await driver.connect();
-  const { rows } = await connection.execute(
-    "select conname::text from pg_constraint where contype = 'f' order by 1",
-    [],
-  );
-  expect(rows.flat()).toEqual(['node_parent_fkey', 'person_boss_fkey', 'team_owner_id_fkey']);
-});
+it.each(['ntp', 'npt', 'tnp', 'tpn', 'pnt', 'ptn'])(
+  'takes the tables in the order %s, no reference lost',
+  async (order) => {
+    const driver = await (await postgresServer()).newDriver();
+    expect(await gives(runtimeOver(driver), program, order)).toMatchObject({ _type: 'Ok' });
+    const connection = await driver.connect();
+    const { rows } = await connection.execute(
+      "select conname::text from pg_constraint where contype = 'f' order by 1",
+      [],
+    );
+    expect(rows.flat()).toEqual(['node_parent_fkey', 'person_boss_fkey', 'team_owner_id_fkey']);
+  },
+);
